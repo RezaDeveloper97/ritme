@@ -28,6 +28,7 @@ import (
 	cyclestore "github.com/ritme/backend-go/internal/cycle/store"
 	"github.com/ritme/backend-go/internal/enums"
 	"github.com/ritme/backend-go/internal/healthlog"
+	"github.com/ritme/backend-go/internal/messages/facts"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/postpartum/guide"
 	"github.com/ritme/backend-go/internal/postpartum/store"
@@ -446,4 +447,26 @@ func (s *Service) SignalsOn(ctx context.Context, userID uint64, date civildate.D
 	}
 	sig.Recovery = rec
 	return sig, nil
+}
+
+// AlertInput is the pp.* facts input of userID on day (facts.PostpartumAlertSource through messages.ModuleReads): the
+// day's recovery log flags and the check-in due, or the «nothing» input outside postpartum mode (her open pp.* rows
+// then resolve).
+func (s *Service) AlertInput(ctx context.Context, userID uint64, day civildate.Date) (*facts.PostpartumAlertInput, error) {
+	st, err := s.State(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !st.Active() || st.Profile == nil || st.Profile.BirthDate.After(day) {
+		return &facts.PostpartumAlertInput{}, nil
+	}
+	rec, err := s.Recovery(ctx, userID, day)
+	if err != nil {
+		return nil, err
+	}
+	last, lastFull, err := s.LastChecks(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return AlertInputOf(rec, day, ScheduleOn(day, st.Profile.BirthDate, last, lastFull)), nil
 }

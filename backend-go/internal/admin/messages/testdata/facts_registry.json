@@ -535,6 +535,43 @@
     },
     {
       "description": {
+        "en": "The mood check-in due today (short: 3 questions, full: 10 questions, none).",
+        "fa": "چک‌این حال روحی که امروز وقتش است (short: سه‌سؤالی، full: ده‌سؤالی، none: هیچ)"
+      },
+      "enum": [
+        "none",
+        "short",
+        "full"
+      ],
+      "group": "postpartum_alerts",
+      "member_safe": false,
+      "name": "pp.checkin_due",
+      "pending": null,
+      "type": "enum",
+      "unit": null
+    },
+    {
+      "description": {
+        "en": "Today's postpartum recovery warning signs (fever, a pad within an hour, severe pain, breathlessness, heavy bleeding, large clots).",
+        "fa": "نشانه‌های هشدار ثبت امروزِ بهبودی پس از زایمان (تب، پد در کمتر از یک ساعت، درد شدید، تنگی نفس، خون‌ریزی زیاد، لختهٔ بزرگ)"
+      },
+      "enum": [
+        "fever",
+        "pad_per_hour",
+        "severe_pain",
+        "breathless",
+        "heavy_bleeding",
+        "large_clots"
+      ],
+      "group": "postpartum_alerts",
+      "member_safe": false,
+      "name": "pp.recovery_flags",
+      "pending": null,
+      "type": "set",
+      "unit": null
+    },
+    {
+      "description": {
         "en": "The level of a ≥ 140/90 reading from the clinical config pregnancy.bp.high.urgent.",
         "fa": "سطح فشار ≥ ۱۴۰/۹۰ از تنظیم بالینی pregnancy.bp.high.urgent"
       },
@@ -1194,6 +1231,7 @@
     "logs",
     "menopause",
     "postpartum",
+    "postpartum_alerts",
     "pregnancy",
     "pregnancy_alerts",
     "segment",

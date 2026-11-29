@@ -15,8 +15,8 @@ export function useMessageLabels() {
   const t = useTranslations('smartMessages');
   const uiLocale = useLocale();
   const languages = useContentLanguages().data?.languages;
-  const known = (key: string) => t.has(`itemKeys.${key}` as 'itemKeys.base');
-  const word = (key: string) => t(`itemKeys.${key}` as 'itemKeys.base');
+  const known = (key: string) => t.has(`itemKeys.${key}` as 'itemKeys.welcome');
+  const word = (key: string) => t(`itemKeys.${key}` as 'itemKeys.welcome');
   const n = (v: number) => formatNumber(v, uiLocale);
   return {
     group: (group: string) => (t.has(`groups.${group}` as 'groups.bmi_message') ? t(`groups.${group}` as 'groups.bmi_message') : group),

@@ -479,41 +479,12 @@ Fields: `key` (create only, `^[a-z][a-z0-9_]*$`, ≤ 64, unique), `title` T req 
 `remind_before` 0–30 days (create default 1), `sort_order` (create default last + 1), `is_active` (`$request->boolean()`,
 absent = false). `CareItem` = the columns + `appointments_count` + `created_at`, `updated_at`.
 
-### Alert rules (`message_contents` group `pregnancy_alert`)
+### Alert rules — retired (D-216, goose 00136)
 
-One row per rule and locale; payload `{enabled, level, window_days, params{…}, title, what_we_saw, how_sure, advice,
-actions:[{key,label}], contact}`. The **behaviour** (`enabled`, `level`, `window_days`, `params`) is written to every
-locale's row of the rule (they never drift; the engine reads it from the default-language row); the **texts** are per
-locale. `legend` is not a rule: it is edited through `/messages` (its row ids are in the list's `legend`).
-
-| Method | Path | `data` |
-|---|---|---|
-| GET | `/pregnancy-alert-rules` | `{items:[{key, configured, enabled, level, window_days, params, title, locales[], missing_locales[], updated_at}], legend:{group, item_key, rows:[{id, locale}]}}` — the 8 rules in registry order |
-| GET | `/pregnancy-alert-rules/options` | `{levels, actions, min_window_days: 1, max_window_days: 30, text_fields: Schema, rules:[{key, params_schema: Schema, placeholders[]}]}` |
-| GET | `/pregnancy-alert-rules/:key` | `{rule: {key, configured, enabled, level, window_days, params, texts:{code: {title, what_we_saw, how_sure, advice, actions, contact}}, rows:[{id, locale, is_active, is_approved, updated_at}], missing_locales, params_schema, placeholders, updated_at}}` |
-| PUT | `/pregnancy-alert-rules/:key` | `{rule}` (same shape) |
-
-PUT body: `enabled` (boolean, req), `level` req `info|suggestion|follow_up|urgent`, `window_days` req 1–30, `params`
-(object, typed per rule, unknown keys dropped), `texts?: {code: {title ≤ 255, what_we_saw ≤ 500, how_sure ≤ 500,
-advice ≤ 2000 (all req), actions: list ≤ 4 of {key: ack|add_to_visit_note|log_weight|open_week|call (distinct), label ≤ 60},
-contact? ≤ 500}}`. A locale's texts are optional (absent keeps them) except the default language's while its row does
-not exist; sending texts for an active language without a row creates it (active, approved). One transaction.
-
-| Rule | `params` | Placeholders |
-|---|---|---|
-| `vomiting_streak` | `min_streak_days` 2–14, `severe_min_count` 0–14 | `{days}`, `{severe_count}` |
-| `severe_symptom_count` | `min_count` 1–50, `symptoms[]` ⊂ Log symptoms (≥ 1, distinct) | `{count}` |
-| `critical_symptom` | `symptoms[]` ⊂ `spotting, bleeding, fluid_leakage, severe_sudden_pain`, `spotting_until_week` 0–42 | `{symptom}` |
-| `weight_missing_week` | `from_week` 1–42, `from_weekday` 0–6 or null (0-based day of the week it fires from; null / missing = engine default 5, the 6th day; T-M2-34, editable since T-M7-20) | `{week}` |
-| `week_entered` | — (`{}`) | `{week}`, `{basis}` |
-| `bp_high` | `systolic_min` 90–200, `diastolic_min` 50–130 | `{systolic}`, `{diastolic}` |
-| `sugar_high` | `fasting_max` 60–200, `post_meal_max` 80–300 | `{fasting}`, `{post_meal}` |
-| `fetal_movement` | `from_week` 12–42, `statuses[]` ⊂ `FetalMovementStatus` | `{status}` |
-| `contractions_511` | `interval_max_minutes` 2–15, `duration_min_seconds` 20–120, `run_minutes` 20–180 (contraction timer, bloom B-N5-03, D-60; fires once per session), `contact_phone` text or null (B-N5-09: the number the «تماس» action dials — ASCII digits, optional leading `+`, inner spaces / dashes, 3–20 chars, else 422 `regex`; `""` clears it; when set, the user alert's `contact` is `{text, phone}` instead of the plain text) | `{count}`, `{minutes}`, `{interval}`, `{duration}` (m:ss) |
-
-`Schema` = `[{key, kind, nullable, …}]` with `kind` ∈ `text|text_list|integer|boolean|enum|enum_list|url|object|object_list`
-plus `max_length` (text/url/text_list), `min`/`max` (integer), `values` (enums), `min_items`/`max_items` (lists) and
-nested `fields` (objects) — enough for admin-web to render a form.
+The pregnancy alerts are `preg.*` message rules (goose 00113, alerts_inbox): conditions, levels and texts live on the
+rule and are read in Messages › Rules (text-only, D-217); the 5-1-1 rule's maternity phone is `content.contact_phone`.
+The `/pregnancy-alert-rules` routes and the per-rule `message_contents` rows are gone; group `pregnancy_alert` keeps
+only its `legend` row, edited through `/messages`.
 
 ### Messages: create in a registered group (additions to §11)
 

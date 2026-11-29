@@ -41,6 +41,7 @@ export interface TextContent {
   seen?: string;
   confidence?: string;
   contact?: string;
+  contact_phone?: string;
 }
 
 /** Every user-facing text of a content block as `label → text`. */
@@ -59,6 +60,7 @@ export function contentTexts(c: TextContent | undefined): Record<string, string>
   if (c.seen) out.seen = c.seen;
   if (c.confidence) out.confidence = c.confidence;
   if (c.contact) out.contact = c.contact;
+  if (c.contact_phone) out.contact_phone = c.contact_phone;
   return out;
 }
 

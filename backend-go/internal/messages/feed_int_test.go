@@ -34,6 +34,7 @@ import (
 	"github.com/ritme/backend-go/internal/messages/cycletips"
 	"github.com/ritme/backend-go/internal/messages/facts"
 	"github.com/ritme/backend-go/internal/messages/feed"
+	"github.com/ritme/backend-go/internal/messages/ppmessages"
 	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/platform/cache"
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -405,7 +406,8 @@ func TestFeedInt_Budget(t *testing.T) {
 	slotKind := [][3]string{{"urgent_modal", rules.KindSafety, rules.LevelFollowSoon}, {"smart_tip", rules.KindClinical, rules.LevelInfo},
 		{"daily_advice", rules.KindContent, rules.LevelInfo}, {"daily_challenge", rules.KindProduct, rules.LevelSuggestion},
 		{"modal", rules.KindMarketing, rules.LevelInfo}}
-	for i := range 197 - len(cycletips.Defs) - len(cycletips.PregnancyDefs) { // + 3 banners + the tip.* / advice.* rules (D-216) = 200
+	// + 3 banners + the tip.* / advice.* / pp.* rules (D-216) = 200
+	for i := range 197 - len(cycletips.Defs) - len(cycletips.PregnancyDefs) - len(ppmessages.Defs) {
 		sk := slotKind[i%len(slotKind)]
 		lo, hi := rules.Band(sk[1])
 		prio := lo + i%(hi-lo+1)

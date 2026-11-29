@@ -678,11 +678,23 @@ func (s *StoreSource) markVitals(ctx context.Context, bp, glucose *vitals.Readin
 // through ModuleReads, which the route mount installs once (InstallModuleReads), as the feed's inbox and challenges
 // are installed. Without them both groups stay absent (every meno.* / cond.* rule silent), as before T-M10-09b.
 
-// ModuleReads are the module reads behind the meno.* and cond.* facts.
+// ModuleReads are the module reads behind the meno.*, cond.* and pp.* facts.
 type ModuleReads struct {
 	meno menomessages.SignalSource // *menopause.Service
 	cq   cstore.Querier
 	logs *healthlog.Service
+	pp   PostpartumAlertReads // *postpartum.Service; nil = the pp.* facts stay absent
+}
+
+// PostpartumAlertReads read a user's pp.* input (*postpartum.Service: the recovery log's flags and the check-in due).
+type PostpartumAlertReads interface {
+	AlertInput(ctx context.Context, userID uint64, day civildate.Date) (*facts.PostpartumAlertInput, error)
+}
+
+// WithPostpartum sets the reads behind the pp.* facts (D-216: the postpartum alerts are message rules).
+func (m *ModuleReads) WithPostpartum(pp PostpartumAlertReads) *ModuleReads {
+	m.pp = pp
+	return m
 }
 
 // NewModuleReads wires the reads on db; meno is the menopause signal source (*menopause.Service on the same db).
@@ -717,6 +729,24 @@ func (s *StoreSource) moduleReads() *ModuleReads {
 		return b.m
 	}
 	return nil
+}
+
+// PostpartumAlertInput implements facts.PostpartumAlertSource: the postpartum screens' own detection (the recovery
+// log's flags with the clinical config, the check-in schedule) as the pp.* input. A user whose stored life mode is not
+// postpartum gets the «nothing» input without a read, so her open pp.* rows resolve and the feed pays nothing for her.
+func (s *StoreSource) PostpartumAlertInput(ctx context.Context, day civildate.Date) (*facts.PostpartumAlertInput, error) {
+	m := s.moduleReads()
+	if m == nil || m.pp == nil {
+		return nil, nil
+	}
+	row, err := s.factProfile(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if row == nil || row.LifeMode.String != string(enums.LifeModePostpartum) {
+		return &facts.PostpartumAlertInput{}, nil
+	}
+	return m.pp.AlertInput(ctx, s.userID, day)
 }
 
 // menoDefaultLocale is the language of the checkup titles of a request in no known language (the jobs): the default

@@ -298,7 +298,10 @@ function Editor({
                   </>
                 ) : null}
                 {form.level === 'follow_soon' ? (
-                  <TextInput label={t('contact')} dir="ltr" value={form.contact} onChange={(e) => set('contact', e.target.value)} error={err('content.contact')} hint={t('contactHint')} required />
+                  <>
+                    <TextInput label={t('contact')} value={form.contact} onChange={(e) => set('contact', e.target.value)} error={err('content.contact')} hint={t('contactHint')} required disabled={structureLocked} />
+                    <TextInput label={t('contactPhone')} dir="ltr" inputMode="tel" value={form.contact_phone} onChange={(e) => set('contact_phone', e.target.value)} error={err('content.contact_phone')} hint={t('contactPhoneHint')} />
+                  </>
                 ) : null}
               </div>
             </Panel>

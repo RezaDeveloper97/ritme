@@ -33,12 +33,11 @@ func TestGroups(t *testing.T) {
 	assert.Equal(t, strconv.Itoa(registry.MaxWeek), keys[len(keys)-1])
 
 	alert := registry.Keys(registry.AlertGroup)
-	assert.Equal(t, []string{"vomiting_streak", "severe_symptom_count", "critical_symptom", "weight_missing_week",
-		"week_entered", "bp_high", "sugar_high", "fetal_movement", "contractions_511", "legend"}, alert)
+	assert.Equal(t, []string{"legend"}, alert, "the alert rules are preg.* message rules (goose 00136)")
 	assert.Equal(t, []string{"welcome", "dating", "source_lmp", "source_ultrasound", "source_manual", "history",
 		"result", "due_disclaimer", "calendar_note", "loss_exit"}, registry.Keys(registry.SetupGroup))
 
-	it, ok := registry.Lookup(registry.AlertGroup, "bp_high")
+	it, ok := registry.Lookup(registry.AlertGroup, registry.LegendKey)
 	require.True(t, ok)
 	assert.True(t, it.Typed)
 	_, ok = registry.Lookup(registry.AlertGroup, "nope")
@@ -59,22 +58,6 @@ func TestRetiredGroupsAreNotRegistered(t *testing.T) {
 	assert.NotContains(t, names, "correlation_common", "the pregnancy smart tip is tip.preg.* rules (goose 00135)")
 }
 
-// weight_missing_week.from_weekday is editable (review #11, T-M2-34 → T-M7-20): 0..6, nullable so a
-// row saved before it existed keeps the engine default.
-func TestWeightMissingFromWeekdayParam(t *testing.T) {
-	rule, ok := registry.FindAlertRule("weight_missing_week")
-	require.True(t, ok)
-	require.Len(t, rule.Params, 2)
-	f := rule.Params[1]
-	assert.Equal(t, registry.Field{Key: "from_weekday", Kind: registry.KindInt, Min: 0, Max: 6, Nullable: true}, f)
-
-	in, err := phpval.Decode([]byte(`{"from_week":"3"}`))
-	require.NoError(t, err)
-	b, err := json.Marshal(registry.Build(rule.Params, in))
-	require.NoError(t, err)
-	assert.JSONEq(t, `{"from_week":3,"from_weekday":null}`, string(b))
-}
-
 func TestDerivedSchema(t *testing.T) {
 	it, ok := registry.Lookup("bmi_message", "normal")
 	require.True(t, ok)
@@ -87,16 +70,16 @@ func TestDerivedSchema(t *testing.T) {
 }
 
 func TestBuild(t *testing.T) {
-	it, _ := registry.Lookup(registry.AlertGroup, "week_entered")
-	in, err := phpval.Decode([]byte(`{"contact":"","extra":1,"title":"T","enabled":"1","level":"info",
-		"window_days":"7","params":{},"actions":[{"label":"L","key":"ack","x":1}],"what_we_saw":"W",
-		"how_sure":"H","advice":"A"}`))
+	it, _ := registry.Lookup(registry.AlertGroup, registry.LegendKey)
+	in, err := phpval.Decode([]byte(`{"extra":1,"title":"T","levels":{"info":{"label":"I","x":1}},"window_note":"W",
+		"disclaimer":"D"}`))
 	require.NoError(t, err)
 	b, err := json.Marshal(registry.Build(it.Fields, in))
 	require.NoError(t, err)
-	assert.Equal(t, `{"enabled":true,"level":"info","window_days":7,"params":{},"title":"T","what_we_saw":"W",`+
-		`"how_sure":"H","advice":"A","actions":[{"key":"ack","label":"L"}],"contact":null}`, string(b),
-		"schema order, typed values, unknown keys dropped, empty nullable text → null, empty params → {}")
+	assert.Equal(t, `{"window_note":"W","title":"T","levels":{"info":{"label":"I","description":null},`+
+		`"suggestion":{"label":null,"description":null},"follow_up":{"label":null,"description":null},`+
+		`"urgent":{"label":null,"description":null}},"disclaimer":"D"}`, string(b),
+		"schema order, nested objects filled, unknown keys dropped")
 }
 
 func TestIsLink(t *testing.T) {

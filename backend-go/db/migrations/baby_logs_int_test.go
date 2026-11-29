@@ -21,6 +21,7 @@ func TestBabyLogsMigration_UpDown(t *testing.T) {
 	p, err := platformdb.NewMigrator(db)
 	require.NoError(t, err)
 	t.Cleanup(func() { _, _ = p.Up(context.Background()) })
+	replantPregnancyAlertSeed(t, db, "00033_baby_logs.sql") // goose 00136 removed the rule rows at head
 
 	tables := func() int {
 		var n int
@@ -60,7 +61,7 @@ func TestBabyLogsMigration_UpDown(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, tables())
 	assert.Equal(t, 1, rules(), "only the edited row is kept")
-	_, err = p.Up(ctx)
+	_, err = p.UpTo(ctx, babyLogsVersion)
 	require.NoError(t, err)
 	assert.Equal(t, 6, tables())
 	assert.Equal(t, 2, rules())

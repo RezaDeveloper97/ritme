@@ -214,7 +214,7 @@ func capabilityOf(path string) string {
 		return CapMessages
 	case "challenges", "challenge-completions":
 		return CapChallenges
-	case "pregnancy-weeks", "pregnancy-week-details", "pregnancy-care-items", "pregnancy-alert-rules",
+	case "pregnancy-weeks", "pregnancy-week-details", "pregnancy-care-items",
 		"checkup-types", "catalog", "children", "assistant", "safety":
 		return CapClinical
 	case "clinical-config":

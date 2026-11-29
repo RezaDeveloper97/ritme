@@ -252,8 +252,8 @@ func companionTipGroup() Group {
 // Postpartum (bloom N5)
 
 // postpartumGroups are the postpartum copy groups (B-N5-01, internal/postpartum/guide: TipGroup — the tip of each week
-// since the birth, "1".."12" then "late" —, AlertGroup — «کی فوراً تماس بگیرم؟», the bleeding alerts and the mood
-// check-in prompts — and SafetyGroup — the EPDS result messages; the urgent one's call numbers 115 / 123 / 1480 are
+// since the birth, "1".."12" then "late" —, AlertGroup — «کی فوراً تماس بگیرم؟» and the visit notice (the recovery alerts and
+// check-in prompts are pp.* message rules, D-216) — and SafetyGroup — the EPDS result messages; the urgent one's call numbers 115 / 123 / 1480 are
 // fixed, its labels are copy). Unseeded: the API and the postpartum message engine fall back to the embedded fa/en copy
 // until an admin writes a row of that language (or the default language); a written row is used as is.
 // SuperOnlyGroups are the clinical copy groups whose rows only super admins may create or change (B-N5-09): the

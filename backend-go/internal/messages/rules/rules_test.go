@@ -298,7 +298,7 @@ func TestValidate_VariablesAreSuppliedFacts(t *testing.T) {
 		in.Content = rules.Content{A: rules.Variant{Title: "{" + v + "}", Body: "b"}}
 		assert.Contains(t, in.Validate(), "content.a", v)
 	}
-	for _, v := range []string{"days_late", "days_to_period", "cycle_day", "phase", "subphase"} {
+	for _, v := range []string{"days_late", "days_to_period", "cycle_day", "phase", "subphase", "preg_labor_minutes", "meno_hrt_name"} {
 		in.Content = rules.Content{A: rules.Variant{Title: "{" + v + "}", Body: "b"}}
 		assert.Empty(t, in.Validate(), v)
 	}

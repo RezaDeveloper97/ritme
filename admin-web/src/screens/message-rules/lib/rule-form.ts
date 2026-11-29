@@ -44,6 +44,8 @@ export interface RuleForm {
   seen: string;
   confidence: string;
   contact: string;
+  /** The number an urgent alert's «تماس» dials (the maternity unit's); empty = the contact text only. */
+  contact_phone: string;
   conditions: ConditionsForm;
   caps: CapRow[];
   v6Caps: boolean;
@@ -122,6 +124,7 @@ export function emptyForm(): RuleForm {
     seen: '',
     confidence: '',
     contact: '',
+    contact_phone: '',
     conditions: emptyConditions(),
     caps: [{ count: '1', period: 'day' }],
     v6Caps: false,
@@ -182,6 +185,7 @@ export function fromRule(r: Rule): RuleForm {
     seen: r.content.seen ?? '',
     confidence: r.content.confidence ?? '',
     contact: r.content.contact ?? '',
+    contact_phone: r.content.contact_phone ?? '',
     conditions: fromStored(r.conditions, r.exceptions),
     caps,
     v6Caps,
@@ -246,7 +250,10 @@ export function toPayload(f: RuleForm, facts: readonly FactDef[], fertilityFacts
     content.seen = f.seen;
     content.confidence = f.confidence;
   }
-  if (f.level === 'follow_soon') content.contact = f.contact;
+  if (f.level === 'follow_soon') {
+    content.contact = f.contact;
+    if (f.contact_phone.trim() !== '') content.contact_phone = f.contact_phone.trim();
+  }
 
   const caps = f.caps.filter((c) => c.count.trim() !== '');
   if (safety) {

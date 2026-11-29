@@ -64,3 +64,35 @@ func TestRules_TextOnly(t *testing.T) {
 	require.Equal(t, 200, ok.Status, string(ok.Raw))
 	assert.Equal(t, "approved", ok.Obj("rule")["status"])
 }
+
+// B-N5-09: the maternity unit's number an urgent alert dials (content.contact_phone) is edited with the texts and
+// validated as a dialable number; the contact text itself stays structure.
+func TestRules_TextOnlyContactPhone(t *testing.T) {
+	e := admintest.New(t)
+	messages.New(e.DB, admintest.Quiet).TextOnly().Routes(e.Route(), e.Kit)
+	a := e.As(admintest.SuperID)
+
+	id := e.Int(`SELECT id FROM message_rules WHERE rule_key = 'preg.contractions_511'`)
+	path := "/messages/rules/" + strconv.Itoa(id)
+	t.Cleanup(func() {
+		_, _ = e.DB.Exec(`UPDATE message_rules SET content = JSON_REMOVE(content, '$.contact_phone') WHERE id = ?`, id)
+	})
+	var stored map[string]any
+	require.NoError(t, json.Unmarshal([]byte(e.String(`SELECT content FROM message_rules WHERE id = ?`, id)), &stored))
+	body := func(phone string) map[string]any {
+		c := map[string]any{"a": stored["a"], "seen": stored["seen"], "confidence": stored["confidence"],
+			"contact": "edited contact", "contact_phone": phone}
+		return map[string]any{"content": c}
+	}
+
+	r := a.JSON(fiber.MethodPut, path, body("call me"))
+	require.Equal(t, 422, r.Status, string(r.Raw))
+	assert.Contains(t, r.Errors(), "content.contact_phone")
+
+	r = a.JSON(fiber.MethodPut, path, body("+98 21-6612 3456"))
+	require.Equal(t, 200, r.Status, string(r.Raw))
+	var content map[string]any
+	require.NoError(t, json.Unmarshal([]byte(e.String(`SELECT content FROM message_rules WHERE id = ?`, id)), &content))
+	assert.Equal(t, "+98 21-6612 3456", content["contact_phone"])
+	assert.Equal(t, stored["contact"], content["contact"], "the contact text is structure")
+}

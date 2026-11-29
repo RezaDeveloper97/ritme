@@ -14,6 +14,7 @@ import (
 
 	"github.com/ritme/backend-go/internal/clinicalconfig"
 	"github.com/ritme/backend-go/internal/messages/facts"
+	"github.com/ritme/backend-go/internal/messages/ppmessages"
 	"github.com/ritme/backend-go/internal/messages/pregnancyalerts"
 	"github.com/ritme/backend-go/internal/messages/pregnancyalerts/inboxalerts"
 	"github.com/ritme/backend-go/internal/messages/rules"
@@ -114,8 +115,9 @@ type Env struct {
 	Langs   []string // languages to render (default first)
 	Default string
 	Preg    PregEngine
-	Copy    guide.Payloader // live postpartum copy (nil = embedded)
-	Live    *Live           // live configuration (nil = the config checks fail with «no database»)
+	Copy    guide.Payloader    // live postpartum copy (nil = embedded)
+	PP      *ppmessages.Engine // live postpartum alert rules (nil = the code-held rules and the seed copy)
+	Live    *Live              // live configuration (nil = the config checks fail with «no database»)
 }
 
 // PureEnv runs the path scenarios over the code-held rules and the embedded copy in every embedded language.
@@ -188,10 +190,14 @@ func hasCall(msg any, number string) bool {
 func (e *Env) recoveryAlert(ctx context.Context, d *Detail, r postpartum.Recovery, key string) bool {
 	fired := false
 	for i, loc := range e.Langs {
-		alerts, err := postpartum.RecoveryAlerts(ctx, e.copyFor(loc), r, e.Day)
-		if err != nil {
-			d.fail("%s: %v", key, err)
-			return false
+		alerts := postpartum.PureRecoveryAlerts(r, e.Day, loc)
+		if e.PP != nil {
+			list, err := e.PP.Render(ctx, postpartum.AlertInputOf(r, e.Day, postpartum.Schedule{}), loc)
+			if err != nil {
+				d.fail("%s: %v", key, err)
+				return false
+			}
+			alerts = postpartum.AlertsJSON(list)
 		}
 		var hit *jsonx.OrderedMap
 		for _, raw := range alerts {

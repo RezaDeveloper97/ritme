@@ -96,13 +96,9 @@ func Slots() []Slot {
 	for _, k := range TipKeys() {
 		out = append(out, Slot{TipGroup, k, []string{"title", "body"}})
 	}
+	// The recovery alerts and the check-in prompts are pp.* message rules (D-216, goose 00137): their words are
+	// edited on the rule. AlertGroup keeps the page copy: «کی فوراً تماس بگیرم؟» and the visit notice.
 	out = append(out, Slot{AlertGroup, AlertCallWhen, []string{"title", "body"}})
-	for _, k := range []string{AlertHeavyBleeding, AlertLargeClots, AlertCheckinShort, AlertCheckinFull} {
-		out = append(out, Slot{AlertGroup, k, []string{"title", "body", "action"}})
-	}
-	for _, k := range RedFlagAlerts {
-		out = append(out, Slot{AlertGroup, k, []string{"title", "body", "action"}})
-	}
 	out = append(out, Slot{AlertGroup, AlertVisitDue, []string{"title", "body", "action"}})
 	return append(out,
 		Slot{SafetyGroup, SafetyUrgent, []string{"title", "body", "emergency_label", "social_label", "counsel_label"}},
@@ -113,9 +109,19 @@ func Slots() []Slot {
 	)
 }
 
+// alertSlots are the embedded copy of the recovery alerts and check-in prompts: no longer admin slots (they are pp.*
+// rules), read only by the legacy /messages/daily postpartum bundle until it retires.
+func alertSlots() []Slot {
+	out := []Slot{}
+	for _, k := range append(append([]string{}, RedFlagAlerts...), AlertHeavyBleeding, AlertLargeClots, AlertCheckinShort, AlertCheckinFull) {
+		out = append(out, Slot{AlertGroup, k, []string{"title", "body", "action"}})
+	}
+	return out
+}
+
 // SlotOf finds a slot.
 func SlotOf(group, key string) (Slot, bool) {
-	for _, s := range Slots() {
+	for _, s := range append(Slots(), alertSlots()...) {
 		if s.Group == group && s.Key == key {
 			return s, true
 		}

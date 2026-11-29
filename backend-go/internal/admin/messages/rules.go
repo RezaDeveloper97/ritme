@@ -521,7 +521,7 @@ func mergeTexts(stored, edit rules.Content) rules.Content {
 			out.Variants[k] = v
 		}
 	}
-	out.Seen, out.Confidence = edit.Seen, edit.Confidence
+	out.Seen, out.Confidence, out.ContactPhone = edit.Seen, edit.Confidence, edit.ContactPhone
 	return out
 }
 
@@ -533,7 +533,7 @@ func textsInto(stored string, c rules.Content, body []byte) string {
 	_ = json.Unmarshal([]byte(stored), &out)
 	texts := map[string]json.RawMessage{}
 	_ = json.Unmarshal([]byte(mustJSON(c)), &texts)
-	for _, k := range []string{"a", "b", "variants", "seen", "confidence", "contact"} {
+	for _, k := range []string{"a", "b", "variants", "seen", "confidence", "contact", "contact_phone"} {
 		if v, ok := texts[k]; ok {
 			out[k] = v
 		} else {
