@@ -450,11 +450,11 @@ body {
   --gap-section: 14px;
   --pad-card:    16px;
 
-  /* Screen edges. The installed app (TWA / PWA) runs `display: fullscreen`: no
-     status bar and no navigation bar, so `env(safe-area-inset-*)` is 0 on most
-     phones and a screen would start at the glass. These floors keep the first
-     header row and the last button off the physical edge and the rounded
-     corners; a real inset (notch, iOS home indicator) wins when it is larger. */
+  /* Screen edges. `env(safe-area-inset-*)` is 0 on most Android phones (the
+     system bars sit outside the page, and an older fullscreen install has no
+     bars at all), so a screen would start right at the edge of the viewport.
+     These floors give the first header row and the last button breathing
+     room; a real inset (notch, iOS home indicator) wins when it is larger. */
   --edge-top:    12px;
   --edge-bottom: 8px;
   --safe-top:    max(env(safe-area-inset-top, 0px), var(--edge-top));
@@ -546,7 +546,7 @@ body {
 
 /* Screen edges: the first header row starts --safe-top below the glass and
    the last child (CTA, sticky footer) ends --safe-bottom above it — the real
-   notch / home-indicator inset, or the --edge-* floor in Android fullscreen.
+   notch / home-indicator inset, or the --edge-* floor where there is none.
    Padding on the screen, not on the shell: the screen's own background and
    its absolutely placed decor (sky, glows) still run to the very edge, only
    the content moves in. */
