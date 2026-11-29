@@ -37,9 +37,7 @@ func TestRecoveryAlerts_RedFlags(t *testing.T) {
 	assert.Equal(t, []string{guide.AlertFever}, Recovery{TemperatureC: fp(38.0)}.AlertsOn(civildate.MustParse("2026-09-30")))
 
 	for _, locale := range []string{"fa", "en"} {
-		alerts, err := RecoveryAlerts(context.Background(), guide.NewCopy(nil, locale, ""),
-			Recovery{Breathless: bp(true), LochiaAmount: "heavy"}, day)
-		require.NoError(t, err)
+		alerts := PureRecoveryAlerts(Recovery{Breathless: bp(true), LochiaAmount: "heavy"}, day, locale)
 		require.Len(t, alerts, 2)
 		urgent := toMap(t, alerts[0])
 		assert.Equal(t, LevelUrgent, urgent["level"])
@@ -48,17 +46,16 @@ func TestRecoveryAlerts_RedFlags(t *testing.T) {
 		assert.Contains(t, urgent["body"], map[string]string{"fa": "۱۱۵", "en": "115"}[locale])
 		assert.Equal(t, LevelWarning, toMap(t, alerts[1])["level"])
 	}
-	fa := guide.NewCopy(nil, "fa", "").Embedded(guide.AlertGroup, guide.AlertFever)
-	assert.Contains(t, fa["body"], "همین حالا با ۱۱۵ تماس بگیر یا به اورژانس برو")
+	fever := toMap(t, PureRecoveryAlerts(Recovery{TemperatureC: fp(39)}, civildate.MustParse("2026-09-30"), "fa")[0])
+	assert.Contains(t, fever["body"], "همین حالا با ۱۱۵ تماس بگیر یا به اورژانس برو")
+	assert.Equal(t, "تماس با ۱۱۵", fever["action_label"])
 }
 
-// An admin row that empties an urgent alert never silences it: the embedded copy fills in.
+// An admin row that empties the urgent EPDS result never silences it: the embedded copy fills in.
 func TestUrgentCopyFallsBackWhenEmpty(t *testing.T) {
-	rows := emptyRows{}
-	alerts, err := RecoveryAlerts(context.Background(), guide.NewCopy(rows, "fa", "fa"), Recovery{SeverePain: bp(true)},
-		civildate.MustParse("2026-10-21"))
+	out, err := SafetyJSON(context.Background(), guide.NewCopy(emptyRows{}, "fa", "fa"), Result{Urgent: true})
 	require.NoError(t, err)
-	m := toMap(t, alerts[0])
+	m := toMap(t, out)
 	assert.NotEmpty(t, m["title"])
 	assert.NotEmpty(t, m["body"])
 }
@@ -66,7 +63,7 @@ func TestUrgentCopyFallsBackWhenEmpty(t *testing.T) {
 type emptyRows struct{}
 
 func (emptyRows) Payload(context.Context, string, string, string) (any, bool, error) {
-	return map[string]any{"title": "", "body": "", "action": ""}, true, nil
+	return map[string]any{"title": "", "body": "", "emergency_label": "", "social_label": "", "counsel_label": ""}, true, nil
 }
 
 func TestRecoveryLogRow_PartialMerge(t *testing.T) {

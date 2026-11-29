@@ -318,6 +318,19 @@
     },
     {
       "description": {
+        "en": "An LH test result is logged today (from the log sheet or the fertility screen).",
+        "fa": "امروز نتیجهٔ تست LH ثبت شده (از برگهٔ ثبت یا صفحهٔ باروری)"
+      },
+      "enum": null,
+      "group": "today_log",
+      "member_safe": false,
+      "name": "lh_logged_today",
+      "pending": null,
+      "type": "bool",
+      "unit": null
+    },
+    {
+      "description": {
         "en": "The stored life-stage mode (absent without one).",
         "fa": "حالت زندگی ذخیره‌شده (بدون ردیف وجود ندارد)"
       },
@@ -532,6 +545,43 @@
       "pending": null,
       "type": "int",
       "unit": "week"
+    },
+    {
+      "description": {
+        "en": "The mood check-in due today (short: 3 questions, full: 10 questions, none).",
+        "fa": "چک‌این حال روحی که امروز وقتش است (short: سه‌سؤالی، full: ده‌سؤالی، none: هیچ)"
+      },
+      "enum": [
+        "none",
+        "short",
+        "full"
+      ],
+      "group": "postpartum_alerts",
+      "member_safe": false,
+      "name": "pp.checkin_due",
+      "pending": null,
+      "type": "enum",
+      "unit": null
+    },
+    {
+      "description": {
+        "en": "Today's postpartum recovery warning signs (fever, a pad within an hour, severe pain, breathlessness, heavy bleeding, large clots).",
+        "fa": "نشانه‌های هشدار ثبت امروزِ بهبودی پس از زایمان (تب، پد در کمتر از یک ساعت، درد شدید، تنگی نفس، خون‌ریزی زیاد، لختهٔ بزرگ)"
+      },
+      "enum": [
+        "fever",
+        "pad_per_hour",
+        "severe_pain",
+        "breathless",
+        "heavy_bleeding",
+        "large_clots"
+      ],
+      "group": "postpartum_alerts",
+      "member_safe": false,
+      "name": "pp.recovery_flags",
+      "pending": null,
+      "type": "set",
+      "unit": null
     },
     {
       "description": {
@@ -1077,6 +1127,35 @@
     },
     {
       "description": {
+        "en": "What she logged today (heavy flow, pain, mood, fatigue, low energy, bloating, nausea, acne, poor sleep).",
+        "fa": "علائمی که امروز ثبت شده (خونریزی زیاد، درد، خلق، خستگی، کم‌انرژی، نفخ، تهوع، استفراغ، جوش، خواب بد؛ در بارداری از ثبت علائم بارداری هم)"
+      },
+      "enum": [
+        "acne",
+        "backache",
+        "bloating",
+        "breast_tenderness",
+        "cramps",
+        "fatigue",
+        "headache",
+        "heavy_flow",
+        "low_energy",
+        "mood_angry",
+        "mood_anxious",
+        "mood_sad",
+        "nausea",
+        "poor_sleep",
+        "vomiting"
+      ],
+      "group": "today_log",
+      "member_safe": false,
+      "name": "symptoms_today",
+      "pending": null,
+      "type": "set",
+      "unit": null
+    },
+    {
+      "description": {
         "en": "The Today status banner the engine chose (M-14).",
         "fa": "بنر وضعیت امروز که موتور انتخاب کرده (M-14)"
       },
@@ -1165,10 +1244,12 @@
     "logs",
     "menopause",
     "postpartum",
+    "postpartum_alerts",
     "pregnancy",
     "pregnancy_alerts",
     "segment",
     "symptoms",
+    "today_log",
     "vitals"
   ]
 }

@@ -196,6 +196,74 @@ func (q *Queries) GetMessageFactProfile(ctx context.Context, arg GetMessageFactP
 	return i, err
 }
 
+const listMessageFactDayEntries = `-- name: ListMessageFactDayEntries :many
+SELECT e.category, e.param, e.item, e.value_code, e.value_num
+FROM ` + "`" + `health_log_entries` + "`" + ` e
+WHERE e.user_id = ? AND e.log_date = ?
+  AND ((e.category = 'bleeding' AND e.param = 'flow')
+    OR (e.category = 'pain' AND e.param = 'location')
+    OR (e.category = 'mood' AND e.param = 'moods')
+    OR (e.category = 'symptoms' AND e.param IN ('digestive', 'general'))
+    OR (e.category = 'appetite_energy' AND e.param = 'energy')
+    OR (e.category = 'sleep' AND e.param = 'quality')
+    OR (e.category = 'skin_hair' AND e.param = 'symptoms')
+    OR (e.category = 'measurements' AND e.param = 'lh_test' AND e.item = ''))
+UNION ALL
+SELECT 'measurements', 'lh_test', '', f.lh_test, NULL
+FROM ` + "`" + `fertility_logs` + "`" + ` f
+WHERE f.user_id = ? AND f.log_date = ? AND f.lh_test IS NOT NULL
+`
+
+type ListMessageFactDayEntriesParams struct {
+	UserID  uint64
+	LogDate civildate.Date
+}
+
+type ListMessageFactDayEntriesRow struct {
+	Category  string
+	Param     string
+	Item      string
+	ValueCode sql.NullString
+	ValueNum  sql.NullString
+}
+
+// symptoms_today / lh_logged_today: the entries of one day that a message rule may react to — flow, pain locations,
+// moods, digestive / general symptoms, energy, sleep quality and skin symptoms (facts.DayCodes maps them onto symptom
+// codes), and an LH test from the log sheet (measurements.lh_test) or the /fertility LH log (as the same entry).
+func (q *Queries) ListMessageFactDayEntries(ctx context.Context, arg ListMessageFactDayEntriesParams) ([]ListMessageFactDayEntriesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMessageFactDayEntries,
+		arg.UserID,
+		arg.LogDate,
+		arg.UserID,
+		arg.LogDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMessageFactDayEntriesRow{}
+	for rows.Next() {
+		var i ListMessageFactDayEntriesRow
+		if err := rows.Scan(
+			&i.Category,
+			&i.Param,
+			&i.Item,
+			&i.ValueCode,
+			&i.ValueNum,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMessageFactLogMeasurements = `-- name: ListMessageFactLogMeasurements :many
 SELECT log_date, param, value_num FROM ` + "`" + `health_log_entries` + "`" + `
 WHERE user_id = ? AND category = 'measurements'

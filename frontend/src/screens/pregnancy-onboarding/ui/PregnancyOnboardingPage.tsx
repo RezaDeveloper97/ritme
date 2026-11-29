@@ -5,8 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
 import {
-  type OnboardingDating,
-  type OnboardingResult,
   useActivatePregnancy,
   useCompleteOnboarding,
   useConfirmPregnancy,
@@ -16,7 +14,6 @@ import {
 } from '@/entities/pregnancy';
 import { useUpdateLifeStage, writeLifeModeHint } from '@/entities/user';
 import { OnbFrame } from '@/features/auth';
-import { DatingResultLine, datingResultKey } from '@/features/track-pregnancy';
 import { useRouter } from '@/shared/i18n';
 import { today } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
@@ -64,7 +61,6 @@ const PREPARED_HOLD_MS = 600;
  */
 export function PregnancyOnboardingPage() {
   const t = useTranslations('pregnancyV2.setup');
-  const tv = useTranslations('pregnancyV2');
   const tf = useTranslations('onboarding.flow');
   const router = useRouter();
 
@@ -75,8 +71,6 @@ export function PregnancyOnboardingPage() {
   const [withHistoryAnswers, setWithHistoryAnswers] = useState(true);
   const [failed, setFailed] = useState(false);
   const [prepared, setPrepared] = useState(false);
-  // The ACOG re-dating outcome of the saved scan (D-169): shown before `/pregnancy`.
-  const [saved, setSaved] = useState<OnboardingDating | null>(null);
 
   const copy = useSetupCopy().data;
   const activate = useActivatePregnancy();
@@ -119,13 +113,10 @@ export function PregnancyOnboardingPage() {
     setPrepared(false);
     setStep('preparing');
     try {
-      let result: OnboardingResult | null = null;
       await atLeast(
         finishPregnancySetup({
           activate: () => activate.mutateAsync(),
-          onboard: async () => {
-            result = await onboard.mutateAsync(withHistory(body, withHistoryAnswers ? history : null));
-          },
+          onboard: () => onboard.mutateAsync(withHistory(body, withHistoryAnswers ? history : null)),
           confirm: () => confirm.mutateAsync(),
           storeMode: () => storeMode.mutateAsync({ mode: 'pregnancy' }),
         }),
@@ -136,10 +127,8 @@ export function PregnancyOnboardingPage() {
       void queryClient.invalidateQueries();
       setPrepared(true);
       await new Promise((resolve) => setTimeout(resolve, PREPARED_HOLD_MS));
-      // A scan saved next to an LMP was compared by the server: say what it decided before leaving.
-      const dating = (result as OnboardingResult | null)?.dating ?? null;
-      if (datingResultKey(dating)) setSaved(dating);
-      else router.replace('/pregnancy');
+      // Straight into pregnancy mode (Today) — no in-between «setup» screen.
+      router.replace('/pregnancy');
     } catch {
       setFailed(true);
       setStep('review');
@@ -147,18 +136,6 @@ export function PregnancyOnboardingPage() {
   };
 
   if (guard.current === 'pending' || leaving) return <OnbFrame privacyNote={false} />;
-
-  if (saved) {
-    return (
-      <OnbFrame
-        title={tv('today.setupCta')}
-        privacyNote={false}
-        primary={{ label: t('continue'), onClick: () => router.replace('/pregnancy'), pilot: pilot('preg.setup-continue') }}
-      >
-        <DatingResultLine dating={saved} />
-      </OnbFrame>
-    );
-  }
 
   const error = failed ? (
     <p className="onb2-error" role="alert">

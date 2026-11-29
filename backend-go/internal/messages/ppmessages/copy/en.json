@@ -1,0 +1,54 @@
+{
+    "pp.fever": {
+        "title": "Your temperature is high",
+        "body": "A fever after birth can be a sign of infection, so don’t wait. Call 115 now or go to the emergency department.",
+        "seen": "Today you logged a temperature in the fever range.",
+        "confidence": "This comes from your own log, not a diagnosis; a fever after birth should be checked the same day.",
+        "contact": "Call 115"
+    },
+    "pp.pad_per_hour": {
+        "title": "A pad soaked in under an hour",
+        "body": "This is heavy bleeding and needs to be checked straight away. Call 115 now or go to the emergency department.",
+        "seen": "Today you logged a pad soaked in under an hour.",
+        "confidence": "This comes from your own log, not a diagnosis; bleeding this heavy needs to be checked straight away.",
+        "contact": "Call 115"
+    },
+    "pp.severe_pain": {
+        "title": "You have severe pain",
+        "body": "Take severe pain in your belly, chest, head or calf after birth seriously. Call 115 now or go to the emergency department.",
+        "seen": "Today you logged severe pain.",
+        "confidence": "This comes from your own log, not a diagnosis; severe pain after birth needs to be checked straight away.",
+        "contact": "Call 115"
+    },
+    "pp.breathless": {
+        "title": "You are short of breath",
+        "body": "Shortness of breath after birth needs to be checked straight away, even if it is mild. Call 115 now or go to the emergency department.",
+        "seen": "Today you logged shortness of breath.",
+        "confidence": "This comes from your own log, not a diagnosis; shortness of breath after birth needs to be checked straight away.",
+        "contact": "Call 115"
+    },
+    "pp.heavy_bleeding": {
+        "title": "You logged heavy bleeding",
+        "body": "If you soak a full pad in an hour or the bleeding suddenly gets heavier, call your doctor or 115 now.",
+        "seen": "Today you logged your postpartum bleeding as heavy.",
+        "confidence": "This comes from your own log, not a diagnosis; your doctor or midwife can tell whether it is expected.",
+        "contact": "Call 115"
+    },
+    "pp.large_clots": {
+        "title": "You logged large clots",
+        "body": "Tell your doctor about large clots (bigger than a walnut) after the first days. If they come with heavy bleeding or dizziness, call now.",
+        "seen": "Today you logged passing large clots.",
+        "confidence": "This comes from your own log, not a diagnosis; your doctor or midwife can tell whether it is expected.",
+        "contact": "Call 115"
+    },
+    "pp.checkin_short": {
+        "title": "Weekly mood check-in",
+        "body": "Three short questions; it takes less than a minute.",
+        "cta": "Start"
+    },
+    "pp.checkin_full": {
+        "title": "Full mood check-in",
+        "body": "10 short questions every two weeks, so you can see how you are doing over time.",
+        "cta": "Start"
+    }
+}

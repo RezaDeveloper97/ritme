@@ -1,7 +1,9 @@
 package messages_test
 
 import (
+	"context"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
@@ -20,14 +22,17 @@ func weekTip(locale string) map[string]any {
 	}
 }
 
-func alertRow(locale string) map[string]any {
+// legendRow is the pregnancy Alerts screen's legend (the one item of group pregnancy_alert since goose 00136): a typed
+// payload with a nested object.
+func legendRow(locale string) map[string]any {
+	level := func(l string) map[string]any { return map[string]any{"label": l, "description": l + " text"} }
 	return map[string]any{
-		"group": "pregnancy_alert", "item_key": "severe_symptom_count", "locale": locale,
+		"group": "pregnancy_alert", "item_key": "legend", "locale": locale,
 		"payload": map[string]any{
-			"enabled": true, "level": "follow_up", "window_days": 7,
-			"params": map[string]any{"min_count": 3, "symptoms": []any{"nausea", "fatigue"}},
-			"title":  "{count} severe", "what_we_saw": "Saw", "how_sure": "Sure", "advice": "Advice",
-			"actions": []any{map[string]any{"key": "ack", "label": "OK"}}, "contact": nil,
+			"window_note": "Last {days} days", "title": "Levels",
+			"levels": map[string]any{"info": level("Info"), "suggestion": level("Tip"), "follow_up": level("Follow"),
+				"urgent": level("Urgent")},
+			"disclaimer": "Not a diagnosis",
 		},
 	}
 }
@@ -44,7 +49,7 @@ func TestStoreRegistered(t *testing.T) {
 	assert.Equal(t, "fa", m["locale"])
 	assert.Equal(t, "pregnancy_week_tip / 8", m["label"])
 	assert.Equal(t, true, m["is_active"])
-	assert.Equal(t, true, m["is_approved"])
+	assert.Equal(t, false, m["is_approved"], "a new row waits for an admin's approval (D-215)")
 	assert.Equal(t, map[string]any{"title": "Tip", "body": "Body", "read_minutes": float64(2),
 		"article_url": "/pregnancy/weeks/8"}, m["payload"], "schema order, unknown keys dropped")
 	// Stored raw, like the seed rows: no \/ or \uXXXX escaping (QA 2026-09-29-c L8).
@@ -81,11 +86,11 @@ func TestStoreRegistered(t *testing.T) {
 
 	// Flags and label.
 	body = weekTip("en")
-	body["is_approved"] = false
+	body["is_approved"] = true
 	body["label"] = "Week 8"
 	r = c.JSON(fiber.MethodPost, "/messages", body)
 	require.Equal(t, 201, r.Status, r.Body)
-	assert.Equal(t, false, r.Obj("message")["is_approved"])
+	assert.Equal(t, true, r.Obj("message")["is_approved"], "an explicit approval at creation is kept")
 	assert.Equal(t, "Week 8", r.Obj("message")["label"])
 
 	// Guards.
@@ -95,37 +100,32 @@ func TestStoreRegistered(t *testing.T) {
 	assert.Equal(t, 419, noToken.JSON(fiber.MethodPost, "/messages", weekTip("fa")).Status)
 }
 
-func TestStoreAlertRuleParams(t *testing.T) {
+func TestStoreTypedNested(t *testing.T) {
 	e := newEnv(t)
 	c := e.As(admintest.EditorID)
+	_, err := e.DB.ExecContext(context.Background(), "DELETE FROM message_contents WHERE `group` = 'pregnancy_alert'")
+	require.NoError(t, err)
 
-	bad := alertRow("fa")
-	p := bad["payload"].(map[string]any)
-	p["params"] = map[string]any{"min_count": 0, "symptoms": []any{"nausea", "nausea", "bleeding"}}
-	p["level"] = "panic"
-	p["actions"] = []any{map[string]any{"key": "dance", "label": "x"}}
+	bad := legendRow("fa")
+	bad["payload"].(map[string]any)["levels"].(map[string]any)["info"] = map[string]any{"label": strings.Repeat("x", 61)}
 	r := c.JSON(fiber.MethodPost, "/messages", bad)
 	require.Equal(t, 422, r.Status)
-	for _, f := range []string{"payload.params.min_count", "payload.params.symptoms.2", "payload.level", "payload.actions.0.key"} {
-		assert.Contains(t, r.Errors(), f)
-	}
+	assert.Contains(t, r.Errors(), "payload.levels.info.label")
 
-	r = c.JSON(fiber.MethodPost, "/messages", alertRow("fa"))
+	r = c.JSON(fiber.MethodPost, "/messages", legendRow("fa"))
 	require.Equal(t, 201, r.Status, r.Body)
 	id := r.Obj("message")["id"].(float64)
 
-	// Typed PUT: a partial payload keeps the nested params / actions (the legacy merge would
-	// flatten them into string lists) and is validated against the schema.
+	// Typed PUT: a partial payload keeps the nested levels and is validated against the schema.
 	r = c.JSON(fiber.MethodPut, "/messages/"+ftoa(id), map[string]any{"payload": map[string]any{"title": "New"}})
 	require.Equal(t, 200, r.Status, r.Body)
 	pl := r.Obj("message")["payload"].(map[string]any)
 	assert.Equal(t, "New", pl["title"])
-	assert.Equal(t, map[string]any{"min_count": float64(3), "symptoms": []any{"nausea", "fatigue"}}, pl["params"])
-	assert.Equal(t, []any{map[string]any{"key": "ack", "label": "OK"}}, pl["actions"])
+	assert.Equal(t, map[string]any{"label": "Urgent", "description": "Urgent text"}, pl["levels"].(map[string]any)["urgent"])
 
-	r = c.JSON(fiber.MethodPut, "/messages/"+ftoa(id), map[string]any{"payload": map[string]any{"window_days": 99}})
+	r = c.JSON(fiber.MethodPut, "/messages/"+ftoa(id), map[string]any{"payload": map[string]any{"title": strings.Repeat("x", 256)}})
 	require.Equal(t, 422, r.Status)
-	assert.Contains(t, r.Errors(), "payload.window_days")
+	assert.Contains(t, r.Errors(), "payload.title")
 }
 
 func TestMissingAndRegistry(t *testing.T) {
@@ -159,88 +159,30 @@ func TestMissingAndRegistry(t *testing.T) {
 	fields := r.Data()["fields"].([]any)
 	assert.Equal(t, "title", fields[0].(map[string]any)["key"])
 
-	r = c.Get("/messages/registry/pregnancy_alert/bp_high")
+	r = c.Get("/messages/registry/pregnancy_alert/legend")
 	require.Equal(t, 200, r.Status)
-	assert.Equal(t, []any{"systolic", "diastolic"}, r.Data()["placeholders"])
+	assert.Equal(t, []any{"days"}, r.Data()["placeholders"])
+	assert.Equal(t, 404, c.Get("/messages/registry/pregnancy_alert/bp_high").Status, "the rules are preg.* message rules")
 
-	r = c.Get("/messages/registry/cycle_base_non_ttc/menstruation")
+	r = c.Get("/messages/registry/bmi_message/normal")
 	require.Equal(t, 200, r.Status)
 	assert.Equal(t, false, r.Data()["typed"])
-	assert.NotEmpty(t, r.Data()["template"].(map[string]any)["short"], "template = code fallback copy")
+	assert.NotEmpty(t, r.Data()["template"].(map[string]any)["message"], "template = code fallback copy")
 
 	assert.Equal(t, 404, c.Get("/messages/registry/pregnancy_alert/nope").Status)
 }
 
-// condition_nudge (CB-COND-06b): the heavy pain / bleeding nudge copy is created and edited like any typed group;
-// the engine (internal/messages/conditionnudges) reads the row by (group, rule key, locale).
-func TestStoreAndEditConditionNudge(t *testing.T) {
+// D-216: the groups whose messages moved into the engine are not registered — nothing is created in them.
+func TestStoreRetiredGroupIsRejected(t *testing.T) {
 	e := newEnv(t)
 	c := e.As(admintest.EditorID)
-
-	r := c.JSON(fiber.MethodPost, "/messages", map[string]any{
-		"group": "condition_nudge", "item_key": "heavy_pain", "locale": "fa",
-		"payload": map[string]any{"title": "درد زیاد", "body": "{days} روز درد", "action": "دفترچه درد",
-			"doctor_action": "پزشک", "extra": "dropped"},
-	})
-	require.Equal(t, 201, r.Status, r.Body)
-	m := r.Obj("message")
-	assert.Equal(t, "condition_nudge", m["group"])
-	assert.Equal(t, "heavy_pain", m["item_key"])
-	assert.Equal(t, map[string]any{"title": "درد زیاد", "body": "{days} روز درد", "action": "دفترچه درد",
-		"doctor_action": "پزشک"}, m["payload"], "schema order, unknown keys dropped")
-
-	id := ftoa(m["id"].(float64))
-	r = c.JSON(fiber.MethodPut, "/messages/"+id, map[string]any{
-		"payload": map[string]any{"title": "درد شدید", "body": "{days} روز", "action": "باز کن", "doctor_action": "پزشک"},
-	})
-	require.Equal(t, 200, r.Status, r.Body)
-	assert.Equal(t, "درد شدید", r.Obj("message")["payload"].(map[string]any)["title"])
-
-	// Every text is required; an unknown rule key is refused.
-	r = c.JSON(fiber.MethodPost, "/messages", map[string]any{
-		"group": "condition_nudge", "item_key": "heavy_bleeding", "locale": "en",
-		"payload": map[string]any{"title": "Heavy flow"},
-	})
-	require.Equal(t, 422, r.Status)
-	assert.Contains(t, r.Errors(), "payload.body")
-	r = c.JSON(fiber.MethodPost, "/messages", map[string]any{
-		"group": "condition_nudge", "item_key": "spotting", "locale": "en",
-		"payload": map[string]any{"title": "T", "body": "B", "action": "A", "doctor_action": "D"},
-	})
-	require.Equal(t, 422, r.Status)
-	assert.Contains(t, r.Errors(), "item_key")
-
-	r = c.Get("/messages/registry/condition_nudge/heavy_bleeding")
-	require.Equal(t, 200, r.Status, r.Body)
-	assert.Equal(t, true, r.Data()["typed"])
-	assert.Equal(t, []any{"days"}, r.Data()["placeholders"])
-}
-
-// menopause_message (CB-MENO-12): the menopause reminder / alert copy is a typed group like condition_nudge; the
-// engine (internal/messages/menomessages) reads the row by (group, rule key, locale).
-func TestStoreMenopauseMessage(t *testing.T) {
-	e := newEnv(t)
-	c := e.As(admintest.EditorID)
-
-	r := c.JSON(fiber.MethodPost, "/messages", map[string]any{
-		"group": "menopause_message", "item_key": "score_worsened", "locale": "fa",
-		"payload": map[string]any{"title": "امتیاز بالا رفت", "body": "{delta} واحد بیشتر", "action": "امتیاز", "x": "dropped"},
-	})
-	require.Equal(t, 201, r.Status, r.Body)
-	assert.Equal(t, map[string]any{"title": "امتیاز بالا رفت", "body": "{delta} واحد بیشتر", "action": "امتیاز"},
-		r.Obj("message")["payload"])
-
-	// The bleeding alert is catalog content, not a message_contents item.
-	r = c.JSON(fiber.MethodPost, "/messages", map[string]any{
-		"group": "menopause_message", "item_key": "postmenopausal_bleeding", "locale": "en",
-		"payload": map[string]any{"title": "T", "body": "B", "action": "A"},
-	})
-	require.Equal(t, 422, r.Status)
-	assert.Contains(t, r.Errors(), "item_key")
-
-	r = c.Get("/messages/registry/menopause_message/hrt_review")
-	require.Equal(t, 200, r.Status, r.Body)
-	assert.Equal(t, []any{"name", "date", "when", "days"}, r.Data()["placeholders"])
+	for group, key := range map[string]string{"condition_nudge": "heavy_pain", "menopause_message": "checkup_due", "cycle_override": "pain"} {
+		r := c.JSON(fiber.MethodPost, "/messages", map[string]any{"group": group, "item_key": key, "locale": "fa",
+			"payload": map[string]any{"title": "T", "body": "B"}})
+		require.Equal(t, 422, r.Status, group)
+		assert.Contains(t, r.Errors(), "group", group)
+		assert.Equal(t, 404, c.Get("/messages/registry/"+group+"/"+key).Status, group)
+	}
 }
 
 func ftoa(f float64) string { return strconv.FormatInt(int64(f), 10) }

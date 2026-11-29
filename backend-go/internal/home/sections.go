@@ -24,7 +24,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
 )
 
-// The sections of backend/app/Services/HomePage/Sections (minus tasks and affirmation, D-214), one type each. A section that
+// The sections of backend/app/Services/HomePage/Sections (minus tasks and affirmation, D-218), one type each. A section that
 // returns an error (or panics) is logged and omitted by Page.
 
 // allModes is AbstractHomeSection::supports(): visible in every mode.

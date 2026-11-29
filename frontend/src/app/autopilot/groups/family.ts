@@ -110,7 +110,6 @@ export const FAMILY_TARGETS: readonly CatalogTarget[] = [
   { id: 'preg.setup-review', value: 'action', titleKey: 'targets.preg_setup_review', surface: { route: '/pregnancy/setup' }, reveal: () => [{ do: 'expand', target: `preg.setup-next` }] },
   { id: 'preg.setup-finish', value: 'action', titleKey: 'targets.preg_setup_finish', surface: { route: '/pregnancy/setup' }, reveal: () => [{ do: 'expand', target: `preg.setup-next` }, { do: 'expand', target: `preg.setup-review` }] },
   { id: 'preg.setup-change-basis', value: 'action', titleKey: 'targets.preg_setup_change_basis', surface: { route: '/pregnancy/setup' }, reveal: () => [{ do: 'expand', target: `preg.setup-next` }, { do: 'expand', target: `preg.setup-review` }] },
-  { id: 'preg.setup-continue', value: 'action', titleKey: 'targets.preg_setup_continue', surface: { route: '/pregnancy/setup' } },
   { id: 'baby.feed-child', value: 'single', titleKey: 'targets.baby_feed_child' },
   { id: 'baby.feed-type:*', value: 'action' },
   { id: 'baby.feed-side:*', value: 'action' },

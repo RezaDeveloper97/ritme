@@ -139,7 +139,7 @@ Pregnancy-mode bottom nav: امروز · تقویم · (+ ثبت امروز, gra
 | GET | `/pregnancy/v2/report?from=&to=` | data for the doctor PDF (symptom timeline, weights, notes) |
 | GET | `/pregnancy/v2/alerts` | last 7 days + level legend texts |
 | POST | `/pregnancy/v2/alerts/{id}/actions/{action}` | `ack`, `add_to_visit_note` |
-| admin | `/api/admin/v1/pregnancy-weeks/{n}/details`, `/pregnancy-care-items[/{id}]`, `/pregnancy-alert-rules[/{key}]`, `POST /messages` (create in registered group) | editor + super |
+| admin | `/api/admin/v1/pregnancy-weeks/{n}/details`, `/pregnancy-care-items[/{id}]`, (alert rules: `preg.*` message rules since D-216), `POST /messages` (create in registered group) | editor + super |
 
 Activation/onboarding keep the v1 endpoints (`/pregnancy/activate`, `/onboarding`, `/profile`).
 

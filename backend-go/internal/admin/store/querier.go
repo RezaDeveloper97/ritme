@@ -115,6 +115,8 @@ type Querier interface {
 	// Every bucket of the user, newest first, with the period that bounds a plan / trial bucket.
 	AdminUserAiCreditGrants(ctx context.Context, userID uint64) ([]AdminUserAiCreditGrantsRow, error)
 	AdminUserAiCreditSpends(ctx context.Context, userID uint64) ([]AdminUserAiCreditSpendsRow, error)
+	// One chunk is written: move the cursor and add its rows.
+	AdvanceAdminBroadcast(ctx context.Context, arg AdvanceAdminBroadcastParams) error
 	AnyDefaultLanguage(ctx context.Context) (bool, error)
 	ApproveLearningInstructor(ctx context.Context, arg ApproveLearningInstructorParams) error
 	// unique:articles,slug (->ignore($article) when except_id > 0).
@@ -145,6 +147,7 @@ type Querier interface {
 	// ---------------------------------------------------------------------------
 	// Banners
 	CountAdminBanners(ctx context.Context) (int64, error)
+	CountAdminBroadcasts(ctx context.Context) (int64, error)
 	// ---------------------------------------------------------------------------
 	// Challenges (ChallengeController::filtered). day = 0: no cycle-day filter; otherwise
 	// Challenge::scopeForCycleDay (untargeted rows match every day).
@@ -168,6 +171,11 @@ type Querier interface {
 	CountAdminRecommendations(ctx context.Context, arg CountAdminRecommendationsParams) (int64, error)
 	CountAdmins(ctx context.Context) (int64, error)
 	CountAdminsByRole(ctx context.Context) ([]CountAdminsByRoleRow, error)
+	// The size of a filtered audience: every account that is not blocked and matches the directory filters (NULL = no
+	// filter; the same columns as CountAdminDirectory). push_only = 1 counts only users with a Web Push subscription.
+	CountBroadcastAudience(ctx context.Context, arg CountBroadcastAudienceParams) (int64, error)
+	// How many of these users have at least one Web Push subscription (the preview's «اعلان فعال»).
+	CountBroadcastPushUsers(ctx context.Context, userIds []uint64) (int64, error)
 	CountCompanionLinksByTypeStatus(ctx context.Context) ([]CountCompanionLinksByTypeStatusRow, error)
 	CountCompletionsOn(ctx context.Context, completionDate civildate.Date) (int64, error)
 	CountHealthAccessRequests(ctx context.Context, arg CountHealthAccessRequestsParams) (int64, error)
@@ -208,6 +216,9 @@ type Querier interface {
 	// blocked = [1971-01-02, 2037-12-31]. See users.statusRange.
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)
 	CreateAdmin(ctx context.Context, arg CreateAdminParams) (sql.Result, error)
+	// Admin broadcasts (goose 00139): a notification for a list of mobiles, a saved segment or everyone. The job writes
+	// inbox rows (user_notifications, type `announcement`); the inbox push sender does the rest.
+	CreateAdminBroadcast(ctx context.Context, arg CreateAdminBroadcastParams) (int64, error)
 	CreateAdminSegment(ctx context.Context, arg CreateAdminSegmentParams) (int64, error)
 	CreateArticle(ctx context.Context, arg CreateArticleParams) (sql.Result, error)
 	CreateBanner(ctx context.Context, arg CreateBannerParams) (sql.Result, error)
@@ -246,10 +257,12 @@ type Querier interface {
 	// Rows the nightly rebuild did not touch (users no longer in scope).
 	DeleteStaleAdminUserActivity(ctx context.Context, beforeDay civildate.Date) (int64, error)
 	DeleteUser(ctx context.Context, id uint64) (sql.Result, error)
+	FinishAdminBroadcast(ctx context.Context, arg FinishAdminBroadcastParams) error
 	FirstActiveLanguageID(ctx context.Context) (uint64, error)
 	FirstProfileID(ctx context.Context, userID uint64) (uint64, error)
 	// Verification reads the head without locking it (inside a read-only REPEATABLE READ snapshot).
 	GetAdminAuditChainHead(ctx context.Context) (AdminAuditChainHead, error)
+	GetAdminBroadcast(ctx context.Context, id uint64) (AdminBroadcast, error)
 	// EloquentUserProvider::retrieveByCredentials (email only; is_active is checked in Go).
 	GetAdminByEmail(ctx context.Context, email string) (Admin, error)
 	// Admin API core (T-M2-20): admin accounts, dashboard, user management.
@@ -292,6 +305,10 @@ type Querier interface {
 	// ---------------------------------------------------------------------------
 	// Audit log
 	InsertAdminAuditLog(ctx context.Context, arg InsertAdminAuditLogParams) error
+	// One chunk of a filtered broadcast: an inbox row for every matching account in (after_id, upto_id].
+	InsertBroadcastNotices(ctx context.Context, arg InsertBroadcastNoticesParams) (int64, error)
+	// A broadcast to named accounts (audience `mobiles`): one inbox row each, blocked accounts left out.
+	InsertBroadcastNoticesForUsers(ctx context.Context, arg InsertBroadcastNoticesForUsersParams) (int64, error)
 	InsertChainedAdminAuditLog(ctx context.Context, arg InsertChainedAdminAuditLogParams) (int64, error)
 	InsertClinicalConfigApproval(ctx context.Context, arg InsertClinicalConfigApprovalParams) error
 	InsertClinicalConfigVersion(ctx context.Context, arg InsertClinicalConfigVersionParams) (int64, error)
@@ -321,6 +338,7 @@ type Querier interface {
 	// Walk the log by id from after_id (verification and genesis), oldest first.
 	ListAdminAuditLogsForChain(ctx context.Context, arg ListAdminAuditLogsForChainParams) ([]AdminAuditLog, error)
 	ListAdminBanners(ctx context.Context, arg ListAdminBannersParams) ([]Banner, error)
+	ListAdminBroadcasts(ctx context.Context, arg ListAdminBroadcastsParams) ([]ListAdminBroadcastsRow, error)
 	ListAdminChallenges(ctx context.Context, arg ListAdminChallengesParams) ([]Challenge, error)
 	ListAdminCompanionLinks(ctx context.Context, arg ListAdminCompanionLinksParams) ([]ListAdminCompanionLinksRow, error)
 	// CountAdminDirectory's filters, one page newest signup first (KEY users.created_at).
@@ -347,6 +365,8 @@ type Querier interface {
 	ListApprovedClinicalConfigVersions(ctx context.Context) ([]ListApprovedClinicalConfigVersionsRow, error)
 	// Daily impression / click counters of one banner (newest day first); aggregate only, no user data.
 	ListBannerStats(ctx context.Context, arg ListBannerStatsParams) ([]ListBannerStatsRow, error)
+	// The accounts behind a list of normalised mobiles (users.mobile is UNIQUE); blocked accounts are left out.
+	ListBroadcastUsersByMobile(ctx context.Context, mobiles []sql.NullString) ([]ListBroadcastUsersByMobileRow, error)
 	// Challenge::orderBy('sort_order')->orderBy('id')->get(['id', 'title']) (report filter).
 	ListChallengeTitles(ctx context.Context) ([]ListChallengeTitlesRow, error)
 	ListClinicalConfigApprovals(ctx context.Context) ([]ListClinicalConfigApprovalsRow, error)
@@ -399,11 +419,15 @@ type Querier interface {
 	// (BEFORE UPDATE / DELETE triggers), so row_hash is computed before the insert. The writer locks the head's one row,
 	// never the log's tail, so inserts take no gap locks on the log.
 	LockAdminAuditChainHead(ctx context.Context) (AdminAuditChainHead, error)
+	// The job's read of its row: held for the chunk's transaction, so two workers never fan the same chunk out.
+	LockAdminBroadcast(ctx context.Context, id uint64) (AdminBroadcast, error)
 	MaxClinicalConfigVersion(ctx context.Context, configKey string) (int64, error)
 	MaxInfoSectionSortOrder(ctx context.Context, group string) (int64, error)
 	MaxLanguageSortOrder(ctx context.Context) (int64, error)
 	MessageLocaleExists(ctx context.Context, locale string) (bool, error)
 	MoveAdminAuditChainHead(ctx context.Context, arg MoveAdminAuditChainHeadParams) error
+	// The last user id of the next chunk after the cursor (0 = no user is left).
+	NextBroadcastBound(ctx context.Context, arg NextBroadcastBoundParams) (int64, error)
 	PhaseContentTaken(ctx context.Context, arg PhaseContentTakenParams) (bool, error)
 	PregnancyWeekTaken(ctx context.Context, arg PregnancyWeekTakenParams) (bool, error)
 	// User::latest()->take(8).

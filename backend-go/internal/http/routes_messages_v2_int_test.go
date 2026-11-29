@@ -93,6 +93,9 @@ func TestMessagesV2Routes(t *testing.T) {
 	}
 	const at = "2026-10-11T12:00:00+03:30"
 	const sel = "/api/v1/messages/selected?placement=smart_tip"
+	// This test drives the slot machinery with its own rules: the seeded cycle smart tips (D-216, goose 00133) would
+	// answer the slot first.
+	exec("DELETE FROM message_rules WHERE rule_key LIKE 'tip.%'")
 
 	st, body := call(fiber.MethodGet, sel, "anon", nil)
 	assert.Equal(t, 401, st)

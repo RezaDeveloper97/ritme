@@ -35,21 +35,16 @@ import {
   type FertileLevel,
   type CycleSchedule,
 } from '@/entities/cycle';
-import { useFertilityToday } from '@/entities/fertility';
 import { HomeConditionNudge } from '@/entities/condition';
 import { LossCareReturn } from '@/entities/loss';
 import {
   dailyAdvice,
   feedLinkTarget,
-  feedState,
   localizeFeedText,
   slotItems,
-  useAckAlert,
-  useDailyMessage,
   useMessageEvent,
   useMessageFeed,
   useUserMode,
-  type DailyMessage,
   type FeedItem,
   type FeedLinkTarget,
 } from '@/entities/message';
@@ -78,7 +73,7 @@ import {
   weekOf,
 } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
-import { openSheet } from '@/shared/sheet';
+import { openSheet, sheetQuery } from '@/shared/sheet';
 import {
   Card,
   Icon,
@@ -106,7 +101,6 @@ import { LearnHomeCard } from '@/widgets/learn-home-card';
 import {
   FertilityChanceCard,
   FertilityTiles,
-  LhTipCard,
   TtcPhasePills,
   ttcPhase,
 } from '@/widgets/fertility-tiles';
@@ -114,7 +108,7 @@ import { SmartTipCard } from '@/widgets/smart-tip';
 import { TodayChallengeCard } from '@/widgets/today-challenge';
 import { TodayRemindersCard } from '@/widgets/today-reminders';
 
-import { feedItemKey, firstVisible, legacyDailyEnabled, usableLink } from '../model/feed-home';
+import { feedItemKey, firstVisible, usableLink } from '../model/feed-home';
 import { phaseFromMainPhase } from '../model/hero-state';
 import { ringNextMilestone } from '../model/ring-next';
 import { dismissPrompt, isPromptDismissed } from '../model/prompt-dismiss';
@@ -123,7 +117,7 @@ import { isEnginePayload, todayHero } from '../model/today-ui';
 
 import { PregnancyPromptCard } from './PregnancyPromptCard';
 import { FeedBanner, TodayBanner } from './TodayBanner';
-import { InAppModal, UrgentModal } from './FeedModals';
+import { InAppModal } from './FeedModals';
 import { PlusTrialOffer } from './PlusTrialOffer';
 import { TodayLogCard } from './TodayLogCard';
 import '@/shared/ui/styles/btn.css';
@@ -457,20 +451,18 @@ const TIP_ICONS: Record<string, IconName> = {
 /**
  * "توصیه‌های امروز" — the admin-managed recommendations the engine resolved for
  * today, carried on the cycle calculation we already fetch (no extra request).
- * Each tip shows its heading and the localized advice below it. When the engine
- * has no tips (incomplete profile), the short "do" suggestions from the daily
- * message stand in; with neither, the section renders nothing rather than
- * showing invented advice.
+ * Each tip shows its heading and the localized advice below it. The message
+ * engine's daily_advice wins when the feed answered; with neither, the section
+ * renders nothing rather than showing invented advice.
  */
 /** Tint per row, in the artboard's order (data → warm → brand). */
 const REC_TONES: Tone[] = ['data', 'warm', 'brand', 'bloom'];
 
 function Recommendations({
-  t, tips, dos, phase, advice, loc,
+  t, tips, phase, advice, loc,
 }: {
   t: T;
   tips: CycleDailyTip[];
-  dos: string[];
   /** The message engine's `daily_advice` (up to 3); wins over the legacy tips when the feed answered. */
   advice: FeedItem[];
   loc: Locale;
@@ -500,11 +492,7 @@ function Recommendations({
             : t('recommendations.fallbackTitle')),
         desc: tip.text as string | undefined,
       }))
-    : dos.slice(0, 4).map(text => ({
-        icon: 'check' as IconName,
-        title: text,
-        desc: undefined as string | undefined,
-      }));
+    : [];
 
   if (items.length === 0) return null;
 
@@ -665,15 +653,11 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   const todayQuery = useCycleToday();
   const todayData = todayQuery.data;
   // The message engine (SPEC §5.4): one feed for the banner, tip, advice, challenge and the two modals. When it does
-  // not answer (Laravel 404, network error, offline) the home is exactly what it was: built-in copy + legacy reads.
+  // not answer (network error, offline) the home shows its built-in copy and the calculation's own tips.
   const feedQuery = useMessageFeed();
-  const feedStatus = feedState(feedQuery);
   const feed = feedQuery.data ?? null;
-  const legacyDaily = legacyDailyEnabled(feedStatus);
-  const { data: daily } = useDailyMessage(undefined, legacyDaily);
   const router = useRouter();
   const sendEvent = useMessageEvent();
-  const ackAlert = useAckAlert();
   // Served messages she closed (or acted on) this session; the server's cap/cooldown takes over after the refetch.
   const [closedFeed, setClosedFeed] = useState<ReadonlySet<string>>(() => new Set());
   const profileQuery = useUserProfile();
@@ -688,8 +672,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   useEffect(() => {
     if (profileQuery.data) writeTtcHint(ttcProfile);
   }, [profileQuery.data, ttcProfile]);
-  // Same cache as the tiles (no extra request): the LH tip hides once today's test is logged.
-  const fertilityToday = useFertilityToday();
 
   const calc = todayData?.calculation ?? null;
 
@@ -721,11 +703,8 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
     ovulationDate,
     toPrediction,
   } = usePredictionSlots();
-  // A suppressed user gets the plain cycle home: no TTC chance card, tiles, LH tip or ovulation ring.
+  // A suppressed user gets the plain cycle home: no TTC chance card, tiles or ovulation ring.
   const isTtc = ttcProfile && !limits.hideFertility;
-
-  const message: DailyMessage | null = daily ?? null;
-  const dos = message?.primary.dos ?? [];
 
   // ── Selected-day info for the ring and the phase card ──
   const selApiDate = toApiDate(selectedDate);
@@ -734,7 +713,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   // A tapped past/future day loads its own calculation + message; today reuses
   // the queries above (same cache keys — no extra fetch).
   const { data: dateData, isFetching: dateFetching } = useCycleForDate(selApiDate, !isToday);
-  const { data: infoMessage } = useDailyMessage(isToday ? undefined : selApiDate, !isToday || legacyDaily);
 
   const infoCalc = (isToday ? todayData : dateData)?.calculation ?? null;
   const infoPred = infoCalc ? deriveCyclePredictions(infoCalc) : null;
@@ -777,7 +755,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   const infoPhaseDesc =
     infoView?.dailyCard?.subtitle ||
     (isToday
-      ? (infoMessage?.primary.shortMessage || t('nextPeriod.phaseDesc'))
+      ? t('nextPeriod.phaseDesc')
       : (infoPhase ? t(`phaseDescription.${infoPhase}`) : t('nextPeriod.phaseDesc')));
   // Selecting a past/future day fetches its data; dim the ring and the card
   // meanwhile so the placeholder values read as "loading", not as a broken
@@ -1010,12 +988,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
     isToday && infoView?.mainPhase === 'fertile' && daysToOvulation != null && daysToOvulation >= 0
       ? tf('home.chanceCard.inWindow', { days: daysToOvulation, n: formatNumber(daysToOvulation, loc) })
       : infoPhaseDesc;
-  // «امروز تست LH بزن»: today is in the fertile window and no LH test is logged yet.
-  const showLhTip =
-    isTtc &&
-    todayData?.cycleView?.mainPhase === 'fertile' &&
-    fertilityToday.data != null &&
-    fertilityToday.data.lh.value === null;
 
   // Today's data failed and nothing is cached: an error card with a retry
   // instead of a ring and cards full of «—».
@@ -1069,10 +1041,10 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   };
   const feedBannerAll = slotItems(feed, 'status_banner')[0] ?? null;
   const feedBanner = firstVisible(feedBannerAll ? [feedBannerAll] : [], closedFeed);
-  const feedTipServed = slotItems(feed, 'smart_tip').length > 0;
   const feedTip = firstVisible(slotItems(feed, 'smart_tip').slice(0, 1), closedFeed);
-  const urgentItem = firstVisible(slotItems(feed, 'urgent_modal').slice(0, 1), closedFeed);
-  const modalItem = urgentItem ? null : firstVisible(slotItems(feed, 'modal').slice(0, 1), closedFeed);
+  // The urgent alert is the shell's (widgets/urgent-alert, over every screen); the in-app modal waits behind it.
+  const urgentOpen = slotItems(feed, 'urgent_modal').length > 0;
+  const modalItem = urgentOpen ? null : firstVisible(slotItems(feed, 'modal').slice(0, 1), closedFeed);
 
   return (
     <div className="view">
@@ -1226,7 +1198,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             <Recommendations
               t={t}
               tips={calc?.dailyTips ?? []}
-              dos={dos}
               phase={todayPhase}
               advice={dailyAdvice(feed)}
               loc={loc}
@@ -1276,9 +1247,9 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
               loading={loadingInfo}
             />
           )}
-          {/* TTC quick tiles (M5) — under the chance card, then the LH tip (`v19_Main`). */}
+          {/* TTC quick tiles (M5) — under the chance card. «امروز تست LH بزن» is the engine's smart tip
+              (tip.ttc.lh_test, D-216). */}
           {isTtc && !booting && <FertilityTiles />}
-          {showLhTip && !booting && <LhTipCard />}
         </div>
         {booting ? (
           // First load: card-shaped placeholders in the feed's rhythm (no layout jump when it lands).
@@ -1310,11 +1281,9 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             {!teen && modules.learning && <LearnHomeCard />}
             {/* «چکاپ‌های دوره‌ای» (M4, /checkups/home). The «پیش‌بینی‌ها» card lives on /analysis. */}
             <CheckupsCard />
-            {/* «نکتهٔ هوشمند»: the engine's `smart_tip` when it has one, else the older daily-message tip.
-                No fallback while the feed loads, or after she closed the engine's tip. */}
+            {/* «نکتهٔ هوشمند»: the engine's `smart_tip` (phase, today's symptom or a combination — rules tip.*, D-216). */}
             <SmartTipCard
               item={feedTip}
-              fallback={feedStatus !== 'loading' && !feedTipServed}
               onCta={feedTip ? feedCta(feedTip) : null}
               onDismiss={feedTip ? () => dismissFeedItem(feedTip) : undefined}
             />
@@ -1344,15 +1313,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
         }}
       />}
 
-      {/* SPEC §5.4.1: the urgent message cannot be closed — only «دیدم» (POST /alerts/{id}/ack) clears it. */}
-      {urgentItem && (
-        <UrgentModal
-          item={urgentItem}
-          pending={ackAlert.isPending}
-          failed={ackAlert.isError}
-          onAck={() => ackAlert.mutate({ ruleId: urgentItem.id, alertId: urgentItem.alertId }, { onSuccess: () => closeFeedItem(urgentItem) })}
-        />
-      )}
       {modalItem && (
         <InAppModal
           item={modalItem}
@@ -1422,7 +1382,7 @@ export function HomePage() {
   const unresolved = life.isError && !legacy.data && !(legacy.isPending && legacy.fetchStatus !== 'idle');
   const mode = fresh ?? (unresolved ? null : hint);
   // CB-TEEN-04b: with no remembered mode, wait for `/profile/life-stage` instead of mounting the cycle home
-  // for a moment — it fires the cycle-only reads (`/messages/daily`, which 400s without period data) at a
+  // for a moment — it fires the cycle-only reads (the cycle calculation, empty without period data) at a
   // teen whose home never shows them.
   const waiting = !fresh && !hint && life.isPending && life.fetchStatus !== 'idle';
   // B-N4-05 (N2 stage bug B-1): a male companion account has no cycle home —
@@ -1432,15 +1392,17 @@ export function HomePage() {
   const ivf = fresh === 'ttc' && Boolean(life.data?.ivfIui);
 
   useEffect(() => {
+    // A sheet the link asked for (`/home?sheet=notifications` from `/alerts`) rides along: changing route closes it.
+    const carry = sheetQuery(window.location.search);
     if (companion) {
-      router.replace('/companion');
+      router.replace(`/companion${carry}`);
       return;
     }
     if (fresh) writeLifeModeHint(fresh);
-    if (fresh === 'pregnancy') router.replace('/pregnancy');
+    if (fresh === 'pregnancy') router.replace(`/pregnancy${carry}`);
     // B-N5-04 (N3 stage bug B-4): postpartum has its own home — never the cycle home.
-    if (fresh === 'postpartum') router.replace('/postpartum');
-    if (ivf) router.replace('/ivf');
+    if (fresh === 'postpartum') router.replace(`/postpartum${carry}`);
+    if (ivf) router.replace(`/ivf${carry}`);
   }, [companion, fresh, ivf, router]);
 
   // Server pass, first client render, an unknown mode, and the pregnancy / postpartum / IVF / companion

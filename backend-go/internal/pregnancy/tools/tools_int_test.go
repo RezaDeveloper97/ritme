@@ -336,12 +336,15 @@ func TestTools_ContractionTimer511(t *testing.T) {
 	assert.NotEqual(t, float64(sessionID), r.data()["id"])
 }
 
-// B-N5-09: with the admin-set contact_phone param the urgent alert's contact is {text, phone}.
+// B-N5-09: with the rule's contact_phone (the maternity unit's number) the urgent alert's contact is {text, phone}.
 func TestTools_ContractionTimer511ContactPhone(t *testing.T) {
 	e := setup(t)
-	_, err := e.db.Exec(`UPDATE message_contents SET payload = JSON_SET(payload, '$.params.contact_phone', '021 6612 3456')
-		WHERE ` + "`group`" + ` = 'pregnancy_alert' AND item_key = 'contractions_511'`)
+	_, err := e.db.Exec(`UPDATE message_rules SET content = JSON_SET(content, '$.contact_phone', '021 6612 3456')
+		WHERE rule_key = 'preg.contractions_511'`)
 	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = e.db.Exec(`UPDATE message_rules SET content = JSON_REMOVE(content, '$.contact_phone') WHERE rule_key = 'preg.contractions_511'`)
+	})
 	_, tok := e.user(t, "09120000001", true)
 	c := "/api/v1/pregnancy/contractions"
 	var r response

@@ -2,16 +2,16 @@ group: home
 entries:
   # D-169 (task T-M10-18, engine v6 M10, user OK 2026-10-21): the trimester is by completed days (ACOG CO 700: T1 to
   # 13+6; Laravel's `weeks <= 12` put 13+0 … 13+6 in trimester 2). The manual 12+0 persona is 13+0 on the contract
-  # day, so the trimester-keyed smart tip (sections[2] since D-214 dropped `tasks`) carries the first-trimester copy.
+  # day, so the trimester-keyed smart tip (sections[2] since D-218 dropped `tasks`) carries the first-trimester copy.
   - case: "index.pregnant_manual_w14.*"
     step: 1
     where: data.sections[2].data.text
     deviation: D-169
     reason: smart tip keyed by the trimester (13+0 → trimester 1 copy)
-  # D-214 (user OK 2026-11-29): the `tasks` and `affirmation` sections are gone, so the 404 of an unknown section
+  # D-218 (user OK 2026-11-29): the `tasks` and `affirmation` sections are gone, so the 404 of an unknown section
   # lists 15 keys instead of Laravel's 17. (The removed sections themselves were patched out of the Laravel goldens:
   # the positional array diff cannot skip one element without hiding the whole `sections` array.)
   - case: "section_unknown.*"
     where: available_sections.**
-    deviation: D-214
+    deviation: D-218
     reason: available_sections without tasks and affirmation

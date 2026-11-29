@@ -1,7 +1,7 @@
 # Home screen: /home, /home/sections/{section}, challenge toggle.
 # Fixture: engaged (1018) completed challenges 1 and 2; challenges 1-25 are active.
-# D-214: the `tasks` and `affirmation` sections and POST /home/tasks/{task}/toggle are removed in Go; the Laravel
-# goldens were patched to drop them (re-recording from Laravel brings them back — re-apply the patch, see D-214).
+# D-218: the `tasks` and `affirmation` sections and POST /home/tasks/{task}/toggle are removed in Go; the Laravel
+# goldens were patched to drop them (re-recording from Laravel brings them back — re-apply the patch, see D-218).
 # Case format: backend-go/cmd/contract/cases.go (StepSpec / CaseSpec doc comments).
 group: home
 defaults:

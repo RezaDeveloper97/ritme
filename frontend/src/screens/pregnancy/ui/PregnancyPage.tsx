@@ -13,6 +13,7 @@ import {
   type WeekTip,
 } from '@/entities/pregnancy';
 import { isLossCareOpen, LossCareReturn, useLossState } from '@/entities/loss';
+import { dailyAdvice, feedLinkTarget, localizeFeedText, slotItems, useMessageEvent, useMessageFeed } from '@/entities/message';
 import { Link, type Locale, useDirection } from '@/shared/i18n';
 import { pilot } from '@/shared/pilot';
 import { openSheet } from '@/shared/sheet';
@@ -45,6 +46,7 @@ import { HeaderActions } from '@/widgets/notification-bell';
 import { PregnancyCareChecklist } from '@/widgets/pregnancy-care-checklist';
 import { TodayRemindersCard } from '@/widgets/today-reminders';
 
+import { selectPregnancySmartTip } from '../model/smart-tip';
 import { WeekRing } from './WeekRing';
 import '@/shared/ui/styles/preg.css';
 import '@/shared/ui/styles/pgn.css';
@@ -264,10 +266,21 @@ function DeliveredCard({ t }: { t: T }) {
   );
 }
 
-function TipCard({ tip, week, t }: { tip: WeekTip; week: number; t: T }) {
+/**
+ * «نکتهٔ هوشمند» of the pregnancy home (D-216): the engine's smart tip of the day when one matches (a symptom of
+ * today's log, rules tip.preg.*), else the week's tip; the trimester's advice lines (advice.preg.*) under it. See
+ * `model/smart-tip.ts`.
+ */
+function SmartTipCard({ week: weekTip, weekNumber, t }: { week: WeekTip | null; weekNumber: number; t: T }) {
   const isRtl = useDirection() === 'rtl';
-  const tipWeek = tip.week ?? week;
-  const href = tip.link ?? `/pregnancy/weeks/${tipWeek}`;
+  const loc = useLocale() as Locale;
+  const { data: feed } = useMessageFeed();
+  const sendEvent = useMessageEvent();
+  const tip = selectPregnancySmartTip(weekTip, slotItems(feed, 'smart_tip')[0] ?? null, dailyAdvice(feed));
+  if (!tip) return null;
+  const tipWeek = weekTip?.week ?? weekNumber;
+  const href = weekTip?.link ?? `/pregnancy/weeks/${tipWeek}`;
+  const cta = tip.item?.ctaText ? feedLinkTarget(tip.item.ctaDeeplink) : null;
   const more = (
     <>
       {t('today.readMore', { week: tipWeek })}
@@ -275,17 +288,34 @@ function TipCard({ tip, week, t }: { tip: WeekTip; week: number; t: T }) {
     </>
   );
   return (
-    <Card as="section" className="pgn-sect pgn-tip" aria-labelledby="pgn-tip">
+    <Card as="section" className="pgn-sect pgn-tip" aria-labelledby="pgn-tip" data-tip-kind={tip.kind}>
       <div className="pgn-sect-head">
-        <span className="pgn-eyebrow">{t('today.tipEyebrow')}</span>
-        {tip.readMinutes != null && (
-          <span className="pgn-meta">{t('today.readMinutes', { minutes: tip.readMinutes })}</span>
+        <span className="pgn-eyebrow">{tip.kind === 'message' ? t('today.tipEyebrowToday') : t('today.tipEyebrow')}</span>
+        {tip.kind === 'week' && weekTip?.readMinutes != null && (
+          <span className="pgn-meta">{t('today.readMinutes', { minutes: weekTip.readMinutes })}</span>
         )}
       </div>
-      <h2 id="pgn-tip" className="pgn-sect-title">
-        {tip.title}
+      <h2 id="pgn-tip" className={tip.title ? 'pgn-sect-title' : 'sr-only'}>
+        {tip.title ? localizeFeedText(tip.title, loc) : t('today.tipTitle')}
       </h2>
-      <p className="pgn-body-text">{tip.body}</p>
+      <p className="pgn-body-text">{localizeFeedText(tip.body, loc)}</p>
+      {tip.item && cta?.kind === 'route' ? (
+        <Link
+          href={cta.path as never}
+          className="pgn-tip-action"
+          onClick={() => tip.item && sendEvent.mutate({ item: tip.item, event: 'clicked' })}
+        >
+          <Icon name="sparkle" size={16} fill="currentColor" strokeWidth={0} aria-hidden />
+          <span>{localizeFeedText(tip.item.ctaText ?? '', loc)}</span>
+        </Link>
+      ) : null}
+      {tip.extras.length > 0 && (
+        <ul className="pgn-tip-extras">
+          {tip.extras.map((line) => (
+            <li key={line.id}>{localizeFeedText(line.text, loc)}</li>
+          ))}
+        </ul>
+      )}
       {/^https?:\/\//.test(href) ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className="pgn-link">
           {more}
@@ -386,7 +416,7 @@ export function PregnancyPage() {
       {/* CB-NAV-03b: «برای امروز» = reminders + to-do row, like the other homes. */}
       <ForToday reminders={<TodayRemindersCard hideAppointmentId={data.nextVisit?.appointmentId ?? null} />} />
       {data.nextVisit && <NextVisitCard visit={data.nextVisit} t={t} />}
-      {data.tip && <TipCard tip={data.tip} week={data.progress.week} t={t} />}
+      <SmartTipCard week={data.tip} weekNumber={data.progress.week} t={t} />
       <PregnancyCareChecklist week={data.progress.week} tasks={data.tasks} />
       {postpartumOn && data.progress.week >= DELIVERED_FROM_WEEK && <DeliveredCard t={t} />}
     </Shell>

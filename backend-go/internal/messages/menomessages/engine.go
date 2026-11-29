@@ -3,7 +3,6 @@ package menomessages
 import (
 	"context"
 	"embed"
-	"fmt"
 	"io/fs"
 	"strconv"
 	"strings"
@@ -15,7 +14,6 @@ import (
 	"github.com/ritme/backend-go/internal/checkups/engine"
 	"github.com/ritme/backend-go/internal/i18n/lang"
 	"github.com/ritme/backend-go/internal/menopause"
-	"github.com/ritme/backend-go/internal/messages/content"
 	"github.com/ritme/backend-go/internal/messages/facts"
 	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/messages/store"
@@ -97,7 +95,6 @@ func (e *Engine) Evaluate(ctx context.Context, userID uint64, now time.Time, loc
 	if err != nil {
 		return Result{}, err
 	}
-	repo := content.NewRepository(e.mq)
 	for _, h := range DetectWith(sig, set.holds(open, userID, now)) {
 		m := Message{Hit: h, Texts: map[string]string{}}
 		switch {
@@ -113,20 +110,12 @@ func (e *Engine) Evaluate(ctx context.Context, userID uint64, now time.Time, loc
 				}
 			}
 		default:
-			var admin content.Payload
-			if v, ok, err := repo.Payload(ctx, Group, h.Rule, loc.Locale); err != nil {
-				return Result{}, fmt.Errorf("menopause messages: texts: %w", err)
-			} else if ok {
-				admin = content.NewPayload(v)
-			}
+			// D-216: the texts are the rule's own (meno.<rule> — the same copy the alerts inbox shows and an admin
+			// edits under the engine's messages), with this hit's values; no second copy in message_contents.
+			v, held := set.texts(ctx, e.mq, KeyPrefix+h.Rule, loc.Locale)
 			vars := placeholders(h, sig, loc)
-			for _, k := range TextKeys {
-				s, _ := admin.Or(k, "").(string)
-				if strings.TrimSpace(s) == "" {
-					s, m.NeedsReview = fallbackText(h.Rule, k, loc.Locale), true
-				}
-				m.Texts[k] = vars.Replace(s)
-			}
+			m.Texts["title"], m.Texts["body"], m.Texts["action"] = vars.Replace(v.Title), vars.Replace(v.Body), vars.Replace(v.CTALabel)
+			m.NeedsReview = held
 		}
 		res.Messages = append(res.Messages, m)
 	}
@@ -163,13 +152,16 @@ func checkupTitle(h Hit, sig menopause.Signals, loc catalog.Localizer) string {
 	return s
 }
 
-// placeholders are a rule's {name} values, numbers in the locale's digits and dates in its calendar.
+// placeholders are the values of the rule copy's {meno_*} variables for this hit, numbers in the locale's digits and
+// dates in its calendar.
 func placeholders(h Hit, sig menopause.Signals, loc catalog.Localizer) *strings.Replacer {
 	num := func(n int) string { return checkups.LocalizeDigits(strconv.Itoa(n), loc.Locale) }
 	var kv []string
 	switch h.Rule {
-	case RuleCheckupOverdue, RuleCheckupDue:
-		kv = []string{"{checkup}", checkupTitle(h, sig, loc), "{count}", num(h.CheckupCount)}
+	case RuleCheckupOverdue:
+		kv = []string{"{meno_overdue_checkup}", checkupTitle(h, sig, loc)}
+	case RuleCheckupDue:
+		kv = []string{"{meno_due_checkup}", checkupTitle(h, sig, loc)}
 	case RuleScoreWorsened:
 		prev, delta := 0, 0
 		if h.Score.Previous != nil {
@@ -178,13 +170,9 @@ func placeholders(h Hit, sig menopause.Signals, loc catalog.Localizer) *strings.
 		if d := h.Score.Delta(); d != nil {
 			delta = *d
 		}
-		kv = []string{"{total}", num(h.Score.Total), "{previous}", num(prev), "{delta}", num(delta)}
+		kv = []string{"{meno_score_total}", num(h.Score.Total), "{meno_score_previous}", num(prev), "{meno_score_rise}", num(delta)}
 	case RuleHRTReview:
-		d := h.Treatment.ReviewOn.Date
-		kv = []string{
-			"{name}", h.Treatment.Name, "{date}", checkups.FullDate(d, loc.Locale),
-			"{when}", checkups.RelativeDue(d, sig.Date, loc.Locale), "{days}", num(h.DaysLeft),
-		}
+		kv = []string{"{meno_hrt_name}", h.Treatment.Name, "{meno_hrt_on}", checkups.FullDate(h.Treatment.ReviewOn.Date, loc.Locale)}
 	}
 	return strings.NewReplacer(kv...)
 }

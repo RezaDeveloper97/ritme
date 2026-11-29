@@ -94,6 +94,26 @@ WHERE user_id = sqlc.arg(user_id)
   AND log_date >= sqlc.arg(date_from) AND log_date <= sqlc.arg(date_to)
 ORDER BY log_date;
 
+-- name: ListMessageFactDayEntries :many
+-- symptoms_today / lh_logged_today: the entries of one day that a message rule may react to — flow, pain locations,
+-- moods, digestive / general symptoms, energy, sleep quality and skin symptoms (facts.DayCodes maps them onto symptom
+-- codes), and an LH test from the log sheet (measurements.lh_test) or the /fertility LH log (as the same entry).
+SELECT e.category, e.param, e.item, e.value_code, e.value_num
+FROM `health_log_entries` e
+WHERE e.user_id = sqlc.arg(user_id) AND e.log_date = sqlc.arg(log_date)
+  AND ((e.category = 'bleeding' AND e.param = 'flow')
+    OR (e.category = 'pain' AND e.param = 'location')
+    OR (e.category = 'mood' AND e.param = 'moods')
+    OR (e.category = 'symptoms' AND e.param IN ('digestive', 'general'))
+    OR (e.category = 'appetite_energy' AND e.param = 'energy')
+    OR (e.category = 'sleep' AND e.param = 'quality')
+    OR (e.category = 'skin_hair' AND e.param = 'symptoms')
+    OR (e.category = 'measurements' AND e.param = 'lh_test' AND e.item = ''))
+UNION ALL
+SELECT 'measurements', 'lh_test', '', f.lh_test, NULL
+FROM `fertility_logs` f
+WHERE f.user_id = sqlc.arg(user_id) AND f.log_date = sqlc.arg(log_date) AND f.lh_test IS NOT NULL;
+
 -- name: ListMessageFactVitalReadings :many
 -- vitals: the timed blood pressure and glucose readings of [date_from, date_to), newest first (vitals ListReadings).
 SELECT * FROM `vital_readings`

@@ -126,7 +126,7 @@ Period-log validation errors use `message = first error`. Engine cache 24h, per 
 |---|---|---|---|
 | GET | /home | HomeController@index :75 | `?date` framework 422. `data:{mode,mode_label,date,locale,profile_complete,sections[]}` |
 | GET | /home/sections/{section} | @section :153 | unknown → 404 `{success:false,message,available_sections}`; `data:{section|null}` |
-| POST | /home/tasks/{task}/toggle | @toggleTask :209 | model binding (framework 404). `data:{task_id,is_completed,progress{completed,total,percent}}`. **Removed in Go (D-214)** — not routed; the `tasks` and `affirmation` sections are gone too |
+| POST | /home/tasks/{task}/toggle | @toggleTask :209 | model binding (framework 404). `data:{task_id,is_completed,progress{completed,total,percent}}`. **Removed in Go (D-218)** — not routed; the `tasks` and `affirmation` sections are gone too |
 | POST | /home/challenges/{challenge}/toggle | @toggleChallenge :271 | `data:{challenge_id,is_completed}` |
 | GET | /home/notifications | @notifications :313 | per_page 1-100 (20). `data:{unread_count,items[{id,type,title,body,action_url,is_read,read_at,created_at}],pagination{current_page,last_page,per_page,total}}` (ISO +03:30) |
 | POST | /home/notifications/read-all | @markAllNotificationsRead :416 | `data:{marked}` |
@@ -173,7 +173,7 @@ No Jalali anywhere (Persian EDD text = Gregorian months in Persian, `PregnancyCa
 ## 6. Client usage
 - Web: `frontend/src/shared/api/apiClient.ts` (+ raw fetch in `shared/i18n/registry.ts:107`, `shared/i18n/messages.ts:72`); envelope type `shared/api/envelope.ts`; month `?view=calendar`; home sections used: articles, challenge, weekly_summary, my_cycles, cycle_summary.
 - Android: `application/app/src/main/java/ir/ritmeapp/ritme/adapter/outbound/network/ApiConfig.kt` + `*GatewayAdapter.kt`; month full view; checks `success` everywhere.
-- Unused by both clients (check nginx logs before dropping; old Android builds): GET /home, POST /home/tasks/{task}/toggle (removed in Go, D-214), GET /health-logs (list), DELETE /health-logs/{date}, PUT /pregnancy/profile, POST /pregnancy/confirm, GET /pregnancy/symptoms, DELETE /pregnancy/symptoms/{date}, GET /pregnancy/weekly, GET /pregnancy/alerts/{id}, GET /privacy.
+- Unused by both clients (check nginx logs before dropping; old Android builds): GET /home, POST /home/tasks/{task}/toggle (removed in Go, D-218), GET /health-logs (list), DELETE /health-logs/{date}, PUT /pregnancy/profile, POST /pregnancy/confirm, GET /pregnancy/symptoms, DELETE /pregnancy/symptoms/{date}, GET /pregnancy/weekly, GET /pregnancy/alerts/{id}, GET /privacy.
 - Android calls missing `POST /api/diagnostics/crash-reports` (404) — D-07.
 
 ## 7. Must reproduce

@@ -55,10 +55,6 @@
       "windowStart": "Window starts",
       "ovulation": "Ovulation",
       "nextPeriod": "Next period"
-    },
-    "lhTip": {
-      "title": "Take an LH test today",
-      "body": "Between 10 am and 8 pm, after a few hours without urinating. A positive result means ovulation within the next 24–36 hours."
     }
   },
   "log": {

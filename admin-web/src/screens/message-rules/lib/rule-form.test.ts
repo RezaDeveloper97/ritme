@@ -127,11 +127,18 @@ describe('authority', () => {
     expect(a.readOnly).toBe(false);
     expect(authorityFor({ kind: 'engine', locked: true }, false, kinds).readOnly).toBe(true);
   });
+  it('D-217: every rule is text-only and never deletable from the panel', () => {
+    const a = authorityFor({ kind: 'product', locked: false }, false, kinds);
+    expect(a.copyOnly).toBe(true);
+    expect(a.canDelete).toBe(false);
+    expect(a.canSave).toBe(true);
+    expect(authorityFor({ kind: 'clinical', locked: false }, false, kinds).copyOnly).toBe(false); // read-only instead
+  });
   it('hides toggle and delete of safety rules without the clinical capability', () => {
     const a = authorityFor({ kind: 'safety', locked: false }, false, kinds);
     expect(a.canDelete).toBe(false);
     expect(a.canSwitchOff).toBe(false);
-    expect(authorityFor({ kind: 'safety', locked: false }, true, kinds).canDelete).toBe(true);
+    expect(authorityFor({ kind: 'safety', locked: false }, true, kinds).canSwitchOff).toBe(true);
   });
   it('lets only the clinical capability author safety / clinical / content', () => {
     expect(authorityFor(null, false, kinds).canAuthorKind('content')).toBe(false);

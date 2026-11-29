@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -41,6 +42,7 @@ const (
 	CodeNotPending        = "not_pending"         // 409: approve / reject only while pending_approval
 	CodeApprovalNotNeeded = "approval_not_needed" // 422: this message is not a medical one
 	CodeLocked            = "locked"              // 409: a locked rule cannot be switched off or deleted
+	CodeRulesFixed        = "rules_fixed"         // 409: rules are the engine's (D-217) — no create / delete from the panel
 )
 
 const statsWindow = 7 * 24 * time.Hour
@@ -303,6 +305,9 @@ func capPeriod(in *rules.Input) sql.NullString {
 
 // RuleStore is POST /messages/rules.
 func (h *Handlers) RuleStore(c fiber.Ctx) error {
+	if h.textOnly {
+		return httpadmin.Fail(fiber.StatusConflict, CodeRulesFixed, "Message rules are defined by the engine; only their texts can be edited.")
+	}
 	in, err := parseInput(c)
 	if err != nil {
 		return err
@@ -409,6 +414,13 @@ func (h *Handlers) RuleUpdate(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if h.textOnly {
+		in, err := h.parseTexts(c, cur)
+		if err != nil {
+			return err
+		}
+		return h.updateTexts(c, cur, in)
+	}
 	in, err := parseInput(c)
 	if err != nil {
 		return err
@@ -453,8 +465,160 @@ func (h *Handlers) RuleUpdate(c fiber.Ctx) error {
 	return httpadmin.OK(c, jsonx.Obj("rule", h.ruleJSON(&m)), "Message rule updated.")
 }
 
+// parseTexts reads a text-only update: the stored rule (as the API renders it) with the body's content on top, then
+// the usual checks — so the texts are validated against the rule's own level, slot and variables, and nothing the
+// body says about the structure is even looked at.
+func (h *Handlers) parseTexts(c fiber.Ctx, cur *mstore.MessageRule) (*rules.Input, error) {
+	var body struct {
+		Content rules.Content `json:"content"`
+	}
+	if err := json.Unmarshal(c.Body(), &body); err != nil {
+		return nil, httpadmin.FieldError("title", "The request body is not valid JSON.")
+	}
+	var in rules.Input
+	if err := json.Unmarshal([]byte(mustJSON(h.ruleJSON(cur))), &in); err != nil {
+		return nil, err
+	}
+	in.Content = mergeTexts(in.Content, body.Content)
+	in.Normalize()
+	if errs, _ := in.Check(); len(errs) > 0 {
+		ve := httpx.NewValidationError()
+		for _, f := range rules.Fields {
+			if m, ok := errs[f]; ok && strings.HasPrefix(f, "content") {
+				ve.Add(f, m)
+			}
+		}
+		if !ve.Empty() {
+			return nil, httpadmin.Invalid(ve)
+		}
+	}
+	return &in, nil
+}
+
+// mergeTexts is the stored content with the texts of an edit: title, body and button label of the variants that
+// exist, and the evidence lines. A button's destination, the contact and the set of variants are structure and keep
+// their stored values.
+func mergeTexts(stored, edit rules.Content) rules.Content {
+	text := func(dst *rules.Variant, src rules.Variant) {
+		dst.Title, dst.Body, dst.CTALabel = src.Title, src.Body, src.CTALabel
+		if dst.CTATarget == "" {
+			dst.CTALabel = "" // no destination, no button
+		}
+	}
+	out := stored
+	text(&out.A, edit.A)
+	if stored.B != nil && edit.B != nil {
+		b := *stored.B
+		text(&b, *edit.B)
+		out.B = &b
+	}
+	if len(stored.Variants) > 0 {
+		out.Variants = make(map[string]rules.Variant, len(stored.Variants))
+		for k, v := range stored.Variants {
+			if e, ok := edit.Variants[k]; ok {
+				text(&v, e)
+			}
+			out.Variants[k] = v
+		}
+	}
+	out.Seen, out.Confidence, out.ContactPhone = edit.Seen, edit.Confidence, edit.ContactPhone
+	return out
+}
+
+// textsInto is the stored content JSON with the texts of c written into it. content.translations is not part of
+// rules.Content (the feed reads it from the raw column): the request's content.translations replaces it when it is
+// a JSON object, otherwise the stored one stays — an edit never drops the other languages.
+func textsInto(stored string, c rules.Content, body []byte) string {
+	out := map[string]json.RawMessage{}
+	_ = json.Unmarshal([]byte(stored), &out)
+	texts := map[string]json.RawMessage{}
+	_ = json.Unmarshal([]byte(mustJSON(c)), &texts)
+	for _, k := range []string{"a", "b", "variants", "seen", "confidence", "contact", "contact_phone"} {
+		if v, ok := texts[k]; ok {
+			out[k] = v
+		} else {
+			delete(out, k)
+		}
+	}
+	var req struct {
+		Content struct {
+			Translations map[string]json.RawMessage `json:"translations"`
+		} `json:"content"`
+	}
+	if json.Unmarshal(body, &req) == nil && req.Content.Translations != nil {
+		if len(req.Content.Translations) == 0 {
+			delete(out, "translations")
+		} else {
+			out["translations"] = json.RawMessage(mustJSON(req.Content.Translations))
+		}
+	}
+	return mustJSON(out)
+}
+
+// updateTexts is PUT /messages/rules/:id in text-only mode (D-217): the content (title, body, button label of each
+// variant, «what we saw / how sure», translations) is written, every other column keeps its stored value whatever
+// the body says. A text edit of a rule that needs approval waits for «تأیید» again (the approved version keeps
+// serving, M-03).
+func (h *Handlers) updateTexts(c fiber.Ctx, cur *mstore.MessageRule, in *rules.Input) error {
+	if needsClinical(cur.Kind) {
+		if err := h.requireMedical(c); err != nil {
+			return err
+		}
+	}
+	old := rules.FromRow(cur)
+	updated := old
+	updated.Content = in.Rule(cur.ID).Content // parseTexts merged the body's texts into the stored content
+
+	approved := cur.ApprovedVersion
+	if cur.Status == rules.StatusApproved {
+		approved = sql.NullInt32{Int32: int32(cur.Version), Valid: true} //nolint:gosec // versions are small
+	}
+	ap := approvalAfter{status: rules.StatusDraft, approvedVersion: approved}
+	if rules.NeedsMedicalApproval(cur.Level, cur.Kind) {
+		switch {
+		case rules.VoidsApproval(&old, &updated):
+			ap = approvalAfter{status: rules.StatusPending, approvedVersion: approved, withdrawn: cur.Status == rules.StatusApproved}
+		case cur.Status == rules.StatusApproved:
+			ap = approvalAfter{status: rules.StatusApproved, approvedBy: cur.ApprovedBy, approvedAt: cur.ApprovedAt,
+				approvedVersion: sql.NullInt32{Int32: int32(cur.Version) + 1, Valid: true}} //nolint:gosec // versions are small
+		default:
+			ap = approvalAfter{status: cur.Status, approvedVersion: cur.ApprovedVersion}
+		}
+	}
+	now := httpadmin.Now(c)
+	if err := h.ensureSnapshot(c.Context(), cur, now); err != nil {
+		return err
+	}
+	if err := h.mq.UpdateMessageRule(c.Context(), mstore.UpdateMessageRuleParams{
+		Title: cur.Title, Level: cur.Level, Kind: cur.Kind, Priority: cur.Priority, Placement: cur.Placement,
+		Content: textsInto(cur.Content, updated.Content, c.Body()), VariantsEnabled: cur.VariantsEnabled, AbSplit: cur.AbSplit,
+		Conditions: cur.Conditions, Exceptions: cur.Exceptions, CapCount: cur.CapCount, CapPeriod: cur.CapPeriod,
+		CooldownDays: cur.CooldownDays, HoursFrom: cur.HoursFrom, HoursTo: cur.HoursTo, StartsOn: cur.StartsOn,
+		EndsOn: cur.EndsOn, AudiencePercent: cur.AudiencePercent, Goal: cur.Goal, RuleKey: cur.RuleKey, Topics: cur.Topics,
+		Caps: cur.Caps, Variants: cur.Variants, StartsAt: cur.StartsAt, EndsAt: cur.EndsAt, HourWindows: cur.HourWindows,
+		GoalEvent: cur.GoalEvent,
+		Status:    ap.status, ApprovedBy: ap.approvedBy, ApprovedAt: ap.approvedAt, ApprovedVersion: ap.approvedVersion,
+		Now: httpadmin.DBTime(now), ID: cur.ID,
+	}); err != nil {
+		return err
+	}
+	m, err := h.mq.GetMessageRule(c.Context(), cur.ID)
+	if err != nil {
+		return err
+	}
+	if err := h.snapshot(c.Context(), &m, adminID(c), now); err != nil {
+		return err
+	}
+	httpadmin.Audit(c, h.logger, "message_rule.update_texts", "message_rule", m.ID,
+		slog.Int("version", int(m.Version)), slog.Bool("approval_withdrawn", ap.withdrawn), slog.String("status", m.Status))
+	return httpadmin.OK(c, jsonx.Obj("rule", h.ruleJSON(&m)), "Message texts updated.")
+}
+
 // RuleDestroy is DELETE /messages/rules/:id. A safety rule needs the clinical capability; a locked rule is 409.
 func (h *Handlers) RuleDestroy(c fiber.Ctx) error {
+	if h.textOnly {
+		return httpadmin.Fail(fiber.StatusConflict, CodeRulesFixed, "Message rules are defined by the engine; they cannot be deleted.")
+	}
 	m, err := h.findRule(c)
 	if err != nil {
 		return err
@@ -496,7 +660,8 @@ func (h *Handlers) requireMedical(c fiber.Ctx) error {
 	return nil
 }
 
-// RuleApprove is POST /messages/rules/:id/approve — the medical advisor (clinical capability, manage) only.
+// RuleApprove is POST /messages/rules/:id/approve — the clinical capability (manage) only. One approval is enough and
+// the author may give it (D-215): a draft is approved directly, without the submit step a non-clinical author uses.
 func (h *Handlers) RuleApprove(c fiber.Ctx) error {
 	if err := h.requireMedical(c); err != nil {
 		return err
@@ -505,7 +670,10 @@ func (h *Handlers) RuleApprove(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if m.Status != rules.StatusPending {
+	if !rules.NeedsMedicalApproval(m.Level, m.Kind) {
+		return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeApprovalNotNeeded, "This message does not need medical approval.")
+	}
+	if m.Status != rules.StatusPending && m.Status != rules.StatusDraft {
 		return httpadmin.Fail(fiber.StatusConflict, CodeNotPending, "The message is not waiting for approval.")
 	}
 	return h.setStatus(c, m, rules.StatusApproved, adminID(c), "message_rule.approve", "Message approved.")
