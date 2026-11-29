@@ -4,8 +4,8 @@
  * menomessages, conditionnudges → the frontend screens). The words live in `smartMessages.where.<group>` /
  * `smartMessages.areas.<area>`; this file only orders and classifies them.
  *
- * `notShown` is for a group no screen renders: since D-216 the cycle groups of the old `/messages/daily` bundle,
- * whose messages are engine rules now (`tip.*`, edited under «قواعد نمایش پیام»). The Android app is a TWA of
+ * `notShown` is for a group no screen renders (none today). The cycle smart tip, the menopause messages and the
+ * condition nudges are engine rules since D-216 (`tip.*`, `meno.*`, `cond.*`): their copy groups no longer exist. The Android app is a TWA of
  * the web app (package web.ritme.app, frontend/public/.well-known/assetlinks.json), so web = Android here.
  * The pregnancy groups of the old `/messages/daily` bundle feed the pregnancy home's «نکتهٔ هوشمند» card
  * (frontend screens/pregnancy/model/smart-tip.ts) together with `pregnancy_week_tip`.
@@ -32,7 +32,6 @@ export const AREAS: readonly MessageArea[] = [
 ];
 
 const GROUP_AREA: Record<string, MessageArea> = {
-  condition_nudge: 'conditions',
   pregnancy_week_tip: 'pregnancy',
   pregnancy_alert: 'pregnancy',
   pregnancy_setup: 'pregnancy',
@@ -45,23 +44,9 @@ const GROUP_AREA: Record<string, MessageArea> = {
   pregnancy_week: 'pregnancy',
   pregnancy_base: 'pregnancy',
   correlation_common: 'pregnancy',
-  cycle_base_non_ttc: 'notShown',
-  cycle_base_ttc: 'notShown',
-  cycle_override: 'notShown',
-  correlation_cycle: 'notShown',
-  pattern: 'notShown',
-  nutrition_cycle: 'notShown',
-  nutrition_ttc: 'notShown',
-  nutrition_symptom: 'notShown',
-  sleep_cycle: 'notShown',
-  sleep_symptom: 'notShown',
-  exercise_cycle: 'notShown',
-  exercise_symptom: 'notShown',
-  exercise_ttc: 'notShown',
   postpartum_week_tip: 'postpartum',
   postpartum_alert: 'postpartum',
   postpartum_safety: 'postpartum',
-  menopause_message: 'menopause',
   companion_tip: 'companion',
   bmi_message: 'analysis',
 };

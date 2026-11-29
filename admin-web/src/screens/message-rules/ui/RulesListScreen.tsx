@@ -101,9 +101,6 @@ export function RulesListScreen() {
             <Link href="/messages/rules/engine" className="btn">
               {t('engineLink')}
             </Link>
-            <Link href="/messages/rules/new" className="btn btn-primary">
-              {t('new')}
-            </Link>
           </>
         }
       />

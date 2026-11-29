@@ -269,7 +269,8 @@
       "period": "Period",
       "fertile": "Fertile window",
       "ovulation": "Ovulation"
-     }
+     },
+     "days": "{n} days"
     },
     "symptoms": {
      "title": "Symptom pattern",
@@ -298,7 +299,8 @@
      "chart": "Share of good-mood days per phase: {list}",
      "notReady": "Log your mood for a few weeks to fill this chart.",
      "notReadyDays": "Log your mood {n} more days to see this chart.",
-     "topMood": "{phase}: mostly “{mood}” ({pct}% of days)"
+     "topMood": "{phase}: mostly “{mood}” ({pct}% of days)",
+     "locked": "See how your mood differs across your period, fertile window and luteal phase."
     },
     "sleep": {
      "title": "Sleep & mood",
@@ -307,7 +309,8 @@
       "sleep_under_6": "Under 6 hours"
      },
      "pct": "{n}% of days",
-     "notReady": "At least {n} days with both sleep and mood logged are needed."
+     "notReady": "At least {n} days with both sleep and mood logged are needed.",
+     "locked": "See how short nights affect your mood the next day."
     },
     "weight": {
      "title": "Weight",
@@ -328,12 +331,18 @@
     },
     "labs": {
      "title": "Lab trends",
-     "empty": "No lab results yet — once you add a test, its markers’ trends show up here."
+     "empty": "No lab results yet — once you add a test, its markers’ trends show up here.",
+     "locked": "See your lab markers side by side and over time."
     },
     "pregnancy": {
      "title": "Pregnancy analysis is coming",
      "body": "Weight, blood pressure and baby movement trends during pregnancy will appear here soon.",
      "cta": "Go to pregnancy"
+    },
+    "unlock": "Unlock with Plus",
+    "trends": {
+     "title": "Patterns & trends",
+     "sub": "Built from your daily logs over the range you pick."
     }
    },
    "tabs": {
@@ -1624,7 +1633,6 @@
     "preg_setup_blood": "Blood group",
     "preg_setup_rh": "Rh factor",
     "preg_setup_finish": "Finish setup",
-    "preg_setup_continue": "Continue to pregnancy",
     "baby_feed_child": "Pick child",
     "baby_feed_start": "Start feed timer",
     "baby_feed_amount": "Feed amount",
@@ -10157,7 +10165,6 @@
    "account": {
     "title": "Account",
     "back": "Back",
-    "photoHint": "A photo is optional",
     "photoSoon": "Adding a photo is coming soon",
     "name": "First name",
     "familyName": "Last name",

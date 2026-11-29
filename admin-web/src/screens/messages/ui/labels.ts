@@ -19,9 +19,9 @@ export function useMessageLabels() {
   const word = (key: string) => t(`itemKeys.${key}` as 'itemKeys.base');
   const n = (v: number) => formatNumber(v, uiLocale);
   return {
-    group: (group: string) => (t.has(`groups.${group}` as 'groups.pattern') ? t(`groups.${group}` as 'groups.pattern') : group),
+    group: (group: string) => (t.has(`groups.${group}` as 'groups.bmi_message') ? t(`groups.${group}` as 'groups.bmi_message') : group),
     /** Where the group appears in the user app (`null` for a group this panel does not know yet). */
-    where: (group: string) => (t.has(`where.${group}` as 'where.pattern') ? t(`where.${group}` as 'where.pattern') : null),
+    where: (group: string) => (t.has(`where.${group}` as 'where.bmi_message') ? t(`where.${group}` as 'where.bmi_message') : null),
     /** False for groups no screen of the app renders right now. */
     shown: (group: string) => areaOf(group) !== 'notShown',
     area: (group: string) => t(`areas.${areaOf(group) ?? 'other'}` as 'areas.other'),

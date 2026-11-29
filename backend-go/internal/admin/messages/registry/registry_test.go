@@ -2,6 +2,7 @@ package registry_test
 
 import (
 	"encoding/json"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -19,7 +20,10 @@ func TestGroups(t *testing.T) {
 	names := registry.GroupNames()
 	assert.Equal(t, []string{registry.WeekTipGroup, registry.AlertGroup, registry.SetupGroup}, names[:3])
 	for _, g := range content.Groups() {
-		assert.Contains(t, names, g, "every code-fallback group is registered")
+		if slices.Contains(registry.Retired, g) {
+			continue
+		}
+		assert.Contains(t, names, g, "every code-fallback group that still shows is registered")
 		assert.Equal(t, content.Items(g), registry.Keys(g))
 	}
 
@@ -43,42 +47,16 @@ func TestGroups(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// condition_nudge mirrors the nudge engine (CB-COND-06b): same group, item keys and payload keys.
-func TestConditionNudgeGroup(t *testing.T) {
-	assert.Equal(t, conditionnudges.Group, registry.ConditionNudgeGroup)
-	assert.Contains(t, registry.GroupNames(), registry.ConditionNudgeGroup)
-	assert.Equal(t, conditionnudges.Rules, registry.Keys(registry.ConditionNudgeGroup))
-	for _, k := range conditionnudges.Rules {
-		it, ok := registry.Lookup(registry.ConditionNudgeGroup, k)
-		require.True(t, ok)
-		assert.True(t, it.Typed)
-		assert.Equal(t, []string{"days"}, it.Placeholders)
-		keys := []string{}
-		for _, f := range it.Fields {
-			keys = append(keys, f.Key)
-			assert.False(t, f.Nullable, f.Key)
-		}
-		assert.Equal(t, conditionnudges.TextKeys, keys)
+// D-216: the groups whose messages moved into the engine are no longer registered (nothing to list, create or edit).
+func TestRetiredGroupsAreNotRegistered(t *testing.T) {
+	names := registry.GroupNames()
+	for _, g := range registry.Retired {
+		assert.NotContains(t, names, g)
+		assert.Nil(t, registry.Keys(g), g)
 	}
-}
-
-// menopause_message mirrors the menopause message engine (CB-MENO-12): same group, item keys and payload keys.
-func TestMenopauseMessageGroup(t *testing.T) {
-	assert.Equal(t, menomessages.Group, registry.MenopauseMessageGroup)
-	assert.Contains(t, registry.GroupNames(), registry.MenopauseMessageGroup)
-	assert.Equal(t, menomessages.TextRules, registry.Keys(registry.MenopauseMessageGroup))
-	for _, k := range menomessages.TextRules {
-		it, ok := registry.Lookup(registry.MenopauseMessageGroup, k)
-		require.True(t, ok)
-		assert.True(t, it.Typed)
-		assert.NotEmpty(t, it.Placeholders)
-		keys := []string{}
-		for _, f := range it.Fields {
-			keys = append(keys, f.Key)
-			assert.False(t, f.Nullable, f.Key)
-		}
-		assert.Equal(t, menomessages.TextKeys, keys)
-	}
+	assert.Contains(t, registry.Retired, conditionnudges.Group)
+	assert.Contains(t, registry.Retired, menomessages.Group)
+	assert.Contains(t, names, "correlation_common", "still read by the pregnancy smart tip")
 }
 
 // weight_missing_week.from_weekday is editable (review #11, T-M2-34 → T-M7-20): 0..6, nullable so a
@@ -98,7 +76,7 @@ func TestWeightMissingFromWeekdayParam(t *testing.T) {
 }
 
 func TestDerivedSchema(t *testing.T) {
-	it, ok := registry.Lookup("cycle_base_non_ttc", "menstruation")
+	it, ok := registry.Lookup("pregnancy_trimester", "1")
 	require.True(t, ok)
 	assert.False(t, it.Typed)
 	kinds := map[string]registry.Kind{}

@@ -56,7 +56,7 @@ export function MessageAtlasScreen() {
     [factIndex, locale, n, t, tc],
   );
 
-  const groupName = (g: string) => (tg.has(`groups.${g}` as 'groups.pattern') ? tg(`groups.${g}` as 'groups.pattern') : g);
+  const groupName = (g: string) => (tg.has(`groups.${g}` as 'groups.bmi_message') ? tg(`groups.${g}` as 'groups.bmi_message') : g);
   const entries = useMemo(
     () => [...(rules.data ?? []).map((r) => entryOfRule(r, (f) => factIndex.get(f)?.group)), ...groupEntries()],
     [rules.data, factIndex],
@@ -64,7 +64,7 @@ export function MessageAtlasScreen() {
   const searchText = (e: AtlasEntry) =>
     e.rule
       ? [e.rule.title, e.rule.rule_key ?? '', e.rule.content.a.title, e.rule.content.a.body, ...whenOfRule(e.rule, words).all].join(' ')
-      : [groupName(e.name), e.name, e.group && t.has(`when.${e.group}` as 'when.pattern') ? t(`when.${e.group}` as 'when.pattern') : ''].join(' ');
+      : [groupName(e.name), e.name, e.group && t.has(`when.${e.group}` as 'when.bmi_message') ? t(`when.${e.group}` as 'when.bmi_message') : ''].join(' ');
   const visible = filterEntries(entries, { mode, source, q }, searchText);
   const buckets = bySurface(visible);
   const countOf = (m: Mode | 'all') => filterEntries(entries, { mode: m, source, q }, searchText).length;
@@ -149,10 +149,10 @@ export function MessageAtlasScreen() {
                     <span>{excerpt(e.rule.content.a.body, 160)}</span>
                     {e.rule.content.a.cta_label ? <span className="atlas-cta">{e.rule.content.a.cta_label}</span> : null}
                   </p>
-                ) : e.group && tg.has(`where.${e.group}` as 'where.pattern') ? (
+                ) : e.group && tg.has(`where.${e.group}` as 'where.bmi_message') ? (
                   <p className="atlas-sample">
                     <span className="atlas-label">{t('place')}</span>
-                    <span>{tg(`where.${e.group}` as 'where.pattern')}</span>
+                    <span>{tg(`where.${e.group}` as 'where.bmi_message')}</span>
                   </p>
                 ) : null}
                 {e.key ? (
@@ -190,7 +190,7 @@ function When({ entry, words }: { entry: AtlasEntry; words: ConditionWords }) {
       </p>
     );
   }
-  const key = `when.${entry.group}` as 'when.pattern';
+  const key = `when.${entry.group}` as 'when.bmi_message';
   return (
     <p className="atlas-when">
       <span className="atlas-label">{t('whenLabel')}</span>

@@ -14,10 +14,10 @@ describe('message where-map', () => {
   });
 
   it('buckets groups by area in a stable order, unknown last', () => {
-    expect(groupByArea(['companion_tip', 'new_thing', 'cycle_base_ttc', 'pregnancy_week_tip', 'pattern'])).toEqual([
+    expect(groupByArea(['companion_tip', 'new_thing', 'bmi_message', 'pregnancy_week_tip'])).toEqual([
       { area: 'pregnancy', groups: ['pregnancy_week_tip'] },
       { area: 'companion', groups: ['companion_tip'] },
-      { area: 'notShown', groups: ['cycle_base_ttc', 'pattern'] }, // D-216: moved to the engine / retired
+      { area: 'analysis', groups: ['bmi_message'] },
       { area: null, groups: ['new_thing'] },
     ]);
   });
@@ -28,7 +28,7 @@ describe('message where-map', () => {
     expect(describeItemKey('pregnancy_week_tip', '12', known)).toEqual({ kind: 'week', n: 12 });
     expect(describeItemKey('companion_tip', 'luteal_tip_2', known)).toEqual({ kind: 'phaseTip', phase: 'luteal', n: 2 });
     expect(describeItemKey('companion_tip', 'menstrual_note', known)).toEqual({ kind: 'phaseNote', phase: 'menstrual' });
-    expect(describeItemKey('cycle_override', 'pain', known)).toEqual({ kind: 'key', key: 'pain' });
-    expect(describeItemKey('pattern', 'zzz', known)).toEqual({ kind: 'raw' });
+    expect(describeItemKey('pregnancy_override', 'pain', known)).toEqual({ kind: 'key', key: 'pain' });
+    expect(describeItemKey('pregnancy_base', 'zzz', known)).toEqual({ kind: 'raw' });
   });
 });

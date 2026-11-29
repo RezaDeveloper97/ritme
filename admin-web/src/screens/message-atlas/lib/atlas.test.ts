@@ -89,12 +89,12 @@ describe('message atlas', () => {
       ...groupEntries(),
     ];
     const tip = bySurface(entries).find((b) => b.surface === 'smartTip');
-    // D-216: the cycle smart tip is rules only; its old copy groups sit under «retired».
+    // D-216: the cycle smart tip is rules only; its old copy groups no longer exist.
     expect(tip?.entries.map((e) => e.id)).toEqual(['rule:2', 'rule:1']);
-    expect(bySurface(entries).find((b) => b.surface === 'retired')?.entries.map((e) => e.name)).toContain('cycle_override');
+    expect(entries.map((e) => e.name)).not.toContain('cycle_override');
     const meno = filterEntries(entries, { mode: 'menopause', source: 'all', q: '' }, (e) => e.name);
-    // everyone-rules + the menopause group + bmi (every mode)
-    expect(meno.map((e) => e.id)).toEqual(['rule:1', 'rule:2', 'group:menopause_message', 'group:bmi_message']);
+    // everyone-rules + bmi (every mode); the menopause messages are engine rules now
+    expect(meno.map((e) => e.id)).toEqual(['rule:1', 'rule:2', 'group:bmi_message']);
     expect(filterEntries(entries, { mode: 'all', source: 'group', q: 'companion' }, (e) => e.name).map((e) => e.id)).toEqual(['group:companion_tip']);
   });
 });

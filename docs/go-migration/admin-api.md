@@ -913,6 +913,7 @@ needs_medical_approval, approved_by, approved_at, …}`.
 | `PUT /messages/rules/{id}` | whole definition; version +1, snapshot, status → `draft` (approval withdrawn) |
 | `DELETE /messages/rules/{id}` | |
 | `POST /messages/rules/{id}/submit` | medical rules, draft → pending_approval (422 `approval_not_needed`, 409 `not_pending`) |
+| `POST /messages/rules` · `DELETE /messages/rules/{id}` | D-217: 409 `rules_fixed` — rules are defined by the engine (seeded from code); `PUT /messages/rules/{id}` writes the texts only and keeps every structural field as stored |
 | `POST /messages/rules/{id}/approve` · `/reject` | `clinical` manage; approve from draft or pending (D-215: one approval, the author may give it; a non-clinical author still uses `/submit`), reject only from pending (409 `not_pending`) |
 | `POST /messages/rules/{id}/toggle` | publish / unpublish; 409 `approval_required` for an unapproved medical rule |
 | `POST /messages/rules/conflicts` `{rule\|rule_id}` | overlapping messages of the placement with the winner (`this` / `other` / `tie`) |

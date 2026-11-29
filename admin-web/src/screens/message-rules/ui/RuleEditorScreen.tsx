@@ -260,7 +260,7 @@ function Editor({
                     <TextArea label={t('body')} rows={3} value={v.body} onChange={(e) => setRow(i, { body: e.target.value })} />
                     <div className="grid gap-3 sm:grid-cols-2">
                       <TextInput label={t('cta')} value={v.cta_label} onChange={(e) => setRow(i, { cta_label: e.target.value })} />
-                      <TextInput label={t('ctaTarget')} dir="ltr" value={v.cta_target} onChange={(e) => setRow(i, { cta_target: e.target.value })} placeholder="ritme://analysis/symptoms" />
+                      <TextInput disabled={structureLocked} label={t('ctaTarget')} dir="ltr" value={v.cta_target} onChange={(e) => setRow(i, { cta_target: e.target.value })} placeholder="ritme://analysis/symptoms" />
                     </div>
                     {overlayLangs.length > 0 ? (
                       <div className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
