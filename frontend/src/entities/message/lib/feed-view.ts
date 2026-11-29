@@ -29,11 +29,7 @@ export function localizeFeedText(text: string, locale: Locale): string {
 /** The feed state the home branches on. */
 export type FeedState = 'loading' | 'ready' | 'legacy';
 
-/**
- * `legacy` = the feed did not answer (Laravel 404, network error, offline): built-in copy and the legacy
- * endpoints, exactly as before the feed. The legacy `/messages/daily` is asked only once the feed has settled
- * without an answer.
- */
+/** `legacy` = the feed did not answer (network error, offline): the screens show their built-in copy. */
 export function feedState(q: { data: MessageFeed | null | undefined; isPending: boolean; fetchStatus: string }): FeedState {
   if (q.data) return 'ready';
   if (q.isPending && q.fetchStatus === 'fetching') return 'loading';

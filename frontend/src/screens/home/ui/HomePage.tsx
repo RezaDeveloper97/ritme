@@ -41,14 +41,11 @@ import { LossCareReturn } from '@/entities/loss';
 import {
   dailyAdvice,
   feedLinkTarget,
-  feedState,
   localizeFeedText,
   slotItems,
-  useDailyMessage,
   useMessageEvent,
   useMessageFeed,
   useUserMode,
-  type DailyMessage,
   type FeedItem,
   type FeedLinkTarget,
 } from '@/entities/message';
@@ -113,7 +110,7 @@ import { SmartTipCard } from '@/widgets/smart-tip';
 import { TodayChallengeCard } from '@/widgets/today-challenge';
 import { TodayRemindersCard } from '@/widgets/today-reminders';
 
-import { feedItemKey, firstVisible, legacyDailyEnabled, usableLink } from '../model/feed-home';
+import { feedItemKey, firstVisible, usableLink } from '../model/feed-home';
 import { phaseFromMainPhase } from '../model/hero-state';
 import { ringNextMilestone } from '../model/ring-next';
 import { dismissPrompt, isPromptDismissed } from '../model/prompt-dismiss';
@@ -456,20 +453,18 @@ const TIP_ICONS: Record<string, IconName> = {
 /**
  * "توصیه‌های امروز" — the admin-managed recommendations the engine resolved for
  * today, carried on the cycle calculation we already fetch (no extra request).
- * Each tip shows its heading and the localized advice below it. When the engine
- * has no tips (incomplete profile), the short "do" suggestions from the daily
- * message stand in; with neither, the section renders nothing rather than
- * showing invented advice.
+ * Each tip shows its heading and the localized advice below it. The message
+ * engine's daily_advice wins when the feed answered; with neither, the section
+ * renders nothing rather than showing invented advice.
  */
 /** Tint per row, in the artboard's order (data → warm → brand). */
 const REC_TONES: Tone[] = ['data', 'warm', 'brand', 'bloom'];
 
 function Recommendations({
-  t, tips, dos, phase, advice, loc,
+  t, tips, phase, advice, loc,
 }: {
   t: T;
   tips: CycleDailyTip[];
-  dos: string[];
   /** The message engine's `daily_advice` (up to 3); wins over the legacy tips when the feed answered. */
   advice: FeedItem[];
   loc: Locale;
@@ -499,11 +494,7 @@ function Recommendations({
             : t('recommendations.fallbackTitle')),
         desc: tip.text as string | undefined,
       }))
-    : dos.slice(0, 4).map(text => ({
-        icon: 'check' as IconName,
-        title: text,
-        desc: undefined as string | undefined,
-      }));
+    : [];
 
   if (items.length === 0) return null;
 
@@ -664,12 +655,9 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   const todayQuery = useCycleToday();
   const todayData = todayQuery.data;
   // The message engine (SPEC §5.4): one feed for the banner, tip, advice, challenge and the two modals. When it does
-  // not answer (Laravel 404, network error, offline) the home is exactly what it was: built-in copy + legacy reads.
+  // not answer (network error, offline) the home shows its built-in copy and the calculation's own tips.
   const feedQuery = useMessageFeed();
-  const feedStatus = feedState(feedQuery);
   const feed = feedQuery.data ?? null;
-  const legacyDaily = legacyDailyEnabled(feedStatus);
-  const { data: daily } = useDailyMessage(undefined, legacyDaily);
   const router = useRouter();
   const sendEvent = useMessageEvent();
   // Served messages she closed (or acted on) this session; the server's cap/cooldown takes over after the refetch.
@@ -722,9 +710,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   // A suppressed user gets the plain cycle home: no TTC chance card, tiles, LH tip or ovulation ring.
   const isTtc = ttcProfile && !limits.hideFertility;
 
-  const message: DailyMessage | null = daily ?? null;
-  const dos = message?.primary.dos ?? [];
-
   // ── Selected-day info for the ring and the phase card ──
   const selApiDate = toApiDate(selectedDate);
   const isToday = selApiDate === toApiDate(base);
@@ -732,7 +717,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   // A tapped past/future day loads its own calculation + message; today reuses
   // the queries above (same cache keys — no extra fetch).
   const { data: dateData, isFetching: dateFetching } = useCycleForDate(selApiDate, !isToday);
-  const { data: infoMessage } = useDailyMessage(isToday ? undefined : selApiDate, !isToday || legacyDaily);
 
   const infoCalc = (isToday ? todayData : dateData)?.calculation ?? null;
   const infoPred = infoCalc ? deriveCyclePredictions(infoCalc) : null;
@@ -775,7 +759,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   const infoPhaseDesc =
     infoView?.dailyCard?.subtitle ||
     (isToday
-      ? (infoMessage?.primary.shortMessage || t('nextPeriod.phaseDesc'))
+      ? t('nextPeriod.phaseDesc')
       : (infoPhase ? t(`phaseDescription.${infoPhase}`) : t('nextPeriod.phaseDesc')));
   // Selecting a past/future day fetches its data; dim the ring and the card
   // meanwhile so the placeholder values read as "loading", not as a broken
@@ -1224,7 +1208,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             <Recommendations
               t={t}
               tips={calc?.dailyTips ?? []}
-              dos={dos}
               phase={todayPhase}
               advice={dailyAdvice(feed)}
               loc={loc}
@@ -1409,7 +1392,7 @@ export function HomePage() {
   const unresolved = life.isError && !legacy.data && !(legacy.isPending && legacy.fetchStatus !== 'idle');
   const mode = fresh ?? (unresolved ? null : hint);
   // CB-TEEN-04b: with no remembered mode, wait for `/profile/life-stage` instead of mounting the cycle home
-  // for a moment — it fires the cycle-only reads (`/messages/daily`, which 400s without period data) at a
+  // for a moment — it fires the cycle-only reads (the cycle calculation, empty without period data) at a
   // teen whose home never shows them.
   const waiting = !fresh && !hint && life.isPending && life.fetchStatus !== 'idle';
   // B-N4-05 (N2 stage bug B-1): a male companion account has no cycle home —

@@ -1,22 +1,6 @@
 // Public API of the `message` entity. Import only from here (CLAUDE.md §3.3).
-export type {
-  AppMode,
-  UserMode,
-  PrimaryMessage,
-  DailyMessage,
-  MessageCorrelation,
-  MessagePattern,
-  SupplementTips,
-  SymptomOverride,
-} from './model/types';
-export {
-  messageKeys,
-  useUserMode,
-  useDailyMessage,
-  fetchUserMode,
-  fetchDailyMessage,
-  isNoDailyMessage,
-} from './api/queries';
+export type { AppMode, UserMode } from './model/types';
+export { messageKeys, useUserMode, fetchUserMode } from './api/queries';
 export { FEED_SLOTS } from './model/feed';
 export type {
   FeedChallenge,
