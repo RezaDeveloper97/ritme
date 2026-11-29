@@ -56,7 +56,7 @@ func TestRetiredGroupsAreNotRegistered(t *testing.T) {
 	}
 	assert.Contains(t, registry.Retired, conditionnudges.Group)
 	assert.Contains(t, registry.Retired, menomessages.Group)
-	assert.Contains(t, names, "correlation_common", "still read by the pregnancy smart tip")
+	assert.NotContains(t, names, "correlation_common", "the pregnancy smart tip is tip.preg.* rules (goose 00135)")
 }
 
 // weight_missing_week.from_weekday is editable (review #11, T-M2-34 → T-M7-20): 0..6, nullable so a
@@ -76,17 +76,14 @@ func TestWeightMissingFromWeekdayParam(t *testing.T) {
 }
 
 func TestDerivedSchema(t *testing.T) {
-	it, ok := registry.Lookup("pregnancy_trimester", "1")
+	it, ok := registry.Lookup("bmi_message", "normal")
 	require.True(t, ok)
 	assert.False(t, it.Typed)
 	kinds := map[string]registry.Kind{}
 	for _, f := range it.Fields {
 		kinds[f.Key] = f.Kind
 	}
-	assert.Equal(t, map[string]registry.Kind{
-		"short": registry.KindText, "long": registry.KindText, "action": registry.KindText,
-		"dos": registry.KindTextList, "donts": registry.KindTextList,
-	}, kinds)
+	assert.Equal(t, map[string]registry.Kind{"message": registry.KindText}, kinds)
 }
 
 func TestBuild(t *testing.T) {

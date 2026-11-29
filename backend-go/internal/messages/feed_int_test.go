@@ -405,7 +405,7 @@ func TestFeedInt_Budget(t *testing.T) {
 	slotKind := [][3]string{{"urgent_modal", rules.KindSafety, rules.LevelFollowSoon}, {"smart_tip", rules.KindClinical, rules.LevelInfo},
 		{"daily_advice", rules.KindContent, rules.LevelInfo}, {"daily_challenge", rules.KindProduct, rules.LevelSuggestion},
 		{"modal", rules.KindMarketing, rules.LevelInfo}}
-	for i := range 197 - len(cycletips.Defs) { // + the 3 seeded banner rules + the tip.* smart tips (D-216) = 200
+	for i := range 197 - len(cycletips.Defs) - len(cycletips.PregnancyDefs) { // + 3 banners + the tip.* / advice.* rules (D-216) = 200
 		sk := slotKind[i%len(slotKind)]
 		lo, hi := rules.Band(sk[1])
 		prio := lo + i%(hi-lo+1)
@@ -476,4 +476,42 @@ func TestFeedInt_CycleSmartTipFromRules(t *testing.T) {
 	log("appetite_energy", "energy", "", "low")
 	got = tipNow()
 	assert.EqualValues(t, idOf("tip.corr.sleep_deprivation"), got["id"])
+}
+
+// D-216: the pregnancy home's messages are the engine's. A quiet day has no smart tip (the card shows the week tip)
+// but this trimester's three advice lines; nausea in the pregnancy symptom log takes the smart tip.
+func TestFeedInt_PregnancySmartTipFromRules(t *testing.T) {
+	e := newFeedEnv(t, "09120006178", civildate.MustParse("2026-10-05"))
+	_, err := e.db.Exec(`INSERT INTO pregnancy_profiles (user_id, pregnancy_mode, cycle_mode, age_source, lmp_date, onboarding_completed, created_at, updated_at)
+		VALUES (?, 1, 0, 'lmp', '2026-07-01', 1, NOW(), NOW())`, e.uid) // 2026-10-21: 16+0, second trimester
+	require.NoError(t, err)
+	_, err = e.db.Exec(`INSERT INTO user_life_profiles (user_id, life_mode, created_at, updated_at) VALUES (?, 'pregnancy', NOW(), NOW())
+		ON DUPLICATE KEY UPDATE life_mode = 'pregnancy'`, e.uid)
+	require.NoError(t, err)
+	keyOf := func(item map[string]any) string {
+		var k string
+		require.NoError(t, e.db.QueryRow(`SELECT rule_key FROM message_rules WHERE id = ?`, item["id"]).Scan(&k))
+		return k
+	}
+	feedNow := func() map[string]any {
+		st, body, _ := e.call(fiber.MethodGet, "/api/v1/messages/feed", feedDay1, nil)
+		require.Equal(t, 200, st, body)
+		return body
+	}
+
+	body := feedNow()
+	assert.Empty(t, slotItems(body, "smart_tip"), "a quiet day: the week tip shows, no message")
+	var advice []string
+	for _, it := range slotItems(body, "daily_advice") {
+		advice = append(advice, keyOf(it))
+	}
+	assert.ElementsMatch(t, []string{"advice.preg.nutrition.t2", "advice.preg.sleep.t2", "advice.preg.exercise.t2"}, advice)
+
+	_, err = e.db.Exec(`INSERT INTO pregnancy_symptom_logs (user_id, log_date, has_nausea, created_at, updated_at)
+		VALUES (?, '2026-10-21', 1, NOW(), NOW())`, e.uid)
+	require.NoError(t, err)
+	tip := slotItems(feedNow(), "smart_tip")
+	require.Len(t, tip, 1)
+	assert.Equal(t, "tip.preg.symptom.nausea", keyOf(tip[0]))
+	assert.NotEmpty(t, tip[0]["title"])
 }

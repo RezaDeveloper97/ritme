@@ -72,13 +72,16 @@ func Keys(group string) []string {
 
 // Retired are the message_contents groups whose messages moved into the message engine (D-216, one decision layer):
 // the cycle home's smart tip is the tip.* rules, the menopause messages are meno.*, the condition nudges cond.*. They
-// are no longer listed, created or edited here — their texts are edited on the rule — and goose 00134 removed their
-// rows. The nutrition / sleep / exercise cycle modules and the pattern layer were never reached by a screen.
+// are no longer listed, created or edited here — their texts are edited on the rule — and goose 00134 / 00135 removed
+// their rows. The nutrition / sleep / exercise cycle modules and the pattern layer were never reached by a screen.
 var Retired = []string{
 	"cycle_base_non_ttc", "cycle_base_ttc", "cycle_override", "correlation_cycle", "pattern",
 	"nutrition_cycle", "nutrition_ttc", "nutrition_symptom", "sleep_cycle", "sleep_symptom",
 	"exercise_cycle", "exercise_symptom", "exercise_ttc",
 	"menopause_message", "condition_nudge",
+	// The pregnancy smart tip (goose 00135): tip.preg.* / advice.preg.* rules; the fallbacks of an empty week tip.
+	"pregnancy_override", "correlation_pregnancy", "correlation_common", "nutrition_trimester", "sleep_trimester",
+	"exercise_trimester", "pregnancy_trimester", "pregnancy_week", "pregnancy_base",
 }
 
 var groups = buildGroups()

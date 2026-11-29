@@ -1078,12 +1078,13 @@
     {
       "description": {
         "en": "What she logged today (heavy flow, pain, mood, fatigue, low energy, bloating, nausea, acne, poor sleep).",
-        "fa": "علائمی که امروز ثبت شده (خونریزی زیاد، درد، خلق، خستگی، کم‌انرژی، نفخ، تهوع، جوش، خواب بد)"
+        "fa": "علائمی که امروز ثبت شده (خونریزی زیاد، درد، خلق، خستگی، کم‌انرژی، نفخ، تهوع، استفراغ، جوش، خواب بد؛ در بارداری از ثبت علائم بارداری هم)"
       },
       "enum": [
         "acne",
         "backache",
         "bloating",
+        "breast_tenderness",
         "cramps",
         "fatigue",
         "headache",
@@ -1093,7 +1094,8 @@
         "mood_anxious",
         "mood_sad",
         "nausea",
-        "poor_sleep"
+        "poor_sleep",
+        "vomiting"
       ],
       "group": "today_log",
       "member_safe": false,

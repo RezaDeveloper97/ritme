@@ -52,8 +52,27 @@ type Def struct {
 	Groups []rules.Group
 	Topics []string
 
+	// Slot / Kind of the rule; empty = the cycle smart tip's (Slot, Kind).
+	Slot, Kind string
+
 	group, item string            // the legacy defaults entry the copy comes from
 	titles      map[string]string // locale → title, for the entries that have none of their own
+}
+
+// SlotOf / KindOf are d's slot and kind (the package defaults when unset).
+func (d Def) SlotOf() string {
+	if d.Slot != "" {
+		return d.Slot
+	}
+	return Slot
+}
+
+// KindOf is d's kind.
+func (d Def) KindOf() string {
+	if d.Kind != "" {
+		return d.Kind
+	}
+	return Kind
 }
 
 func cond(fact, op string, value any) rules.Condition {
@@ -185,6 +204,17 @@ func (d Def) variant(locale string) (rules.Variant, bool) {
 		title, body = str(p, "short"), str(p, "long")
 	case d.group == "cycle_override":
 		body = str(p, "message")
+	case d.group == "pregnancy_override":
+		title, body = str(p, "label"), str(p, "message")
+	case d.group == "nutrition_trimester", d.group == "exercise_trimester":
+		body = str(p, "tip")
+	case d.group == "sleep_trimester":
+		body = str(p, "quality_focus")
+		if tips, ok := p["tips"].([]any); ok && len(tips) > 0 {
+			if t, ok := tips[0].(string); ok {
+				body = strings.TrimSpace(body + ". " + strings.TrimSpace(t))
+			}
+		}
 	default:
 		body = str(p, "insight_message")
 	}

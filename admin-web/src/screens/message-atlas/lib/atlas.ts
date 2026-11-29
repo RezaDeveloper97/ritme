@@ -165,16 +165,7 @@ export function entryOfRule(rule: AtlasRule, factGroup: (fact: string) => string
 const P: Mode[] = ['pregnancy'];
 
 export const GROUP_ENTRIES: Record<string, { modes: Mode[]; surface: Surface }> = {
-  correlation_common: { modes: P, surface: 'pregnancyHome' },
   pregnancy_week_tip: { modes: P, surface: 'pregnancyHome' },
-  pregnancy_override: { modes: P, surface: 'pregnancyHome' },
-  correlation_pregnancy: { modes: P, surface: 'pregnancyHome' },
-  nutrition_trimester: { modes: P, surface: 'pregnancyHome' },
-  sleep_trimester: { modes: P, surface: 'pregnancyHome' },
-  exercise_trimester: { modes: P, surface: 'pregnancyHome' },
-  pregnancy_trimester: { modes: P, surface: 'pregnancyHome' },
-  pregnancy_week: { modes: P, surface: 'pregnancyHome' },
-  pregnancy_base: { modes: P, surface: 'pregnancyHome' },
   pregnancy_alert: { modes: P, surface: 'inbox' },
   pregnancy_setup: { modes: P, surface: 'pregnancySetup' },
   postpartum_week_tip: { modes: ['postpartum'], surface: 'postpartumHome' },

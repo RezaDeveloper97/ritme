@@ -564,6 +564,16 @@ func (s *StoreSource) SymptomEntries(ctx context.Context, from, to civildate.Dat
 	return out, nil
 }
 
+// PregnancySymptomCodes implements facts.PregnancySymptomSource: the day's pregnancy symptoms, only while a pregnancy
+// is active (the profile row is memoised, so a non-pregnant user costs no extra query).
+func (s *StoreSource) PregnancySymptomCodes(ctx context.Context, day civildate.Date) ([]string, error) {
+	p, err := s.activePregnancy(ctx)
+	if err != nil || p == nil {
+		return nil, err
+	}
+	return s.PregnancySymptoms(ctx, day)
+}
+
 // DayEntries implements facts.LogSource.
 func (s *StoreSource) DayEntries(ctx context.Context, day civildate.Date) ([]facts.SymptomEntry, error) {
 	rows, err := s.q.ListMessageFactDayEntries(ctx, store.ListMessageFactDayEntriesParams{UserID: s.userID, LogDate: day})

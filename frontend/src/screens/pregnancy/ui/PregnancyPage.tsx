@@ -13,7 +13,7 @@ import {
   type WeekTip,
 } from '@/entities/pregnancy';
 import { isLossCareOpen, LossCareReturn, useLossState } from '@/entities/loss';
-import { useDailyMessage } from '@/entities/message';
+import { dailyAdvice, feedLinkTarget, localizeFeedText, slotItems, useMessageEvent, useMessageFeed } from '@/entities/message';
 import { Link, type Locale, useDirection } from '@/shared/i18n';
 import { pilot } from '@/shared/pilot';
 import { openSheet } from '@/shared/sheet';
@@ -267,16 +267,20 @@ function DeliveredCard({ t }: { t: T }) {
 }
 
 /**
- * «نکتهٔ هوشمند» of the pregnancy home (the cycle home's smart tip, for pregnancy): the week's tip, replaced for
- * the day by a logged symptom, plus the engine's general lines. See `model/smart-tip.ts`.
+ * «نکتهٔ هوشمند» of the pregnancy home (D-216): the engine's smart tip of the day when one matches (a symptom of
+ * today's log, rules tip.preg.*), else the week's tip; the trimester's advice lines (advice.preg.*) under it. See
+ * `model/smart-tip.ts`.
  */
 function SmartTipCard({ week: weekTip, weekNumber, t }: { week: WeekTip | null; weekNumber: number; t: T }) {
   const isRtl = useDirection() === 'rtl';
-  const { data: daily } = useDailyMessage();
-  const tip = selectPregnancySmartTip(weekTip, daily);
+  const loc = useLocale() as Locale;
+  const { data: feed } = useMessageFeed();
+  const sendEvent = useMessageEvent();
+  const tip = selectPregnancySmartTip(weekTip, slotItems(feed, 'smart_tip')[0] ?? null, dailyAdvice(feed));
   if (!tip) return null;
   const tipWeek = weekTip?.week ?? weekNumber;
   const href = weekTip?.link ?? `/pregnancy/weeks/${tipWeek}`;
+  const cta = tip.item?.ctaText ? feedLinkTarget(tip.item.ctaDeeplink) : null;
   const more = (
     <>
       {t('today.readMore', { week: tipWeek })}
@@ -286,25 +290,29 @@ function SmartTipCard({ week: weekTip, weekNumber, t }: { week: WeekTip | null; 
   return (
     <Card as="section" className="pgn-sect pgn-tip" aria-labelledby="pgn-tip" data-tip-kind={tip.kind}>
       <div className="pgn-sect-head">
-        <span className="pgn-eyebrow">{tip.kind === 'symptom' ? t('today.tipEyebrowToday') : t('today.tipEyebrow')}</span>
+        <span className="pgn-eyebrow">{tip.kind === 'message' ? t('today.tipEyebrowToday') : t('today.tipEyebrow')}</span>
         {tip.kind === 'week' && weekTip?.readMinutes != null && (
           <span className="pgn-meta">{t('today.readMinutes', { minutes: weekTip.readMinutes })}</span>
         )}
       </div>
       <h2 id="pgn-tip" className={tip.title ? 'pgn-sect-title' : 'sr-only'}>
-        {tip.title || t('today.tipTitle')}
+        {tip.title ? localizeFeedText(tip.title, loc) : t('today.tipTitle')}
       </h2>
-      <p className="pgn-body-text">{tip.body}</p>
-      {tip.action && (
-        <p className="pgn-tip-action">
+      <p className="pgn-body-text">{localizeFeedText(tip.body, loc)}</p>
+      {tip.item && cta?.kind === 'route' ? (
+        <Link
+          href={cta.path as never}
+          className="pgn-tip-action"
+          onClick={() => tip.item && sendEvent.mutate({ item: tip.item, event: 'clicked' })}
+        >
           <Icon name="sparkle" size={16} fill="currentColor" strokeWidth={0} aria-hidden />
-          <span>{tip.action}</span>
-        </p>
-      )}
+          <span>{localizeFeedText(tip.item.ctaText ?? '', loc)}</span>
+        </Link>
+      ) : null}
       {tip.extras.length > 0 && (
         <ul className="pgn-tip-extras">
           {tip.extras.map((line) => (
-            <li key={line}>{line}</li>
+            <li key={line.id}>{localizeFeedText(line.text, loc)}</li>
           ))}
         </ul>
       )}

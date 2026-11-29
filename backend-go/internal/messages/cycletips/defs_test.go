@@ -101,3 +101,52 @@ func TestDefs_WhoWins(t *testing.T) {
 	assert.Equal(t, []string{rules.TopicFertileWindow}, byKey(t, "tip.corr.fertile_window_ttc").Topics)
 	assert.Equal(t, []string{rules.TopicFertileWindow}, byKey(t, "tip.ttc.fertile").Topics)
 }
+
+func TestPregnancyDefs(t *testing.T) {
+	assert.Len(t, PregnancyDefs, 5+4+9)
+	for _, d := range PregnancyDefs {
+		assert.True(t, rules.KindAllowedIn(d.SlotOf(), d.KindOf()), d.Key)
+		assert.True(t, rules.LevelAllowed(Level, d.KindOf()), d.Key)
+		lo, hi := rules.Band(d.KindOf())
+		assert.True(t, d.Prio >= lo && d.Prio <= hi, d.Key)
+		for _, code := range Languages() {
+			v, ok := d.variant(code)
+			require.True(t, ok, "%s/%s", d.Key, code)
+			assert.NotEmpty(t, v.Title, "%s/%s", d.Key, code)
+			assert.NotEmpty(t, v.Body, "%s/%s", d.Key, code)
+		}
+		for _, g := range d.Groups {
+			for _, c := range g.Items {
+				_, ok := facts.Lookup(c.Fact)
+				assert.True(t, ok, "%s: fact %s", d.Key, c.Fact)
+			}
+		}
+	}
+	day := func(tri int, symptoms ...string) rules.Facts {
+		if symptoms == nil {
+			symptoms = []string{}
+		}
+		return rules.Facts{"mode": "pregnancy", "pregnancy_trimester": float64(tri), facts.SymptomsToday: symptoms, "is_premium": false}
+	}
+	win := func(f rules.Facts) string {
+		best := Def{}
+		for _, d := range PregnancyDefs {
+			if d.SlotOf() == Slot && match(d, f) && d.Prio > best.Prio {
+				best = d
+			}
+		}
+		return best.Key
+	}
+	assert.Empty(t, win(day(2)), "a quiet day: the week tip (content), no message")
+	assert.Equal(t, "tip.preg.symptom.nausea", win(day(2, "vomiting")))
+	assert.Equal(t, "tip.preg.corr.first_trimester_combo", win(day(1, "nausea", "fatigue")))
+	assert.Equal(t, "tip.preg.symptom.nausea", win(day(2, "nausea", "fatigue")), "the combination is a first-trimester one")
+	assert.Empty(t, win(rules.Facts{"mode": "cycle", facts.SymptomsToday: []string{"nausea"}}))
+	advice := 0
+	for _, d := range PregnancyDefs {
+		if d.SlotOf() == "daily_advice" && match(d, day(3)) {
+			advice++
+		}
+	}
+	assert.Equal(t, 3, advice, "nutrition, sleep and exercise of the trimester")
+}

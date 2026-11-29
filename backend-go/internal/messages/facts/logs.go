@@ -83,6 +83,9 @@ func DayCodeList() []string {
 	for _, c := range dayValueCodes {
 		m[c] = true
 	}
+	for _, c := range pregnancyDayCodes {
+		m[c] = true
+	}
 	return setOf(m)
 }
 
@@ -162,15 +165,25 @@ func init() {
 			Description: desc("تعداد سیکل\u200cهایی که «"+c+"» در همان فاز امروز ثبت شده", "Cycles in which «"+c+"» was logged in today's phase.")})
 	}
 	Register(Def{Name: SymptomsToday, Type: TypeSet, Enum: DayCodeList(), Group: GroupToday,
-		Description: desc("علائمی که امروز ثبت شده (خونریزی زیاد، درد، خلق، خستگی، کم\u200cانرژی، نفخ، تهوع، جوش، خواب بد)",
+		Description: desc("علائمی که امروز ثبت شده (خونریزی زیاد، درد، خلق، خستگی، کم\u200cانرژی، نفخ، تهوع، استفراغ، جوش، خواب بد؛ در بارداری از ثبت علائم بارداری هم)",
 			"What she logged today (heavy flow, pain, mood, fatigue, low energy, bloating, nausea, acne, poor sleep).")})
 	RegisterGroup(GroupLogs, logFacts)
 	RegisterGroup(GroupSymptoms, symptomFacts)
 	RegisterGroup(GroupToday, todayFacts)
 }
 
+// PregnancySymptomSource is an optional LogSource extension: the day's pregnancy symptom log (pregnancy v2 keeps
+// it in its own tables) as symptoms_today codes — nausea, vomiting, fatigue, backache, headache, breast_tenderness,
+// mood_sad — nil without an active pregnancy.
+type PregnancySymptomSource interface {
+	PregnancySymptomCodes(ctx context.Context, day civildate.Date) ([]string, error)
+}
+
+// pregnancyDayCodes are the codes only the pregnancy symptom log produces (DayCodeList includes them).
+var pregnancyDayCodes = []string{"vomiting", "breast_tenderness"}
+
 // todayFacts is symptoms_today: always present with a log source (an empty set on a day without those entries), so
-// a «nin» condition holds on a quiet day.
+// a «nin» condition holds on a quiet day. A pregnant user's pregnancy symptom log is merged in (D-216).
 func todayFacts(ctx context.Context, f *Facts) (Values, error) {
 	if f.src.Logs == nil {
 		return nil, nil
@@ -179,7 +192,19 @@ func todayFacts(ctx context.Context, f *Facts) (Values, error) {
 	if err != nil {
 		return nil, err
 	}
-	return Values{SymptomsToday: DayCodes(entries)}, nil
+	codes := DayCodes(entries)
+	if ps, ok := f.src.Logs.(PregnancySymptomSource); ok {
+		extra, err := ps.PregnancySymptomCodes(ctx, f.today)
+		if err != nil {
+			return nil, err
+		}
+		m := map[string]bool{}
+		for _, c := range append(codes, extra...) {
+			m[c] = true
+		}
+		codes = setOf(m)
+	}
+	return Values{SymptomsToday: codes}, nil
 }
 
 func logFacts(ctx context.Context, f *Facts) (Values, error) {

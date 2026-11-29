@@ -163,10 +163,10 @@ func TestMissingAndRegistry(t *testing.T) {
 	require.Equal(t, 200, r.Status)
 	assert.Equal(t, []any{"systolic", "diastolic"}, r.Data()["placeholders"])
 
-	r = c.Get("/messages/registry/pregnancy_trimester/1")
+	r = c.Get("/messages/registry/bmi_message/normal")
 	require.Equal(t, 200, r.Status)
 	assert.Equal(t, false, r.Data()["typed"])
-	assert.NotEmpty(t, r.Data()["template"].(map[string]any)["short"], "template = code fallback copy")
+	assert.NotEmpty(t, r.Data()["template"].(map[string]any)["message"], "template = code fallback copy")
 
 	assert.Equal(t, 404, c.Get("/messages/registry/pregnancy_alert/nope").Status)
 }

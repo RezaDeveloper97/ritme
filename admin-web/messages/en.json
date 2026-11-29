@@ -1462,15 +1462,6 @@
     "listHint": "List: one item per line",
     "emptyPayload": "This message has no editable fields.",
     "groups": {
-      "pregnancy_base": "Pregnancy smart tip · default",
-      "pregnancy_trimester": "Pregnancy smart tip · trimester (suggestion & fallback)",
-      "pregnancy_week": "Pregnancy smart tip · milestone weeks (fallback)",
-      "pregnancy_override": "Pregnancy smart tip · today's symptoms",
-      "nutrition_trimester": "Pregnancy smart tip · nutrition (trimester)",
-      "sleep_trimester": "Pregnancy smart tip · sleep (trimester)",
-      "exercise_trimester": "Pregnancy smart tip · exercise (trimester)",
-      "correlation_pregnancy": "Pregnancy smart tip · symptom links",
-      "correlation_common": "General correlations",
       "pregnancy_week_tip": "Pregnancy smart tip · each week",
       "pregnancy_alert": "Pregnancy alerts",
       "pregnancy_setup": "Pregnancy setup",
@@ -1503,7 +1494,6 @@
     "superOnlyNotice": "This is clinical content: only a super admin can change it. You can view it.",
     "rulesLink": "Message display rules",
     "where": {
-      "correlation_common": "Pregnancy home › smart-tip card (general symptom links). On the cycle home the engine's tip.corr.* rules replaced it",
       "pregnancy_week_tip": "Pregnancy home › smart-tip card — the card's main text each week (1–42); on a day the user logs a symptom, that symptom's message replaces it",
       "pregnancy_alert": "Fetal-movement screen › alert card, and the bell › alerts & messages (each alert's text and the level legend)",
       "pregnancy_setup": "Pregnancy setup › history step and the pregnancy calendar › dating note. The other items (welcome, dating, sources, result, due-date note) are not read by any screen yet — the app shows its fixed copy; the calm exit was replaced by the full pregnancy-loss path and is no longer used",
@@ -1511,14 +1501,6 @@
       "postpartum_alert": "Postpartum home › alert list and “when to call right away” card, and the recovery log › warning signs",
       "postpartum_safety": "Mood screen › EPDS result and the urgent “please talk to someone now” screen",
       "companion_tip": "Companion home › note under the cycle card and the “what can you do today?” list (up to 3 tips per phase)",
-      "pregnancy_base": "Pregnancy home › smart-tip card — only in the first week, before a week is known",
-      "pregnancy_trimester": "Pregnancy home › smart-tip card — the highlighted suggestion; and the main text when the week has no tip",
-      "pregnancy_week": "Pregnancy home › smart-tip card — only when the user's week has no week tip (nearest milestone within 2 weeks)",
-      "pregnancy_override": "Pregnancy home › smart-tip card — replaces the week text when nausea, fatigue, backache or anxiety was logged today",
-      "nutrition_trimester": "Pregnancy home › smart-tip card — one of the lines under the text (this trimester's nutrition tip)",
-      "sleep_trimester": "Pregnancy home › smart-tip card — one of the lines under the text (this trimester's first sleep tip)",
-      "exercise_trimester": "Pregnancy home › smart-tip card — one of the lines under the text (this trimester's exercise tip)",
-      "correlation_pregnancy": "Pregnancy home › smart-tip card — lines under the text when logged symptoms go together (some Plus only)",
       "bmi_message": "Analysis › body & weight › the line under the BMI, from the profile's height and weight"
     },
     "whereTitle": "Where do these messages show?",
@@ -4643,7 +4625,7 @@
       },
       "pregnancyHome": {
         "title": "Pregnancy home",
-        "where": "Pregnancy home › smart-tip card"
+        "where": "Pregnancy home › smart-tip card: the engine's message when a symptom was logged today, else the week tip; three trimester advice lines under it"
       },
       "pregnancySetup": {
         "title": "Pregnancy setup",
@@ -4676,16 +4658,7 @@
     },
     "whenLabel": "When:",
     "when": {
-      "correlation_common": "See the Persian description (trigger lives in backend code).",
       "pregnancy_week_tip": "See the Persian description (trigger lives in backend code).",
-      "pregnancy_override": "See the Persian description (trigger lives in backend code).",
-      "correlation_pregnancy": "See the Persian description (trigger lives in backend code).",
-      "nutrition_trimester": "See the Persian description (trigger lives in backend code).",
-      "sleep_trimester": "See the Persian description (trigger lives in backend code).",
-      "exercise_trimester": "See the Persian description (trigger lives in backend code).",
-      "pregnancy_trimester": "See the Persian description (trigger lives in backend code).",
-      "pregnancy_week": "See the Persian description (trigger lives in backend code).",
-      "pregnancy_base": "See the Persian description (trigger lives in backend code).",
       "pregnancy_alert": "See the Persian description (trigger lives in backend code).",
       "pregnancy_setup": "See the Persian description (trigger lives in backend code).",
       "postpartum_week_tip": "See the Persian description (trigger lives in backend code).",
