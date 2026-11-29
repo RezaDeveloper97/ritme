@@ -150,3 +150,20 @@ func TestPregnancyDefs(t *testing.T) {
 	}
 	assert.Equal(t, 3, advice, "nutrition, sleep and exercise of the trimester")
 }
+
+// D-216: «take an LH test today» outranks every other smart tip, and only in the fertile window without a logged test.
+func TestTTCDefs(t *testing.T) {
+	require.Len(t, TTCDefs, 1)
+	d := TTCDefs[0]
+	for _, x := range append(append([]Def{}, Defs...), PregnancyDefs...) {
+		if x.SlotOf() == Slot {
+			assert.Greater(t, d.Prio, x.Prio, x.Key)
+		}
+	}
+	r := rules.Rule{Groups: d.Groups, Placement: Slot, Status: rules.StatusApproved, IsActive: true}
+	assert.True(t, rules.MatchRule(&r, rules.Facts{"mode": "ttc", "main_phase": "fertile", facts.LHLoggedToday: false}))
+	assert.False(t, rules.MatchRule(&r, rules.Facts{"mode": "ttc", "main_phase": "fertile", facts.LHLoggedToday: true}))
+	assert.False(t, rules.MatchRule(&r, rules.Facts{"mode": "cycle", "main_phase": "fertile", facts.LHLoggedToday: false}))
+	_, err := d.ContentJSON("fa")
+	require.NoError(t, err)
+}

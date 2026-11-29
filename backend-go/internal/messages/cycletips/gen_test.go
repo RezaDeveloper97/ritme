@@ -14,7 +14,7 @@ import (
 // from Defs (base language fa, like the other rule seeds). Without the flag it does nothing.
 var (
 	seedOut = flag.String("seed-out", "", "write the seed VALUES rows of Defs to this file")
-	seedSet = flag.String("seed-set", "cycle", "which defs: cycle (goose 00133) or pregnancy (goose 00135)")
+	seedSet = flag.String("seed-set", "cycle", "which defs: cycle (goose 00133), pregnancy (goose 00135) or ttc (goose 00138)")
 )
 
 func sqlString(s string) string {
@@ -27,8 +27,11 @@ func TestSeedSQL(t *testing.T) {
 	}
 	var b strings.Builder
 	defs := Defs
-	if *seedSet == "pregnancy" {
+	switch *seedSet {
+	case "pregnancy":
 		defs = PregnancyDefs
+	case "ttc":
+		defs = TTCDefs
 	}
 	for i, d := range defs {
 		content, err := d.ContentJSON("fa")

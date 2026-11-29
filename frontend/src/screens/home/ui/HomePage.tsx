@@ -35,7 +35,6 @@ import {
   type FertileLevel,
   type CycleSchedule,
 } from '@/entities/cycle';
-import { useFertilityToday } from '@/entities/fertility';
 import { HomeConditionNudge } from '@/entities/condition';
 import { LossCareReturn } from '@/entities/loss';
 import {
@@ -102,7 +101,6 @@ import { LearnHomeCard } from '@/widgets/learn-home-card';
 import {
   FertilityChanceCard,
   FertilityTiles,
-  LhTipCard,
   TtcPhasePills,
   ttcPhase,
 } from '@/widgets/fertility-tiles';
@@ -674,8 +672,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   useEffect(() => {
     if (profileQuery.data) writeTtcHint(ttcProfile);
   }, [profileQuery.data, ttcProfile]);
-  // Same cache as the tiles (no extra request): the LH tip hides once today's test is logged.
-  const fertilityToday = useFertilityToday();
 
   const calc = todayData?.calculation ?? null;
 
@@ -707,7 +703,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
     ovulationDate,
     toPrediction,
   } = usePredictionSlots();
-  // A suppressed user gets the plain cycle home: no TTC chance card, tiles, LH tip or ovulation ring.
+  // A suppressed user gets the plain cycle home: no TTC chance card, tiles or ovulation ring.
   const isTtc = ttcProfile && !limits.hideFertility;
 
   // ── Selected-day info for the ring and the phase card ──
@@ -992,12 +988,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
     isToday && infoView?.mainPhase === 'fertile' && daysToOvulation != null && daysToOvulation >= 0
       ? tf('home.chanceCard.inWindow', { days: daysToOvulation, n: formatNumber(daysToOvulation, loc) })
       : infoPhaseDesc;
-  // «امروز تست LH بزن»: today is in the fertile window and no LH test is logged yet.
-  const showLhTip =
-    isTtc &&
-    todayData?.cycleView?.mainPhase === 'fertile' &&
-    fertilityToday.data != null &&
-    fertilityToday.data.lh.value === null;
 
   // Today's data failed and nothing is cached: an error card with a retry
   // instead of a ring and cards full of «—».
@@ -1257,9 +1247,9 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
               loading={loadingInfo}
             />
           )}
-          {/* TTC quick tiles (M5) — under the chance card, then the LH tip (`v19_Main`). */}
+          {/* TTC quick tiles (M5) — under the chance card. «امروز تست LH بزن» is the engine's smart tip
+              (tip.ttc.lh_test, D-216). */}
           {isTtc && !booting && <FertilityTiles />}
-          {showLhTip && !booting && <LhTipCard />}
         </div>
         {booting ? (
           // First load: card-shaped placeholders in the feed's rhythm (no layout jump when it lands).

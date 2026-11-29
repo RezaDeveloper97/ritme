@@ -197,16 +197,21 @@ func (q *Queries) GetMessageFactProfile(ctx context.Context, arg GetMessageFactP
 }
 
 const listMessageFactDayEntries = `-- name: ListMessageFactDayEntries :many
-SELECT category, param, item, value_code, value_num
-FROM ` + "`" + `health_log_entries` + "`" + `
-WHERE user_id = ? AND log_date = ?
-  AND ((category = 'bleeding' AND param = 'flow')
-    OR (category = 'pain' AND param = 'location')
-    OR (category = 'mood' AND param = 'moods')
-    OR (category = 'symptoms' AND param IN ('digestive', 'general'))
-    OR (category = 'appetite_energy' AND param = 'energy')
-    OR (category = 'sleep' AND param = 'quality')
-    OR (category = 'skin_hair' AND param = 'symptoms'))
+SELECT e.category, e.param, e.item, e.value_code, e.value_num
+FROM ` + "`" + `health_log_entries` + "`" + ` e
+WHERE e.user_id = ? AND e.log_date = ?
+  AND ((e.category = 'bleeding' AND e.param = 'flow')
+    OR (e.category = 'pain' AND e.param = 'location')
+    OR (e.category = 'mood' AND e.param = 'moods')
+    OR (e.category = 'symptoms' AND e.param IN ('digestive', 'general'))
+    OR (e.category = 'appetite_energy' AND e.param = 'energy')
+    OR (e.category = 'sleep' AND e.param = 'quality')
+    OR (e.category = 'skin_hair' AND e.param = 'symptoms')
+    OR (e.category = 'measurements' AND e.param = 'lh_test' AND e.item = ''))
+UNION ALL
+SELECT 'measurements', 'lh_test', '', f.lh_test, NULL
+FROM ` + "`" + `fertility_logs` + "`" + ` f
+WHERE f.user_id = ? AND f.log_date = ? AND f.lh_test IS NOT NULL
 `
 
 type ListMessageFactDayEntriesParams struct {
@@ -222,10 +227,16 @@ type ListMessageFactDayEntriesRow struct {
 	ValueNum  sql.NullString
 }
 
-// symptoms_today: the entries of one day that a message rule may react to — flow, pain locations, moods, digestive /
-// general symptoms, energy, sleep quality and skin symptoms (facts.DayCodes maps them onto symptom codes).
+// symptoms_today / lh_logged_today: the entries of one day that a message rule may react to — flow, pain locations,
+// moods, digestive / general symptoms, energy, sleep quality and skin symptoms (facts.DayCodes maps them onto symptom
+// codes), and an LH test from the log sheet (measurements.lh_test) or the /fertility LH log (as the same entry).
 func (q *Queries) ListMessageFactDayEntries(ctx context.Context, arg ListMessageFactDayEntriesParams) ([]ListMessageFactDayEntriesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listMessageFactDayEntries, arg.UserID, arg.LogDate)
+	rows, err := q.db.QueryContext(ctx, listMessageFactDayEntries,
+		arg.UserID,
+		arg.LogDate,
+		arg.UserID,
+		arg.LogDate,
+	)
 	if err != nil {
 		return nil, err
 	}

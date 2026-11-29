@@ -57,6 +57,7 @@ type Def struct {
 
 	group, item string            // the legacy defaults entry the copy comes from
 	titles      map[string]string // locale → title, for the entries that have none of their own
+	bodies      map[string]string // locale → body, for a rule with no legacy entry (group "")
 }
 
 // SlotOf / KindOf are d's slot and kind (the package defaults when unset).
@@ -194,6 +195,10 @@ func str(m map[string]any, key string) string { s, _ := m[key].(string); return 
 // variant is d's title and body in one language: the phase copy has its own short line as the title; a symptom or
 // correlation gets the name in titles. The body is the message followed by the suggested action.
 func (d Def) variant(locale string) (rules.Variant, bool) {
+	if d.group == "" {
+		t, b := d.titles[locale], d.bodies[locale]
+		return rules.Variant{Title: t, Body: b}, t != "" && b != ""
+	}
 	p, ok := defaults()[d.group][d.item][locale]
 	if !ok {
 		return rules.Variant{}, false

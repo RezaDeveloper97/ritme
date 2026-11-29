@@ -3,6 +3,7 @@ package facts
 import (
 	"context"
 	"strconv"
+	"strings"
 
 	"github.com/ritme/backend-go/internal/cycle/engine"
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -167,6 +168,9 @@ func init() {
 	Register(Def{Name: SymptomsToday, Type: TypeSet, Enum: DayCodeList(), Group: GroupToday,
 		Description: desc("علائمی که امروز ثبت شده (خونریزی زیاد، درد، خلق، خستگی، کم\u200cانرژی، نفخ، تهوع، استفراغ، جوش، خواب بد؛ در بارداری از ثبت علائم بارداری هم)",
 			"What she logged today (heavy flow, pain, mood, fatigue, low energy, bloating, nausea, acne, poor sleep).")})
+	Register(Def{Name: LHLoggedToday, Type: TypeBool, Group: GroupToday,
+		Description: desc("امروز نتیجهٔ تست LH ثبت شده (از برگهٔ ثبت یا صفحهٔ باروری)",
+			"An LH test result is logged today (from the log sheet or the fertility screen).")})
 	RegisterGroup(GroupLogs, logFacts)
 	RegisterGroup(GroupSymptoms, symptomFacts)
 	RegisterGroup(GroupToday, todayFacts)
@@ -182,7 +186,10 @@ type PregnancySymptomSource interface {
 // pregnancyDayCodes are the codes only the pregnancy symptom log produces (DayCodeList includes them).
 var pregnancyDayCodes = []string{"vomiting", "breast_tenderness"}
 
-// todayFacts is symptoms_today: always present with a log source (an empty set on a day without those entries), so
+// LHLoggedToday is the fact of an LH test logged today (D-216: the TTC home's «take an LH test today» tip).
+const LHLoggedToday = "lh_logged_today"
+
+// todayFacts is symptoms_today and lh_logged_today: always present with a log source (an empty set on a day without those entries), so
 // a «nin» condition holds on a quiet day. A pregnant user's pregnancy symptom log is merged in (D-216).
 func todayFacts(ctx context.Context, f *Facts) (Values, error) {
 	if f.src.Logs == nil {
@@ -204,7 +211,13 @@ func todayFacts(ctx context.Context, f *Facts) (Values, error) {
 		}
 		codes = setOf(m)
 	}
-	return Values{SymptomsToday: codes}, nil
+	lh := false
+	for _, e := range entries {
+		if e.Category == "measurements" && e.Param == "lh_test" && strings.TrimSpace(e.Level) != "" {
+			lh = true
+		}
+	}
+	return Values{SymptomsToday: codes, LHLoggedToday: lh}, nil
 }
 
 func logFacts(ctx context.Context, f *Facts) (Values, error) {

@@ -13,7 +13,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/db/testdb"
 )
 
-// D-216: the seeded rows are exactly cycletips.Defs (goose 00133) and cycletips.PregnancyDefs (goose 00135) with the
+// D-216: the seeded rows are exactly cycletips.Defs (goose 00133), PregnancyDefs (goose 00135) and TTCDefs (00138) with the
 // legacy copy (the default language as the base, every other language in content.translations), approved and served.
 func TestCycleSmartTipRulesMigration_SeedMatchesDefs(t *testing.T) {
 	ctx := context.Background()
@@ -21,7 +21,7 @@ func TestCycleSmartTipRulesMigration_SeedMatchesDefs(t *testing.T) {
 	var base string
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT code FROM languages WHERE is_default = 1").Scan(&base))
 
-	all := append(append([]cycletips.Def{}, cycletips.Defs...), cycletips.PregnancyDefs...)
+	all := append(append(append([]cycletips.Def{}, cycletips.Defs...), cycletips.PregnancyDefs...), cycletips.TTCDefs...)
 	assert.Equal(t, len(all), countRows(t, db, "SELECT COUNT(*) FROM message_rules WHERE rule_key LIKE 'tip.%' OR rule_key LIKE 'advice.%'"))
 	for _, d := range all {
 		var title, level, kind, placement, status, content, conditions string

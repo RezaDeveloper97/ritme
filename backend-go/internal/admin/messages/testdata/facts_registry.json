@@ -318,6 +318,19 @@
     },
     {
       "description": {
+        "en": "An LH test result is logged today (from the log sheet or the fertility screen).",
+        "fa": "امروز نتیجهٔ تست LH ثبت شده (از برگهٔ ثبت یا صفحهٔ باروری)"
+      },
+      "enum": null,
+      "group": "today_log",
+      "member_safe": false,
+      "name": "lh_logged_today",
+      "pending": null,
+      "type": "bool",
+      "unit": null
+    },
+    {
+      "description": {
         "en": "The stored life-stage mode (absent without one).",
         "fa": "حالت زندگی ذخیره‌شده (بدون ردیف وجود ندارد)"
       },

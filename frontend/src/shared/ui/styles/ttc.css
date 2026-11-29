@@ -1,17 +1,5 @@
 /* `ttc-` styles — moved out of src/app/globals.css (T-M12-27) so only routes that render them download them. */
 
-.ttc-tip {
-  display: flex; align-items: flex-start; gap: 14px; padding: 16px; border-radius: 24px;
-  border: 1px solid var(--line);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 16%, var(--surface)), var(--surface) 70%);
-}
-
-.ttc-tip-disc {
-  width: 44px; height: 44px; border-radius: 22px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--fert-chip-on-bg); color: var(--brand);
-}
-
 .ttc-screen { position: relative; }
 
 .ttc-screen > :not(.nb-sky) { position: relative; z-index: 1; }

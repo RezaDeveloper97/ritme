@@ -407,7 +407,7 @@ func TestFeedInt_Budget(t *testing.T) {
 		{"daily_advice", rules.KindContent, rules.LevelInfo}, {"daily_challenge", rules.KindProduct, rules.LevelSuggestion},
 		{"modal", rules.KindMarketing, rules.LevelInfo}}
 	// + 3 banners + the tip.* / advice.* / pp.* rules (D-216) = 200
-	for i := range 197 - len(cycletips.Defs) - len(cycletips.PregnancyDefs) - len(ppmessages.Defs) {
+	for i := range 197 - len(cycletips.Defs) - len(cycletips.PregnancyDefs) - len(cycletips.TTCDefs) - len(ppmessages.Defs) {
 		sk := slotKind[i%len(slotKind)]
 		lo, hi := rules.Band(sk[1])
 		prio := lo + i%(hi-lo+1)
@@ -516,4 +516,29 @@ func TestFeedInt_PregnancySmartTipFromRules(t *testing.T) {
 	require.Len(t, tip, 1)
 	assert.Equal(t, "tip.preg.symptom.nausea", keyOf(tip[0]))
 	assert.NotEmpty(t, tip[0]["title"])
+}
+
+// D-216: «take an LH test today» is the engine's tip.ttc.lh_test — trying to conceive, in the fertile window, no LH
+// result logged today; a logged test (log sheet or the /fertility LH log) takes it away.
+func TestFeedInt_TTCLHTipFromRules(t *testing.T) {
+	e := newFeedEnv(t, "09120006179", civildate.MustParse("2026-10-09")) // 2026-10-21 = day 13 of 28
+	_, err := e.db.Exec(`UPDATE user_profiles SET user_goal = 'ttc' WHERE user_id = ?`, e.uid)
+	require.NoError(t, err)
+	tipKey := func() string {
+		st, body, _ := e.call(fiber.MethodGet, "/api/v1/messages/feed", feedDay1, nil)
+		require.Equal(t, 200, st, body)
+		items := slotItems(body, "smart_tip")
+		if len(items) == 0 {
+			return ""
+		}
+		var k string
+		require.NoError(t, e.db.QueryRow(`SELECT rule_key FROM message_rules WHERE id = ?`, items[0]["id"]).Scan(&k))
+		return k
+	}
+	assert.Equal(t, "tip.ttc.lh_test", tipKey())
+
+	_, err = e.db.Exec(`INSERT INTO fertility_logs (user_id, log_date, lh_test, created_at, updated_at)
+		VALUES (?, '2026-10-21', 'negative', NOW(), NOW())`, e.uid)
+	require.NoError(t, err)
+	assert.NotEqual(t, "tip.ttc.lh_test", tipKey(), "a logged LH test takes the tip away")
 }
