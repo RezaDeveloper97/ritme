@@ -488,6 +488,7 @@ type Challenge struct {
 	SortOrder    int32
 	CreatedAt    sql.NullTime
 	UpdatedAt    sql.NullTime
+	Conditions   db.NullRawJSON
 }
 
 type ChallengeEnrollment struct {

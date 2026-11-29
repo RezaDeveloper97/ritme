@@ -177,7 +177,8 @@ secret is unset; `q` matches a substring or an exact RT- code. Churn (A-08): `ne
 14 days ≤ 50 % of the prior 14, or 7+ days inactive) → `medium` (≤ 75 %) → `low`.
 `GET /users/directory/export` (same filters, also needs `export`): anonymised CSV (ref, plan, signup_month, logged_days_30, churn_risk,
 mode, data_quality, blocked), audited as `users.export`. `GET /users/:id/overview` -> `{ref, summary, engine, cycle_lengths, events,
-messages, challenges, subscriptions, consents, support_reports (no text), health_access, health}`; `engine` is today's
+messages, subscriptions, consents, support_reports (no text), health_access, health}` (no `challenges` list or
+`challenge_joined` event since D-219); `engine` is today's
 snapshot as codes (phase, confidence, warnings, days_late), `cycle_lengths` lengths only (no dates), each message carries
 `rule {id, key, kind, title, version}`. `health` (`{user_goal}`) and clinical/safety/content/engine rule titles are null
 without a live health grant (D-84). The legacy `GET /users` / `GET /users/:id` show the full mobile only with
@@ -320,13 +321,11 @@ the updated record.
 | PUT/POST | `/articles/:id` | A | as POST, plus `remove_image?` | `{article}` (old cover deleted when replaced) |
 | DELETE | `/articles/:id` | A | — | `{id}` (cover file deleted) |
 | POST | `/articles/:id/toggle` | A | — | `{article}` (publishing sets `published_at` = now) |
-| GET | `/challenges` | A | `q` (title/description/category), `status=all\|active\|inactive`, `cycle_day=1…35` (also matches untargeted) | list + `filters` |
-| GET | `/challenges/options` | A | — | `{max_cycle_day: 35}` |
-| POST · PUT | `/challenges` · `/challenges/:id` | A | `title` T req, `description` T, `cycle_day_from?`, `cycle_day_to?` (1–35, `gte:cycle_day_from` — fails without a `from`, as in Laravel), `category?`, `sort_order?`, `is_active?` | `{challenge}` |
+| GET | `/challenges` | A | `q` (title/description/category), `status=all\|active\|inactive`, `page`, `per_page` | list of `{id, title T, description T, category, is_active, sort_order, conditions:{modes,phases,symptoms}, created_at, updated_at}` (conditions always an object; a NULL column answers three empty lists) + `filters` {q, status} — the «پیشنهاد امروز» rows (user decision 2026-11-29) |
+| GET | `/challenges/options` | A | — | `{categories:[…], modes:[codes], phases:[codes incl. pms], symptoms:[codes]}` — codes only; admin-web owns the labels (fallback: the code) |
+| POST · PUT | `/challenges` · `/challenges/:id` | A | `title` T req, `description` T, `category?`, `sort_order?`, `is_active?`, `conditions?` = `{modes?:[], phases?:[], symptoms?:[]}`\|null (each value in its option list, 422 on `conditions.modes.0` …; de-duplicated; all empty → null = everyone) | `{challenge}` |
 | GET · DELETE · POST | `/challenges/:id` · `/:id` · `/:id/toggle` | A | — | `{challenge}` · `{id}` · `{challenge}` |
-| GET | `/challenge-completions` | A | `challenge_id?` (exists), `q` (user name/mobile), `from?`, `to?` (dates, inclusive), `page`, `per_page` | list of `{id, completion_date, completed_at, user{id,name,mobile}, challenge{id,title}}` + `filters`, `stats{total,users,today}`, `per_challenge[{challenge_id,title,completions,users}]`, `challenges[{id,title}]` |
-| GET | `/challenges/:id/stats` | A | — | `{challenge_id, stats:{participants, completed, active, completion_rate (%), rewards_granted, plus_days_granted, per_day:[{day, users}]}}` (B-N9-07, D-87) |
-| POST · PUT | `/challenges` · `/challenges/:id` (v2, additive) | A | `duration_days?` (1–366; present = multi-day run, needs `tasks`), `start_rule?` (`anytime`\|`menstrual`\|`fixed_date`, the last needs `starts_on` Y-m-d), `reminder_time?` (H:i), `modes_include[]`, `modes_exclude[]` (life modes), `phases_include[]`, `phases_exclude[]` (main phases), `reward_badge_code?`, `reward_badge_title` T, `reward_plus_days?` (0–365), `completion_min_days?` (≤ duration), `tasks[]` = `{id?, day_from, day_to (≤ duration), title T, sort_order?}` — replaces the set: ids kept, others deleted/created | `{challenge}` now also `program` (null for a legacy challenge), `tasks`, `stats{participants, completed, completion_rate}`; list rows carry `program` + `stats` |
+| — | `/challenge-completions`, `/challenges/:id/stats`, program/tasks/reward fields | — | — | removed 2026-11-29 (the «انجام شد» tick stays on the user's device; multi-day challenges are gone) |
 | GET | `/recommendations` | A | `phase=general\|<phase>`, `type` | list + `filters` (phase-less last, then phase, sort_order, id) |
 | GET | `/recommendations/options` | A | — | `{phases, subphases, subphase_phases:{sub:phase}, types, triggers}` |
 | POST · PUT | `/recommendations` · `/:id` | A | `type` req, `title` T (≤255, all empty → null), `text` T req (≤2000), `cycle_phase?`, `cycle_subphases[]` (only those the phase reaches), `symptom_trigger?`, `sort_order?`, `is_active?` | `{recommendation}` |

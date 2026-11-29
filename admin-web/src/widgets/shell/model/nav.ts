@@ -66,17 +66,11 @@ export const NAV: readonly NavGroup[] = [
       { key: 'articles', href: '/articles', icon: 'article', cap: 'content', ready: true },
       { key: 'phaseContents', href: '/phase-contents', icon: 'moon', cap: 'content', ready: true },
       { key: 'recommendations', href: '/recommendations', icon: 'idea', cap: 'content', ready: true },
+      // «پیشنهادهای امروز» (2026-11-29): the old challenges screen; the completions report is gone.
+      { key: 'challenges', href: '/challenges', icon: 'check', cap: 'challenges', ready: true },
       { key: 'banners', href: '/banners', icon: 'banner', cap: 'content', ready: true },
       { key: 'infoSections', href: '/info-sections', icon: 'lifeRing', cap: 'content', ready: true },
       { key: 'catalog', href: '/catalog', icon: 'listBullet', cap: 'clinical', ready: true },
-    ],
-  },
-  {
-    key: 'groupChallenges',
-    icon: 'flag',
-    items: [
-      { key: 'challenges', href: '/challenges', icon: 'flag', cap: 'challenges', ready: true },
-      { key: 'challengeCompletions', href: '/challenge-completions', icon: 'check', cap: 'challenges', ready: true },
     ],
   },
   {

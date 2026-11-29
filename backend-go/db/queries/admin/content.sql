@@ -1,5 +1,5 @@
 -- Admin API II (T-M2-21): content CRUD, smart messages and languages.
--- Ported from backend/app/Http/Controllers/Admin/{Article,Challenge,ChallengeCompletion,
+-- Ported from backend/app/Http/Controllers/Admin/{Article,Challenge,
 -- Recommendation,Banner,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
 -- and App\Services\Language\LanguageProvisioner.
 --
@@ -50,8 +50,9 @@ WHERE id = sqlc.arg(id);
 DELETE FROM `articles` WHERE id = ?;
 
 -- ---------------------------------------------------------------------------
--- Challenges (ChallengeController::filtered). day = 0: no cycle-day filter; otherwise
--- Challenge::scopeForCycleDay (untargeted rows match every day).
+-- «پیشنهاد امروز» (daily suggestions, D-219; the `challenges` table). Search on category, title and description
+-- (plain and JSON-escaped); `conditions` is the mode / phase / symptom JSON, NULL = a general suggestion. The legacy
+-- cycle_day_from / cycle_day_to columns are left untouched (production Laravel still reads them).
 
 -- name: CountAdminChallenges :one
 SELECT COUNT(*) FROM `challenges`
@@ -59,10 +60,7 @@ WHERE (IFNULL(category, '') LIKE CAST(sqlc.arg(pattern) AS CHAR)
        OR title LIKE CAST(sqlc.arg(pattern) AS CHAR) OR title LIKE CAST(sqlc.arg(json_pattern) AS CHAR)
        OR IFNULL(description, '') LIKE CAST(sqlc.arg(pattern) AS CHAR)
        OR IFNULL(description, '') LIKE CAST(sqlc.arg(json_pattern) AS CHAR))
-  AND is_active >= sqlc.arg(active_min) AND is_active <= sqlc.arg(active_max)
-  AND (((cycle_day_from IS NULL OR cycle_day_from <= sqlc.arg(day)) AND (cycle_day_to IS NULL OR cycle_day_to >= sqlc.arg(day)))
-       OR (cycle_day_from IS NULL AND cycle_day_to IS NULL)
-       OR sqlc.arg(day) = 0);
+  AND is_active >= sqlc.arg(active_min) AND is_active <= sqlc.arg(active_max);
 
 -- name: ListAdminChallenges :many
 SELECT * FROM `challenges`
@@ -71,29 +69,22 @@ WHERE (IFNULL(category, '') LIKE CAST(sqlc.arg(pattern) AS CHAR)
        OR IFNULL(description, '') LIKE CAST(sqlc.arg(pattern) AS CHAR)
        OR IFNULL(description, '') LIKE CAST(sqlc.arg(json_pattern) AS CHAR))
   AND is_active >= sqlc.arg(active_min) AND is_active <= sqlc.arg(active_max)
-  AND (((cycle_day_from IS NULL OR cycle_day_from <= sqlc.arg(day)) AND (cycle_day_to IS NULL OR cycle_day_to >= sqlc.arg(day)))
-       OR (cycle_day_from IS NULL AND cycle_day_to IS NULL)
-       OR sqlc.arg(day) = 0)
 ORDER BY sort_order, id DESC
 LIMIT ? OFFSET ?;
 
 -- name: GetChallenge :one
 SELECT * FROM `challenges` WHERE id = ? LIMIT 1;
 
--- name: ChallengeExists :one
-SELECT EXISTS(SELECT 1 FROM `challenges` WHERE id = ?) AS found;
-
 -- name: CreateChallenge :execresult
-INSERT INTO `challenges` (title, description, cycle_day_from, cycle_day_to, category, is_active, sort_order,
-                          created_at, updated_at)
-VALUES (sqlc.arg(title), sqlc.narg(description), sqlc.narg(cycle_day_from), sqlc.narg(cycle_day_to),
-        sqlc.narg(category), sqlc.arg(is_active), sqlc.arg(sort_order), sqlc.arg(now), sqlc.arg(now));
+INSERT INTO `challenges` (title, description, category, conditions, is_active, sort_order, created_at, updated_at)
+VALUES (sqlc.arg(title), sqlc.narg(description), sqlc.narg(category), sqlc.narg(conditions), sqlc.arg(is_active),
+        sqlc.arg(sort_order), sqlc.arg(now), sqlc.arg(now));
 
 -- name: UpdateChallenge :exec
 UPDATE `challenges`
-SET title = sqlc.arg(title), description = sqlc.narg(description), cycle_day_from = sqlc.narg(cycle_day_from),
-    cycle_day_to = sqlc.narg(cycle_day_to), category = sqlc.narg(category), is_active = sqlc.arg(is_active),
-    sort_order = sqlc.arg(sort_order), updated_at = sqlc.arg(now)
+SET title = sqlc.arg(title), description = sqlc.narg(description), category = sqlc.narg(category),
+    conditions = sqlc.narg(conditions), is_active = sqlc.arg(is_active), sort_order = sqlc.arg(sort_order),
+    updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id);
 
 -- name: ToggleChallenge :exec
@@ -101,52 +92,6 @@ UPDATE `challenges` SET is_active = NOT is_active, updated_at = sqlc.arg(now) WH
 
 -- name: DeleteChallenge :execresult
 DELETE FROM `challenges` WHERE id = ?;
-
--- name: ListChallengeTitles :many
--- Challenge::orderBy('sort_order')->orderBy('id')->get(['id', 'title']) (report filter).
-SELECT id, title FROM `challenges` ORDER BY sort_order, id;
-
--- ---------------------------------------------------------------------------
--- Challenge completions report (ChallengeCompletionController). challenge_id = 0: all;
--- the date range is inclusive; pattern searches the user's name and mobile.
-
--- name: CompletionTotals :one
-SELECT COUNT(*) AS total, COUNT(DISTINCT c.user_id) AS users
-FROM `user_challenge_completions` c
-WHERE (c.challenge_id = sqlc.arg(challenge_id) OR sqlc.arg(challenge_id) = 0)
-  AND c.completion_date >= sqlc.arg(date_from) AND c.completion_date <= sqlc.arg(date_to)
-  AND (sqlc.arg(pattern) = '%' OR EXISTS (
-        SELECT 1 FROM `users` u WHERE u.id = c.user_id
-          AND (IFNULL(u.name, '') LIKE sqlc.arg(pattern) OR IFNULL(u.mobile, '') LIKE sqlc.arg(pattern))));
-
--- name: ListCompletions :many
-SELECT c.id, c.user_id, c.challenge_id, c.completion_date, c.completed_at,
-       u.name AS user_name, u.mobile AS user_mobile, ch.title AS challenge_title
-FROM `user_challenge_completions` c
-LEFT JOIN `users` u ON u.id = c.user_id
-LEFT JOIN `challenges` ch ON ch.id = c.challenge_id
-WHERE (c.challenge_id = sqlc.arg(challenge_id) OR sqlc.arg(challenge_id) = 0)
-  AND c.completion_date >= sqlc.arg(date_from) AND c.completion_date <= sqlc.arg(date_to)
-  AND (sqlc.arg(pattern) = '%' OR EXISTS (
-        SELECT 1 FROM `users` su WHERE su.id = c.user_id
-          AND (IFNULL(su.name, '') LIKE sqlc.arg(pattern) OR IFNULL(su.mobile, '') LIKE sqlc.arg(pattern))))
-ORDER BY c.completion_date DESC, c.id DESC
-LIMIT ? OFFSET ?;
-
--- name: CompletionsPerChallenge :many
-SELECT c.challenge_id, ch.title AS challenge_title, COUNT(*) AS completions, COUNT(DISTINCT c.user_id) AS users
-FROM `user_challenge_completions` c
-LEFT JOIN `challenges` ch ON ch.id = c.challenge_id
-WHERE (c.challenge_id = sqlc.arg(challenge_id) OR sqlc.arg(challenge_id) = 0)
-  AND c.completion_date >= sqlc.arg(date_from) AND c.completion_date <= sqlc.arg(date_to)
-  AND (sqlc.arg(pattern) = '%' OR EXISTS (
-        SELECT 1 FROM `users` u WHERE u.id = c.user_id
-          AND (IFNULL(u.name, '') LIKE sqlc.arg(pattern) OR IFNULL(u.mobile, '') LIKE sqlc.arg(pattern))))
-GROUP BY c.challenge_id, ch.title
-ORDER BY completions DESC, c.challenge_id;
-
--- name: CountCompletionsOn :one
-SELECT COUNT(*) FROM `user_challenge_completions` WHERE completion_date = ?;
 
 -- ---------------------------------------------------------------------------
 -- Recommendations. phase_pattern over IFNULL(cycle_phase, ''): '%' = all, '' = general (NULL),

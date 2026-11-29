@@ -9,35 +9,21 @@ import (
 )
 
 type Querier interface {
-	// DailyChallengeService::isCompleted().
-	ChallengeCompletedOn(ctx context.Context, arg ChallengeCompletedOnParams) (bool, error)
-	// Home page (backend/app/Services/HomePage/**, DailyChallengeService, HomeController).
+	// Home page (backend/app/Services/HomePage/**, HomeController). The daily suggestion («پیشنهاد امروز», D-219) reads
+	// through internal/challenges (db/queries/challenges).
 	// The cycle inputs (profile, cycle_histories, the daily-log window) come from the cycle service
-	// (db/queries/cycle/engine.sql); these are the home-only reads and the toggle / notification writes.
+	// (db/queries/cycle/engine.sql); these are the home-only reads and the notification writes.
 	// `whereDate(col, $d)` on a DATE column is plain equality; ties that Laravel leaves to MariaDB come
 	// back in primary-key order and are made explicit with `id`.
 	// $user->appNotifications()->unread()->count().
 	CountUnreadNotifications(ctx context.Context, userID uint64) (int64, error)
 	CountUserNotifications(ctx context.Context, userID uint64) (int64, error)
-	DeleteChallengeCompletion(ctx context.Context, id uint64) error
-	GetChallengeCompletionOn(ctx context.Context, arg GetChallengeCompletionOnParams) (uint64, error)
-	// Route-model binding {challenge}.
-	GetChallengeID(ctx context.Context, id uint64) (uint64, error)
 	// $user->reminders()->active()->ofType('doctor')->relevantOn($date)->orderBy('scheduled_at')->first().
 	GetDoctorReminder(ctx context.Context, arg GetDoctorReminderParams) (GetDoctorReminderRow, error)
 	// ...->ofType('medication')->relevantOn($date)->orderByRaw('COALESCE(recurrence_time, TIME(scheduled_at))')->first().
 	GetMedicationReminder(ctx context.Context, arg GetMedicationReminderParams) (GetMedicationReminderRow, error)
 	// Route-model binding {notification}.
 	GetNotificationOwner(ctx context.Context, id uint64) (GetNotificationOwnerRow, error)
-	InsertChallengeCompletion(ctx context.Context, arg InsertChallengeCompletionParams) error
-	// DailyChallengeService::challengeFor(): Challenge::active()->orderBy('sort_order')->orderBy('id'), whole table
-	// (T-M9-13b: a configcache snapshot over challenges + challenge_programs).
-	ListActiveChallenges(ctx context.Context) ([]ListActiveChallengesRow, error)
-	// v6 home (T-M9-34b): ListChallengeIDsCompletedBetween (from <= completion_date < day) and ChallengeCompletedOn
-	// (completion_date = day) in one read; the caller splits the rows on completion_date.
-	ListChallengeCompletionsSince(ctx context.Context, arg ListChallengeCompletionsSinceParams) ([]ListChallengeCompletionsSinceRow, error)
-	// withoutRecentlyCompleted(): completions with from <= completion_date < before.
-	ListChallengeIDsCompletedBetween(ctx context.Context, arg ListChallengeIDsCompletedBetweenParams) ([]uint64, error)
 	// v6 home (T-M9-34b): GetDoctorReminder and GetMedicationReminder in one read — the first relevant reminder of each
 	// type in that query's own order (doctor: scheduled_at, id; medication: COALESCE(recurrence_time, TIME(scheduled_at)),
 	// id). At most one row per type.

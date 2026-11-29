@@ -14,35 +14,15 @@ import (
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
-const challengeCompletedOn = `-- name: ChallengeCompletedOn :one
-SELECT EXISTS (
-    SELECT 1 FROM ` + "`" + `user_challenge_completions` + "`" + `
-    WHERE user_id = ? AND challenge_id = ? AND completion_date = ?
-) AS completed
-`
-
-type ChallengeCompletedOnParams struct {
-	UserID         uint64
-	ChallengeID    uint64
-	CompletionDate civildate.Date
-}
-
-// DailyChallengeService::isCompleted().
-func (q *Queries) ChallengeCompletedOn(ctx context.Context, arg ChallengeCompletedOnParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, challengeCompletedOn, arg.UserID, arg.ChallengeID, arg.CompletionDate)
-	var completed bool
-	err := row.Scan(&completed)
-	return completed, err
-}
-
 const countUnreadNotifications = `-- name: CountUnreadNotifications :one
 
 SELECT COUNT(*) FROM ` + "`" + `user_notifications` + "`" + ` WHERE user_id = ? AND read_at IS NULL
 `
 
-// Home page (backend/app/Services/HomePage/**, DailyChallengeService, HomeController).
+// Home page (backend/app/Services/HomePage/**, HomeController). The daily suggestion («پیشنهاد امروز», D-219) reads
+// through internal/challenges (db/queries/challenges).
 // The cycle inputs (profile, cycle_histories, the daily-log window) come from the cycle service
-// (db/queries/cycle/engine.sql); these are the home-only reads and the toggle / notification writes.
+// (db/queries/cycle/engine.sql); these are the home-only reads and the notification writes.
 // `whereDate(col, $d)` on a DATE column is plain equality; ties that Laravel leaves to MariaDB come
 // back in primary-key order and are made explicit with `id`.
 // $user->appNotifications()->unread()->count().
@@ -62,47 +42,6 @@ func (q *Queries) CountUserNotifications(ctx context.Context, userID uint64) (in
 	var count int64
 	err := row.Scan(&count)
 	return count, err
-}
-
-const deleteChallengeCompletion = `-- name: DeleteChallengeCompletion :exec
-DELETE FROM ` + "`" + `user_challenge_completions` + "`" + ` WHERE id = ?
-`
-
-func (q *Queries) DeleteChallengeCompletion(ctx context.Context, id uint64) error {
-	_, err := q.db.ExecContext(ctx, deleteChallengeCompletion, id)
-	return err
-}
-
-const getChallengeCompletionOn = `-- name: GetChallengeCompletionOn :one
-SELECT id FROM ` + "`" + `user_challenge_completions` + "`" + `
-WHERE user_id = ? AND challenge_id = ? AND completion_date = ?
-ORDER BY id
-LIMIT 1
-`
-
-type GetChallengeCompletionOnParams struct {
-	UserID         uint64
-	ChallengeID    uint64
-	CompletionDate civildate.Date
-}
-
-func (q *Queries) GetChallengeCompletionOn(ctx context.Context, arg GetChallengeCompletionOnParams) (uint64, error) {
-	row := q.db.QueryRowContext(ctx, getChallengeCompletionOn, arg.UserID, arg.ChallengeID, arg.CompletionDate)
-	var id uint64
-	err := row.Scan(&id)
-	return id, err
-}
-
-const getChallengeID = `-- name: GetChallengeID :one
-SELECT id FROM ` + "`" + `challenges` + "`" + ` WHERE id = ? LIMIT 1
-`
-
-// Route-model binding {challenge}.
-func (q *Queries) GetChallengeID(ctx context.Context, id uint64) (uint64, error) {
-	row := q.db.QueryRowContext(ctx, getChallengeID, id)
-	var id_2 uint64
-	err := row.Scan(&id_2)
-	return id_2, err
 }
 
 const getDoctorReminder = `-- name: GetDoctorReminder :one
@@ -223,161 +162,6 @@ func (q *Queries) GetNotificationOwner(ctx context.Context, id uint64) (GetNotif
 	var i GetNotificationOwnerRow
 	err := row.Scan(&i.ID, &i.UserID, &i.ReadAt)
 	return i, err
-}
-
-const insertChallengeCompletion = `-- name: InsertChallengeCompletion :exec
-INSERT INTO ` + "`" + `user_challenge_completions` + "`" + ` (user_id, challenge_id, completion_date, completed_at, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?)
-`
-
-type InsertChallengeCompletionParams struct {
-	UserID         uint64
-	ChallengeID    uint64
-	CompletionDate civildate.Date
-	CompletedAt    sql.NullTime
-	CreatedAt      sql.NullTime
-	UpdatedAt      sql.NullTime
-}
-
-func (q *Queries) InsertChallengeCompletion(ctx context.Context, arg InsertChallengeCompletionParams) error {
-	_, err := q.db.ExecContext(ctx, insertChallengeCompletion,
-		arg.UserID,
-		arg.ChallengeID,
-		arg.CompletionDate,
-		arg.CompletedAt,
-		arg.CreatedAt,
-		arg.UpdatedAt,
-	)
-	return err
-}
-
-const listActiveChallenges = `-- name: ListActiveChallenges :many
-SELECT id, title, description, cycle_day_from, cycle_day_to, category
-FROM ` + "`" + `challenges` + "`" + `
-WHERE is_active = 1
-  AND NOT EXISTS (SELECT 1 FROM ` + "`" + `challenge_programs` + "`" + ` p WHERE p.challenge_id = ` + "`" + `challenges` + "`" + `.id) -- v2 runs (B-N9-07) are not daily picks
-ORDER BY sort_order, id
-`
-
-type ListActiveChallengesRow struct {
-	ID           uint64
-	Title        json.RawMessage
-	Description  db.NullRawJSON
-	CycleDayFrom sql.NullInt16
-	CycleDayTo   sql.NullInt16
-	Category     sql.NullString
-}
-
-// DailyChallengeService::challengeFor(): Challenge::active()->orderBy('sort_order')->orderBy('id'), whole table
-// (T-M9-13b: a configcache snapshot over challenges + challenge_programs).
-func (q *Queries) ListActiveChallenges(ctx context.Context) ([]ListActiveChallengesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listActiveChallenges)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListActiveChallengesRow{}
-	for rows.Next() {
-		var i ListActiveChallengesRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Title,
-			&i.Description,
-			&i.CycleDayFrom,
-			&i.CycleDayTo,
-			&i.Category,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listChallengeCompletionsSince = `-- name: ListChallengeCompletionsSince :many
-SELECT challenge_id, completion_date FROM ` + "`" + `user_challenge_completions` + "`" + `
-WHERE user_id = ?
-  AND completion_date >= ?
-  AND completion_date <= ?
-`
-
-type ListChallengeCompletionsSinceParams struct {
-	UserID   uint64
-	FromDate civildate.Date
-	Day      civildate.Date
-}
-
-type ListChallengeCompletionsSinceRow struct {
-	ChallengeID    uint64
-	CompletionDate civildate.Date
-}
-
-// v6 home (T-M9-34b): ListChallengeIDsCompletedBetween (from <= completion_date < day) and ChallengeCompletedOn
-// (completion_date = day) in one read; the caller splits the rows on completion_date.
-func (q *Queries) ListChallengeCompletionsSince(ctx context.Context, arg ListChallengeCompletionsSinceParams) ([]ListChallengeCompletionsSinceRow, error) {
-	rows, err := q.db.QueryContext(ctx, listChallengeCompletionsSince, arg.UserID, arg.FromDate, arg.Day)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListChallengeCompletionsSinceRow{}
-	for rows.Next() {
-		var i ListChallengeCompletionsSinceRow
-		if err := rows.Scan(&i.ChallengeID, &i.CompletionDate); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listChallengeIDsCompletedBetween = `-- name: ListChallengeIDsCompletedBetween :many
-SELECT challenge_id FROM ` + "`" + `user_challenge_completions` + "`" + `
-WHERE user_id = ?
-  AND completion_date >= ?
-  AND completion_date < ?
-`
-
-type ListChallengeIDsCompletedBetweenParams struct {
-	UserID     uint64
-	FromDate   civildate.Date
-	BeforeDate civildate.Date
-}
-
-// withoutRecentlyCompleted(): completions with from <= completion_date < before.
-func (q *Queries) ListChallengeIDsCompletedBetween(ctx context.Context, arg ListChallengeIDsCompletedBetweenParams) ([]uint64, error) {
-	rows, err := q.db.QueryContext(ctx, listChallengeIDsCompletedBetween, arg.UserID, arg.FromDate, arg.BeforeDate)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []uint64{}
-	for rows.Next() {
-		var challenge_id uint64
-		if err := rows.Scan(&challenge_id); err != nil {
-			return nil, err
-		}
-		items = append(items, challenge_id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listHomeRemindersV6 = `-- name: ListHomeRemindersV6 :many

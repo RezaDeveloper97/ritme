@@ -151,8 +151,3 @@ func TestMysqlKeyAndIntCast(t *testing.T) {
 	assert.Equal(t, int64(12), phpIntCast("12abc"))
 	assert.Equal(t, int64(1), phpIntCast("1.9"))
 }
-
-func TestChallengeSeedIsPHPCrc32(t *testing.T) {
-	// php -r 'echo crc32("1018:2026-09-23");'
-	assert.Equal(t, uint32(2956981644), challengeSeed(1018, civildate.MustParse("2026-09-23")))
-}

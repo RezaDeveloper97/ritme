@@ -36,7 +36,6 @@ import (
 
 // Model class names of the route-model-binding 404s (kept as Laravel prints them).
 const (
-	modelChallenge        = `App\Models\Challenge`
 	modelUserNotification = `App\Models\UserNotification`
 )
 
@@ -227,30 +226,6 @@ func (h *Handlers) Section(c fiber.Ctx) error {
 		return err
 	}
 	return httpx.OK(c, jsonx.Obj("section", h.page.BuildSection(key, hc)))
-}
-
-// ToggleChallenge is POST /home/challenges/{challenge}/toggle.
-func (h *Handlers) ToggleChallenge(c fiber.Ctx) error {
-	user, err := currentUser(c)
-	if err != nil {
-		return err
-	}
-	ctx := c.Context()
-	q := h.deps.Queries
-	raw := param(c, "challenge")
-	id, err := bindModel(raw, func(id uint64) (uint64, error) { return q.GetChallengeID(ctx, id) })
-	if err != nil {
-		if errors.Is(err, errModelMissing) {
-			return httpx.ModelNotFound(modelChallenge, raw)
-		}
-		return fmt.Errorf("home: bind challenge: %w", err)
-	}
-	now := h.now(c)
-	done, err := ToggleChallenge(ctx, q, user.ID, id, civildate.InTehran(now), now)
-	if err != nil {
-		return err
-	}
-	return httpx.OK(c, jsonx.Obj("challenge_id", id, "is_completed", done))
 }
 
 // Notifications is GET /home/notifications: per_page (int) cast clamped to 1..100 (default 20).

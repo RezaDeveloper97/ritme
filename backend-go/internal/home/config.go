@@ -16,26 +16,15 @@ import (
 
 // Tables are the tables the /home snapshots read.
 var (
-	ChallengesTables = []string{"challenges", "challenge_programs"} // v2 programs are not daily picks
-	ArticlesTables   = []string{"articles"}
+	ArticlesTables = []string{"articles"}
 )
 
 var (
-	challengesSnap = configcache.New[[]store.ListActiveChallengesRow]("home:challenges", ChallengesTables, nil)
-	articlesSnap   = configcache.New[[]store.ListPublishedHomeArticlesRow]("home:articles", ArticlesTables, nil)
+	articlesSnap = configcache.New[[]store.ListPublishedHomeArticlesRow]("home:articles", ArticlesTables, nil)
 )
 
 // homeArticlesLimit is ArticlesSection's limit(6).
 const homeArticlesLimit = 6
-
-// activeChallenges is Challenge::active() without v2 programs, in sort_order, id, from the snapshot (shared rows).
-func activeChallenges(ctx context.Context, q store.Querier) ([]store.ListActiveChallengesRow, error) {
-	all, err := challengesSnap.GetWith(ctx, q.ListActiveChallenges)
-	if err != nil {
-		return nil, fmt.Errorf("home: challenges: %w", err)
-	}
-	return all, nil
-}
 
 // homeArticles is Article::published()->forPhase($candidates)->orderByRaw('cycle_phases is null')->orderBy('sort_order')
 // ->limit(6) from the snapshot: untagged articles, or tagged with any candidate (JSON_OVERLAPS); tagged ones first.

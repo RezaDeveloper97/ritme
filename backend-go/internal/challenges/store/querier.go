@@ -9,56 +9,11 @@ import (
 )
 
 type Querier interface {
-	CompleteEnrollment(ctx context.Context, arg CompleteEnrollmentParams) error
-	DeleteAllTasks(ctx context.Context, challengeID uint64) error
-	DeleteProgram(ctx context.Context, challengeID uint64) error
-	DeleteTasksExcept(ctx context.Context, arg DeleteTasksExceptParams) error
-	GetActiveProgram(ctx context.Context, id uint64) (GetActiveProgramRow, error)
-	// Challenges v2 (bloom B-N9-07, D-87): program settings, per-day tasks, enrollments, completions, reward grants.
-	// Every user-side query is scoped by user_id; the admin queries are the editor and the stats.
-	// ---------------------------------------------------------------------------
-	// Programs (admin editor + user list)
-	GetProgram(ctx context.Context, challengeID uint64) (ChallengeProgram, error)
-	GetTask(ctx context.Context, arg GetTaskParams) (ChallengeTask, error)
-	GetUserEnrollment(ctx context.Context, arg GetUserEnrollmentParams) (ChallengeEnrollment, error)
-	InsertEnrollment(ctx context.Context, arg InsertEnrollmentParams) (int64, error)
-	InsertRewardGrant(ctx context.Context, arg InsertRewardGrantParams) (int64, error)
-	InsertTask(ctx context.Context, arg InsertTaskParams) error
-	InsertTaskCompletion(ctx context.Context, arg InsertTaskCompletionParams) (int64, error)
-	// ---------------------------------------------------------------------------
-	// User side
-	// Active v2 challenges with their program settings, for the user list.
-	ListActivePrograms(ctx context.Context) ([]ListActiveProgramsRow, error)
-	ListEnrollmentCompletions(ctx context.Context, enrollmentID uint64) ([]ListEnrollmentCompletionsRow, error)
-	ListPrograms(ctx context.Context, ids []uint64) ([]ChallengeProgram, error)
-	// ---------------------------------------------------------------------------
-	// Tasks
-	ListTasks(ctx context.Context, challengeID uint64) ([]ChallengeTask, error)
-	ListUserEnrollments(ctx context.Context, userID uint64) ([]ChallengeEnrollment, error)
-	ListUserRewards(ctx context.Context, userID uint64) ([]ListUserRewardsRow, error)
-	// Serialises the Plus-period writes of one user (T-M12-19b), taken right after LockUserEnrollment and before any
-	// insert: an insert's foreign-key check takes a shared lock on the users row, and two runs of one user both holding
-	// it while plus.GrantDays asks for the exclusive one deadlock (1213). Lock order: enrollment row, then this one
-	// (the same as plus: invoice / store purchase row, then the user).
-	LockUser(ctx context.Context, id uint64) (uint64, error)
-	// Serialises the completion check of one enrollment (the reward is granted under this lock).
-	LockUserEnrollment(ctx context.Context, arg LockUserEnrollmentParams) (ChallengeEnrollment, error)
-	// Distinct users who completed anything on each day of the run.
-	ProgramDayStats(ctx context.Context, challengeID uint64) ([]ProgramDayStatsRow, error)
-	ProgramRewardStats(ctx context.Context, challengeID uint64) (ProgramRewardStatsRow, error)
-	// Every run of a challenge with the last day the user completed anything on (0 = nothing yet), for the day-by-day
-	// drop-off (T-M10-10).
-	ProgramRuns(ctx context.Context, challengeID uint64) ([]ProgramRunsRow, error)
-	// ---------------------------------------------------------------------------
-	// Admin stats
-	// Participants / completions per v2 challenge (the list columns).
-	ProgramStats(ctx context.Context, ids []uint64) ([]ProgramStatsRow, error)
-	SetGrantSubscription(ctx context.Context, arg SetGrantSubscriptionParams) error
-	// The v6 rule columns (T-M10-10, D-167): eligibility and contraindications in the {all_of, any_of, exclude} shape,
-	// the start rule and its phase.
-	SetProgramRules(ctx context.Context, arg SetProgramRulesParams) error
-	UpdateTask(ctx context.Context, arg UpdateTaskParams) error
-	UpsertProgram(ctx context.Context, arg UpsertProgramParams) error
+	// «پیشنهاد امروز» (today's suggestion, D-219): the active suggestions the one picker (internal/challenges) chooses
+	// from, in admin order. The legacy cycle_day_from / cycle_day_to columns and the challenges v2 tables
+	// (challenge_programs, challenge_tasks, challenge_enrollments, challenge_task_completions, challenge_reward_grants)
+	// stay in the schema for production Laravel; Go no longer reads them.
+	ListActiveSuggestions(ctx context.Context) ([]ListActiveSuggestionsRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

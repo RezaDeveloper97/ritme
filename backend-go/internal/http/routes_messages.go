@@ -80,8 +80,8 @@ func init() {
 				return f, local, err
 			})
 		feed.InstallInbox(box)
-		// T-M10-10 (D-167): today's challenge through the daily_challenge slot (catalogue snapshot, runs off the fact
-		// profile row: no query on a warm feed).
+		// D-219: «پیشنهاد امروز» in the daily_challenge slot — the same picker as the home section (pool snapshot, the
+		// feed's facts: no query on a warm feed).
 		feed.InstallChallenges(challenges.NewService(d.DB).WithEngine(engineStates(r, d)))
 		inbox.Install(box)
 		mustJobs(box.RegisterJobs(auth.Jobs(r, d.Cache, d.Logger), tehranNow))

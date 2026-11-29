@@ -127,7 +127,7 @@ Period-log validation errors use `message = first error`. Engine cache 24h, per 
 | GET | /home | HomeController@index :75 | `?date` framework 422. `data:{mode,mode_label,date,locale,profile_complete,sections[]}` |
 | GET | /home/sections/{section} | @section :153 | unknown → 404 `{success:false,message,available_sections}`; `data:{section|null}` |
 | POST | /home/tasks/{task}/toggle | @toggleTask :209 | model binding (framework 404). `data:{task_id,is_completed,progress{completed,total,percent}}`. **Removed in Go (D-218)** — not routed; the `tasks` and `affirmation` sections are gone too |
-| POST | /home/challenges/{challenge}/toggle | @toggleChallenge :271 | `data:{challenge_id,is_completed}` |
+| POST | /home/challenges/{challenge}/toggle | @toggleChallenge :271 | `data:{challenge_id,is_completed}`. **Removed in Go (D-219)**: the «پیشنهاد امروز» tick is client-side only |
 | GET | /home/notifications | @notifications :313 | per_page 1-100 (20). `data:{unread_count,items[{id,type,title,body,action_url,is_read,read_at,created_at}],pagination{current_page,last_page,per_page,total}}` (ISO +03:30) |
 | POST | /home/notifications/read-all | @markAllNotificationsRead :416 | `data:{marked}` |
 | POST | /home/notifications/{notification}/read | @markNotificationRead :375 | other user's → abort(404). `data:{unread_count}` |

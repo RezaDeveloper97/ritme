@@ -77,10 +77,6 @@ SELECT
     WHERE i.user_id = u.id AND i.open_flag = 1) AS inbox_open,
   (SELECT CAST(COUNT(*) AS SIGNED) FROM ` + "`" + `message_inbox` + "`" + ` i
     WHERE i.user_id = u.id AND i.open_flag = 1 AND i.level IN ('follow_soon', 'urgent')) AS inbox_urgent,
-  -- T-M10-10: the user's challenge runs (every status: a joined challenge is never a product candidate again) as a
-  -- JSON list [{"id", "started_on", "status"}] for the feed's daily_challenge slot — no extra query (NULL = none).
-  (SELECT CAST(JSON_ARRAYAGG(JSON_OBJECT('id', ce.challenge_id, 'started_on', ce.started_on, 'status', ce.status)) AS CHAR)
-    FROM ` + "`" + `challenge_enrollments` + "`" + ` ce WHERE ce.user_id = u.id) AS challenge_runs,
   -- T-M9-49b: the condition programs she is enrolled in (ListEnrolments' programs) as a JSON list (NULL = none), so
   -- the cond.* facts cost no enrolment read.
   (SELECT CAST(JSON_ARRAYAGG(en.program) AS CHAR)
@@ -137,7 +133,6 @@ type GetMessageFactProfileRow struct {
 	TrialRunning        int64
 	InboxOpen           int64
 	InboxUrgent         int64
-	ChallengeRuns       interface{}
 	ConditionPrograms   interface{}
 	CondEntries         interface{}
 	InboxRows           interface{}
@@ -188,7 +183,6 @@ func (q *Queries) GetMessageFactProfile(ctx context.Context, arg GetMessageFactP
 		&i.TrialRunning,
 		&i.InboxOpen,
 		&i.InboxUrgent,
-		&i.ChallengeRuns,
 		&i.ConditionPrograms,
 		&i.CondEntries,
 		&i.InboxRows,

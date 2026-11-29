@@ -360,11 +360,14 @@ func TestSimpleResources(t *testing.T) {
 	cases := []resourceCase{
 		{
 			path: "/challenges", key: "challenge",
-			valid:   map[string]any{"title": map[string]any{"fa": "آب"}, "cycle_day_from": 3, "cycle_day_to": 7, "is_active": "1"},
-			invalid: map[string]any{"title": map[string]any{"fa": "x"}, "cycle_day_from": 9, "cycle_day_to": 4}, wantErr: "cycle_day_to",
-			update: map[string]any{"title": map[string]any{"fa": "آب"}, "category": "water"},
+			valid: map[string]any{"title": map[string]any{"fa": "آب"}, "is_active": "1",
+				"conditions": map[string]any{"modes": []string{"cycle"}, "phases": []string{"pms"}}},
+			invalid: map[string]any{"title": map[string]any{"fa": "x"}, "conditions": map[string]any{"modes": []string{"nope"}}},
+			wantErr: "conditions.modes.0",
+			update:  map[string]any{"title": map[string]any{"fa": "آب"}, "category": "water"},
 			check: func(t *testing.T, o map[string]any) {
-				assert.Nil(t, o["cycle_day_from"], "day range is always rewritten")
+				assert.Equal(t, map[string]any{"modes": []any{"cycle"}, "phases": []any{"pms"}, "symptoms": []any{}},
+					o["conditions"], "conditions left out of the update are kept")
 				assert.Equal(t, "water", o["category"])
 			},
 			toggles: "is_active",
@@ -476,17 +479,15 @@ func TestTranslatableFollowsLanguagesTable(t *testing.T) {
 	assert.Contains(t, r.Errors(), "text.ar")
 }
 
-func TestChallengeFiltersAndCompletionsReport(t *testing.T) {
+// D-219: «پیشنهادهای امروز» — list filters, options and the conditions object (validated, de-duplicated, NULL when
+// every list is empty).
+func TestChallengeSuggestions(t *testing.T) {
 	e := newEnv(t)
 	c := e.As(admintest.EditorID)
 	e.Exec(`INSERT INTO challenges (id, title, description, cycle_day_from, cycle_day_to, category, is_active, sort_order, created_at, updated_at) VALUES
 		(1, '{"fa":"آب بنوش"}', NULL, 1, 5, 'water', 1, 0, NOW(), NOW()),
 		(2, '{"fa":"Walk"}', NULL, NULL, NULL, 'move', 0, 0, NOW(), NOW()),
 		(3, '{"fa":"Stretch"}', NULL, 10, 20, NULL, 1, 0, NOW(), NOW())`)
-	e.Exec(`INSERT INTO users (id, name, mobile, created_at, updated_at) VALUES (7, 'Sara', '09120000007', NOW(), NOW()),
-		(8, 'Mina', '09120000008', NOW(), NOW())`)
-	e.Exec(`INSERT INTO user_challenge_completions (user_id, challenge_id, completion_date, completed_at, created_at, updated_at) VALUES
-		(7, 1, '2026-09-01', NOW(), NOW(), NOW()), (8, 1, '2026-09-02', NOW(), NOW(), NOW()), (7, 3, '2026-09-10', NOW(), NOW(), NOW())`)
 
 	ids := func(r admintest.Resp) []float64 {
 		var out []float64
@@ -495,32 +496,39 @@ func TestChallengeFiltersAndCompletionsReport(t *testing.T) {
 		}
 		return out
 	}
-	assert.ElementsMatch(t, []float64{1, 2}, ids(c.Get("/challenges?cycle_day=3")), "untargeted rows match every day")
 	assert.ElementsMatch(t, []float64{1, 3}, ids(c.Get("/challenges?status=active")))
 	assert.ElementsMatch(t, []float64{1}, ids(c.Get("/challenges?q=%D8%A2%D8%A8")), "Persian search on escaped JSON")
 	assert.ElementsMatch(t, []float64{2}, ids(c.Get("/challenges?q=move")))
+	item := c.Get("/challenges?q=move").Items()[0].(map[string]any)
+	assert.Equal(t, map[string]any{"modes": []any{}, "phases": []any{}, "symptoms": []any{}}, item["conditions"])
+	assert.NotContains(t, item, "cycle_day_from")
 
-	r := c.JSON(fiber.MethodPost, "/challenges", map[string]any{"title": map[string]any{"fa": "x"}, "cycle_day_to": 4})
-	require.Equal(t, 422, r.Status, "gte:cycle_day_from fails without a from (Laravel)")
-
-	r = c.Get("/challenge-completions")
+	r := c.Get("/challenges/options")
 	require.Equal(t, 200, r.Status, r.Body)
-	stats := r.Data()["stats"].(map[string]any)
-	assert.EqualValues(t, 3, stats["total"])
-	assert.EqualValues(t, 2, stats["users"])
-	assert.Len(t, r.Items(), 3)
-	assert.Len(t, r.Data()["per_challenge"], 2)
-	assert.Len(t, r.Data()["challenges"], 3)
+	assert.Contains(t, r.Data()["phases"], "pms")
+	assert.Contains(t, r.Data()["symptoms"], "cramps")
+	assert.Contains(t, r.Data()["modes"], "ttc")
 
-	r = c.Get("/challenge-completions?challenge_id=1&from=2026-09-02&q=Mina")
+	r = c.JSON(fiber.MethodPost, "/challenges", map[string]any{"title": map[string]any{"fa": "کیف"},
+		"conditions": map[string]any{"phases": []string{"pms", "pms", "luteal"}, "symptoms": []string{"cramps"}}})
+	require.Equal(t, 201, r.Status, r.Body)
+	assert.Equal(t, map[string]any{"modes": []any{}, "phases": []any{"pms", "luteal"}, "symptoms": []any{"cramps"}},
+		r.Obj("challenge")["conditions"])
+	id := int(r.Obj("challenge")["id"].(float64))
+
+	r = c.JSON(fiber.MethodPut, "/challenges/"+strconv.Itoa(id), map[string]any{"title": map[string]any{"fa": "کیف"},
+		"conditions": map[string]any{"modes": []string{}}})
 	require.Equal(t, 200, r.Status, r.Body)
-	require.Len(t, r.Items(), 1)
-	assert.Equal(t, "Mina", r.Items()[0].(map[string]any)["user"].(map[string]any)["name"])
+	assert.Equal(t, 1, e.Int("SELECT conditions IS NULL FROM challenges WHERE id = ?", id), "every list empty: NULL")
 
-	r = c.Get("/challenge-completions?challenge_id=99&from=nope")
+	r = c.JSON(fiber.MethodPost, "/challenges", map[string]any{"title": map[string]any{"fa": "x"},
+		"conditions": map[string]any{"phases": []string{"luteal", "late"}, "symptoms": []string{"nope"}}})
 	require.Equal(t, 422, r.Status)
-	assert.Contains(t, r.Errors(), "challenge_id")
-	assert.Contains(t, r.Errors(), "from")
+	assert.Contains(t, r.Errors(), "conditions.phases.1")
+	assert.Contains(t, r.Errors(), "conditions.symptoms.0")
+
+	assert.Equal(t, 404, c.Get("/challenge-completions").Status)
+	assert.Equal(t, 404, c.Get("/challenges/1/stats").Status)
 }
 
 // B-N10-02 (D-93): sponsored slots in admin.

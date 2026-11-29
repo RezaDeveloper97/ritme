@@ -1,5 +1,8 @@
-# Home screen: /home, /home/sections/{section}, challenge toggle.
+# Home screen: /home, /home/sections/{section}.
 # Fixture: engaged (1018) completed challenges 1 and 2; challenges 1-25 are active.
+# D-219: the `challenge` section is «پیشنهاد امروز» (Go picks by conditions, not by cycle day, and never reads the
+# completions), so its title and data differ from Laravel (allow-list home.yaml); POST /home/challenges/{c}/toggle is
+# removed in Go and its cases and goldens are deleted.
 # D-218: the `tasks` and `affirmation` sections and POST /home/tasks/{task}/toggle are removed in Go; the Laravel
 # goldens were patched to drop them (re-recording from Laravel brings them back — re-apply the patch, see D-218).
 # Case format: backend-go/cmd/contract/cases.go (StepSpec / CaseSpec doc comments).
@@ -85,25 +88,3 @@ cases:
     path: /api/v1/home/sections/nope
     status: 404
 
-  - name: challenge_toggle
-    doc: challenge 1 was completed yesterday, 3 never
-    persona: engaged
-    steps:
-      - {method: POST, path: /api/v1/home/challenges/1/toggle, status: 200}
-      - {method: POST, path: /api/v1/home/challenges/3/toggle, status: 200}
-      - {method: GET, path: /api/v1/home/sections/challenge, status: 200}
-      - {method: POST, path: /api/v1/home/challenges/3/toggle, status: 200}
-      - {method: GET, path: /api/v1/home/sections/challenge, status: 200}
-  - name: challenge_toggle_missing
-    persona: engaged
-    locales: none
-    method: POST
-    path: /api/v1/home/challenges/999/toggle
-    status: 404
-    strict_bytes: true
-  - name: toggle_anon
-    persona: anon
-    locales: none
-    method: POST
-    path: /api/v1/home/challenges/1/toggle
-    status: 401

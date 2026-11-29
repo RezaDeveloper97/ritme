@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ritme/backend-go/internal/challenges"
 	"github.com/ritme/backend-go/internal/home/store"
 	"github.com/ritme/backend-go/internal/platform/cache"
 	"github.com/ritme/backend-go/internal/platform/configcache"
@@ -61,7 +62,7 @@ func TestConfigSnapshots_AdminWritesReachThisAndOtherProcesses(t *testing.T) {
 		{"challenges", func(n int) {
 			exec("INSERT INTO challenges (slug, title, is_active, sort_order) VALUES (?, '{\"fa\":\"c\"}', 1, ?)", marker("ch", n), n)
 		}, func() []string {
-			rows, err := activeChallenges(ctx, q)
+			rows, err := challenges.NewService(sqlDB).Active(ctx)
 			require.NoError(t, err)
 			out := []string{}
 			for _, r := range rows {
@@ -100,20 +101,6 @@ func TestConfigSnapshots_AdminWritesReachThisAndOtherProcesses(t *testing.T) {
 				"this process sees the second one's write via ritme-go:config-changed")
 		})
 	}
-
-	// A challenge that became a v2 program (challenge_programs) leaves the daily pool once published.
-	t.Run("challenge_programs", func(t *testing.T) {
-		before := len(cases[0].ids())
-		require.Positive(t, before)
-		rows, err := activeChallenges(ctx, q)
-		require.NoError(t, err)
-		id := rows[0].ID
-		exec(`INSERT INTO challenge_programs (challenge_id, duration_days, created_at, updated_at) VALUES (?, 7, NOW(), NOW())`, id)
-		configcache.Changed(ctx, "challenge_programs")
-		after := cases[0].ids()
-		assert.Len(t, after, before-1)
-		assert.NotContains(t, after, strconv.FormatUint(id, 10))
-	})
 }
 
 func marker(kind string, n int) string { return kind + "-" + strconv.Itoa(n) }

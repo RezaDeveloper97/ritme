@@ -8,7 +8,7 @@ package home
 //	next_period       days_to_period / days_late from the status (a late cycle is late, not a new cycle)
 //	cycle_prediction  today_ui.prediction_card: fertile O−5..O and ovulation with its source (null under
 //	                  suppression), the period range, the PMS window; no section without a card
-//	challenge         the v6 cycle day (no wrap); a day beyond every day-targeted challenge gets none
+//	challenge         «پیشنهاد امروز» (D-219): the shared picker; the cycle day shown is the v6 one (no wrap)
 //	cycle_summary     health check from clinical_flags / cycle_regularity (FIGO, I-08): never 21–45 as "normal"
 //	my_cycles         digest of the actual periods only (the rows the engine reads)
 //	HasCycleData      the engine has an anchor (a real period or the declared onboarding start)

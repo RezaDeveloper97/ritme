@@ -146,8 +146,8 @@ func (h *Handlers) feedOf(c fiber.Ctx, slots []string, alerts bool) (*feed.Resul
 			return nil, "", err
 		}
 		req.Inbox = src.inbox
-		req.ChallengeRuns = src.challengeRuns // T-M10-10: runs off the same profile row (no extra query)
-		req.OpenRows = src.openRows           // T-M9-49b: the open inbox rows off the same row
+		req.DailySuggestion = true  // D-219: «پیشنهاد امروز» off the pool snapshot and these facts
+		req.OpenRows = src.openRows // T-M9-49b: the open inbox rows off the same row
 	}
 	res, err := h.feed.Build(c.Context(), req)
 	return res, locale, err
@@ -183,15 +183,6 @@ func (s *StoreSource) openRows(ctx context.Context) ([]store.ListUserOpenInboxRo
 	}
 	rows, ok := parseInboxRows(row.InboxRows)
 	return rows, ok, nil
-}
-
-// challengeRuns is the user's challenge runs off the fact profile row (feed.Request.ChallengeRuns, T-M10-10).
-func (s *StoreSource) challengeRuns(ctx context.Context) ([]feed.ChallengeRun, bool, error) {
-	row, err := s.factProfile(ctx)
-	if err != nil || row == nil {
-		return nil, false, err
-	}
-	return feed.ParseChallengeRuns(row.ChallengeRuns), true, nil
 }
 
 // Feed is GET /messages/feed?slots=a,b → data {slots: {<slot>: [item…]}, alerts: {open, urgent}, rules_rev}

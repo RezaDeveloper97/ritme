@@ -1,43 +1,13 @@
--- Home page (backend/app/Services/HomePage/**, DailyChallengeService, HomeController).
+-- Home page (backend/app/Services/HomePage/**, HomeController). The daily suggestion («پیشنهاد امروز», D-219) reads
+-- through internal/challenges (db/queries/challenges).
 -- The cycle inputs (profile, cycle_histories, the daily-log window) come from the cycle service
--- (db/queries/cycle/engine.sql); these are the home-only reads and the toggle / notification writes.
+-- (db/queries/cycle/engine.sql); these are the home-only reads and the notification writes.
 -- `whereDate(col, $d)` on a DATE column is plain equality; ties that Laravel leaves to MariaDB come
 -- back in primary-key order and are made explicit with `id`.
 
 -- name: CountUnreadNotifications :one
 -- $user->appNotifications()->unread()->count().
 SELECT COUNT(*) FROM `user_notifications` WHERE user_id = ? AND read_at IS NULL;
-
--- name: ListActiveChallenges :many
--- DailyChallengeService::challengeFor(): Challenge::active()->orderBy('sort_order')->orderBy('id'), whole table
--- (T-M9-13b: a configcache snapshot over challenges + challenge_programs).
-SELECT id, title, description, cycle_day_from, cycle_day_to, category
-FROM `challenges`
-WHERE is_active = 1
-  AND NOT EXISTS (SELECT 1 FROM `challenge_programs` p WHERE p.challenge_id = `challenges`.id) -- v2 runs (B-N9-07) are not daily picks
-ORDER BY sort_order, id;
-
--- name: ListChallengeIDsCompletedBetween :many
--- withoutRecentlyCompleted(): completions with from <= completion_date < before.
-SELECT challenge_id FROM `user_challenge_completions`
-WHERE user_id = sqlc.arg(user_id)
-  AND completion_date >= sqlc.arg(from_date)
-  AND completion_date < sqlc.arg(before_date);
-
--- name: ChallengeCompletedOn :one
--- DailyChallengeService::isCompleted().
-SELECT EXISTS (
-    SELECT 1 FROM `user_challenge_completions`
-    WHERE user_id = ? AND challenge_id = ? AND completion_date = ?
-) AS completed;
-
--- name: ListChallengeCompletionsSince :many
--- v6 home (T-M9-34b): ListChallengeIDsCompletedBetween (from <= completion_date < day) and ChallengeCompletedOn
--- (completion_date = day) in one read; the caller splits the rows on completion_date.
-SELECT challenge_id, completion_date FROM `user_challenge_completions`
-WHERE user_id = sqlc.arg(user_id)
-  AND completion_date >= sqlc.arg(from_date)
-  AND completion_date <= sqlc.arg(day);
 
 -- name: GetDoctorReminder :one
 -- $user->reminders()->active()->ofType('doctor')->relevantOn($date)->orderBy('scheduled_at')->first().
@@ -92,23 +62,6 @@ SELECT id, slug, title, excerpt, cycle_phases, category, read_time_minutes, imag
 FROM `articles`
 WHERE is_published = 1
 ORDER BY sort_order, id;
-
--- name: GetChallengeID :one
--- Route-model binding {challenge}.
-SELECT id FROM `challenges` WHERE id = ? LIMIT 1;
-
--- name: GetChallengeCompletionOn :one
-SELECT id FROM `user_challenge_completions`
-WHERE user_id = ? AND challenge_id = ? AND completion_date = ?
-ORDER BY id
-LIMIT 1;
-
--- name: DeleteChallengeCompletion :exec
-DELETE FROM `user_challenge_completions` WHERE id = ?;
-
--- name: InsertChallengeCompletion :exec
-INSERT INTO `user_challenge_completions` (user_id, challenge_id, completion_date, completed_at, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?);
 
 -- name: CountUserNotifications :one
 SELECT COUNT(*) FROM `user_notifications` WHERE user_id = ?;

@@ -36,6 +36,14 @@ describe('navFor with permissions (B-N9-02)', () => {
   });
 });
 
+describe('daily suggestions (2026-11-29)', () => {
+  it('lists «پیشنهادهای امروز» and no completions report', () => {
+    expect(keys('super')).toContain('challenges');
+    expect(keys('super')).not.toContain('challengeCompletions');
+    expect(activeItem('/challenges/3')?.key).toBe('challenges');
+  });
+});
+
 describe('activeItem', () => {
   it('matches the section, / only exactly', () => {
     expect(activeItem('/')?.key).toBe('dashboard');

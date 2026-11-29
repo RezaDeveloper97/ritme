@@ -18,7 +18,7 @@ import (
 	pstore "github.com/ritme/backend-go/internal/pregnancy/store"
 )
 
-// Home page, toggles and notifications (backend/routes/api.php prefix `home`, HomeController),
+// Home page and notifications (backend/routes/api.php prefix `home`, HomeController),
 // all auth:api. Static paths before {param} paths.
 func init() {
 	Register("home", func(r fiber.Router, d *Deps) {
@@ -32,14 +32,13 @@ func init() {
 			Logger:     d.Logger,
 			Plus:       plus.NewService(d.DB, d.Config.Plus, nil, d.Logger),        // trial banner only: no gateway needed
 			Accounts:   companion.NewAccounts(d.DB),                                // B-N4-03: 409 companion_account for a male account
-			Challenges: challenges.NewService(d.DB).WithEngine(engineStates(r, d)), // T-M10-10: v2 pick (never contraindicated)
+			Challenges: challenges.NewService(d.DB).WithEngine(engineStates(r, d)), // D-219: «پیشنهاد امروز» (the feed's picker)
 		}, cycleservice.New(d.DB, nil), clock.Real{}).WithEngine(engineStates(r, d), cyclestore.New(d.DB)) // T-M9-34: v6 under shadow|v6
 
 		g := r.Group("/api/v1/home")
 		g.Get("", locale, guard, h.Index)
 		g.Get("/cycle-overview", locale, guard, h.CycleOverview) // Go only (B-N1-06)
 		g.Get("/sections/:section", locale, guard, h.Section)
-		g.Post("/challenges/:challenge/toggle", locale, guard, h.ToggleChallenge)
 		g.Get("/notifications", locale, guard, h.Notifications)
 		g.Post("/notifications/read-all", locale, guard, h.MarkAllNotificationsRead)
 		g.Post("/notifications/:notification/read", locale, guard, h.MarkNotificationRead)

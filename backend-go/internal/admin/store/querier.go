@@ -121,18 +121,12 @@ type Querier interface {
 	ApproveLearningInstructor(ctx context.Context, arg ApproveLearningInstructorParams) error
 	// unique:articles,slug (->ignore($article) when except_id > 0).
 	ArticleSlugTaken(ctx context.Context, arg ArticleSlugTakenParams) (bool, error)
-	ChallengeExists(ctx context.Context, id uint64) (bool, error)
 	ClearOtherDefaultLanguages(ctx context.Context, arg ClearOtherDefaultLanguagesParams) error
 	// LanguageProvisioner::cloneMessageContents: the source locale's rows, unapproved; rows that
 	// already exist (unique group+item_key+locale) are skipped.
 	CloneMessageContents(ctx context.Context, arg CloneMessageContentsParams) (sql.Result, error)
-	// ---------------------------------------------------------------------------
-	// Challenge completions report (ChallengeCompletionController). challenge_id = 0: all;
-	// the date range is inclusive; pattern searches the user's name and mobile.
-	CompletionTotals(ctx context.Context, arg CompletionTotalsParams) (CompletionTotalsRow, error)
-	CompletionsPerChallenge(ctx context.Context, arg CompletionsPerChallengeParams) ([]CompletionsPerChallengeRow, error)
 	// Admin API II (T-M2-21): content CRUD, smart messages and languages.
-	// Ported from backend/app/Http/Controllers/Admin/{Article,Challenge,ChallengeCompletion,
+	// Ported from backend/app/Http/Controllers/Admin/{Article,Challenge,
 	// Recommendation,Banner,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
 	// and App\Services\Language\LanguageProvisioner.
 	//
@@ -149,8 +143,9 @@ type Querier interface {
 	CountAdminBanners(ctx context.Context) (int64, error)
 	CountAdminBroadcasts(ctx context.Context) (int64, error)
 	// ---------------------------------------------------------------------------
-	// Challenges (ChallengeController::filtered). day = 0: no cycle-day filter; otherwise
-	// Challenge::scopeForCycleDay (untargeted rows match every day).
+	// «پیشنهاد امروز» (daily suggestions, D-219; the `challenges` table). Search on category, title and description
+	// (plain and JSON-escaped); `conditions` is the mode / phase / symptom JSON, NULL = a general suggestion. The legacy
+	// cycle_day_from / cycle_day_to columns are left untouched (production Laravel still reads them).
 	CountAdminChallenges(ctx context.Context, arg CountAdminChallengesParams) (int64, error)
 	// B-N9-02b approver independence: admin.create / admin.update rows written by actor_id about target_id since since_at
 	// (creation, password, role or any other account change of the would-be approver by the requester).
@@ -177,7 +172,6 @@ type Querier interface {
 	// How many of these users have at least one Web Push subscription (the preview's «اعلان فعال»).
 	CountBroadcastPushUsers(ctx context.Context, userIds []uint64) (int64, error)
 	CountCompanionLinksByTypeStatus(ctx context.Context) ([]CountCompanionLinksByTypeStatusRow, error)
-	CountCompletionsOn(ctx context.Context, completionDate civildate.Date) (int64, error)
 	CountHealthAccessRequests(ctx context.Context, arg CountHealthAccessRequestsParams) (int64, error)
 	// Distinct students who opened a lesson since `since` (activity, not access).
 	CountLearningActiveStudents(ctx context.Context, since sql.NullTime) (int64, error)
@@ -367,8 +361,6 @@ type Querier interface {
 	ListBannerStats(ctx context.Context, arg ListBannerStatsParams) ([]ListBannerStatsRow, error)
 	// The accounts behind a list of normalised mobiles (users.mobile is UNIQUE); blocked accounts are left out.
 	ListBroadcastUsersByMobile(ctx context.Context, mobiles []sql.NullString) ([]ListBroadcastUsersByMobileRow, error)
-	// Challenge::orderBy('sort_order')->orderBy('id')->get(['id', 'title']) (report filter).
-	ListChallengeTitles(ctx context.Context) ([]ListChallengeTitlesRow, error)
 	ListClinicalConfigApprovals(ctx context.Context) ([]ListClinicalConfigApprovalsRow, error)
 	ListClinicalConfigVersions(ctx context.Context) ([]ListClinicalConfigVersionsRow, error)
 	ListClinicalConfigVersionsOfKey(ctx context.Context, configKey string) ([]ListClinicalConfigVersionsOfKeyRow, error)
@@ -377,7 +369,6 @@ type Querier interface {
 	// metadata and the people's name / mobile only (masked in Go): never an invite code hash, never grants' data, never
 	// anything of the owner's health records. Status / type filters are LIKE patterns ('%' = all).
 	ListCompanionTipRows(ctx context.Context) ([]MessageContent, error)
-	ListCompletions(ctx context.Context, arg ListCompletionsParams) ([]ListCompletionsRow, error)
 	// admin_id = 0 → every admin's requests (super); an empty status → every status.
 	ListHealthAccessRequests(ctx context.Context, arg ListHealthAccessRequestsParams) ([]ListHealthAccessRequestsRow, error)
 	// ───────────── usage aggregates (completion) ─────────────
@@ -396,7 +387,6 @@ type Querier interface {
 	// Smart messages (message_contents). group/locale patterns: '%' = all.
 	ListMessageGroups(ctx context.Context) ([]string, error)
 	ListMessageLocales(ctx context.Context) ([]string, error)
-	ListOverviewChallenges(ctx context.Context, arg ListOverviewChallengesParams) ([]ListOverviewChallengesRow, error)
 	ListOverviewConsents(ctx context.Context, arg ListOverviewConsentsParams) ([]ListOverviewConsentsRow, error)
 	// Messages the user was shown, with the rule that triggered them (id, key, kind, title) and the version she saw.
 	ListOverviewMessages(ctx context.Context, arg ListOverviewMessagesParams) ([]ListOverviewMessagesRow, error)

@@ -310,7 +310,7 @@ func tipTitle(tip recommendation.Tip, locale string) string {
 }
 
 // ---------------------------------------------------------------------------
-// 7. challenge (ChallengeSection.php)
+// 7. challenge: «پیشنهاد امروز» (D-219; was ChallengeSection.php)
 
 type challengeSection struct{ allModes }
 
@@ -322,17 +322,13 @@ func (s challengeSection) Build(hc *Context) (*Rendered, error) {
 	if err != nil {
 		return nil, err
 	}
-	pick, err := DailyChallengePick(hc.Ctx, hc.deps.Challenges, hc.UserID, hc.Date, hc.Locale, hc.DefaultLocale)
-	if err != nil {
-		return nil, err
-	}
-	payload, err := DailyChallengeCard(hc.Ctx, hc.q(), pick, hc.UserID, hc.Date, hc.Locale, hc.DefaultLocale, day, hc.RecentLogs(3), hc.v6 != nil)
+	payload, err := SuggestionPayload(hc.Ctx, hc.deps.Challenges, hc.UserID, hc.Date, hc.Locale, hc.DefaultLocale, day)
 	if err != nil || payload == nil {
 		return nil, err
 	}
 	return &Rendered{
 		Key: s.Key(), Type: "challenge", Order: s.Order(),
-		Title: str(hc.T("چالش امروز", "Today's challenge")),
+		Title: str(hc.T("پیشنهاد امروز", "Today's suggestion")),
 		Data:  payload,
 	}, nil
 }
