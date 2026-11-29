@@ -1552,6 +1552,7 @@
     "home_later_appointment": "ثبت وقت پزشک",
     "home_later_task": "افزودن کار",
     "home_later_feeding": "ثبت شیردهی",
+    "home_suggestion_done": "تیک «انجام شد» پیشنهاد امروز",
     "home_reminders_all": "همه‌ی یادآورها",
     "home_reminder_add": "افزودن یادآور",
     "home_phase_more": "جزئیات فاز",
@@ -3820,17 +3821,7 @@
    "doseLine": "{amount} {unit}"
   },
   "challenge": {
-   "title": "چالش امروز",
-   "cycleDay": "روز {n} چرخه",
-   "range": {
-    "any": "این چالش در همهٔ روزهای چرخه پیشنهاد می‌شود",
-    "between": "برای روزهای {from} تا {to} چرخه",
-    "from": "از روز {n} چرخه به بعد",
-    "to": "تا روز {n} چرخه"
-   },
-   "listTitle": "چالش‌های امروز",
-   "progress": "{done} از {total}",
-   "progressLabel": "پیشرفت چالش‌های امروز"
+   "title": "پیشنهاد امروز"
   },
   "checkups": {
    "title": "چکاپ‌های دوره‌ای",
@@ -6975,7 +6966,7 @@
     "percent": "{n} درصد"
    },
    "challenge": {
-    "title": "چالش امروز",
+    "title": "پیشنهاد امروز",
     "item": "ثبت دمای بدن",
     "desc": "این هفته خوب بود. ادامه بده."
    },

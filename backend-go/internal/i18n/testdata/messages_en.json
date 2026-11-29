@@ -1552,6 +1552,7 @@
     "home_later_appointment": "Add an appointment",
     "home_later_task": "Add a task",
     "home_later_feeding": "Log feeding",
+    "home_suggestion_done": "Tick today's suggestion as done",
     "home_reminders_all": "All reminders",
     "home_reminder_add": "Add reminder",
     "home_phase_more": "Phase details",
@@ -3820,17 +3821,7 @@
    "doseLine": "{amount} × {unit}"
   },
   "challenge": {
-   "title": "Today's challenge",
-   "cycleDay": "Cycle day {n}",
-   "range": {
-    "any": "This challenge is suggested on any day of your cycle",
-    "between": "For cycle days {from}–{to}",
-    "from": "From cycle day {n} onwards",
-    "to": "Up to cycle day {n}"
-   },
-   "listTitle": "Today's challenges",
-   "progress": "{done} of {total}",
-   "progressLabel": "Today's challenge progress"
+   "title": "Today's suggestion"
   },
   "checkups": {
    "title": "Periodic checkups",
@@ -6975,7 +6966,7 @@
     "percent": "{n}%"
    },
    "challenge": {
-    "title": "Today's challenge",
+    "title": "Today's suggestion",
     "item": "Log body temperature",
     "desc": "Great week so far! Keep it up."
    },

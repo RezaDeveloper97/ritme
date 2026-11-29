@@ -235,6 +235,7 @@
 | `home.later-appointment` | action | ثبت وقت پزشک | route `/home` | — | — |
 | `home.later-task` | action | افزودن کار | route `/home` | — | — |
 | `home.later-feeding` | action | ثبت شیردهی | route `/home` | — | — |
+| `home.suggestion-done` | bool | تیک «انجام شد» پیشنهاد امروز | route `/home` | — | — |
 | `home.reminders-all` | action | همه‌ی یادآورها | route `/home` | — | — |
 | `home.reminder-add` | action | افزودن یادآور | route `/home` | — | — |
 | `home.dose:*` | bool | — | route `/home` | — | — |

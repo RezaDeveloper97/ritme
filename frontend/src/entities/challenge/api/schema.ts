@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { ChallengeToggleResult, TodayChallenge } from '../model/types';
+import type { TodayChallenge } from '../model/types';
 
 /**
  * `data.section.data` of `GET /home/sections/challenge` — validated at the API
@@ -41,16 +41,3 @@ export const challengeSectionSchema = z
       .default(null),
   })
   .transform((e): TodayChallenge | null => e.section?.data ?? null);
-
-/** `POST /home/challenges/{id}/toggle`. */
-export const challengeToggleSchema = z
-  .object({
-    challenge_id: z.number(),
-    is_completed: z.boolean(),
-  })
-  .transform(
-    (r): ChallengeToggleResult => ({
-      challengeId: r.challenge_id,
-      isCompleted: r.is_completed,
-    }),
-  );

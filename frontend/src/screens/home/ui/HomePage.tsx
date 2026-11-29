@@ -1289,7 +1289,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             />
             {!teen && <BannerSlideshow position="home_middle" />}
             {!teen && <HomeLabCards />}
-            <TodayChallengeCard pick={feed?.dailyChallenge ?? null} />
+            <TodayChallengeCard />
             {!noPeriodData && !loadFailed && !teen && (
               <PmsInsightCard pms={toPrediction(pmsSlot)} basedOnCycles={overview?.cycleLength.basedOnCycles ?? null} />
             )}

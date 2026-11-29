@@ -89,6 +89,7 @@ export const CYCLE_TARGETS: readonly CatalogTarget[] = [
   { id: 'home.later-appointment', value: 'action', titleKey: 'targets.home_later_appointment', surface: { route: '/home' } },
   { id: 'home.later-task', value: 'action', titleKey: 'targets.home_later_task', surface: { route: '/home' } },
   { id: 'home.later-feeding', value: 'action', titleKey: 'targets.home_later_feeding', surface: { route: '/home' } },
+  { id: 'home.suggestion-done', value: 'bool', titleKey: 'targets.home_suggestion_done', surface: { route: '/home' } },
   { id: 'home.reminders-all', value: 'action', titleKey: 'targets.home_reminders_all', surface: { route: '/home' }, module: 'reminders' },
   { id: 'home.reminder-add', value: 'action', titleKey: 'targets.home_reminder_add', surface: { route: '/home' }, module: 'reminders' },
   { id: 'home.dose:*', value: 'bool', surface: { route: '/home' }, module: 'reminders' },
