@@ -111,7 +111,7 @@ export const metadata: Metadata = {
 //   hex lives here, and the theme store rewrites it on a theme switch.
 // - Status bar: light keeps Next's 'default' (dark text on a light bar). Dark
 //   gets black-translucent — white text over the app's own dark top strip,
-//   which the shell pads with env(safe-area-inset-top) — inserted *first* in
+//   which every screen pads with --safe-top — inserted *first* in
 //   <head> so a first-match lookup sees it. Never black-translucent in light:
 //   its text is always white and would vanish over the white shell. iOS reads
 //   the style at launch (or when the web clip is created), not live.

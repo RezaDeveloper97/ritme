@@ -660,9 +660,11 @@ for free. New code uses the semantic names.
 for UI), spacing `--gutter` 16 / `--gutter-form` 20, touch sizes `--h-btn` 54,
 `--size-icon-btn` 44, `--size-fab` 56, `--h-nav` 70.
 
-**Screen edges.** The installed app runs `display: fullscreen` (no status or
-navigation bar), so `env(safe-area-inset-*)` is 0 on most Android phones and a
-screen would start at the glass. Use `--safe-top` / `--safe-bottom` — the real
+**Screen edges.** The installed app runs `display: standalone`: the Android
+status bar and navigation bar (Back included) are always visible, painted in
+`--page` via theme-color (TWA: `docs/twa-system-bars.md`). Never switch back to
+`fullscreen` — it hides the three-button Back. `env(safe-area-inset-*)` is 0 on
+most Android phones, so a screen would start right at the viewport edge. Use `--safe-top` / `--safe-bottom` — the real
 inset, or at least `--edge-top` 12px / `--edge-bottom` 8px — never a bare
 `env(safe-area-inset-*)`. `.view` pads both (top and bottom), so a header or
 footer inside a screen adds only its own spacing, while the screen's own
