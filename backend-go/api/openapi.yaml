@@ -66,7 +66,7 @@ tags:
   - {name: PregnancyV2, description: "Pregnancy v2 (Go only): dating preview, Today, week page, week state"}
   - {name: Messages, description: Personalised daily messages}
   - {name: Alerts, description: "Alerts inbox (Go only, D-164): the message engine's alerts_inbox slot with its lifecycle"}
-  - {name: Home, description: "Home page sections, task and challenge toggles"}
+  - {name: Home, description: "Home page sections and the challenge toggle"}
   - {name: Notifications, description: In-app notifications}
   - {name: System, description: Liveness and the public upload disk}
   - {name: Labs, description: "Lab analysis (Go only, bloom B-N6-06): upload a lab sheet (photos / PDF, encrypted at rest), AI extraction as a job, verify / edit / add markers, plain-language interpretation (AI with rules fallback, non-diagnostic), marker catalog, trends across labs, feedback. Upload spends AI credits behind the AI gate (D-209). Owner only; never logged"}
@@ -10594,16 +10594,16 @@ paths:
     get:
       tags: [Home]
       summary: Get a single home-page section
-      description: "Returns one section by its key for lazy-loading or independent refresh (e.g. tasks, vitals, articles). Use this to refresh a single widget without rebuilding the whole page."
+      description: "Returns one section by its key for lazy-loading or independent refresh (e.g. challenge, vitals, articles). Use this to refresh a single widget without rebuilding the whole page."
       operationId: getHomeSectionsBySection
       security:
         - {bearerAuth: []}
       parameters:
         - name: section
           in: path
-          description: "Section key (e.g. header, week_calendar, next_period, cycle_prediction, recommendations, tasks, challenge, doctor_reminder, medication_reminder, smart_tip, affirmation, weekly_summary, vitals, status_charts, articles, my_cycles, cycle_summary)"
+          description: "Section key (e.g. header, week_calendar, next_period, cycle_prediction, recommendations, challenge, doctor_reminder, medication_reminder, smart_tip, weekly_summary, vitals, status_charts, articles, my_cycles, cycle_summary)"
           required: true
-          schema: {type: string, examples: [tasks]}
+          schema: {type: string, examples: [challenge]}
         - {name: date, in: query, required: false, schema: {type: string, format: date}}
         - {$ref: "#/components/parameters/AcceptLanguage"}
       responses:
@@ -10732,12 +10732,10 @@ paths:
                   - next_period
                   - cycle_prediction
                   - recommendations
-                  - tasks
                   - challenge
                   - doctor_reminder
                   - medication_reminder
                   - smart_tip
-                  - affirmation
                   - weekly_summary
                   - vitals
                   - status_charts
@@ -10745,45 +10743,6 @@ paths:
                   - my_cycles
                   - cycle_summary
         '422': {$ref: "#/components/responses/ValidationFailed"}
-  /api/v1/home/tasks/{task}/toggle:
-    post:
-      tags: [Home]
-      summary: "Toggle today's completion of a task"
-      description: Marks the given daily task as completed/uncompleted for today and returns updated checklist progress.
-      operationId: postHomeTasksByTaskToggle
-      security:
-        - {bearerAuth: []}
-      parameters:
-        - {name: task, in: path, description: Task template id, required: true, schema: {type: integer}}
-        - {$ref: "#/components/parameters/AcceptLanguage"}
-      responses:
-        '200':
-          description: Task toggled
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data]
-                properties:
-                  success: {type: boolean}
-                  data:
-                    type: object
-                    required: [task_id, is_completed, progress]
-                    properties:
-                      task_id: {type: integer}
-                      is_completed: {type: boolean}
-                      progress:
-                        type: object
-                        required: [completed, total, percent]
-                        properties:
-                          completed: {type: integer}
-                          total: {type: integer}
-                          percent: {type: integer}
-              example:
-                success: true
-                data: {task_id: 1, is_completed: false, progress: {completed: 0, total: 5, percent: 0}}
-        '401': {$ref: "#/components/responses/Unauthenticated"}
-        '404': {$ref: "#/components/responses/ModelNotFound"}
   /api/v1/info/{group}:
     get:
       tags: [Info]
@@ -27214,7 +27173,7 @@ components:
       content:
         application/json:
           schema: {$ref: "#/components/schemas/FrameworkError"}
-          example: {message: "No query results for model [App\\Models\\TaskTemplate] 99"}
+          example: {message: "No query results for model [App\\Models\\Challenge] 99"}
     RouteNotFound:
       description: Unknown route (framework 404)
       content:

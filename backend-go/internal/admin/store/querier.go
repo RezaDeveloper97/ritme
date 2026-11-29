@@ -129,12 +129,9 @@ type Querier interface {
 	// the date range is inclusive; pattern searches the user's name and mobile.
 	CompletionTotals(ctx context.Context, arg CompletionTotalsParams) (CompletionTotalsRow, error)
 	CompletionsPerChallenge(ctx context.Context, arg CompletionsPerChallengeParams) ([]CompletionsPerChallengeRow, error)
-	// ---------------------------------------------------------------------------
-	// Affirmations
-	CountAdminAffirmations(ctx context.Context) (int64, error)
 	// Admin API II (T-M2-21): content CRUD, smart messages and languages.
-	// Ported from backend/app/Http/Controllers/Admin/{Article,Affirmation,Challenge,ChallengeCompletion,
-	// Recommendation,Banner,TaskTemplate,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
+	// Ported from backend/app/Http/Controllers/Admin/{Article,Challenge,ChallengeCompletion,
+	// Recommendation,Banner,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
 	// and App\Services\Language\LanguageProvisioner.
 	//
 	// Optional filters use patterns instead of flags (sqlc cannot type bare flags for MySQL):
@@ -169,9 +166,6 @@ type Querier interface {
 	// Recommendations. phase_pattern over IFNULL(cycle_phase, ''): '%' = all, '' = general (NULL),
 	// a value = that phase. type_pattern: '%' = all.
 	CountAdminRecommendations(ctx context.Context, arg CountAdminRecommendationsParams) (int64, error)
-	// ---------------------------------------------------------------------------
-	// Task templates
-	CountAdminTaskTemplates(ctx context.Context) (int64, error)
 	CountAdmins(ctx context.Context) (int64, error)
 	CountAdminsByRole(ctx context.Context) ([]CountAdminsByRoleRow, error)
 	CountCompanionLinksByTypeStatus(ctx context.Context) ([]CountCompanionLinksByTypeStatusRow, error)
@@ -215,7 +209,6 @@ type Querier interface {
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)
 	CreateAdmin(ctx context.Context, arg CreateAdminParams) (sql.Result, error)
 	CreateAdminSegment(ctx context.Context, arg CreateAdminSegmentParams) (int64, error)
-	CreateAffirmation(ctx context.Context, arg CreateAffirmationParams) (sql.Result, error)
 	CreateArticle(ctx context.Context, arg CreateArticleParams) (sql.Result, error)
 	CreateBanner(ctx context.Context, arg CreateBannerParams) (sql.Result, error)
 	CreateChallenge(ctx context.Context, arg CreateChallengeParams) (sql.Result, error)
@@ -231,7 +224,6 @@ type Querier interface {
 	// so the caller's UpdateProfilePlan lands on the one profile instead of failing with 1062.
 	CreateProfilePlan(ctx context.Context, arg CreateProfilePlanParams) (sql.Result, error)
 	CreateRecommendation(ctx context.Context, arg CreateRecommendationParams) (sql.Result, error)
-	CreateTaskTemplate(ctx context.Context, arg CreateTaskTemplateParams) (sql.Result, error)
 	// ---------------------------------------------------------------------------
 	// Dashboard (DashboardController::index)
 	DashboardCounts(ctx context.Context, arg DashboardCountsParams) (DashboardCountsRow, error)
@@ -241,7 +233,6 @@ type Querier interface {
 	DeleteAdmin(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteAdminRole(ctx context.Context, role string) error
 	DeleteAdminSegment(ctx context.Context, id uint64) (int64, error)
-	DeleteAffirmation(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteArticle(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteBanner(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteChallenge(ctx context.Context, id uint64) (sql.Result, error)
@@ -254,7 +245,6 @@ type Querier interface {
 	DeleteRecommendation(ctx context.Context, id uint64) (sql.Result, error)
 	// Rows the nightly rebuild did not touch (users no longer in scope).
 	DeleteStaleAdminUserActivity(ctx context.Context, beforeDay civildate.Date) (int64, error)
-	DeleteTaskTemplate(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteUser(ctx context.Context, id uint64) (sql.Result, error)
 	FirstActiveLanguageID(ctx context.Context) (uint64, error)
 	FirstProfileID(ctx context.Context, userID uint64) (uint64, error)
@@ -270,7 +260,6 @@ type Querier interface {
 	GetAdminRolePermissions(ctx context.Context, role string) (string, error)
 	GetAdminSegment(ctx context.Context, id uint64) (AdminSegment, error)
 	GetAdminUserActivity(ctx context.Context, userID uint64) (AdminUserActivity, error)
-	GetAffirmation(ctx context.Context, id uint64) (Affirmation, error)
 	GetArticle(ctx context.Context, id uint64) (Article, error)
 	GetBanner(ctx context.Context, id uint64) (Banner, error)
 	GetChallenge(ctx context.Context, id uint64) (Challenge, error)
@@ -297,7 +286,6 @@ type Querier interface {
 	// run for her yet) plus the account columns the filters read.
 	GetSegmentSubject(ctx context.Context, id uint64) (GetSegmentSubjectRow, error)
 	GetSupportReport(ctx context.Context, id uint64) (GetSupportReportRow, error)
-	GetTaskTemplate(ctx context.Context, id uint64) (TaskTemplate, error)
 	GetUserDetail(ctx context.Context, id uint64) (GetUserDetailRow, error)
 	// unique:info_sections,key per group (the (group, key) unique index; NULL keys never collide).
 	InfoSectionKeyTaken(ctx context.Context, arg InfoSectionKeyTakenParams) (bool, error)
@@ -326,7 +314,6 @@ type Querier interface {
 	// user_activity_days (KEY user_id, day), and the newest engine snapshot on or after snapshot_since (today's row on the
 	// user's own day; yesterday's covers a zone behind Tehran).
 	ListAdminActivitySources(ctx context.Context, arg ListAdminActivitySourcesParams) ([]ListAdminActivitySourcesRow, error)
-	ListAdminAffirmations(ctx context.Context, arg ListAdminAffirmationsParams) ([]Affirmation, error)
 	// Article::orderBy('sort_order')->orderByDesc('id')->paginate(20).
 	ListAdminArticles(ctx context.Context, arg ListAdminArticlesParams) ([]Article, error)
 	// Filters are optional: 0 / '' / NULL = no filter. action matches a prefix ("article." → every article action).
@@ -348,7 +335,6 @@ type Querier interface {
 	// ---------------------------------------------------------------------------
 	// Saved segments
 	ListAdminSegments(ctx context.Context) ([]AdminSegment, error)
-	ListAdminTaskTemplates(ctx context.Context, arg ListAdminTaskTemplatesParams) ([]TaskTemplate, error)
 	ListAdminUserActivityByIDs(ctx context.Context, userIds []uint64) ([]AdminUserActivity, error)
 	// Admin::orderByDesc('id')->paginate(20).
 	ListAdmins(ctx context.Context, arg ListAdminsParams) ([]Admin, error)
@@ -439,15 +425,12 @@ type Querier interface {
 	SumAllLearningProgress(ctx context.Context) ([]SumAllLearningProgressRow, error)
 	// Per (course, student): the summed effective percent over published lessons (a completed lesson counts 100).
 	SumLearningProgress(ctx context.Context, courseIds []uint64) ([]SumLearningProgressRow, error)
-	TaskTemplateKeyTaken(ctx context.Context, arg TaskTemplateKeyTakenParams) (bool, error)
-	ToggleAffirmation(ctx context.Context, arg ToggleAffirmationParams) error
 	ToggleBanner(ctx context.Context, arg ToggleBannerParams) error
 	ToggleChallenge(ctx context.Context, arg ToggleChallengeParams) error
 	ToggleInfoSection(ctx context.Context, arg ToggleInfoSectionParams) error
 	ToggleMessageActive(ctx context.Context, arg ToggleMessageActiveParams) error
 	ToggleMessageApproved(ctx context.Context, arg ToggleMessageApprovedParams) error
 	ToggleRecommendation(ctx context.Context, arg ToggleRecommendationParams) error
-	ToggleTaskTemplate(ctx context.Context, arg ToggleTaskTemplateParams) error
 	// forceFill(['last_login_at' => now()])->save().
 	TouchAdminLastLogin(ctx context.Context, arg TouchAdminLastLoginParams) error
 	// A takedown: back to draft (students stop seeing it at once) and flagged with the admin's reason.
@@ -455,7 +438,6 @@ type Querier interface {
 	UpdateAdmin(ctx context.Context, arg UpdateAdminParams) error
 	UpdateAdminPassword(ctx context.Context, arg UpdateAdminPasswordParams) error
 	UpdateAdminSegment(ctx context.Context, arg UpdateAdminSegmentParams) (int64, error)
-	UpdateAffirmation(ctx context.Context, arg UpdateAffirmationParams) error
 	UpdateArticle(ctx context.Context, arg UpdateArticleParams) error
 	UpdateBanner(ctx context.Context, arg UpdateBannerParams) error
 	UpdateChallenge(ctx context.Context, arg UpdateChallengeParams) error
@@ -466,7 +448,6 @@ type Querier interface {
 	UpdatePregnancyWeek(ctx context.Context, arg UpdatePregnancyWeekParams) error
 	UpdateProfilePlan(ctx context.Context, arg UpdateProfilePlanParams) error
 	UpdateRecommendation(ctx context.Context, arg UpdateRecommendationParams) error
-	UpdateTaskTemplate(ctx context.Context, arg UpdateTaskTemplateParams) error
 	// $user->update(['name' => …]): updated_at only moves when the name changed (Eloquent dirty check).
 	// MariaDB evaluates SET left to right, so updated_at is compared against the old name.
 	UpdateUserName(ctx context.Context, arg UpdateUserNameParams) error

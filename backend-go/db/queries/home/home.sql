@@ -8,27 +8,6 @@
 -- $user->appNotifications()->unread()->count().
 SELECT COUNT(*) FROM `user_notifications` WHERE user_id = ? AND read_at IS NULL;
 
--- name: ListActiveTaskTemplates :many
--- TaskTemplate::active(), whole table (T-M9-13b: a configcache snapshot; forPhase($phase) is applied in Go).
-SELECT id, `key`, title, description, category, icon, cycle_phase
-FROM `task_templates`
-WHERE is_active = 1
-ORDER BY sort_order, id;
-
--- name: ListTaskCompletionIDsOn :many
--- $user->taskCompletions()->whereDate('completion_date', $date)->pluck('task_template_id').
-SELECT task_template_id FROM `user_task_completions`
-WHERE user_id = ? AND completion_date = ?
-ORDER BY id;
-
--- name: ListActiveAffirmations :many
--- Affirmation::active()->orderBy('sort_order')->orderBy('id'), whole table (T-M9-13b: a configcache snapshot;
--- forPhase($phase) is applied in Go).
-SELECT id, `text`, cycle_phase
-FROM `affirmations`
-WHERE is_active = 1
-ORDER BY sort_order, id;
-
 -- name: ListActiveChallenges :many
 -- DailyChallengeService::challengeFor(): Challenge::active()->orderBy('sort_order')->orderBy('id'), whole table
 -- (T-M9-13b: a configcache snapshot over challenges + challenge_programs).
@@ -113,23 +92,6 @@ SELECT id, slug, title, excerpt, cycle_phases, category, read_time_minutes, imag
 FROM `articles`
 WHERE is_published = 1
 ORDER BY sort_order, id;
-
--- name: GetTaskTemplateID :one
--- Route-model binding {task}: TaskTemplate::where('id', $value)->firstOrFail().
-SELECT id FROM `task_templates` WHERE id = ? LIMIT 1;
-
--- name: GetTaskCompletionOn :one
-SELECT id FROM `user_task_completions`
-WHERE user_id = ? AND task_template_id = ? AND completion_date = ?
-ORDER BY id
-LIMIT 1;
-
--- name: DeleteTaskCompletion :exec
-DELETE FROM `user_task_completions` WHERE id = ?;
-
--- name: InsertTaskCompletion :exec
-INSERT INTO `user_task_completions` (user_id, task_template_id, completion_date, completed_at, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?);
 
 -- name: GetChallengeID :one
 -- Route-model binding {challenge}.

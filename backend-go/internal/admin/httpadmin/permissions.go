@@ -224,8 +224,8 @@ func capabilityOf(path string) string {
 			return CapBilling
 		}
 		return CapConfig
-	case "articles", "affirmations", "banners", "info-sections", "phase-contents", "recommendations",
-		"task-templates", "companions", "uploads", "media", "city-services":
+	case "articles", "banners", "info-sections", "phase-contents", "recommendations",
+		"companions", "uploads", "media", "city-services":
 		return CapContent
 	case "shop":
 		// CB-SHOP-05: the shipment queue, order detail and returns hold the recipient's name, phone and address →

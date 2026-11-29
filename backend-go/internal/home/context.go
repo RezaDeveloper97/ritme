@@ -1,5 +1,5 @@
 // Package home is the home page (backend/app/Services/HomePage/**, DailyChallengeService and
-// HomeController): the 17 sections, the task / challenge toggles and the in-app notifications.
+// HomeController): the home sections, the challenge toggle and the in-app notifications.
 //
 // One request = one Context: the cycle service snapshot (profile, cycle_histories and the daily
 // logs of the log window, each read once), the pregnancy profile, and per-request memos of the

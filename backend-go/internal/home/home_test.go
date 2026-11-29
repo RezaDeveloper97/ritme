@@ -68,8 +68,7 @@ func TestFailingSectionIsOmitted(t *testing.T) {
 func TestDefaultSectionsOrderAndKeys(t *testing.T) {
 	p := NewPage(nil)
 	assert.Equal(t, []string{"header", "week_calendar", "next_period", "cycle_prediction", "recommendations",
-		"tasks", "challenge", "doctor_reminder", "medication_reminder", "smart_tip", "affirmation",
-		"weekly_summary", "vitals", "status_charts", "articles", "my_cycles", "cycle_summary"}, p.Keys())
+		"challenge", "doctor_reminder", "medication_reminder", "smart_tip", "weekly_summary", "vitals", "status_charts", "articles", "my_cycles", "cycle_summary"}, p.Keys())
 	cycleOnlyKeys := map[string]bool{"week_calendar": true, "next_period": true, "cycle_prediction": true,
 		"recommendations": true, "my_cycles": true, "cycle_summary": true}
 	preg := &Context{Mode: "pregnancy"}

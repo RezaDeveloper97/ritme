@@ -1,6 +1,6 @@
 // Package content is the editorial part of the admin API (T-M2-21): CRUD (+ toggle where
-// the Blade panel has it) for articles, affirmations, challenges (+ the completions
-// report), recommendations, banners, task templates, info sections, pregnancy weeks and
+// the Blade panel has it) for articles, challenges (+ the completions
+// report), recommendations, banners, info sections, pregnancy weeks and
 // phase contents. Validation follows the Admin\*Controller rules; translatable columns
 // accept one value per active language and only the default language is required.
 package content
@@ -79,14 +79,6 @@ func (h *Handlers) Routes(route Route, kit *httpadmin.Kit) {
 	route(del, "/articles/:id", a(pub(h.DestroyArticle, "articles")))
 	route(post, "/articles/:id/toggle", a(pub(h.ToggleArticle, "articles")))
 
-	route(get, "/affirmations", a(h.ListAffirmations))
-	route(get, "/affirmations/options", a(h.AffirmationOptions))
-	route(post, "/affirmations", a(pub(h.StoreAffirmation, "affirmations")))
-	route(get, "/affirmations/:id", a(h.ShowAffirmation))
-	route(put, "/affirmations/:id", a(pub(h.UpdateAffirmation, "affirmations")))
-	route(del, "/affirmations/:id", a(pub(h.DestroyAffirmation, "affirmations")))
-	route(post, "/affirmations/:id/toggle", a(pub(h.ToggleAffirmation, "affirmations")))
-
 	route(get, "/challenge-completions", a(h.ChallengeCompletions))
 	route(get, "/challenges", a(h.ListChallenges))
 	route(get, "/challenges/options", a(h.ChallengeOptions))
@@ -114,14 +106,6 @@ func (h *Handlers) Routes(route Route, kit *httpadmin.Kit) {
 	route(del, "/banners/:id", a(h.DestroyBanner))
 	route(post, "/banners/:id/toggle", a(h.ToggleBanner))
 	route(get, "/banners/:id/stats", a(h.BannerStats))
-
-	route(get, "/task-templates", a(h.ListTaskTemplates))
-	route(get, "/task-templates/options", a(h.TaskTemplateOptions))
-	route(post, "/task-templates", a(pub(h.StoreTaskTemplate, "task_templates")))
-	route(get, "/task-templates/:id", a(h.ShowTaskTemplate))
-	route(put, "/task-templates/:id", a(pub(h.UpdateTaskTemplate, "task_templates")))
-	route(del, "/task-templates/:id", a(pub(h.DestroyTaskTemplate, "task_templates")))
-	route(post, "/task-templates/:id/toggle", a(pub(h.ToggleTaskTemplate, "task_templates")))
 
 	route(get, "/info-sections", a(h.ListInfoSections))
 	route(get, "/info-sections/options", a(h.InfoSectionOptions))

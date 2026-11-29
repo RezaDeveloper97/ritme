@@ -115,10 +115,8 @@
     "users": "Users",
     "supportReports": "Problem reports",
     "articles": "Articles",
-    "affirmations": "Affirmations",
     "challenges": "Challenges",
     "challengeCompletions": "Challenge completions",
-    "taskTemplates": "Daily tasks",
     "pregnancyWeeks": "Pregnancy weeks",
     "phaseContents": "Cycle phase content",
     "recommendations": "Today's tips",
@@ -195,10 +193,6 @@
     "articlesSub": "educational content",
     "challenges": "Challenges",
     "challengesSub": "defined",
-    "affirmations": "Affirmations",
-    "affirmationsSub": "daily lines",
-    "taskTemplates": "Daily tasks",
-    "taskTemplatesSub": "templates",
     "messages": "Smart messages",
     "messagesSub": "{pending, plural, =0 {all approved} other {# awaiting approval}}",
     "recentUsers": "Recent users",
@@ -693,14 +687,6 @@
     "publishHint": "Unpublished articles are hidden in the app.",
     "unpublish": "Unpublish"
   },
-  "affirmations": {
-    "title": "Affirmations",
-    "new": "New affirmation",
-    "edit": "Edit affirmation",
-    "backToList": "Back to affirmations",
-    "empty": "No affirmations yet.",
-    "text": "Affirmation text"
-  },
   "challenges": {
     "title": "Challenges",
     "new": "New challenge",
@@ -830,19 +816,6 @@
     "date": "Date",
     "empty": "No challenge has been completed yet.",
     "emptyFiltered": "No completions match these filters."
-  },
-  "taskTemplates": {
-    "title": "Daily tasks",
-    "new": "New task",
-    "edit": "Edit task",
-    "backToList": "Back to daily tasks",
-    "empty": "No tasks defined yet.",
-    "key": "Unique key",
-    "keyHint": "Latin letters, digits and underscores; the app identifies the task by it.",
-    "titleField": "Title",
-    "description": "Description",
-    "icon": "Icon",
-    "iconHint": "Icon name in the app; empty uses the category's icon."
   },
   "recommendations": {
     "title": "Today's recommendations",

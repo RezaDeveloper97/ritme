@@ -73,15 +73,6 @@ func (q *Queries) DeleteChallengeCompletion(ctx context.Context, id uint64) erro
 	return err
 }
 
-const deleteTaskCompletion = `-- name: DeleteTaskCompletion :exec
-DELETE FROM ` + "`" + `user_task_completions` + "`" + ` WHERE id = ?
-`
-
-func (q *Queries) DeleteTaskCompletion(ctx context.Context, id uint64) error {
-	_, err := q.db.ExecContext(ctx, deleteTaskCompletion, id)
-	return err
-}
-
 const getChallengeCompletionOn = `-- name: GetChallengeCompletionOn :one
 SELECT id FROM ` + "`" + `user_challenge_completions` + "`" + `
 WHERE user_id = ? AND challenge_id = ? AND completion_date = ?
@@ -234,38 +225,6 @@ func (q *Queries) GetNotificationOwner(ctx context.Context, id uint64) (GetNotif
 	return i, err
 }
 
-const getTaskCompletionOn = `-- name: GetTaskCompletionOn :one
-SELECT id FROM ` + "`" + `user_task_completions` + "`" + `
-WHERE user_id = ? AND task_template_id = ? AND completion_date = ?
-ORDER BY id
-LIMIT 1
-`
-
-type GetTaskCompletionOnParams struct {
-	UserID         uint64
-	TaskTemplateID uint64
-	CompletionDate civildate.Date
-}
-
-func (q *Queries) GetTaskCompletionOn(ctx context.Context, arg GetTaskCompletionOnParams) (uint64, error) {
-	row := q.db.QueryRowContext(ctx, getTaskCompletionOn, arg.UserID, arg.TaskTemplateID, arg.CompletionDate)
-	var id uint64
-	err := row.Scan(&id)
-	return id, err
-}
-
-const getTaskTemplateID = `-- name: GetTaskTemplateID :one
-SELECT id FROM ` + "`" + `task_templates` + "`" + ` WHERE id = ? LIMIT 1
-`
-
-// Route-model binding {task}: TaskTemplate::where('id', $value)->firstOrFail().
-func (q *Queries) GetTaskTemplateID(ctx context.Context, id uint64) (uint64, error) {
-	row := q.db.QueryRowContext(ctx, getTaskTemplateID, id)
-	var id_2 uint64
-	err := row.Scan(&id_2)
-	return id_2, err
-}
-
 const insertChallengeCompletion = `-- name: InsertChallengeCompletion :exec
 INSERT INTO ` + "`" + `user_challenge_completions` + "`" + ` (user_id, challenge_id, completion_date, completed_at, created_at, updated_at)
 VALUES (?, ?, ?, ?, ?, ?)
@@ -290,70 +249,6 @@ func (q *Queries) InsertChallengeCompletion(ctx context.Context, arg InsertChall
 		arg.UpdatedAt,
 	)
 	return err
-}
-
-const insertTaskCompletion = `-- name: InsertTaskCompletion :exec
-INSERT INTO ` + "`" + `user_task_completions` + "`" + ` (user_id, task_template_id, completion_date, completed_at, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?)
-`
-
-type InsertTaskCompletionParams struct {
-	UserID         uint64
-	TaskTemplateID uint64
-	CompletionDate civildate.Date
-	CompletedAt    sql.NullTime
-	CreatedAt      sql.NullTime
-	UpdatedAt      sql.NullTime
-}
-
-func (q *Queries) InsertTaskCompletion(ctx context.Context, arg InsertTaskCompletionParams) error {
-	_, err := q.db.ExecContext(ctx, insertTaskCompletion,
-		arg.UserID,
-		arg.TaskTemplateID,
-		arg.CompletionDate,
-		arg.CompletedAt,
-		arg.CreatedAt,
-		arg.UpdatedAt,
-	)
-	return err
-}
-
-const listActiveAffirmations = `-- name: ListActiveAffirmations :many
-SELECT id, ` + "`" + `text` + "`" + `, cycle_phase
-FROM ` + "`" + `affirmations` + "`" + `
-WHERE is_active = 1
-ORDER BY sort_order, id
-`
-
-type ListActiveAffirmationsRow struct {
-	ID         uint64
-	Text       json.RawMessage
-	CyclePhase sql.NullString
-}
-
-// Affirmation::active()->orderBy('sort_order')->orderBy('id'), whole table (T-M9-13b: a configcache snapshot;
-// forPhase($phase) is applied in Go).
-func (q *Queries) ListActiveAffirmations(ctx context.Context) ([]ListActiveAffirmationsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listActiveAffirmations)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListActiveAffirmationsRow{}
-	for rows.Next() {
-		var i ListActiveAffirmationsRow
-		if err := rows.Scan(&i.ID, &i.Text, &i.CyclePhase); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listActiveChallenges = `-- name: ListActiveChallenges :many
@@ -391,55 +286,6 @@ func (q *Queries) ListActiveChallenges(ctx context.Context) ([]ListActiveChallen
 			&i.CycleDayFrom,
 			&i.CycleDayTo,
 			&i.Category,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listActiveTaskTemplates = `-- name: ListActiveTaskTemplates :many
-SELECT id, ` + "`" + `key` + "`" + `, title, description, category, icon, cycle_phase
-FROM ` + "`" + `task_templates` + "`" + `
-WHERE is_active = 1
-ORDER BY sort_order, id
-`
-
-type ListActiveTaskTemplatesRow struct {
-	ID          uint64
-	Key         string
-	Title       json.RawMessage
-	Description db.NullRawJSON
-	Category    string
-	Icon        sql.NullString
-	CyclePhase  sql.NullString
-}
-
-// TaskTemplate::active(), whole table (T-M9-13b: a configcache snapshot; forPhase($phase) is applied in Go).
-func (q *Queries) ListActiveTaskTemplates(ctx context.Context) ([]ListActiveTaskTemplatesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listActiveTaskTemplates)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListActiveTaskTemplatesRow{}
-	for rows.Next() {
-		var i ListActiveTaskTemplatesRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Key,
-			&i.Title,
-			&i.Description,
-			&i.Category,
-			&i.Icon,
-			&i.CyclePhase,
 		); err != nil {
 			return nil, err
 		}
@@ -657,41 +503,6 @@ func (q *Queries) ListPublishedHomeArticles(ctx context.Context) ([]ListPublishe
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTaskCompletionIDsOn = `-- name: ListTaskCompletionIDsOn :many
-SELECT task_template_id FROM ` + "`" + `user_task_completions` + "`" + `
-WHERE user_id = ? AND completion_date = ?
-ORDER BY id
-`
-
-type ListTaskCompletionIDsOnParams struct {
-	UserID         uint64
-	CompletionDate civildate.Date
-}
-
-// $user->taskCompletions()->whereDate('completion_date', $date)->pluck('task_template_id').
-func (q *Queries) ListTaskCompletionIDsOn(ctx context.Context, arg ListTaskCompletionIDsOnParams) ([]uint64, error) {
-	rows, err := q.db.QueryContext(ctx, listTaskCompletionIDsOn, arg.UserID, arg.CompletionDate)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []uint64{}
-	for rows.Next() {
-		var task_template_id uint64
-		if err := rows.Scan(&task_template_id); err != nil {
-			return nil, err
-		}
-		items = append(items, task_template_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

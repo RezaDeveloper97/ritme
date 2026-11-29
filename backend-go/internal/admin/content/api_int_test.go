@@ -92,7 +92,7 @@ func TestGuards(t *testing.T) {
 	assert.Equal(t, 200, c.Get("/articles").Status, "editors manage content")
 
 	c.CSRF = ""
-	r := c.JSON(fiber.MethodPost, "/affirmations", map[string]any{"text": map[string]any{"fa": "x"}})
+	r := c.JSON(fiber.MethodPost, "/challenges", map[string]any{"title": map[string]any{"fa": "x"}})
 	assert.Equal(t, 419, r.Status)
 	assert.Equal(t, "csrf_mismatch", r.Code())
 
@@ -359,17 +359,6 @@ type resourceCase struct {
 func TestSimpleResources(t *testing.T) {
 	cases := []resourceCase{
 		{
-			path: "/affirmations", key: "affirmation",
-			valid:   map[string]any{"text": map[string]any{"fa": "من کافی هستم"}, "cycle_phase": "luteal", "is_active": true},
-			invalid: map[string]any{"text": map[string]any{"en": "only en"}, "cycle_phase": "x"}, wantErr: "text.fa",
-			update: map[string]any{"text": map[string]any{"fa": "ب", "en": "B"}, "sort_order": 3},
-			check: func(t *testing.T, o map[string]any) {
-				assert.Equal(t, "luteal", o["cycle_phase"], "absent optional field unchanged")
-				assert.EqualValues(t, 3, o["sort_order"])
-			},
-			toggles: "is_active",
-		},
-		{
 			path: "/challenges", key: "challenge",
 			valid:   map[string]any{"title": map[string]any{"fa": "آب"}, "cycle_day_from": 3, "cycle_day_to": 7, "is_active": "1"},
 			invalid: map[string]any{"title": map[string]any{"fa": "x"}, "cycle_day_from": 9, "cycle_day_to": 4}, wantErr: "cycle_day_to",
@@ -393,14 +382,6 @@ func TestSimpleResources(t *testing.T) {
 				assert.Nil(t, o["cycle_subphases"])
 				assert.Nil(t, o["title"])
 			},
-			toggles: "is_active",
-		},
-		{
-			path: "/task-templates", key: "task_template",
-			valid:   map[string]any{"key": "drink", "title": map[string]any{"fa": "آب"}, "category": "hydration"},
-			invalid: map[string]any{"key": "drink", "title": map[string]any{"fa": "x"}, "category": "hydration"}, wantErr: "key",
-			update:  map[string]any{"key": "drink", "title": map[string]any{"fa": "آب"}, "category": "hydration", "icon": "💧"},
-			check:   func(t *testing.T, o map[string]any) { assert.Equal(t, "💧", o["icon"]) },
 			toggles: "is_active",
 		},
 		{
@@ -483,14 +464,14 @@ func TestTranslatableFollowsLanguagesTable(t *testing.T) {
 	e.Exec(`INSERT INTO languages (code, name, english_name, direction, is_active, is_default, sort_order, created_at, updated_at)
 		VALUES ('ar', 'العربية', 'Arabic', 'rtl', 1, 0, 30, NOW(), NOW())`)
 	c := e.As(admintest.SuperID)
-	r := c.JSON(fiber.MethodPost, "/affirmations", map[string]any{
-		"text": map[string]any{"fa": "الف", "ar": "أ", "xx": "dropped"}, "is_active": true,
+	r := c.JSON(fiber.MethodPost, "/recommendations", map[string]any{
+		"type": "general", "text": map[string]any{"fa": "الف", "ar": "أ", "xx": "dropped"}, "is_active": true,
 	})
 	require.Equal(t, 201, r.Status, r.Body)
-	assert.Equal(t, map[string]any{"fa": "الف", "ar": "أ"}, r.Obj("affirmation")["text"],
+	assert.Equal(t, map[string]any{"fa": "الف", "ar": "أ"}, r.Obj("recommendation")["text"],
 		"one value per active language; unknown keys are not stored")
 
-	r = c.JSON(fiber.MethodPost, "/affirmations", map[string]any{"text": map[string]any{"fa": "x", "ar": 5}})
+	r = c.JSON(fiber.MethodPost, "/recommendations", map[string]any{"type": "general", "text": map[string]any{"fa": "x", "ar": 5}})
 	require.Equal(t, 422, r.Status)
 	assert.Contains(t, r.Errors(), "text.ar")
 }

@@ -14,7 +14,7 @@ package home
 //	HasCycleData      the engine has an anchor (a real period or the declared onboarding start)
 //
 // Every other section reads the same status through a calculation rebuilt from it (v6Calculation: content phase,
-// cycle day, flags, the admin daily tips of the content phase), so tasks, affirmations, articles, the smart tip and the
+// cycle day, flags, the admin daily tips of the content phase), so articles, the smart tip and the
 // message system see one engine. CYCLE_ENGINE=v1 never reaches this file.
 
 import (

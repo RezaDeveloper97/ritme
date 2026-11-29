@@ -148,7 +148,7 @@ B-N9-02 adds nine capability-based roles (`product_manager`, `medical_advisor`, 
 | POST | `/auth/logout` | A | — | `null` |
 | GET | `/auth/me` | A | — | `{admin, csrf_token}` |
 | PUT | `/auth/password` | A | `current_password`, `password` (8–72), `password_confirmation` | `null` |
-| GET | `/dashboard` | A | — | `{stats:{users, users_blocked, users_new_week, users_new_today, articles, affirmations, challenges, task_templates, messages, messages_pending}, recent_users:[8]}` |
+| GET | `/dashboard` | A | — | `{stats:{users, users_blocked, users_new_week, users_new_today, articles, challenges, messages, messages_pending}, recent_users:[8]}` (no `affirmations` / `task_templates` since D-214) |
 | GET | `/users` | A | `q` (name/mobile/email), `status=all\|active\|blocked`, `page`, `per_page` | list of `{id, name, mobile, email, is_blocked, blocked_at, subscription_type, user_goal, created_at}` |
 | GET | `/users/:id` | A | — | `{user, profile\|null, stats:{health_logs, reminders, notifications}, options:{subscription_types, user_goals}}` |
 | PUT | `/users/:id` | A | `name?` (nullable; absent = unchanged), `subscription_type`, `user_goal` | same as show |
@@ -304,9 +304,6 @@ the updated record.
 | PUT/POST | `/articles/:id` | A | as POST, plus `remove_image?` | `{article}` (old cover deleted when replaced) |
 | DELETE | `/articles/:id` | A | — | `{id}` (cover file deleted) |
 | POST | `/articles/:id/toggle` | A | — | `{article}` (publishing sets `published_at` = now) |
-| GET | `/affirmations` · `/affirmations/options` | A | — | list of `Affirmation` · `{phases}` |
-| POST · PUT | `/affirmations` · `/affirmations/:id` | A | `text` T req, `cycle_phase?`, `sort_order?`, `is_active?` | `{affirmation}` |
-| GET · DELETE · POST | `/affirmations/:id` · `/:id` · `/:id/toggle` | A | — | `{affirmation}` · `{id}` · `{affirmation}` |
 | GET | `/challenges` | A | `q` (title/description/category), `status=all\|active\|inactive`, `cycle_day=1…35` (also matches untargeted) | list + `filters` |
 | GET | `/challenges/options` | A | — | `{max_cycle_day: 35}` |
 | POST · PUT | `/challenges` · `/challenges/:id` | A | `title` T req, `description` T, `cycle_day_from?`, `cycle_day_to?` (1–35, `gte:cycle_day_from` — fails without a `from`, as in Laravel), `category?`, `sort_order?`, `is_active?` | `{challenge}` |
@@ -323,9 +320,6 @@ the updated record.
 | POST | `/banners` | A | multipart: `image` **req** (jpeg/png/webp ≤ 4 MB, ≥ 800×400, stored as uploaded in `banners/`), `title` T (≤255), `position` req, `link_type?`, `link_url?` (required with `link_type`; `url` when external, a single leading `/` path when internal — D-16; empty drops both), `starts_at?`, `ends_at?` (≥ starts_at), `sort_order?`, `is_active?`; B-N10-02 additive: `kind?` (`banner`\|`ad`; an ad needs an `ad_slider\|ad_square\|ad_strip` position, a banner a `home_*` one), `advertiser?` (≤120, admin-only), `cta_label` T (≤60), `modes?` (list of life modes; empty = all) | `{banner}` (`image_path`, `image_url`, + `kind`, `advertiser`, `cta_label`, `modes`); `/banners/options` also returns `kinds`, `ad_slots`, `modes` |
 | PUT/POST | `/banners/:id` | A | as POST, `image` optional (replaces + deletes the old file) | `{banner}` |
 | GET · DELETE · POST | `/banners/:id` · `/:id` · `/:id/toggle` | A | — | `{banner}` · `{id}` (file deleted) · `{banner}` |
-| GET | `/task-templates` · `/task-templates/options` | A | — | list · `{phases, categories}` |
-| POST · PUT | `/task-templates` · `/:id` | A | `key` req unique, `title` T req, `description` T, `category` req, `icon?`, `cycle_phase?`, `sort_order?`, `is_active?` | `{task_template}` |
-| GET · DELETE · POST | `/task-templates/:id` · `/:id` · `/:id/toggle` | A | — | `{task_template}` · `{id}` · `{task_template}` |
 | GET | `/info-sections` | A | `group=help\|privacy\|terms\|about\|support` (unknown → help) | list + `filters{group}` (sort_order, id) |
 | GET | `/info-sections/options` | A | `group` | `{groups, group, next_sort_order}` |
 | POST · PUT | `/info-sections` · `/:id` | A | `group` req, `key?` (≤64, slug `^[a-z0-9]+([-_][a-z0-9]+)*$`, unique within the group; PUT: absent = unchanged, null/"" = cleared — B-N1-12b), `heading` T req (≤200), `body` T req, `link_label` T (≤60, empty → null), `link_url?` (≤500, `https?://`, `mailto:` or `tel:`), `sort_order?`, `is_active?` | `{info_section}` |

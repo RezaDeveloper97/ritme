@@ -115,10 +115,8 @@
     "users": "کاربران",
     "supportReports": "گزارش‌های مشکل",
     "articles": "مقالات",
-    "affirmations": "تأکیدات مثبت",
     "challenges": "چالش‌ها",
     "challengeCompletions": "انجام چالش‌ها",
-    "taskTemplates": "کارهای روزانه",
     "pregnancyWeeks": "محتوای هفتگی بارداری",
     "phaseContents": "محتوای فازهای چرخه",
     "recommendations": "توصیه‌های امروز",
@@ -195,10 +193,6 @@
     "articlesSub": "محتوای آموزشی",
     "challenges": "چالش‌ها",
     "challengesSub": "تعریف‌شده",
-    "affirmations": "تأکیدات مثبت",
-    "affirmationsSub": "جمله‌های روزانه",
-    "taskTemplates": "کارهای روزانه",
-    "taskTemplatesSub": "قالب‌ها",
     "messages": "پیام‌های هوشمند",
     "messagesSub": "{pending, plural, =0 {همه تأییدشده} other {# در انتظار تأیید}}",
     "recentUsers": "کاربران اخیر",
@@ -693,14 +687,6 @@
     "publishHint": "مقاله منتشرنشده در اپ دیده نمی‌شود.",
     "unpublish": "لغو انتشار"
   },
-  "affirmations": {
-    "title": "تأکیدات مثبت",
-    "new": "تأکید جدید",
-    "edit": "ویرایش تأکید",
-    "backToList": "بازگشت به تأکیدات",
-    "empty": "هنوز تأکیدی ثبت نشده است.",
-    "text": "متن تأکید"
-  },
   "challenges": {
     "title": "چالش‌ها",
     "new": "چالش جدید",
@@ -830,19 +816,6 @@
     "date": "تاریخ",
     "empty": "هنوز چالشی انجام نشده است.",
     "emptyFiltered": "با این فیلترها انجامی پیدا نشد."
-  },
-  "taskTemplates": {
-    "title": "کارهای روزانه",
-    "new": "کار جدید",
-    "edit": "ویرایش کار",
-    "backToList": "بازگشت به کارهای روزانه",
-    "empty": "هنوز کاری تعریف نشده است.",
-    "key": "شناسه یکتا (key)",
-    "keyHint": "فقط حروف انگلیسی، عدد و زیرخط؛ اپ کار را با همین شناسه می‌شناسد.",
-    "titleField": "عنوان",
-    "description": "توضیحات",
-    "icon": "آیکون",
-    "iconHint": "نام آیکون در اپ؛ خالی یعنی آیکون پیش‌فرض دسته."
   },
   "recommendations": {
     "title": "توصیه‌های امروز",

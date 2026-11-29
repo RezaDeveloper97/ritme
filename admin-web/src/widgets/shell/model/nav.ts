@@ -120,9 +120,7 @@ export const NAV: readonly NavGroup[] = [
     other: true,
     items: [
       { key: 'articles', href: '/articles', icon: 'article', cap: 'content', ready: true },
-      { key: 'affirmations', href: '/affirmations', icon: 'sparkle', cap: 'content', ready: true },
       { key: 'challengeCompletions', href: '/challenge-completions', icon: 'check', cap: 'challenges', ready: true },
-      { key: 'taskTemplates', href: '/task-templates', icon: 'task', cap: 'content', ready: true },
       { key: 'phaseContents', href: '/phase-contents', icon: 'moon', cap: 'content', ready: true },
       { key: 'recommendations', href: '/recommendations', icon: 'idea', cap: 'content', ready: true },
       { key: 'checkupTypes', href: '/checkup-types', icon: 'shieldCheck', cap: 'clinical', ready: true },

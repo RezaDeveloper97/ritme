@@ -1,6 +1,6 @@
 -- Admin API II (T-M2-21): content CRUD, smart messages and languages.
--- Ported from backend/app/Http/Controllers/Admin/{Article,Affirmation,Challenge,ChallengeCompletion,
--- Recommendation,Banner,TaskTemplate,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
+-- Ported from backend/app/Http/Controllers/Admin/{Article,Challenge,ChallengeCompletion,
+-- Recommendation,Banner,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
 -- and App\Services\Language\LanguageProvisioner.
 --
 -- Optional filters use patterns instead of flags (sqlc cannot type bare flags for MySQL):
@@ -48,34 +48,6 @@ WHERE id = sqlc.arg(id);
 
 -- name: DeleteArticle :execresult
 DELETE FROM `articles` WHERE id = ?;
-
--- ---------------------------------------------------------------------------
--- Affirmations
-
--- name: CountAdminAffirmations :one
-SELECT COUNT(*) FROM `affirmations`;
-
--- name: ListAdminAffirmations :many
-SELECT * FROM `affirmations` ORDER BY sort_order, id DESC LIMIT ? OFFSET ?;
-
--- name: GetAffirmation :one
-SELECT * FROM `affirmations` WHERE id = ? LIMIT 1;
-
--- name: CreateAffirmation :execresult
-INSERT INTO `affirmations` (text, cycle_phase, is_active, sort_order, created_at, updated_at)
-VALUES (sqlc.arg(text), sqlc.narg(cycle_phase), sqlc.arg(is_active), sqlc.arg(sort_order), sqlc.arg(now), sqlc.arg(now));
-
--- name: UpdateAffirmation :exec
-UPDATE `affirmations`
-SET text = sqlc.arg(text), cycle_phase = sqlc.narg(cycle_phase), is_active = sqlc.arg(is_active),
-    sort_order = sqlc.arg(sort_order), updated_at = sqlc.arg(now)
-WHERE id = sqlc.arg(id);
-
--- name: ToggleAffirmation :exec
-UPDATE `affirmations` SET is_active = NOT is_active, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
-
--- name: DeleteAffirmation :execresult
-DELETE FROM `affirmations` WHERE id = ?;
 
 -- ---------------------------------------------------------------------------
 -- Challenges (ChallengeController::filtered). day = 0: no cycle-day filter; otherwise
@@ -251,40 +223,6 @@ UPDATE `banners` SET is_active = NOT is_active, updated_at = sqlc.arg(now) WHERE
 
 -- name: DeleteBanner :execresult
 DELETE FROM `banners` WHERE id = ?;
-
--- ---------------------------------------------------------------------------
--- Task templates
-
--- name: CountAdminTaskTemplates :one
-SELECT COUNT(*) FROM `task_templates`;
-
--- name: ListAdminTaskTemplates :many
-SELECT * FROM `task_templates` ORDER BY sort_order, id DESC LIMIT ? OFFSET ?;
-
--- name: GetTaskTemplate :one
-SELECT * FROM `task_templates` WHERE id = ? LIMIT 1;
-
--- name: TaskTemplateKeyTaken :one
-SELECT EXISTS(SELECT 1 FROM `task_templates` WHERE `key` = sqlc.arg(template_key) AND id <> sqlc.arg(except_id)) AS taken;
-
--- name: CreateTaskTemplate :execresult
-INSERT INTO `task_templates` (`key`, title, description, category, icon, cycle_phase, is_active, sort_order,
-                              created_at, updated_at)
-VALUES (sqlc.arg(template_key), sqlc.arg(title), sqlc.narg(description), sqlc.arg(category), sqlc.narg(icon),
-        sqlc.narg(cycle_phase), sqlc.arg(is_active), sqlc.arg(sort_order), sqlc.arg(now), sqlc.arg(now));
-
--- name: UpdateTaskTemplate :exec
-UPDATE `task_templates`
-SET `key` = sqlc.arg(template_key), title = sqlc.arg(title), description = sqlc.narg(description),
-    category = sqlc.arg(category), icon = sqlc.narg(icon), cycle_phase = sqlc.narg(cycle_phase),
-    is_active = sqlc.arg(is_active), sort_order = sqlc.arg(sort_order), updated_at = sqlc.arg(now)
-WHERE id = sqlc.arg(id);
-
--- name: ToggleTaskTemplate :exec
-UPDATE `task_templates` SET is_active = NOT is_active, updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
-
--- name: DeleteTaskTemplate :execresult
-DELETE FROM `task_templates` WHERE id = ?;
 
 -- ---------------------------------------------------------------------------
 -- Info sections (InfoSection::inGroup($group)->ordered())

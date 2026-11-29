@@ -24,7 +24,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
 )
 
-// The 17 sections of backend/app/Services/HomePage/Sections, one type each. A section that
+// The sections of backend/app/Services/HomePage/Sections (minus tasks and affirmation, D-214), one type each. A section that
 // returns an error (or panics) is logged and omitted by Page.
 
 // allModes is AbstractHomeSection::supports(): visible in every mode.
@@ -310,92 +310,6 @@ func tipTitle(tip recommendation.Tip, locale string) string {
 }
 
 // ---------------------------------------------------------------------------
-// 6. tasks (TasksSection.php)
-
-type tasksSection struct{ allModes }
-
-func (tasksSection) Key() string { return "tasks" }
-func (tasksSection) Order() int  { return 60 }
-
-// taskTemplates is TaskTemplate::active()->forPhase($phase)->get() (configcache snapshot, T-M9-13b).
-func taskTemplates(hc *Context, phase string) ([]store.ListActiveTaskTemplatesRow, error) {
-	return activeTaskTemplates(hc.Ctx, hc.q(), phase)
-}
-
-// completedTaskIDs is the set of task templates the user completed on date.
-func completedTaskIDs(hc *Context, date civildate.Date) (map[uint64]bool, error) {
-	ids, err := hc.q().ListTaskCompletionIDsOn(hc.Ctx, store.ListTaskCompletionIDsOnParams{UserID: hc.UserID, CompletionDate: date})
-	if err != nil {
-		return nil, fmt.Errorf("home: task completions: %w", err)
-	}
-	set := make(map[uint64]bool, len(ids))
-	for _, id := range ids {
-		set[id] = true
-	}
-	return set, nil
-}
-
-func percentOf(completed, total int) int {
-	if total <= 0 {
-		return 0
-	}
-	return int(phpround.Round(float64(completed)/float64(total)*100, 0))
-}
-
-func (s tasksSection) Build(hc *Context) (*Rendered, error) {
-	phase, err := hc.Phase()
-	if err != nil {
-		return nil, err
-	}
-	templates, err := taskTemplates(hc, phase)
-	if err != nil || len(templates) == 0 {
-		return nil, err
-	}
-	done, err := completedTaskIDs(hc, hc.Date)
-	if err != nil {
-		return nil, err
-	}
-	items := make([]*jsonx.OrderedMap, 0, len(templates))
-	completed := 0
-	for _, t := range templates {
-		isDone := done[t.ID]
-		if isDone {
-			completed++
-		}
-		var categoryLabel any
-		icon := "clipboard-check"
-		cat, ok := enums.TaskCategoryFrom(t.Category)
-		if ok {
-			categoryLabel = cat.Label(hc.Locale)
-			icon = cat.Icon()
-		}
-		if t.Icon.Valid {
-			icon = t.Icon.String
-		}
-		items = append(items, jsonx.Obj(
-			"id", t.ID,
-			"key", t.Key,
-			"title", localized(t.Title, hc.Locale, hc.DefaultLocale),
-			"description", localizedNull(t.Description, hc.Locale, hc.DefaultLocale),
-			"category", t.Category,
-			"category_label", categoryLabel,
-			"icon", icon,
-			"is_completed", isDone,
-		))
-	}
-	total := len(items)
-	return &Rendered{
-		Key: s.Key(), Type: "tasks", Order: s.Order(),
-		Title: str(hc.T("وظایف امروز", "Today's tasks")),
-		Data: jsonx.Obj(
-			"items", items,
-			"progress", jsonx.Obj("completed", completed, "total", total, "percent", percentOf(completed, total)),
-		),
-		Subtitle: str(fmt.Sprintf("%d/%d", completed, total)),
-	}, nil
-}
-
-// ---------------------------------------------------------------------------
 // 7. challenge (ChallengeSection.php)
 
 type challengeSection struct{ allModes }
@@ -647,33 +561,6 @@ func coalesce(m *jsonx.OrderedMap, keys ...string) any {
 		}
 	}
 	return nil
-}
-
-// ---------------------------------------------------------------------------
-// 11. affirmation (AffirmationSection.php)
-
-type affirmationSection struct{ allModes }
-
-func (affirmationSection) Key() string { return "affirmation" }
-func (affirmationSection) Order() int  { return 110 }
-
-func (s affirmationSection) Build(hc *Context) (*Rendered, error) {
-	phase, err := hc.Phase()
-	if err != nil {
-		return nil, err
-	}
-	rows, err := activeAffirmations(hc.Ctx, hc.q(), phase)
-	if err != nil {
-		return nil, err
-	}
-	if len(rows) == 0 {
-		return nil, nil
-	}
-	a := rows[hc.Date.DayOfYear()%len(rows)]
-	return &Rendered{
-		Key: s.Key(), Type: "affirmation", Order: s.Order(),
-		Data: jsonx.Obj("id", a.ID, "text", localized(a.Text, hc.Locale, hc.DefaultLocale), "icon", "sparkle"),
-	}, nil
 }
 
 // ---------------------------------------------------------------------------

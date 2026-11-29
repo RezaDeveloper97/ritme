@@ -134,9 +134,7 @@ SELECT
     (SELECT COUNT(*) FROM ` + "`" + `users` + "`" + ` uw WHERE uw.created_at >= ?) AS users_new_week,
     (SELECT COUNT(*) FROM ` + "`" + `users` + "`" + ` ut WHERE ut.created_at >= ?) AS users_new_today,
     (SELECT COUNT(*) FROM ` + "`" + `articles` + "`" + `)                                           AS articles,
-    (SELECT COUNT(*) FROM ` + "`" + `affirmations` + "`" + `)                                       AS affirmations,
     (SELECT COUNT(*) FROM ` + "`" + `challenges` + "`" + `)                                         AS challenges,
-    (SELECT COUNT(*) FROM ` + "`" + `task_templates` + "`" + `)                                     AS task_templates,
     (SELECT COUNT(*) FROM ` + "`" + `message_contents` + "`" + `)                                   AS messages,
     (SELECT COUNT(*) FROM ` + "`" + `message_contents` + "`" + ` mp WHERE mp.is_approved = 0)       AS messages_pending
 `
@@ -152,9 +150,7 @@ type DashboardCountsRow struct {
 	UsersNewWeek    int64
 	UsersNewToday   int64
 	Articles        int64
-	Affirmations    int64
 	Challenges      int64
-	TaskTemplates   int64
 	Messages        int64
 	MessagesPending int64
 }
@@ -170,9 +166,7 @@ func (q *Queries) DashboardCounts(ctx context.Context, arg DashboardCountsParams
 		&i.UsersNewWeek,
 		&i.UsersNewToday,
 		&i.Articles,
-		&i.Affirmations,
 		&i.Challenges,
-		&i.TaskTemplates,
 		&i.Messages,
 		&i.MessagesPending,
 	)
