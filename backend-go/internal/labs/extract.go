@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -19,20 +20,31 @@ import (
 
 // LabSchema is what the extractor reads from a lab sheet. Keys follow the platform's lab_panel fixture
 // (internal/ai/fake_extract.go); "marker", never "name" (identity keys are refused by the Client, B-N6-05b).
+// The descriptions carry the reading rules a real sheet needs (measured on a 3-page Iranian sheet): the sampling
+// date before the print date, the section added to a name printed twice, the unit column never the method column,
+// and bounds only for the normal range (a tiered reference such as «Low: <40» gives no upper bound).
 var LabSchema = ai.ExtractSchema{
 	Name: "lab_panel",
 	Fields: []ai.FieldSpec{
-		{Key: "date", Type: ai.FieldDate, Description: "the date the sample was taken or the report was issued (Gregorian)"},
+		{Key: "date", Type: ai.FieldDate, Description: "the date the sample was taken or received (admission / sampling date, «تاریخ پذیرش»); " +
+			"the print or report date only when no other date is printed (Gregorian)"},
 		{Key: "lab_name", Type: ai.FieldString, Description: "the laboratory's name as printed (an institution, not a person)"},
 	},
 	Items: []ai.FieldSpec{
-		{Key: "marker", Type: ai.FieldString, Description: "the test name exactly as printed (e.g. Hemoglobin, TSH, Ferritin)"},
+		{Key: "marker", Type: ai.FieldString, Description: "the test name exactly as printed, keeping % and # (e.g. Hemoglobin, TSH, Neutrophil%, Neutrophil#). " +
+			"One row per test result: skip rows that are not results (the person's age, hours after meal, sampling time, comments). " +
+			"When the same name is printed in two sections (e.g. WBC in the blood count and in the urinalysis), add the section of the " +
+			"non-blood one in parentheses, e.g. WBC (Urine)"},
 		{Key: "value", Type: ai.FieldNumber, Description: "the numeric result"},
-		{Key: "value_text", Type: ai.FieldString, Description: "a non-numeric result as printed (e.g. Negative, Trace); empty when numeric"},
-		{Key: "unit", Type: ai.FieldString, Description: "the unit as printed (e.g. g/dL, ng/mL)"},
-		{Key: "ref_low", Type: ai.FieldNumber, Description: "the lower bound of the printed reference range"},
-		{Key: "ref_high", Type: ai.FieldNumber, Description: "the upper bound of the printed reference range"},
-		{Key: "ref_text", Type: ai.FieldString, Description: "the reference range exactly as printed (e.g. 12-15.5, < 200)"},
+		{Key: "value_text", Type: ai.FieldString, Description: "a non-numeric result as printed (e.g. Negative, Trace, 20-25, >60); empty when numeric"},
+		{Key: "unit", Type: ai.FieldString, Description: "the unit as printed in the unit column (e.g. g/dL, ng/mL, /hpf); empty when none is printed. " +
+			"Never the method (Dipstick, Microscopy, Enzymatic, ECL, ...)"},
+		{Key: "ref_low", Type: ai.FieldNumber, Description: "the lowest value of the printed NORMAL range (12 for 12-16; 40 for «Low: <40»; " +
+			"60 for «Normal: >= 60»). Omit when the normal range has no lower bound or the reference is not clear"},
+		{Key: "ref_high", Type: ai.FieldNumber, Description: "the highest value of the printed NORMAL range (16 for 12-16; 200 for «Normal: less than 200»; " +
+			"31 for «up to 31»). Never the limit of a low, borderline or high-risk band. Omit when the normal range has no upper bound or the reference is not clear"},
+		{Key: "ref_text", Type: ai.FieldString, Description: "the reference range as printed, on one line; for a long tiered reference only the normal " +
+			"band (e.g. 12-15.5, < 200, Normal < 140)"},
 	},
 	MaxItems: MaxMarkers,
 }
@@ -245,12 +257,12 @@ type extractedRow struct {
 	confidence float64
 }
 
-// markersFrom merges the pages' extractions: one row per printed name (first page wins), the sheet date (not in
-// the future, not before 2000) and the lab name.
+// markersFrom merges the pages' extractions: one row per printed test (first page wins; see sameTest), the sheet
+// date (not in the future, not before 2000) and the lab name.
 func markersFrom(exs []ai.Extraction, today civildate.Date) ([]extractedRow, civildate.NullDate, string) {
 	var (
 		out     []extractedRow
-		seen    = map[string]bool{}
+		seen    = map[string][]string{} // test key → the units already stored under it
 		date    civildate.NullDate
 		labName string
 	)
@@ -274,15 +286,40 @@ func markersFrom(exs []ai.Extraction, today civildate.Date) ([]extractedRow, civ
 			if !ok || len(out) >= MaxMarkers {
 				continue
 			}
-			key := normalizeName(r.in.Name)
-			if seen[key] {
+			key := testKey(r.in.Name)
+			if sameTest(seen[key], r.in.Unit) {
 				continue
 			}
-			seen[key] = true
+			seen[key] = append(seen[key], r.in.Unit)
 			out = append(out, r)
 		}
 	}
 	return out, date, labName
+}
+
+// testKey is the merge key of a printed name: its matching form plus the count / percent sign, so «Neutrophil#»
+// and «Neutrophil%» stay two tests.
+func testKey(name string) string {
+	key := normalizeName(name)
+	if strings.Contains(name, "%") || strings.Contains(name, "٪") {
+		key += "%"
+	}
+	if strings.Contains(name, "#") {
+		key += "#"
+	}
+	return key
+}
+
+// sameTest reports whether a row with this unit repeats one already stored under the same key (units): the same
+// test read twice (an overlapping photo, a summary table) has the same unit or none; the same name with another
+// unit is another test («WBC» 1000/µL in the blood count, «WBC» /hpf in the urinalysis).
+func sameTest(units []string, unit string) bool {
+	for _, u := range units {
+		if strings.TrimSpace(u) == "" || strings.TrimSpace(unit) == "" || UnitsMatch(u, unit) {
+			return true
+		}
+	}
+	return false
 }
 
 func rowFrom(item []ai.ExtractedField) (extractedRow, bool) {
@@ -327,7 +364,30 @@ func rowFrom(item []ai.ExtractedField) (extractedRow, bool) {
 	if r.in.RefLow != nil && r.in.RefHigh != nil && *r.in.RefLow > *r.in.RefHigh {
 		r.in.RefLow, r.in.RefHigh = nil, nil // nonsense bounds: keep only the printed text
 	}
+	if r.in.RefLow == nil && r.in.RefHigh != nil && lowerBoundText(r.in.RefText) {
+		r.in.RefLow, r.in.RefHigh = r.in.RefHigh, nil // «Low: <40», «Normal: >= 60»: the number bounds normal from below
+	}
 	return r, r.in.Name != "" && (r.in.Value != nil || r.in.ValueText != "")
+}
+
+// A reference printed as one number can bound the normal range from below while the extractor files it as the
+// upper bound (measured: «Low: <40» for HDL came back as ref_high 40, which would call a low HDL normal).
+var (
+	// reLowBand: the band below normal, «Low: <40», «Deficiency < 20».
+	reLowBand = regexp.MustCompile(`(?i)^\s*(low|deficien\w*|insufficien\w*)\b[^0-9<>≤≥=]*(<=?|=<|≤|less than|below|under)\s*[0-9]`)
+	// reAtLeast: normal is at least a value, «Normal: >= 60», «> 40», «more than 60».
+	reAtLeast = regexp.MustCompile(`(?i)^[^0-9<>≤≥=]*(>=?|=>|≥|more than|greater than|above|over)\s*[0-9]`)
+	// reRaisedBand: a band above normal; its «> x» is an upper limit of normal, not a lower one.
+	reRaisedBand = regexp.MustCompile(`(?i)^\s*(high|very|borderline|elevated|raised|increased|abnormal|risk|pre|diabet)`)
+)
+
+// lowerBoundText reports whether the printed reference (its first line) gives a lower bound of the normal range.
+func lowerBoundText(ref string) bool {
+	line, _, _ := strings.Cut(strings.TrimSpace(ref), "\n")
+	if reLowBand.MatchString(line) {
+		return true
+	}
+	return reAtLeast.MatchString(line) && !reRaisedBand.MatchString(line)
 }
 
 func truncate(s string, n int) string {

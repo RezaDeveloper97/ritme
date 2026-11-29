@@ -87,8 +87,8 @@ func Direction(values []float64) string {
 // NormalizeUnit makes units comparable: lower case, no spaces, µ/μ/mc → u, powers flattened («×10³/µL», «10^3/uL»,
 // «10*3/mm3» → «103/ul»).
 func NormalizeUnit(u string) string {
-	u = strings.ToLower(strings.TrimSpace(u))
-	u = strings.NewReplacer(" ", "", "µ", "u", "μ", "u", "mcg", "ug", "mcl", "ul", "mm3", "ul", "×", "", "x10", "10",
+	u = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(u)), " ", "") // spaces first: «x 10^3» is «x10^3»
+	u = strings.NewReplacer("µ", "u", "μ", "u", "mcg", "ug", "mcl", "ul", "mm3", "ul", "×", "", "x10", "10",
 		"^", "", "*", "", "³", "3", "⁶", "6", "e3", "3", "e6", "6").Replace(u)
 	return u
 }
