@@ -50,7 +50,12 @@ func (g *Gemini) Extract(ctx context.Context, req ExtractRequest) (Extraction, U
 	if err != nil {
 		return Extraction{}, Usage{Provider: config.AIProviderGemini, Model: g.modelOf(ctx)}, fmt.Errorf("%w: encode request", ErrUpstream)
 	}
-	text, u, err := g.generate(ctx, raw)
+	long := *g // the same provider with the extraction bound (ExtractCallTimeout)
+	long.callTimeout = extractTimeout(g.callTimeout)
+	if g.extractHTTP != nil {
+		long.http = g.extractHTTP
+	}
+	text, u, err := long.generate(ctx, raw)
 	clear(raw)
 	if err != nil {
 		return Extraction{}, u, err

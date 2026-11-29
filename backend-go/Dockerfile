@@ -17,7 +17,9 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 # alpine, not distroless: gcr.io answers 403 from Iranian IPs (the prod server and
 # dev machines), Docker Hub does not. tzdata is embedded in the binary (time/tzdata).
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates
+# poppler-utils (pdfinfo, pdftoppm): a PDF sent to an images-only AI provider is rendered page by page first
+# (internal/platform/pdfimage). Without it such a PDF cannot be read.
+RUN apk add --no-cache ca-certificates poppler-utils
 # Mount point of the media-storage volume (B-N8-02 lesson media): owned by 33:33 so Docker initialises the empty named
 # volume with that owner, 0700 like the rest of the private storage.
 RUN mkdir -p /var/lib/ritme-media && chown 33:33 /var/lib/ritme-media && chmod 0700 /var/lib/ritme-media

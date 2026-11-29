@@ -218,6 +218,54 @@ func TestMarkersFromMergesPages(t *testing.T) {
 	assert.InDelta(t, 0.62, rows[4].confidence, 1e-9)
 }
 
+func TestMarkersFromKeepsDistinctTests(t *testing.T) {
+	row := func(name, unit string, v float64) []ai.ExtractedField {
+		return []ai.ExtractedField{{Key: "marker", Value: name, Confidence: 1}, {Key: "value", Value: v, Confidence: 1},
+			{Key: "unit", Value: unit, Confidence: 1}}
+	}
+	text := func(name, unit, v string) []ai.ExtractedField {
+		return []ai.ExtractedField{{Key: "marker", Value: name, Confidence: 1}, {Key: "value_text", Value: v, Confidence: 1},
+			{Key: "unit", Value: unit, Confidence: 1}}
+	}
+	blood := ai.Extraction{Items: [][]ai.ExtractedField{
+		row("WBC", "1000/μL", 7.83), row("Neutrophil#", "x 1000/μL", 4.51), row("Neutrophil%", "%", 57.6), row("Platelet", "1000/μL", 271),
+	}}
+	later := ai.Extraction{Items: [][]ai.ExtractedField{
+		text("WBC", "/hpf", "20-25"),      // the urinalysis count: another unit, another test
+		row("Platelet", "1000/µL", 270),   // the same test again (µ / μ): first page wins
+		row("Neutrophil %", "", 99),       // the same test without a unit: first page wins
+		row("Neutrophil#", "x1000/μL", 9), // the same test again
+	}}
+	rows, _, _ := markersFrom([]ai.Extraction{blood, later}, civildate.New(2026, 10, 5))
+	require.Len(t, rows, 5)
+	assert.Equal(t, "Neutrophil#", rows[1].in.Name)
+	assert.Equal(t, "Neutrophil%", rows[2].in.Name)
+	assert.InDelta(t, 57.6, *rows[2].in.Value, 1e-9)
+	assert.InDelta(t, 271, *rows[3].in.Value, 1e-9)
+	assert.Equal(t, "20-25", rows[4].in.ValueText)
+	assert.Equal(t, "/hpf", rows[4].in.Unit)
+}
+
+func TestRowFromMovesALowerBound(t *testing.T) {
+	row := func(ref string, high float64) extractedRow {
+		r, ok := rowFrom([]ai.ExtractedField{{Key: "marker", Value: "X", Confidence: 1}, {Key: "value", Value: 35.0, Confidence: 1},
+			{Key: "ref_high", Value: high, Confidence: 1}, {Key: "ref_text", Value: ref, Confidence: 1}})
+		require.True(t, ok)
+		return r
+	}
+	for _, ref := range []string{"Low: <40", "Low : < 40\nLow Risk : >60", "Deficiency less than 40", "Normal :=> 40 ml/min", "> 40", "≥40", "More than 40"} {
+		r := row(ref, 40)
+		require.NotNil(t, r.in.RefLow, ref)
+		assert.InDelta(t, 40, *r.in.RefLow, 1e-9, ref)
+		assert.Nil(t, r.in.RefHigh, ref)
+	}
+	for _, ref := range []string{"Normal: Less than 200", "< 200", "Up to 31", "High : > 240", "Borderline >= 200", "0-40", ""} {
+		r := row(ref, 200)
+		assert.Nil(t, r.in.RefLow, ref)
+		require.NotNil(t, r.in.RefHigh, ref)
+	}
+}
+
 func TestPhaseAndAge(t *testing.T) {
 	start := civildate.New(2026, 9, 10)
 	assert.Equal(t, "menstruation", phaseOn(start, 28, 5, civildate.New(2026, 9, 12)))
