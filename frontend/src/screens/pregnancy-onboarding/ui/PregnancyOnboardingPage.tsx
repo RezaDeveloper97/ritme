@@ -9,6 +9,8 @@ import {
   type OnboardingResult,
   useActivatePregnancy,
   useCompleteOnboarding,
+  useConfirmPregnancy,
+  useDatingPreview,
   usePregnancyProfile,
   useSetupCopy,
 } from '@/entities/pregnancy';
@@ -26,24 +28,39 @@ import {
   type PregnancyAnswers,
 } from '@/widgets/pregnancy-dating';
 
-import { EMPTY_HISTORY, finishPregnancySetup, withHistory, type SetupHistory } from '../model/setup';
+import {
+  EMPTY_HISTORY,
+  atLeast,
+  finishPregnancySetup,
+  toPreviewInput,
+  withHistory,
+  type SetupHistory,
+} from '../model/setup';
 
 import { HistoryStep } from './HistoryStep';
+import { PreparingStep } from './PreparingStep';
+import { ReviewStep } from './ReviewStep';
 import '@/shared/ui/styles/onb.css';
 
-/** dating → optional history; the same frame and form as the sign-up pregnancy step. */
-type Step = 'dating' | 'history';
-const PROGRESS: Record<Step, number> = { dating: 1, history: 2 };
-const TOTAL = 2;
+/** dating → optional history → review → preparing; the same frame and form as the sign-up pregnancy step. */
+type Step = 'dating' | 'history' | 'review' | 'preparing';
+const PROGRESS: Record<'dating' | 'history' | 'review', number> = { dating: 1, history: 2, review: 3 };
+const TOTAL = 3;
+/** The «preparing your plan» screen stays at least this long, so it reads as a step and not a flash. */
+const PREPARING_MIN_MS = 2400;
+/** How long the finished check shows before `/pregnancy` opens. */
+const PREPARED_HOLD_MS = 600;
 
 /**
  * In-app pregnancy setup (`/pregnancy/setup`, reached from the mode switch).
  * It wears the sign-up screens (OnbFrame + the nbl_Onb_Preg dating form) so
  * turning pregnancy on later looks exactly like choosing it at sign-up, then
- * offers the optional history. «تمومه» activates pregnancy mode, submits the
- * v1 `/pregnancy/onboarding` body, stores the life-stage mode (only here —
- * stage B-3), then lands on `/pregnancy`. Sensitive data only leaves the form
- * in those requests (§11).
+ * offers the optional history and a review of everything (dating as the server
+ * computes it + the history). «تأیید» shows «برنامه‌ات در حال آماده‌سازی است»
+ * while it activates pregnancy mode, submits the v1 `/pregnancy/onboarding`
+ * body, confirms the profile and stores the life-stage mode (only here —
+ * stage B-3), then lands on `/pregnancy` (Today). Sensitive data only leaves
+ * the form in those requests (§11).
  */
 export function PregnancyOnboardingPage() {
   const t = useTranslations('pregnancyV2.setup');
@@ -54,17 +71,23 @@ export function PregnancyOnboardingPage() {
   const [step, setStep] = useState<Step>('dating');
   const [answers, setAnswers] = useState<PregnancyAnswers>(EMPTY_PREGNANCY_ANSWERS);
   const [history, setHistory] = useState<SetupHistory>(EMPTY_HISTORY);
+  // false = the history step was skipped: nothing of it is shown or sent.
+  const [withHistoryAnswers, setWithHistoryAnswers] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [prepared, setPrepared] = useState(false);
   // The ACOG re-dating outcome of the saved scan (D-169): shown before `/pregnancy`.
   const [saved, setSaved] = useState<OnboardingDating | null>(null);
 
   const copy = useSetupCopy().data;
   const activate = useActivatePregnancy();
   const onboard = useCompleteOnboarding();
+  const confirm = useConfirmPregnancy();
   const storeMode = useUpdateLifeStage();
   const queryClient = useQueryClient();
-  const submitting = activate.isPending || onboard.isPending || storeMode.isPending;
+  const submitting = step === 'preparing';
   const body = pregnancyOnboardingBody(answers, today());
+  // The review shows the dating exactly as the server will compute it from this body.
+  const preview = useDatingPreview(step === 'review' ? toPreviewInput(body) : null);
 
   // Already pregnant (an active, onboarded pregnancy profile): this wizard would
   // re-date a running pregnancy, so it hands over to `/pregnancy` (stage smoke
@@ -84,27 +107,42 @@ export function PregnancyOnboardingPage() {
     if (leaving) router.replace('/pregnancy');
   }, [leaving, router]);
 
-  const finish = async (withHistoryAnswers: boolean) => {
+  const toReview = (keepHistory: boolean) => {
+    setFailed(false);
+    setWithHistoryAnswers(keepHistory);
+    setStep('review');
+  };
+
+  const finish = async () => {
     if (!body || submitting) return;
     setFailed(false);
+    setPrepared(false);
+    setStep('preparing');
     try {
       let result: OnboardingResult | null = null;
-      await finishPregnancySetup({
-        activate: () => activate.mutateAsync(),
-        onboard: async () => {
-          result = await onboard.mutateAsync(withHistory(body, withHistoryAnswers ? history : null));
-        },
-        storeMode: () => storeMode.mutateAsync({ mode: 'pregnancy' }),
-      });
+      await atLeast(
+        finishPregnancySetup({
+          activate: () => activate.mutateAsync(),
+          onboard: async () => {
+            result = await onboard.mutateAsync(withHistory(body, withHistoryAnswers ? history : null));
+          },
+          confirm: () => confirm.mutateAsync(),
+          storeMode: () => storeMode.mutateAsync({ mode: 'pregnancy' }),
+        }),
+        PREPARING_MIN_MS,
+      );
       // A mode reshapes the whole app (nav, home, messages): refetch everything.
       writeLifeModeHint('pregnancy');
       void queryClient.invalidateQueries();
+      setPrepared(true);
+      await new Promise((resolve) => setTimeout(resolve, PREPARED_HOLD_MS));
       // A scan saved next to an LMP was compared by the server: say what it decided before leaving.
       const dating = (result as OnboardingResult | null)?.dating ?? null;
       if (datingResultKey(dating)) setSaved(dating);
       else router.replace('/pregnancy');
     } catch {
       setFailed(true);
+      setStep('review');
     }
   };
 
@@ -128,6 +166,8 @@ export function PregnancyOnboardingPage() {
     </p>
   ) : null;
 
+  if (step === 'preparing') return <PreparingStep done={prepared} />;
+
   if (step === 'dating') {
     return (
       <OnbFrame
@@ -143,6 +183,42 @@ export function PregnancyOnboardingPage() {
     );
   }
 
+  if (step === 'review') {
+    return (
+      <OnbFrame
+        progress={{ current: PROGRESS.review, total: TOTAL }}
+        onBack={() => {
+          setFailed(false);
+          setStep('history');
+        }}
+        title={t('reviewTitle')}
+        subtitle={t('reviewBody')}
+        primary={{
+          label: preview.data?.copy.primary ?? t('confirmStart'),
+          onClick: () => void finish(),
+          disabled: !body || !preview.data,
+          pilot: pilot('preg.setup-finish'),
+        }}
+        secondary={{
+          label: preview.data?.copy.secondary ?? t('changeBasis'),
+          onClick: () => {
+            setFailed(false);
+            setStep('dating');
+          },
+          pilot: pilot('preg.setup-change-basis'),
+        }}
+      >
+        <ReviewStep
+          preview={preview.data}
+          loading={preview.isLoading}
+          failed={preview.isError}
+          history={withHistoryAnswers ? history : null}
+        />
+        {error}
+      </OnbFrame>
+    );
+  }
+
   return (
     <OnbFrame
       progress={{ current: PROGRESS.history, total: TOTAL }}
@@ -150,20 +226,18 @@ export function PregnancyOnboardingPage() {
         setFailed(false);
         setStep('dating');
       }}
-      onSkip={submitting ? undefined : () => void finish(false)}
+      onSkip={() => toReview(false)}
       skipPilot={pilot('preg.setup-skip')}
       title={copy?.history.title ?? t('historyTitle')}
       subtitle={copy?.history.body ?? t('historyBody')}
       primary={{
-        label: submitting ? t('submitting') : t('done'),
-        onClick: () => void finish(true),
+        label: tf('continue'),
+        onClick: () => toReview(true),
         disabled: !body,
-        loading: submitting,
-        pilot: pilot('preg.setup-finish'),
+        pilot: pilot('preg.setup-review'),
       }}
     >
       <HistoryStep value={history} onChange={setHistory} copy={copy} />
-      {error}
     </OnbFrame>
   );
 }

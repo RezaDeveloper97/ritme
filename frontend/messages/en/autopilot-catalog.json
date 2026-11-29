@@ -285,6 +285,8 @@
     "preg_setup_blood": "Blood group",
     "preg_setup_rh": "Rh factor",
     "preg_setup_finish": "Finish setup",
+    "preg_setup_review": "Go to the review",
+    "preg_setup_change_basis": "Change the dating basis",
     "preg_setup_continue": "Continue to pregnancy",
     "baby_feed_child": "Pick child",
     "baby_feed_start": "Start feed timer",

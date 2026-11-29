@@ -104,7 +104,24 @@
     "stepOf": "Step {step} of {total}",
     "ageSheetTitle": "Pregnancy age",
     "cancel": "Cancel",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "reviewTitle": "Take one more look",
+    "reviewBody": "Here's a summary of what you entered. If it all looks right, confirm; if not, go back and fix it.",
+    "reviewHistory": "History and conditions",
+    "reviewHistoryNone": "You didn't add anything — this part is optional.",
+    "reviewPast": "History",
+    "confirmStart": "Confirm and start",
+    "preparing": {
+      "title": "Getting your pregnancy plan ready",
+      "body": "Just a moment — we're setting everything up for the weeks ahead.",
+      "doneTitle": "Your plan is ready",
+      "doneBody": "Taking you to your pregnancy Today page.",
+      "steps": {
+        "dating": "Working out your pregnancy week and estimated due date",
+        "care": "Setting up each week's care and visits",
+        "content": "Preparing this week's content for you"
+      }
+    }
   },
   "today": {
     "alerts": "Alerts",

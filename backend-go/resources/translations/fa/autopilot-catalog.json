@@ -285,6 +285,8 @@
     "preg_setup_blood": "گروه خونی",
     "preg_setup_rh": "آر‌اچ",
     "preg_setup_finish": "ثبت و پایان تنظیم",
+    "preg_setup_review": "رفتن به مرور اطلاعات",
+    "preg_setup_change_basis": "تغییر مبنای محاسبه",
     "preg_setup_continue": "ادامه به بارداری",
     "baby_feed_child": "انتخاب بچه",
     "baby_feed_start": "شروع تایمر شیردهی",
