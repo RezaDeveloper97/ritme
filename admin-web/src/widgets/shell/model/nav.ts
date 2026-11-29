@@ -55,6 +55,8 @@ export const NAV: readonly NavGroup[] = [
       { key: 'messages', href: '/messages', icon: 'message', cap: 'messages', ready: true },
       { key: 'messageRules', href: '/messages/rules', icon: 'listOrdered', cap: 'messages', ready: true },
       { key: 'messageEngine', href: '/messages/rules/engine', icon: 'gear', cap: 'messages', ready: true },
+      // «اعلان گروهی»: a notification to mobiles, a segment or everyone (admin-api.md «Broadcasts»).
+      { key: 'broadcasts', href: '/broadcasts', icon: 'inbox', cap: 'messages', ready: true },
     ],
   },
   {

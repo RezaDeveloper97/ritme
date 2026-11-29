@@ -210,7 +210,7 @@ func capabilityOf(path string) string {
 		return CapSegments
 	case "health-access":
 		return CapHealth
-	case "messages":
+	case "messages", "broadcasts": // broadcasts: a notification to a list of mobiles, a segment or everyone (goose 00139)
 		return CapMessages
 	case "challenges", "challenge-completions":
 		return CapChallenges

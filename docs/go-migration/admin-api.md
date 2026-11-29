@@ -188,6 +188,22 @@ below 10 users), `POST /segments`, `PUT /segments/:id`, `DELETE /segments/:id` `
 without free-text `q`; writes audited as `segment.create|update|delete`. The message fact `segment` is the ids a user
 matches.
 
+Broadcasts — «اعلان گروهی» (capability `messages`, goose 00139, `internal/admin/broadcasts`): a notification for a list
+of mobiles, a saved segment or everyone.
+- `POST /broadcasts/preview` `{audience: all|segment|mobiles, segment_id?, mobiles?[]}` → `{audience, recipients,
+  push_reach, suppressed}` (+ `requested`, `unmatched`, `unmatched_mobiles` for mobiles). Writes nothing. A segment
+  under 10 users answers `recipients: null, suppressed: true`; `unmatched_mobiles` is null without `users:view`.
+- `POST /broadcasts` `{title{…}, body{…}?, action_url?, audience, segment_id?, mobiles?}` → 201, status `queued`.
+  `title` ≤ 80 and `body` ≤ 240 characters per language; `action_url` is an in-app path (`/home`), never a URL;
+  mobiles are normalised (Persian digits, `+98`, …), at most 1 000, and only the matched user ids are stored.
+  Blocked accounts never receive one. Audited as `broadcast.create` (audience kind and size only).
+- `GET /broadcasts` (paged, newest first), `GET /broadcasts/:id` → `{id, title, body, action_url, audience, segment,
+  requested, status: queued|sending|sent|failed, recipients, created_by, started_at, finished_at, created_at}`.
+- Delivery: the queue job `admin.broadcast` writes one `user_notifications` row per recipient (type `announcement`,
+  1 000 user ids per transaction, cursor on the row → a retry never doubles a notice); the inbox push sender
+  (`care.Pusher.TickNotices`) then sends them by Web Push with its usual rules (quiet hours defer, «متن خنثی»,
+  retries). A user without a push subscription still finds it under the bell.
+
 ## 6c. KPI & cohorts (B-N9-08, D-89)
 
 `GET /kpi?days=30|60|90&event=any|log_saved` (capability `dashboard`; 422 on other values): computed on demand from `analytics_events` and existing tables.
