@@ -29,13 +29,13 @@ func buildPregnancyDefs() []Def {
 		{"correlation_pregnancy", "first_trimester_combo", []rules.Condition{cond("pregnancy_trimester", "eq", 1), has("nausea"),
 			has("fatigue")}, "تهوع و خستگی با هم", "Nausea and tiredness together"},
 		{"correlation_pregnancy", "third_trimester_discomfort", []rules.Condition{cond("pregnancy_trimester", "eq", 3),
-			oneOf("backache", "fatigue")}, "ناراحتی‌های سه‌ماههٔ سوم", "Third-trimester discomfort"},
+			oneOf("backache", "fatigue")}, "ناراحتی\u200cهای سه\u200cماههٔ سوم", "Third-trimester discomfort"},
 		{"correlation_pregnancy", "pregnancy_mood", []rules.Condition{cond("is_premium", "eq", true),
 			oneOf("mood_sad", "mood_anxious")}, "حال روحی در بارداری", "Mood in pregnancy"},
 		{"correlation_common", "dehydration_indicator", []rules.Condition{has("headache"), has("fatigue")},
-			"شاید کم‌آبی", "Possibly dehydration"},
+			"شاید کم\u200cآبی", "Possibly dehydration"},
 		{"correlation_common", "sleep_deprivation", []rules.Condition{has("poor_sleep"), has("low_energy")},
-			"کم‌خوابی", "Short on sleep"},
+			"کم\u200cخوابی", "Short on sleep"},
 	}
 	for i, c := range corr {
 		out = append(out, Def{
