@@ -19,8 +19,8 @@ import { Card, InfoNote, PrimaryButton, ScreenHeader, SkyLayer, Switch } from '@
 import '@/shared/ui/styles/as.css';
 
 const GROUPS = [
-  { id: 'basic', keys: ['age', 'life_mode', 'basics'] },
-  { id: 'ritme', keys: ['cycle', 'pregnancies', 'conditions', 'medications', 'allergies'] },
+  { id: 'basic', keys: ['age', 'life_mode', 'pregnancy', 'basics'] },
+  { id: 'ritme', keys: ['cycle', 'recent_logs', 'pregnancies', 'conditions', 'medications', 'allergies', 'labs'] },
 ] as const;
 
 /**
@@ -87,7 +87,7 @@ export function AssistantProfilePage() {
     <div className="view as-view">
       <SkyLayer />
       <div className="scroll">
-        <ScreenHeader title={t('profile.title')} subtitle={t('profile.subtitle')} onBack={() => router.push('/assistant')} backLabel={t('common.back')} />
+        <ScreenHeader title={t('profile.title')} subtitle={t('profile.subtitle')} onBack={() => router.back('/assistant')} backLabel={t('common.back')} />
         {body}
       </div>
     </div>

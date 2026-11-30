@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { addDays, fromApiDate, toApiDate } from '@/shared/lib/date';
 
-import { gestationalDays, pregnancyOnboardingBody, pregnancySummary, type PregnancyAnswers } from './dating';
+import { answersFromProfile, gestationalDays, pregnancyOnboardingBody, pregnancySummary, type PregnancyAnswers } from './dating';
 
 const today = fromApiDate('2026-10-01');
 const base: PregnancyAnswers = {
@@ -41,5 +41,36 @@ describe('pregnancy dating', () => {
     expect(gestationalDays({ ...base, lmp: addDays(today, 3) }, today)).toBeNull();
     expect(gestationalDays({ ...base, lmp: addDays(today, -400) }, today)).toBeNull();
     expect(pregnancyOnboardingBody(base, today)).toBeNull();
+  });
+});
+
+describe('answersFromProfile', () => {
+  const none = {
+    ageSource: null, lmpDate: null, ultrasoundDate: null, ultrasoundWeeks: null, ultrasoundDays: null, estimatedDueDate: null,
+  };
+
+  it('keeps an LMP basis', () => {
+    const a = answersFromProfile({ ...none, ageSource: 'lmp', lmpDate: '2026-08-01T00:00:00.000000Z' }, today);
+    expect(a.basis).toBe('lmp');
+    expect(toApiDate(a.lmp!)).toBe('2026-08-01');
+  });
+
+  it('keeps an ultrasound basis with its age at the scan', () => {
+    const a = answersFromProfile(
+      { ...none, ageSource: 'ultrasound', ultrasoundDate: '2026-09-20', ultrasoundWeeks: 7, ultrasoundDays: 3 },
+      today,
+    );
+    expect(a).toMatchObject({ basis: 'ultrasound', scanWeeks: 7, scanDays: 3 });
+    expect(toApiDate(a.scanDate!)).toBe('2026-09-20');
+  });
+
+  it("shows a manual week as today's week", () => {
+    const a = answersFromProfile({ ...none, ageSource: 'manual', estimatedDueDate: toApiDate(addDays(today, 218)) }, today);
+    expect(a).toMatchObject({ basis: 'week', weeks: 8, days: 6 });
+  });
+
+  it('falls back to the due date, then to an empty form', () => {
+    expect(answersFromProfile({ ...none, estimatedDueDate: '2027-05-01' }, today).basis).toBe('due');
+    expect(answersFromProfile(none, today).lmp).toBeNull();
   });
 });

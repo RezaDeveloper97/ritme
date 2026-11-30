@@ -66,7 +66,7 @@ tags:
   - {name: PregnancyV2, description: "Pregnancy v2 (Go only): dating preview, Today, week page, week state"}
   - {name: Messages, description: Personalised daily messages}
   - {name: Alerts, description: "Alerts inbox (Go only, D-164): the message engine's alerts_inbox slot with its lifecycle"}
-  - {name: Home, description: "Home page sections, task and challenge toggles"}
+  - {name: Home, description: "Home page sections"}
   - {name: Notifications, description: In-app notifications}
   - {name: System, description: Liveness and the public upload disk}
   - {name: Labs, description: "Lab analysis (Go only, bloom B-N6-06): upload a lab sheet (photos / PDF, encrypted at rest), AI extraction as a job, verify / edit / add markers, plain-language interpretation (AI with rules fallback, non-diagnostic), marker catalog, trends across labs, feedback. Upload spends AI credits behind the AI gate (D-209). Owner only; never logged"}
@@ -77,7 +77,6 @@ tags:
   - {name: EmergencyCard, description: "Emergency card «کارت اضطراری» (Go only, canvas-build CB-REC-03, D-72): name, blood group, allergies (flag), conditions, permanent meds, optional pregnancy week, masked insurance placeholder, emergency contact; lock-screen flag; optional public minimal card by unguessable token (IP-throttled)"}
   - {name: Services, description: "Services hub «خدمات» (Go only, bloom B-N7-01, D-69): sections (order / toggles), health-care tiles and care programs from the catalog groups services_sections / services_care / services_programs; destinations without a screen are status soon; upcoming booking (null until telemedicine, B-N7-03); emergency card always present"}
   - {name: Todo, description: "To-do list «کارهای من» (Go only, bloom B-N6-08, D-66): tasks with a category (shopping / work / personal / health), optional due date, time and reminder; list items (shopping list); board grouped today / tomorrow / later + recently done; one cycle suggestion from the predicted period (admin-editable copy). Owner only; never logged"}
-  - {name: Challenges, description: "Multi-day challenges (Go only, bloom B-N9-07, D-87): per-day tasks, eligibility by life mode / cycle phase, start rule, completion rule and a once-only reward (badge + free Plus days). Every row scoped by the user"}
   - {name: Telemed, description: "Doctors directory «پزشکان و ماماها» (Go only, bloom B-N7-02, D-67): admin-managed doctors / midwives, visit types (video / phone / in person; price in integer rials, clients show toman), free slots generated from weekly availability minus time off and booked intervals, reviews from users with a completed visit. Specialty / city / insurer labels are catalog_items (telemed_specialties / telemed_cities / telemed_insurers)"}
   - {name: Learning, description: "Courses «دوره‌های من» for students (Go only, bloom B-N8-01, D-68): courses / standalone items opened by an instructor's grant (by phone; pending until that number signs up), chapters with scheduled unlock, per-lesson progress, the unlocked screen. Media references are filled by the B-N8-02 pipeline"}
   - {name: Media, description: "Lesson media pipeline (Go only, bloom B-N8-02, D-81): resumable tus-style uploads for approved instructors (/api/instructor/v1/media) and short-lived signed, range-capable playback URLs"}
@@ -10233,7 +10232,7 @@ paths:
           never "normal", §2.40); new `clinical_flags` {frequency, duration, absent} and `cycle_regularity`.
         - `my_cycles` / `cycle_summary` history: actual periods only (no estimated row, no onboarding seed), valid
           lengths by the engine's bounds.
-        - `challenge.data.cycle_day`: the v6 cycle day; a day beyond every day-targeted challenge gets no challenge.
+        - `challenge` («پیشنهاد امروز», D-219): the same picker under v1 and v6; `data.cycle_day` is the v6 cycle day.
         - `smart_tip`: without a message, the daily card's subtitle (`source` cycle_engine).
       operationId: getHome
       security:
@@ -10341,34 +10340,6 @@ paths:
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '409': {$ref: "#/components/responses/CompanionAccount"}
         '422': {$ref: "#/components/responses/ValidationFailed"}
-  /api/v1/home/challenges/{challenge}/toggle:
-    post:
-      tags: [Home]
-      summary: "Toggle today's completion of a challenge"
-      description: Marks the given daily challenge as completed/uncompleted for today.
-      operationId: postHomeChallengesByChallengeToggle
-      security:
-        - {bearerAuth: []}
-      parameters:
-        - {name: challenge, in: path, description: Challenge id, required: true, schema: {type: integer}}
-        - {$ref: "#/components/parameters/AcceptLanguage"}
-      responses:
-        '200':
-          description: Challenge toggled
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data]
-                properties:
-                  success: {type: boolean}
-                  data:
-                    type: object
-                    required: [challenge_id, is_completed]
-                    properties: {challenge_id: {type: integer}, is_completed: {type: boolean}}
-              example: {success: true, data: {challenge_id: 1, is_completed: true}}
-        '401': {$ref: "#/components/responses/Unauthenticated"}
-        '404': {$ref: "#/components/responses/ModelNotFound"}
   /api/v1/home/cycle-overview:
     get:
       tags: [Home]
@@ -10594,16 +10565,16 @@ paths:
     get:
       tags: [Home]
       summary: Get a single home-page section
-      description: "Returns one section by its key for lazy-loading or independent refresh (e.g. tasks, vitals, articles). Use this to refresh a single widget without rebuilding the whole page."
+      description: "Returns one section by its key for lazy-loading or independent refresh (e.g. challenge, vitals, articles). Use this to refresh a single widget without rebuilding the whole page."
       operationId: getHomeSectionsBySection
       security:
         - {bearerAuth: []}
       parameters:
         - name: section
           in: path
-          description: "Section key (e.g. header, week_calendar, next_period, cycle_prediction, recommendations, tasks, challenge, doctor_reminder, medication_reminder, smart_tip, affirmation, weekly_summary, vitals, status_charts, articles, my_cycles, cycle_summary)"
+          description: "Section key (e.g. header, week_calendar, next_period, cycle_prediction, recommendations, challenge, doctor_reminder, medication_reminder, smart_tip, weekly_summary, vitals, status_charts, articles, my_cycles, cycle_summary)"
           required: true
-          schema: {type: string, examples: [tasks]}
+          schema: {type: string, examples: [challenge]}
         - {name: date, in: query, required: false, schema: {type: string, format: date}}
         - {$ref: "#/components/parameters/AcceptLanguage"}
       responses:
@@ -10696,7 +10667,7 @@ paths:
                   section:
                     key: challenge
                     type: challenge
-                    title: "Today's challenge"
+                    title: "Today's suggestion"
                     subtitle: null
                     order: 70
                     action: null
@@ -10706,8 +10677,8 @@ paths:
                       description: "After bleeding, pair an iron-rich meal with vitamin C"
                       category: nutrition
                       cycle_day: 7
-                      cycle_day_from: 5
-                      cycle_day_to: 9
+                      cycle_day_from: null
+                      cycle_day_to: null
                       is_completed: false
                     meta: null
         '401': {$ref: "#/components/responses/Unauthenticated"}
@@ -10732,12 +10703,10 @@ paths:
                   - next_period
                   - cycle_prediction
                   - recommendations
-                  - tasks
                   - challenge
                   - doctor_reminder
                   - medication_reminder
                   - smart_tip
-                  - affirmation
                   - weekly_summary
                   - vitals
                   - status_charts
@@ -10745,45 +10714,6 @@ paths:
                   - my_cycles
                   - cycle_summary
         '422': {$ref: "#/components/responses/ValidationFailed"}
-  /api/v1/home/tasks/{task}/toggle:
-    post:
-      tags: [Home]
-      summary: "Toggle today's completion of a task"
-      description: Marks the given daily task as completed/uncompleted for today and returns updated checklist progress.
-      operationId: postHomeTasksByTaskToggle
-      security:
-        - {bearerAuth: []}
-      parameters:
-        - {name: task, in: path, description: Task template id, required: true, schema: {type: integer}}
-        - {$ref: "#/components/parameters/AcceptLanguage"}
-      responses:
-        '200':
-          description: Task toggled
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data]
-                properties:
-                  success: {type: boolean}
-                  data:
-                    type: object
-                    required: [task_id, is_completed, progress]
-                    properties:
-                      task_id: {type: integer}
-                      is_completed: {type: boolean}
-                      progress:
-                        type: object
-                        required: [completed, total, percent]
-                        properties:
-                          completed: {type: integer}
-                          total: {type: integer}
-                          percent: {type: integer}
-              example:
-                success: true
-                data: {task_id: 1, is_completed: false, progress: {completed: 0, total: 5, percent: 0}}
-        '401': {$ref: "#/components/responses/Unauthenticated"}
-        '404': {$ref: "#/components/responses/ModelNotFound"}
   /api/v1/info/{group}:
     get:
       tags: [Info]
@@ -11400,18 +11330,15 @@ paths:
                           urgent: {type: integer, minimum: 0}
                       rules_rev: {type: integer, minimum: 0}
                       daily_challenge:
-                        description: "T-M10-10 (D-167): today's challenge, present only when `daily_challenge` is requested and the pick ran (v6). An ongoing joined run wins until completed or ended; else the first eligible, not-joined, active challenge in admin sort order, unless a daily_challenge rule testing `challenge_id` promotes one (that rule is then the slot's item). Never a contraindicated challenge; null after a safety message (24 h) or while the engine needs input."
+                        description: "«پیشنهاد امروز» (D-219): today's suggestion, present only when `daily_challenge` is requested (v6). The same pick as the home `challenge` section: the active suggestions whose conditions (mode, cycle phase / PMS, today's logged symptoms) hold for the user, the most specific matching tier, then crc32(\"{user_id}:{Y-m-d}\") % n. null when none matches, after a safety message (24 h) or while the engine needs input."
                         anyOf:
                           - type: object
-                            required: [id, title, description, category, duration_days, day, reason]
+                            required: [id, title, description, category]
                             properties:
                               id: {type: integer}
                               title: {description: "Localized string"}
                               description: {description: "Localized string or null"}
                               category: {type: [string, "null"]}
-                              duration_days: {type: integer}
-                              day: {type: [integer, "null"], description: "1-based day of an ongoing run"}
-                              reason: {type: string, enum: [ongoing, promoted, product]}
                           - {type: "null"}
               example:
                 success: true
@@ -24519,7 +24446,7 @@ paths:
     get:
       tags: [Assistant]
       summary: Health profile shared with the assistant
-      description: "Keys age, life_mode, basics, cycle, pregnancies, conditions, medications, allergies (default age, life_mode, cycle). `data` is what the model may see for a shared key (health record, share audience; pregnancy losses are never included). Nothing reaches the model without the `assistant_profile` consent (`consent.granted`)."
+      description: "Keys age, life_mode, pregnancy, basics, cycle, recent_logs, pregnancies, conditions, medications, allergies, labs (default age, life_mode, pregnancy, cycle, recent_logs; labs is opt-in). `data` is what the model may see for a shared key: health record sections (share audience), the current pregnancy / postpartum status (`pregnancy`: status pregnant | postpartum | none_recorded), a 14-day log summary (`recent_logs`, never notes or custom items) and the latest two lab reports of six months (`labs`, relative dates, no lab name, no hCG, no unconfirmed reads). Pregnancy losses are never included. A department may narrow the keys it sends (age, life_mode and pregnancy always pass). Nothing reaches the model without the `assistant_profile` consent (`consent.granted`)."
       operationId: assistantProfile
       security:
         - {bearerAuth: []}
@@ -24548,7 +24475,7 @@ paths:
               type: object
               required: [shared]
               properties:
-                shared: {type: array, items: {type: string, enum: [age, life_mode, basics, cycle, pregnancies, conditions, medications, allergies]}}
+                shared: {type: array, items: {type: string, enum: [age, life_mode, pregnancy, basics, cycle, recent_logs, pregnancies, conditions, medications, allergies, labs]}}
       responses:
         '200':
           description: OK
@@ -24828,132 +24755,6 @@ paths:
         '404': {$ref: "#/components/responses/AssistantError"}
         '409': {$ref: "#/components/responses/AssistantError"}
         '422': {$ref: "#/components/responses/ValidationFailed"}
-        '429': {$ref: "#/components/responses/WriteThrottled"}
-  /api/v1/challenges:
-    get:
-      tags: [Challenges]
-      summary: Multi-day challenges the user may join or has joined
-      description: "Challenges v2 (B-N9-07, D-87): active challenges with a program (duration, start rule, per-day tasks, reward). A challenge the user is refused (contraindications first, then eligibility: rules over the message facts, T-M10-10 / D-167) and has not joined is left out. `enrollment` is the user's own run (null until joined)."
-      operationId: listChallenges
-      security:
-        - {bearerAuth: []}
-      parameters:
-        - {$ref: "#/components/parameters/AcceptLanguage"}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data]
-                properties:
-                  success: {type: boolean}
-                  data: {type: object, required: [challenges], properties: {challenges: {type: array, items: {$ref: "#/components/schemas/ChallengeRun"}}}}
-        '401': {$ref: "#/components/responses/Unauthenticated"}
-  /api/v1/challenges/rewards:
-    get:
-      tags: [Challenges]
-      summary: Badges earned by finishing challenges
-      operationId: listChallengeRewards
-      security:
-        - {bearerAuth: []}
-      parameters:
-        - {$ref: "#/components/parameters/AcceptLanguage"}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data]
-                properties:
-                  success: {type: boolean}
-                  data: {type: object, required: [rewards], properties: {rewards: {type: array, items: {$ref: "#/components/schemas/ChallengeReward"}}}}
-        '401': {$ref: "#/components/responses/Unauthenticated"}
-  /api/v1/challenges/{id}/join:
-    post:
-      tags: [Challenges]
-      summary: Join a challenge (idempotent)
-      description: "201 on the first join, 200 when already joined. 404 for a missing, inactive or legacy challenge; 403 `challenge_not_eligible` with `reason` `contraindicated` (the contraindications hold — checked first, they always win, SPEC §5.5) or `not_eligible` (the eligibility rule refuses); 409 `challenge_not_startable` when the start rule is not met yet (on_phase_start: not the first day of the phase)."
-      operationId: joinChallenge
-      security:
-        - {bearerAuth: []}
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: "#/components/parameters/AcceptLanguage"}
-      responses:
-        '200':
-          description: Already joined
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data]
-                properties:
-                  success: {type: boolean}
-                  data: {type: object, required: [challenge], properties: {challenge: {$ref: "#/components/schemas/ChallengeRun"}}}
-        '201':
-          description: Joined
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, message, data]
-                properties:
-                  success: {type: boolean}
-                  message: {type: string}
-                  data: {type: object, required: [challenge], properties: {challenge: {$ref: "#/components/schemas/ChallengeRun"}}}
-        '401': {$ref: "#/components/responses/Unauthenticated"}
-        '403':
-          description: "challenge_not_eligible"
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, message, error_code, reason]
-                properties:
-                  success: {type: boolean, enum: [false]}
-                  message: {type: string}
-                  error_code: {type: string, enum: [challenge_not_eligible]}
-                  reason: {type: string, enum: [contraindicated, not_eligible]}
-        '404': {description: "challenge_not_found"}
-        '409': {description: "challenge_not_startable"}
-        '429': {$ref: "#/components/responses/WriteThrottled"}
-  /api/v1/challenges/{id}/tasks/{task}/complete:
-    post:
-      tags: [Challenges]
-      summary: Mark a task of the user's run done (idempotent)
-      description: "`day` (1-based day of the run, default today's day; never a future day) must be inside the task's day range. The call that satisfies the completion rule finishes the run and grants the reward exactly once (badge + free Plus days); `completed_now` is true only on that call. 409 `challenge_not_joined` / `challenge_run_ended`, 422 `challenge_bad_day`, 404 for an unknown task."
-      operationId: completeChallengeTask
-      security:
-        - {bearerAuth: []}
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: task, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: "#/components/parameters/AcceptLanguage"}
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: {type: object, properties: {day: {type: [integer, "null"], minimum: 1, maximum: 366}}}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, message, data]
-                properties:
-                  success: {type: boolean}
-                  message: {type: string}
-                  data: {type: object, required: [challenge, task_id, completed_now], properties: {challenge: {$ref: "#/components/schemas/ChallengeRun"}, task_id: {type: integer}, completed_now: {type: boolean}}}
-        '401': {$ref: "#/components/responses/Unauthenticated"}
-        '404': {description: "challenge_not_found"}
-        '409': {description: "challenge_not_joined | challenge_run_ended"}
-        '422': {description: "challenge_bad_day | validation failed"}
         '429': {$ref: "#/components/responses/WriteThrottled"}
   /api/v1/partners/lab-services:
     get:
@@ -25969,6 +25770,143 @@ paths:
                       subscribed: {type: boolean}
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '422': {$ref: "#/components/responses/ValidationFailed"}
+  /api/v1/push/native-devices:
+    post:
+      tags: [Care]
+      summary: Bind the installed Android app to this account
+      description: |
+        The Android app's own notification channel (no push service). The app makes a random secret (32 bytes, lower-case
+        hex) and opens the site with `#nd=<secret>`; the signed-in web app posts it here. From then on the app asks
+        `POST /push/native/poll` with that secret. Idempotent; an app belongs to the last account that bound it and
+        starts from that account's newest notification; at most 10 per user (the oldest is dropped). Only the sha256
+        of the secret is stored.
+      operationId: storeNativeDevice
+      security:
+        - {bearerAuth: []}
+      parameters: [{$ref: "#/components/parameters/AcceptLanguage"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string, pattern: "^[0-9a-f]{64}$"}
+      responses:
+        '200':
+          description: Bound
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: {type: boolean}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [bound]
+                    properties:
+                      bound: {type: boolean}
+        '401': {$ref: "#/components/responses/Unauthenticated"}
+        '422': {$ref: "#/components/responses/ValidationFailed"}
+    delete:
+      tags: [Care]
+      summary: Unbind the installed Android app
+      description: Removes the device (`token` in the body or the query). Idempotent; only the owner's device is removed.
+      operationId: destroyNativeDevice
+      security:
+        - {bearerAuth: []}
+      parameters:
+        - {$ref: "#/components/parameters/AcceptLanguage"}
+        - {name: token, in: query, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Unbound
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: {type: boolean}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [bound]
+                    properties:
+                      bound: {type: boolean}
+        '401': {$ref: "#/components/responses/Unauthenticated"}
+        '422': {$ref: "#/components/responses/ValidationFailed"}
+  /api/v1/push/native/poll:
+    post:
+      tags: [Care]
+      summary: The Android app asks for new notifications
+      description: |
+        No session: the device secret in `X-Device-Token` is the credential (bound with `POST /push/native-devices`).
+        `ack` is the `cursor` of the previous answer, sent once those notifications are on the screen; a row is listed
+        until it is confirmed, so a lost answer loses nothing. `notifications` are the unread inbox rows after the
+        cursor that may be shown now, already rendered like a Web Push of the same row (category switches, «متن خنثی»);
+        a row inside quiet hours stops the list until the window is over; rows older than 12 hours are left out.
+        `reminders` are the items of `GET /care/upcoming` for the next 48 hours, to arm as local alarms (replace the
+        previous set). Ask again after `next_poll_seconds` (`NATIVE_POLL_SECONDS`, default 1800). An unknown secret is
+        404 `unknown_device`, never 401. At most 30 polls per minute per address.
+      operationId: pollNativeDevice
+      security: []
+      parameters:
+        - {name: X-Device-Token, in: header, required: true, schema: {type: string, pattern: "^[0-9a-f]{64}$"}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ack: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: What to show and arm
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: {type: boolean}
+                  data:
+                    type: object
+                    required: [cursor, notifications, reminders, next_poll_seconds, generated_at]
+                    properties:
+                      cursor: {type: integer}
+                      notifications:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, tag, title, body, url]
+                          properties:
+                            id: {type: integer}
+                            tag: {type: string}
+                            title: {type: string}
+                            body: {type: string}
+                            url: {type: string}
+                      reminders:
+                        type: array
+                        items: {type: object, description: "An item of GET /care/upcoming."}
+                      next_poll_seconds: {type: integer}
+                      generated_at: {type: string}
+        '404':
+          description: The secret is bound to no account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean}
+                  message: {type: string}
+                  error_code: {type: string, enum: [unknown_device]}
+        '429':
+          description: Too many polls from this address
 components:
   securitySchemes:
     bearerAuth:
@@ -27214,7 +27152,7 @@ components:
       content:
         application/json:
           schema: {$ref: "#/components/schemas/FrameworkError"}
-          example: {message: "No query results for model [App\\Models\\TaskTemplate] 99"}
+          example: {message: "No query results for model [App\\Models\\Challenge] 99"}
     RouteNotFound:
       description: Unknown route (framework 404)
       content:
@@ -34676,59 +34614,6 @@ components:
         taken: {type: boolean}
         taken_at:
           anyOf: [{$ref: "#/components/schemas/LaravelDateTime"}, {type: "null"}]
-    ChallengeRun:
-      type: object
-      description: "A multi-day challenge (B-N9-07) with the user's own run."
-      required: [id, title, duration_days, start_rule, reward, tasks, can_join, enrollment]
-      properties:
-        id: {type: integer}
-        title: {description: "Localized title (string)"}
-        description: {description: "Localized text or null"}
-        category: {type: [string, "null"]}
-        duration_days: {type: integer}
-        start_rule: {type: string, enum: [on_join, on_phase_start, fixed_date, anytime, menstrual], description: "on_join: any day (legacy rows: anytime); on_phase_start: only on the first day of start_phase per the engine; fixed_date: from starts_on; legacy menstrual: any day of the menstrual phase (T-M10-10, D-167)"}
-        start_phase: {type: [string, "null"], enum: [menstrual, follicular, fertile, luteal, period_expected, null], description: "The main phase an on_phase_start challenge starts on (null otherwise)"}
-        starts_on: {anyOf: [{$ref: "#/components/schemas/Date"}, {type: "null"}]}
-        reminder_time: {type: [string, "null"], description: "HH:MM local reminder time"}
-        completion_min_days: {type: [integer, "null"], description: "null = every day"}
-        reward:
-          type: object
-          properties:
-            badge_code: {type: [string, "null"]}
-            badge_title: {description: "Localized badge title or null"}
-            plus_days: {type: integer}
-        tasks:
-          type: array
-          items:
-            type: object
-            required: [id, day_from, day_to, title]
-            properties: {id: {type: integer}, day_from: {type: integer}, day_to: {type: integer}, title: {description: "Localized string"}}
-        can_join: {type: boolean}
-        contraindicated: {type: boolean, description: "The challenge's contraindications hold for the user today (only a joined challenge is listed then; it is never suggested by the feed)"}
-        enrollment:
-          anyOf:
-            - type: object
-              required: [status, started_on, day, done_days, required_days, done_task_ids_today, reward_granted]
-              properties:
-                status: {type: string, enum: [active, completed, expired]}
-                started_on: {$ref: "#/components/schemas/Date"}
-                day: {type: integer}
-                done_days: {type: integer}
-                required_days: {type: integer}
-                done_task_ids_today: {type: array, items: {type: integer}}
-                completed_at: {type: [string, "null"]}
-                reward_granted: {type: boolean}
-            - {type: "null"}
-    ChallengeReward:
-      type: object
-      required: [challenge_id, challenge_title, plus_days]
-      properties:
-        challenge_id: {type: integer}
-        challenge_title: {description: "Localized string"}
-        badge_code: {type: [string, "null"]}
-        badge_title: {description: "Localized string or null"}
-        plus_days: {type: integer}
-        granted_at: {type: [string, "null"]}
     PartnerLabServices:
       type: object
       required: [services, max_open, max_days_ahead, purge_days]

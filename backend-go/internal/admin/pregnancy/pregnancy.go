@@ -4,9 +4,10 @@
 //   - /pregnancy-week-details and /pregnancy-weeks/:n/details — the structured week page
 //     (pregnancy_week_details, one row per week 1–42, upserted);
 //   - /pregnancy-care-items — the care plan (CRUD, reorder, toggle; delete refused while
-//     appointments reference the item's key);
-//   - /pregnancy-alert-rules — the alert rules: behaviour (enabled, level, window, typed params)
-//     and per-locale texts, persisted as message_contents rows of group pregnancy_alert.
+//     appointments reference the item's key).
+//
+// The alert rules are preg.* message rules (admin → /messages/rules); the old /pregnancy-alert-rules routes went with
+// their rows (goose 00136).
 //
 // Everything is editor + super (kit.Admin); mutations need the CSRF token and are audited.
 // The user API reads the same rows without a cache, so an edit is live on the next request.
@@ -65,11 +66,6 @@ func (h *Handlers) Routes(route Route, kit *httpadmin.Kit) {
 	route(fiber.MethodPut, "/pregnancy-care-items/:id", a(h.UpdateCareItem))
 	route(fiber.MethodDelete, "/pregnancy-care-items/:id", a(h.DestroyCareItem))
 	route(fiber.MethodPost, "/pregnancy-care-items/:id/toggle", a(h.ToggleCareItem))
-
-	route(fiber.MethodGet, "/pregnancy-alert-rules", a(h.ListAlertRules))
-	route(fiber.MethodGet, "/pregnancy-alert-rules/options", a(h.AlertRuleOptions))
-	route(fiber.MethodGet, "/pregnancy-alert-rules/:key", a(h.ShowAlertRule))
-	route(fiber.MethodPut, "/pregnancy-alert-rules/:key", a(httpadmin.Publishes(h.UpdateAlertRule, "message_contents")))
 }
 
 // ---------------------------------------------------------------------------

@@ -166,22 +166,28 @@
     "keys": {
       "age": "Age",
       "life_mode": "Life mode",
+      "pregnancy": "Pregnancy or postpartum",
       "basics": "Basic details",
       "cycle": "Cycle mode and phase",
+      "recent_logs": "Last two weeks of logs",
       "pregnancies": "Pregnancy and birth history",
       "conditions": "Checkups and conditions",
       "medications": "Medications and supplements",
-      "allergies": "Allergies"
+      "allergies": "Allergies",
+      "labs": "Recent lab results"
     },
     "hint": {
       "age": "From your birth date",
       "life_mode": "Trying to conceive, pregnancy, …",
+      "pregnancy": "Pregnancy week, or days since birth and breastfeeding",
       "basics": "Height, weight and basic traits",
       "cycle": "Cycle length and symptoms of the last 6 cycles",
+      "recent_logs": "A summary of symptoms, bleeding, sleep and mood over 14 days; never your notes",
       "pregnancies": "Births only; no pregnancy ending is ever sent",
       "conditions": "Checkups and results",
       "medications": "From your reminders",
-      "allergies": "Recorded allergies"
+      "allergies": "Recorded allergies",
+      "labs": "Results of your last 2 labs in 6 months; never the lab’s name"
     },
     "note": "The data is used only to personalise guidance and is never sent to a doctor without your consent. You can erase your chat history at any time.",
     "save": "Save",

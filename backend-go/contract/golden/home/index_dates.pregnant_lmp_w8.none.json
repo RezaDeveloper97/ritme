@@ -55,74 +55,6 @@
               "meta": null
             },
             {
-              "key": "tasks",
-              "type": "tasks",
-              "title": "وظایف امروز",
-              "subtitle": "0/5",
-              "order": 60,
-              "action": null,
-              "data": {
-                "items": [
-                  {
-                    "id": 1,
-                    "key": "log_bbt",
-                    "title": "ثبت دمای بدن",
-                    "description": "دمای پایه بدنت را هر روز صبح ثبت کن",
-                    "category": "tracking",
-                    "category_label": "ثبت و پایش",
-                    "icon": "clipboard-check",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 2,
-                    "key": "drink_water",
-                    "title": "نوشیدن ۸ لیوان آب",
-                    "description": "در طول روز به اندازه کافی آب بنوش",
-                    "category": "hydration",
-                    "category_label": "آب‌رسانی",
-                    "icon": "water-glass",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 3,
-                    "key": "vitamin_d",
-                    "title": "مصرف ویتامین D",
-                    "description": "مکمل ویتامین D خود را مصرف کن",
-                    "category": "supplement",
-                    "category_label": "مکمل",
-                    "icon": "pill",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 4,
-                    "key": "walk_30",
-                    "title": "۳۰ دقیقه پیاده‌روی",
-                    "description": "یک پیاده‌روی سبک ۳۰ دقیقه‌ای داشته باش",
-                    "category": "exercise",
-                    "category_label": "ورزش",
-                    "icon": "walking",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 5,
-                    "key": "breathing_5",
-                    "title": "۵ دقیقه تنفس عمیق",
-                    "description": "برای آرامش ذهن، تمرین تنفس عمیق انجام بده",
-                    "category": "mindfulness",
-                    "category_label": "آرامش ذهن",
-                    "icon": "lotus",
-                    "is_completed": false
-                  }
-                ],
-                "progress": {
-                  "completed": 0,
-                  "total": 5,
-                  "percent": 0
-                }
-              },
-              "meta": null
-            },
-            {
               "key": "challenge",
               "type": "challenge",
               "title": "چالش امروز",
@@ -151,20 +83,6 @@
               "data": {
                 "text": "در این دوره، اندام‌های حیاتی نوزاد در حال شکل‌گیری هستند. استراحت کافی و تغذیه سالم بسیار مهم است.",
                 "source": "message_engine"
-              },
-              "meta": null
-            },
-            {
-              "key": "affirmation",
-              "type": "affirmation",
-              "title": null,
-              "subtitle": null,
-              "order": 110,
-              "action": null,
-              "data": {
-                "id": 6,
-                "text": "با هر نفس، انرژی تازه‌ای می‌گیرم.",
-                "icon": "sparkle"
               },
               "meta": null
             },
@@ -350,74 +268,6 @@
               "meta": null
             },
             {
-              "key": "tasks",
-              "type": "tasks",
-              "title": "وظایف امروز",
-              "subtitle": "0/5",
-              "order": 60,
-              "action": null,
-              "data": {
-                "items": [
-                  {
-                    "id": 1,
-                    "key": "log_bbt",
-                    "title": "ثبت دمای بدن",
-                    "description": "دمای پایه بدنت را هر روز صبح ثبت کن",
-                    "category": "tracking",
-                    "category_label": "ثبت و پایش",
-                    "icon": "clipboard-check",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 2,
-                    "key": "drink_water",
-                    "title": "نوشیدن ۸ لیوان آب",
-                    "description": "در طول روز به اندازه کافی آب بنوش",
-                    "category": "hydration",
-                    "category_label": "آب‌رسانی",
-                    "icon": "water-glass",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 3,
-                    "key": "vitamin_d",
-                    "title": "مصرف ویتامین D",
-                    "description": "مکمل ویتامین D خود را مصرف کن",
-                    "category": "supplement",
-                    "category_label": "مکمل",
-                    "icon": "pill",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 4,
-                    "key": "walk_30",
-                    "title": "۳۰ دقیقه پیاده‌روی",
-                    "description": "یک پیاده‌روی سبک ۳۰ دقیقه‌ای داشته باش",
-                    "category": "exercise",
-                    "category_label": "ورزش",
-                    "icon": "walking",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 5,
-                    "key": "breathing_5",
-                    "title": "۵ دقیقه تنفس عمیق",
-                    "description": "برای آرامش ذهن، تمرین تنفس عمیق انجام بده",
-                    "category": "mindfulness",
-                    "category_label": "آرامش ذهن",
-                    "icon": "lotus",
-                    "is_completed": false
-                  }
-                ],
-                "progress": {
-                  "completed": 0,
-                  "total": 5,
-                  "percent": 0
-                }
-              },
-              "meta": null
-            },
-            {
               "key": "challenge",
               "type": "challenge",
               "title": "چالش امروز",
@@ -446,20 +296,6 @@
               "data": {
                 "text": "در این دوره، اندام‌های حیاتی نوزاد در حال شکل‌گیری هستند. استراحت کافی و تغذیه سالم بسیار مهم است.",
                 "source": "message_engine"
-              },
-              "meta": null
-            },
-            {
-              "key": "affirmation",
-              "type": "affirmation",
-              "title": null,
-              "subtitle": null,
-              "order": 110,
-              "action": null,
-              "data": {
-                "id": 7,
-                "text": "مراقبت از خودم یک انتخاب قدرتمند است.",
-                "icon": "sparkle"
               },
               "meta": null
             },
@@ -645,74 +481,6 @@
               "meta": null
             },
             {
-              "key": "tasks",
-              "type": "tasks",
-              "title": "وظایف امروز",
-              "subtitle": "0/5",
-              "order": 60,
-              "action": null,
-              "data": {
-                "items": [
-                  {
-                    "id": 1,
-                    "key": "log_bbt",
-                    "title": "ثبت دمای بدن",
-                    "description": "دمای پایه بدنت را هر روز صبح ثبت کن",
-                    "category": "tracking",
-                    "category_label": "ثبت و پایش",
-                    "icon": "clipboard-check",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 2,
-                    "key": "drink_water",
-                    "title": "نوشیدن ۸ لیوان آب",
-                    "description": "در طول روز به اندازه کافی آب بنوش",
-                    "category": "hydration",
-                    "category_label": "آب‌رسانی",
-                    "icon": "water-glass",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 3,
-                    "key": "vitamin_d",
-                    "title": "مصرف ویتامین D",
-                    "description": "مکمل ویتامین D خود را مصرف کن",
-                    "category": "supplement",
-                    "category_label": "مکمل",
-                    "icon": "pill",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 4,
-                    "key": "walk_30",
-                    "title": "۳۰ دقیقه پیاده‌روی",
-                    "description": "یک پیاده‌روی سبک ۳۰ دقیقه‌ای داشته باش",
-                    "category": "exercise",
-                    "category_label": "ورزش",
-                    "icon": "walking",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 5,
-                    "key": "breathing_5",
-                    "title": "۵ دقیقه تنفس عمیق",
-                    "description": "برای آرامش ذهن، تمرین تنفس عمیق انجام بده",
-                    "category": "mindfulness",
-                    "category_label": "آرامش ذهن",
-                    "icon": "lotus",
-                    "is_completed": false
-                  }
-                ],
-                "progress": {
-                  "completed": 0,
-                  "total": 5,
-                  "percent": 0
-                }
-              },
-              "meta": null
-            },
-            {
               "key": "challenge",
               "type": "challenge",
               "title": "چالش امروز",
@@ -741,20 +509,6 @@
               "data": {
                 "text": "در این دوره، اندام‌های حیاتی نوزاد در حال شکل‌گیری هستند. استراحت کافی و تغذیه سالم بسیار مهم است.",
                 "source": "message_engine"
-              },
-              "meta": null
-            },
-            {
-              "key": "affirmation",
-              "type": "affirmation",
-              "title": null,
-              "subtitle": null,
-              "order": 110,
-              "action": null,
-              "data": {
-                "id": 1,
-                "text": "هر روز فرصتی تازه برای مراقبت از خودت است.",
-                "icon": "sparkle"
               },
               "meta": null
             },
@@ -952,74 +706,6 @@
               "meta": null
             },
             {
-              "key": "tasks",
-              "type": "tasks",
-              "title": "وظایف امروز",
-              "subtitle": "0/5",
-              "order": 60,
-              "action": null,
-              "data": {
-                "items": [
-                  {
-                    "id": 1,
-                    "key": "log_bbt",
-                    "title": "ثبت دمای بدن",
-                    "description": "دمای پایه بدنت را هر روز صبح ثبت کن",
-                    "category": "tracking",
-                    "category_label": "ثبت و پایش",
-                    "icon": "clipboard-check",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 2,
-                    "key": "drink_water",
-                    "title": "نوشیدن ۸ لیوان آب",
-                    "description": "در طول روز به اندازه کافی آب بنوش",
-                    "category": "hydration",
-                    "category_label": "آب‌رسانی",
-                    "icon": "water-glass",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 3,
-                    "key": "vitamin_d",
-                    "title": "مصرف ویتامین D",
-                    "description": "مکمل ویتامین D خود را مصرف کن",
-                    "category": "supplement",
-                    "category_label": "مکمل",
-                    "icon": "pill",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 4,
-                    "key": "walk_30",
-                    "title": "۳۰ دقیقه پیاده‌روی",
-                    "description": "یک پیاده‌روی سبک ۳۰ دقیقه‌ای داشته باش",
-                    "category": "exercise",
-                    "category_label": "ورزش",
-                    "icon": "walking",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 5,
-                    "key": "breathing_5",
-                    "title": "۵ دقیقه تنفس عمیق",
-                    "description": "برای آرامش ذهن، تمرین تنفس عمیق انجام بده",
-                    "category": "mindfulness",
-                    "category_label": "آرامش ذهن",
-                    "icon": "lotus",
-                    "is_completed": false
-                  }
-                ],
-                "progress": {
-                  "completed": 0,
-                  "total": 5,
-                  "percent": 0
-                }
-              },
-              "meta": null
-            },
-            {
               "key": "challenge",
               "type": "challenge",
               "title": "چالش امروز",
@@ -1048,20 +734,6 @@
               "data": {
                 "text": "در این دوره، اندام‌های حیاتی نوزاد در حال شکل‌گیری هستند. استراحت کافی و تغذیه سالم بسیار مهم است.",
                 "source": "message_engine"
-              },
-              "meta": null
-            },
-            {
-              "key": "affirmation",
-              "type": "affirmation",
-              "title": null,
-              "subtitle": null,
-              "order": 110,
-              "action": null,
-              "data": {
-                "id": 6,
-                "text": "با هر نفس، انرژی تازه‌ای می‌گیرم.",
-                "icon": "sparkle"
               },
               "meta": null
             },
@@ -1247,74 +919,6 @@
               "meta": null
             },
             {
-              "key": "tasks",
-              "type": "tasks",
-              "title": "وظایف امروز",
-              "subtitle": "0/5",
-              "order": 60,
-              "action": null,
-              "data": {
-                "items": [
-                  {
-                    "id": 1,
-                    "key": "log_bbt",
-                    "title": "ثبت دمای بدن",
-                    "description": "دمای پایه بدنت را هر روز صبح ثبت کن",
-                    "category": "tracking",
-                    "category_label": "ثبت و پایش",
-                    "icon": "clipboard-check",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 2,
-                    "key": "drink_water",
-                    "title": "نوشیدن ۸ لیوان آب",
-                    "description": "در طول روز به اندازه کافی آب بنوش",
-                    "category": "hydration",
-                    "category_label": "آب‌رسانی",
-                    "icon": "water-glass",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 3,
-                    "key": "vitamin_d",
-                    "title": "مصرف ویتامین D",
-                    "description": "مکمل ویتامین D خود را مصرف کن",
-                    "category": "supplement",
-                    "category_label": "مکمل",
-                    "icon": "pill",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 4,
-                    "key": "walk_30",
-                    "title": "۳۰ دقیقه پیاده‌روی",
-                    "description": "یک پیاده‌روی سبک ۳۰ دقیقه‌ای داشته باش",
-                    "category": "exercise",
-                    "category_label": "ورزش",
-                    "icon": "walking",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 5,
-                    "key": "breathing_5",
-                    "title": "۵ دقیقه تنفس عمیق",
-                    "description": "برای آرامش ذهن، تمرین تنفس عمیق انجام بده",
-                    "category": "mindfulness",
-                    "category_label": "آرامش ذهن",
-                    "icon": "lotus",
-                    "is_completed": false
-                  }
-                ],
-                "progress": {
-                  "completed": 0,
-                  "total": 5,
-                  "percent": 0
-                }
-              },
-              "meta": null
-            },
-            {
               "key": "challenge",
               "type": "challenge",
               "title": "چالش امروز",
@@ -1343,20 +947,6 @@
               "data": {
                 "text": "در این دوره، اندام‌های حیاتی نوزاد در حال شکل‌گیری هستند. استراحت کافی و تغذیه سالم بسیار مهم است.",
                 "source": "message_engine"
-              },
-              "meta": null
-            },
-            {
-              "key": "affirmation",
-              "type": "affirmation",
-              "title": null,
-              "subtitle": null,
-              "order": 110,
-              "action": null,
-              "data": {
-                "id": 4,
-                "text": "آرامش من از درون شروع می‌شود.",
-                "icon": "sparkle"
               },
               "meta": null
             },

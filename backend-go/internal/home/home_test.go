@@ -68,8 +68,7 @@ func TestFailingSectionIsOmitted(t *testing.T) {
 func TestDefaultSectionsOrderAndKeys(t *testing.T) {
 	p := NewPage(nil)
 	assert.Equal(t, []string{"header", "week_calendar", "next_period", "cycle_prediction", "recommendations",
-		"tasks", "challenge", "doctor_reminder", "medication_reminder", "smart_tip", "affirmation",
-		"weekly_summary", "vitals", "status_charts", "articles", "my_cycles", "cycle_summary"}, p.Keys())
+		"challenge", "doctor_reminder", "medication_reminder", "smart_tip", "weekly_summary", "vitals", "status_charts", "articles", "my_cycles", "cycle_summary"}, p.Keys())
 	cycleOnlyKeys := map[string]bool{"week_calendar": true, "next_period": true, "cycle_prediction": true,
 		"recommendations": true, "my_cycles": true, "cycle_summary": true}
 	preg := &Context{Mode: "pregnancy"}
@@ -151,9 +150,4 @@ func TestMysqlKeyAndIntCast(t *testing.T) {
 	assert.Equal(t, int64(500), phpIntCast("500"))
 	assert.Equal(t, int64(12), phpIntCast("12abc"))
 	assert.Equal(t, int64(1), phpIntCast("1.9"))
-}
-
-func TestChallengeSeedIsPHPCrc32(t *testing.T) {
-	// php -r 'echo crc32("1018:2026-09-23");'
-	assert.Equal(t, uint32(2956981644), challengeSeed(1018, civildate.MustParse("2026-09-23")))
 }

@@ -2,6 +2,7 @@ package registry_test
 
 import (
 	"encoding/json"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -19,7 +20,10 @@ func TestGroups(t *testing.T) {
 	names := registry.GroupNames()
 	assert.Equal(t, []string{registry.WeekTipGroup, registry.AlertGroup, registry.SetupGroup}, names[:3])
 	for _, g := range content.Groups() {
-		assert.Contains(t, names, g, "every code-fallback group is registered")
+		if slices.Contains(registry.Retired, g) {
+			continue
+		}
+		assert.Contains(t, names, g, "every code-fallback group that still shows is registered")
 		assert.Equal(t, content.Items(g), registry.Keys(g))
 	}
 
@@ -29,12 +33,11 @@ func TestGroups(t *testing.T) {
 	assert.Equal(t, strconv.Itoa(registry.MaxWeek), keys[len(keys)-1])
 
 	alert := registry.Keys(registry.AlertGroup)
-	assert.Equal(t, []string{"vomiting_streak", "severe_symptom_count", "critical_symptom", "weight_missing_week",
-		"week_entered", "bp_high", "sugar_high", "fetal_movement", "contractions_511", "legend"}, alert)
+	assert.Equal(t, []string{"legend"}, alert, "the alert rules are preg.* message rules (goose 00136)")
 	assert.Equal(t, []string{"welcome", "dating", "source_lmp", "source_ultrasound", "source_manual", "history",
 		"result", "due_disclaimer", "calendar_note", "loss_exit"}, registry.Keys(registry.SetupGroup))
 
-	it, ok := registry.Lookup(registry.AlertGroup, "bp_high")
+	it, ok := registry.Lookup(registry.AlertGroup, registry.LegendKey)
 	require.True(t, ok)
 	assert.True(t, it.Typed)
 	_, ok = registry.Lookup(registry.AlertGroup, "nope")
@@ -43,85 +46,40 @@ func TestGroups(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// condition_nudge mirrors the nudge engine (CB-COND-06b): same group, item keys and payload keys.
-func TestConditionNudgeGroup(t *testing.T) {
-	assert.Equal(t, conditionnudges.Group, registry.ConditionNudgeGroup)
-	assert.Contains(t, registry.GroupNames(), registry.ConditionNudgeGroup)
-	assert.Equal(t, conditionnudges.Rules, registry.Keys(registry.ConditionNudgeGroup))
-	for _, k := range conditionnudges.Rules {
-		it, ok := registry.Lookup(registry.ConditionNudgeGroup, k)
-		require.True(t, ok)
-		assert.True(t, it.Typed)
-		assert.Equal(t, []string{"days"}, it.Placeholders)
-		keys := []string{}
-		for _, f := range it.Fields {
-			keys = append(keys, f.Key)
-			assert.False(t, f.Nullable, f.Key)
-		}
-		assert.Equal(t, conditionnudges.TextKeys, keys)
+// D-216: the groups whose messages moved into the engine are no longer registered (nothing to list, create or edit).
+func TestRetiredGroupsAreNotRegistered(t *testing.T) {
+	names := registry.GroupNames()
+	for _, g := range registry.Retired {
+		assert.NotContains(t, names, g)
+		assert.Nil(t, registry.Keys(g), g)
 	}
-}
-
-// menopause_message mirrors the menopause message engine (CB-MENO-12): same group, item keys and payload keys.
-func TestMenopauseMessageGroup(t *testing.T) {
-	assert.Equal(t, menomessages.Group, registry.MenopauseMessageGroup)
-	assert.Contains(t, registry.GroupNames(), registry.MenopauseMessageGroup)
-	assert.Equal(t, menomessages.TextRules, registry.Keys(registry.MenopauseMessageGroup))
-	for _, k := range menomessages.TextRules {
-		it, ok := registry.Lookup(registry.MenopauseMessageGroup, k)
-		require.True(t, ok)
-		assert.True(t, it.Typed)
-		assert.NotEmpty(t, it.Placeholders)
-		keys := []string{}
-		for _, f := range it.Fields {
-			keys = append(keys, f.Key)
-			assert.False(t, f.Nullable, f.Key)
-		}
-		assert.Equal(t, menomessages.TextKeys, keys)
-	}
-}
-
-// weight_missing_week.from_weekday is editable (review #11, T-M2-34 → T-M7-20): 0..6, nullable so a
-// row saved before it existed keeps the engine default.
-func TestWeightMissingFromWeekdayParam(t *testing.T) {
-	rule, ok := registry.FindAlertRule("weight_missing_week")
-	require.True(t, ok)
-	require.Len(t, rule.Params, 2)
-	f := rule.Params[1]
-	assert.Equal(t, registry.Field{Key: "from_weekday", Kind: registry.KindInt, Min: 0, Max: 6, Nullable: true}, f)
-
-	in, err := phpval.Decode([]byte(`{"from_week":"3"}`))
-	require.NoError(t, err)
-	b, err := json.Marshal(registry.Build(rule.Params, in))
-	require.NoError(t, err)
-	assert.JSONEq(t, `{"from_week":3,"from_weekday":null}`, string(b))
+	assert.Contains(t, registry.Retired, conditionnudges.Group)
+	assert.Contains(t, registry.Retired, menomessages.Group)
+	assert.NotContains(t, names, "correlation_common", "the pregnancy smart tip is tip.preg.* rules (goose 00135)")
 }
 
 func TestDerivedSchema(t *testing.T) {
-	it, ok := registry.Lookup("cycle_base_non_ttc", "menstruation")
+	it, ok := registry.Lookup("bmi_message", "normal")
 	require.True(t, ok)
 	assert.False(t, it.Typed)
 	kinds := map[string]registry.Kind{}
 	for _, f := range it.Fields {
 		kinds[f.Key] = f.Kind
 	}
-	assert.Equal(t, map[string]registry.Kind{
-		"short": registry.KindText, "long": registry.KindText, "action": registry.KindText,
-		"dos": registry.KindTextList, "donts": registry.KindTextList,
-	}, kinds)
+	assert.Equal(t, map[string]registry.Kind{"message": registry.KindText}, kinds)
 }
 
 func TestBuild(t *testing.T) {
-	it, _ := registry.Lookup(registry.AlertGroup, "week_entered")
-	in, err := phpval.Decode([]byte(`{"contact":"","extra":1,"title":"T","enabled":"1","level":"info",
-		"window_days":"7","params":{},"actions":[{"label":"L","key":"ack","x":1}],"what_we_saw":"W",
-		"how_sure":"H","advice":"A"}`))
+	it, _ := registry.Lookup(registry.AlertGroup, registry.LegendKey)
+	in, err := phpval.Decode([]byte(`{"extra":1,"title":"T","levels":{"info":{"label":"I","x":1}},"window_note":"W",
+		"disclaimer":"D"}`))
 	require.NoError(t, err)
 	b, err := json.Marshal(registry.Build(it.Fields, in))
 	require.NoError(t, err)
-	assert.Equal(t, `{"enabled":true,"level":"info","window_days":7,"params":{},"title":"T","what_we_saw":"W",`+
-		`"how_sure":"H","advice":"A","actions":[{"key":"ack","label":"L"}],"contact":null}`, string(b),
-		"schema order, typed values, unknown keys dropped, empty nullable text → null, empty params → {}")
+	assert.Equal(t, `{"window_note":"W","title":"T","levels":{"info":{"label":"I","description":null},`+
+		`"suggestion":{"label":null,"description":null},"follow_up":{"label":null,"description":null},`+
+		`"urgent":{"label":null,"description":null}},"disclaimer":"D"}`, string(b),
+		"schema order, nested objects filled, unknown keys dropped")
 }
 
 func TestIsLink(t *testing.T) {

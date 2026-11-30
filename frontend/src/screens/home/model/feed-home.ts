@@ -1,5 +1,5 @@
 import { moduleOfRoute, type AppModules } from '@/entities/app-module';
-import type { FeedItem, FeedLinkTarget, FeedState } from '@/entities/message';
+import type { FeedItem, FeedLinkTarget } from '@/entities/message';
 
 /** Where the home banner's copy comes from. The feed wins; the built-in T-M9-42 copy is the fallback (M-14). */
 export type BannerSource = 'feed' | 'built-in' | 'none';
@@ -30,11 +30,6 @@ export function usableLink(target: FeedLinkTarget | null, modules: AppModules): 
     if (owner !== null && modules[owner] === false) return null;
   }
   return target;
-}
-
-/** The legacy `/messages/daily` is asked only once the feed has settled without an answer. */
-export function legacyDailyEnabled(state: FeedState): boolean {
-  return state === 'legacy';
 }
 
 /** The urgent modal stays up until the server stops serving it (acknowledged). */

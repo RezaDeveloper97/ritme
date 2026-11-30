@@ -8,14 +8,14 @@ import (
 
 func TestCapabilityOf(t *testing.T) {
 	cases := map[string]string{
-		Prefix + "/auth/me":                          "",
-		Prefix + "/users/:id":                        CapUsers,
-		Prefix + "/telemed/doctor/bookings":          CapTelemedDoctor,
-		Prefix + "/telemed/doctors/:id":              CapTelemed,
-		Prefix + "/pregnancy-care-items":             CapClinical,
-		Prefix + "/health-access/users/:id":          CapHealth,
-		Prefix + "/something-new":                    "?",
-		Prefix + "/challenge-completions/:id/reject": CapChallenges,
+		Prefix + "/auth/me":                 "",
+		Prefix + "/users/:id":               CapUsers,
+		Prefix + "/telemed/doctor/bookings": CapTelemedDoctor,
+		Prefix + "/telemed/doctors/:id":     CapTelemed,
+		Prefix + "/pregnancy-care-items":    CapClinical,
+		Prefix + "/health-access/users/:id": CapHealth,
+		Prefix + "/something-new":           "?",
+		Prefix + "/challenges/:id/toggle":   CapChallenges,
 		// T-M10-33 (§5.8): KPI / OKR / thresholds / segments are their own rows; the anonymised export is export.
 		Prefix + "/kpi":                                   CapKPI,
 		Prefix + "/okr/objectives/:id":                    CapOKR,

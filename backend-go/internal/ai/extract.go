@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -88,6 +89,19 @@ const (
 	DefaultMaxItems   = 80
 	MaxExtractedRunes = 500
 )
+
+// ExtractCallTimeout is the least time one extraction call gets, whatever AI_HTTP_TIMEOUT_SECONDS says: reading a
+// dense page (a lab sheet with ~25 rows) through the gateway was measured at 13–57 s, far past the 30 s default
+// that fits the short calls (parse, chat start).
+const ExtractCallTimeout = 90 * time.Second
+
+// extractTimeout is the bound of one extraction call for an adapter whose ordinary bound is callTimeout.
+func extractTimeout(callTimeout time.Duration) time.Duration {
+	if callTimeout <= 0 {
+		return 0 // no bound configured (tests)
+	}
+	return max(callTimeout, ExtractCallTimeout)
+}
 
 var reKey = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
 

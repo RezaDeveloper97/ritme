@@ -230,7 +230,7 @@ func engineCard(s store.GetLatestEngineSnapshotRow) *jsonx.OrderedMap {
 func openTitle(kind string) bool { return kind == rules.KindProduct || kind == rules.KindMarketing }
 
 // Overview is GET /users/:id/overview: the detail page in one payload — summary (projection), today's engine card,
-// cycle-length history, recent messages with the rule (id, key, version, title) and challenges, subscriptions,
+// cycle-length history, recent messages with the rule (id, key, version, title), subscriptions,
 // consents, support tickets (no text), `health_access` and `health` (the goal, null without a grant).
 func (h *Handlers) Overview(c fiber.Ctx) error {
 	id, err := h.userID(c)
@@ -333,15 +333,6 @@ func (h *Handlers) Overview(c fiber.Ctx) error {
 		support = append(support, jsonx.Obj("id", r.ID, "status", r.Status, "app_version", httpadmin.NullString(r.AppVersion),
 			"created_at", httpadmin.Time(r.CreatedAt)))
 	}
-	chRows, err := h.q.ListOverviewChallenges(ctx, store.ListOverviewChallengesParams{UserID: id, Limit: overviewLimit})
-	if err != nil {
-		return err
-	}
-	challenges := make([]*jsonx.OrderedMap, 0, len(chRows))
-	for _, r := range chRows {
-		challenges = append(challenges, jsonx.Obj("challenge_id", r.ChallengeID,
-			"title", i18n.PickString(r.Title, locale, def), "status", r.Status, "started_on", r.StartedOn.String()))
-	}
 	msgRows, err := h.q.ListOverviewMessages(ctx, store.ListOverviewMessagesParams{UserID: id, Limit: overviewLimit})
 	if err != nil {
 		return err
@@ -365,7 +356,7 @@ func (h *Handlers) Overview(c fiber.Ctx) error {
 			"title", title, "placement", r.Placement, "slot", slot, "variant", r.Variant, "event", r.Event,
 			"created_at", httpadmin.Time(r.CreatedAt)))
 	}
-	events := accountEvents(acc.CreatedAt, acc.MobileVerifiedAt, acc.BlockedAt, subs, consents, support, challenges)
+	events := accountEvents(acc.CreatedAt, acc.MobileVerifiedAt, acc.BlockedAt, subs, consents, support)
 
 	access := jsonx.Obj("granted", grant != nil, "expires_at", nil)
 	var health any
@@ -380,7 +371,6 @@ func (h *Handlers) Overview(c fiber.Ctx) error {
 		"cycle_lengths", CycleLengths(starts),
 		"events", events,
 		"messages", messages,
-		"challenges", challenges,
 		"subscriptions", subs,
 		"consents", consents,
 		"support_reports", support,
@@ -390,7 +380,7 @@ func (h *Handlers) Overview(c fiber.Ctx) error {
 }
 
 // accountEvents is the non-health timeline: sign-up, verification, block, plan changes, consents, support
-// tickets, challenge joins (newest first, ISO strings sort lexically within one zone).
+// tickets (newest first, ISO strings sort lexically within one zone).
 func accountEvents(created, verified, blocked sql.NullTime, groups ...[]*jsonx.OrderedMap) []*jsonx.OrderedMap {
 	out := []*jsonx.OrderedMap{}
 	add := func(kind string, at any) {
@@ -403,7 +393,6 @@ func accountEvents(created, verified, blocked sql.NullTime, groups ...[]*jsonx.O
 	add("blocked", httpadmin.Time(blocked))
 	kinds := []struct{ kind, field string }{
 		{"subscription", "starts_at"}, {"consent", "granted_at"}, {"support_report", "created_at"},
-		{"challenge_joined", "started_on"},
 	}
 	for i, g := range groups {
 		if i >= len(kinds) {

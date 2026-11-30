@@ -288,5 +288,5 @@ src/app/icon.png                256x256                public/logo.png 320x320  
 - **Logged-in screens were not audited with Lighthouse** and not screenshotted: that needs a test-OTP account on a server (a write). Do it in T-M1-09's verification step, preferably on staging.
 - **Headless Chrome cannot emulate iOS safe-area insets**, so I-5 rests on static evidence. T-M1-09 must verify on a real iPhone, or with CDP `Emulation.setSafeAreaInsetsOverride` if the installed Chrome supports it.
 - **A higher-resolution logo master (≥1024 px or SVG)** is needed from design before T-M1-07 can fix M-10.
-- **Decide whether `display: fullscreen` stays** (it hides the Android status bar). This is a product call for T-M1-07.
+- ~~**Decide whether `display: fullscreen` stays**~~ — decided: `display: standalone`, system bars always visible (docs/twa-system-bars.md).
 - **ArvanCloud CDN** now fronts `web.ritme.app`. `ritme-server-deployment` memory does not mention it, and its HTML-bypass rule should be documented.

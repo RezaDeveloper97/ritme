@@ -271,74 +271,6 @@
               "meta": null
             },
             {
-              "key": "tasks",
-              "type": "tasks",
-              "title": "Today's tasks",
-              "subtitle": "1/5",
-              "order": 60,
-              "action": null,
-              "data": {
-                "items": [
-                  {
-                    "id": 1,
-                    "key": "log_bbt",
-                    "title": "Log body temperature",
-                    "description": "Record your basal body temperature each morning",
-                    "category": "tracking",
-                    "category_label": "Tracking",
-                    "icon": "clipboard-check",
-                    "is_completed": true
-                  },
-                  {
-                    "id": 2,
-                    "key": "drink_water",
-                    "title": "Drink 8 glasses of water",
-                    "description": "Stay hydrated throughout the day",
-                    "category": "hydration",
-                    "category_label": "Hydration",
-                    "icon": "water-glass",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 3,
-                    "key": "vitamin_d",
-                    "title": "Take vitamin D",
-                    "description": "Take your vitamin D supplement",
-                    "category": "supplement",
-                    "category_label": "Supplement",
-                    "icon": "pill",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 4,
-                    "key": "walk_30",
-                    "title": "30 minutes walking",
-                    "description": "Take a light 30-minute walk",
-                    "category": "exercise",
-                    "category_label": "Exercise",
-                    "icon": "walking",
-                    "is_completed": false
-                  },
-                  {
-                    "id": 5,
-                    "key": "breathing_5",
-                    "title": "5 minutes of deep breathing",
-                    "description": "Practice deep breathing to calm your mind",
-                    "category": "mindfulness",
-                    "category_label": "Mindfulness",
-                    "icon": "lotus",
-                    "is_completed": false
-                  }
-                ],
-                "progress": {
-                  "completed": 1,
-                  "total": 5,
-                  "percent": 20
-                }
-              },
-              "meta": null
-            },
-            {
               "key": "challenge",
               "type": "challenge",
               "title": "Today's challenge",
@@ -408,20 +340,6 @@
               "data": {
                 "text": "In the follicular phase, estrogen levels rise and your energy and creativity increase. Best time to start new projects and more intense workouts.",
                 "source": "message_engine"
-              },
-              "meta": null
-            },
-            {
-              "key": "affirmation",
-              "type": "affirmation",
-              "title": null,
-              "subtitle": null,
-              "order": 110,
-              "action": null,
-              "data": {
-                "id": 1,
-                "text": "Every day is a fresh chance to care for yourself.",
-                "icon": "sparkle"
               },
               "meta": null
             },

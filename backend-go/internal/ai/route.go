@@ -155,3 +155,33 @@ func routeModel(ctx context.Context, fallback string) string {
 	}
 	return fallback
 }
+
+type pinnedKey struct{}
+
+// WithRoutes pins the routes of the calls made with ctx, primary first, instead of asking the Router: the admin
+// assistant playground uses it to try a catalogue model (even one not yet assigned to a slot) without touching the
+// slot users run on. Only server code that already authorised the caller may set it; it never comes from a request
+// as such. An empty list pins nothing (the Client answers ErrUnavailable). The fake provider ignores it.
+func WithRoutes(ctx context.Context, routes []Route) context.Context {
+	return context.WithValue(ctx, pinnedKey{}, slices.Clone(routes))
+}
+
+func pinnedRoutes(ctx context.Context) ([]Route, bool) {
+	r, ok := ctx.Value(pinnedKey{}).([]Route)
+	return r, ok
+}
+
+type observerKey struct{}
+
+// WithUsageObserver hands every metered Usage of the calls made with ctx (failed fallback attempts included, the
+// cost already priced) to observe, after the Recorder's view was built — the admin playground shows the cost of
+// each answer with it. observe runs on the call's goroutine (for a chat stream: once the stream ended, before
+// ChatStream.Wait returns) and must be quick and safe for concurrent use.
+func WithUsageObserver(ctx context.Context, observe func(Usage)) context.Context {
+	return context.WithValue(ctx, observerKey{}, observe)
+}
+
+func usageObserver(ctx context.Context) func(Usage) {
+	f, _ := ctx.Value(observerKey{}).(func(Usage))
+	return f
+}

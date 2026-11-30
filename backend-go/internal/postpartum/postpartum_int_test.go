@@ -25,7 +25,9 @@ import (
 	"github.com/ritme/backend-go/internal/i18n"
 	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
 	"github.com/ritme/backend-go/internal/messages"
+	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/platform/clock"
+	"github.com/ritme/backend-go/internal/platform/configcache"
 	"github.com/ritme/backend-go/internal/platform/db/testdb"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 	"github.com/ritme/backend-go/internal/postpartum"
@@ -249,7 +251,7 @@ func TestPostpartum_ActivateDirectAndValidation(t *testing.T) {
 		assert.Contains(t, r.errors(), field, body)
 	}
 	r := e.do(t, http.MethodPost, "/api/v1/postpartum/activate", tok, "fa", `{"birth_date":"2026-10-02"}`)
-	assert.Equal(t, "تاریخ زایمان نمی‌تواند در آینده باشد.", r.errors()["birth_date"].([]any)[0]) //nolint:staticcheck // ST1018: Persian copy (ZWNJ) verbatim
+	assert.Equal(t, "تاریخ زایمان نمی\u200cتواند در آینده باشد.", r.errors()["birth_date"].([]any)[0]) //nolint:staticcheck // ST1018: Persian copy (ZWNJ) verbatim
 
 	r = e.do(t, http.MethodPost, "/api/v1/postpartum/activate", tok, "en", `{"birth_date":"2026-10-01"}`)
 	require.Equal(t, http.StatusOK, r.status, r.raw)
@@ -390,7 +392,7 @@ func TestPostpartum_EPDSQuestions(t *testing.T) {
 	q4 := items[1].(map[string]any)
 	assert.Equal(t, "q4", q4["code"])
 	assert.EqualValues(t, 4, q4["number"])
-	assert.Equal(t, "بی‌دلیل احساس نگرانی یا اضطراب داشته‌ام", q4["text"]) //nolint:staticcheck // ST1018: Persian copy (ZWNJ) verbatim
+	assert.Equal(t, "بی\u200cدلیل احساس نگرانی یا اضطراب داشته\u200cام", q4["text"]) //nolint:staticcheck // ST1018: Persian copy (ZWNJ) verbatim
 	assert.NotEmpty(t, d["disclaimer"])
 
 	r = e.do(t, http.MethodGet, "/api/v1/postpartum/epds/questions?kind=full", tok, "en", "")
@@ -526,7 +528,7 @@ func TestPostpartum_DailyMessage(t *testing.T) {
 	r = e.do(t, http.MethodGet, "/api/v1/messages/daily", tok, "fa", "")
 	pm = r.data()["primary_message"].(map[string]any)
 	assert.Equal(t, "heavy_bleeding", pm["override_type"])
-	assert.Equal(t, "خون‌ریزی زیاد ثبت کردی", pm["short_message"]) //nolint:staticcheck // ST1018: Persian copy (ZWNJ) verbatim
+	assert.Equal(t, "خون\u200cریزی زیاد ثبت کردی", pm["short_message"]) //nolint:staticcheck // ST1018: Persian copy (ZWNJ) verbatim
 }
 
 // T-M9-06: the red flags of the recovery sheet are stored per day and raise the urgent 115 alert; partial saves keep
@@ -724,4 +726,37 @@ func TestPostpartum_Breastfeeding(t *testing.T) {
 
 	r = e.do(t, http.MethodPatch, "/api/v1/postpartum", "", "en", `{"breastfeeding":true}`)
 	assert.Equal(t, http.StatusUnauthorized, r.status)
+}
+
+// D-216: the recovery alerts are the pp.* message rules — a saved red flag opens its alerts inbox row (the alert centre
+// and the home's urgent modal read it), an admin's text edit on the rule is what the screen shows, and a day that no
+// longer raises it resolves the row.
+func TestPostpartum_AlertsAreMessageRules(t *testing.T) {
+	e := setup(t)
+	id, tok := e.activated(t, "09120000031", "2026-09-14")
+	open := func(key string) string {
+		return e.scalar(t, `SELECT COUNT(*) FROM message_inbox i JOIN message_rules r ON r.id = i.rule_id
+			WHERE i.user_id = ? AND r.rule_key = ? AND i.open_flag = 1`, id, key)
+	}
+
+	r := e.do(t, http.MethodPut, "/api/v1/postpartum/recovery", tok, "fa", `{"breathless":true}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.Equal(t, "1", open("pp.breathless"))
+
+	e.exec(t, `UPDATE message_rules SET content = JSON_SET(content, '$.a.title', 'تنگی نفس (ادمین)') WHERE rule_key = 'pp.breathless'`)
+	configcache.Changed(context.Background(), rules.Table)
+	t.Cleanup(func() {
+		e.exec(t, `UPDATE message_rules SET content = JSON_SET(content, '$.a.title', 'نفست تنگ است') WHERE rule_key = 'pp.breathless'`)
+		configcache.Changed(context.Background(), rules.Table)
+	})
+	r = e.do(t, http.MethodGet, "/api/v1/postpartum", tok, "fa", "")
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	a := r.data()["alerts"].([]any)[0].(map[string]any)
+	assert.Equal(t, "breathless", a["key"])
+	assert.Equal(t, "تنگی نفس (ادمین)", a["title"])
+	assert.Equal(t, "تماس با ۱۱۵", a["action_label"])
+
+	r = e.do(t, http.MethodPut, "/api/v1/postpartum/recovery", tok, "fa", `{"breathless":false}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.Equal(t, "0", open("pp.breathless"), "a day that no longer raises it resolves the row")
 }

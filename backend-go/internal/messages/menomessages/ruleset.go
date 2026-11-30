@@ -15,6 +15,7 @@ import (
 
 	"github.com/ritme/backend-go/internal/i18n/lang"
 	"github.com/ritme/backend-go/internal/messages/compiled"
+	"github.com/ritme/backend-go/internal/messages/feed"
 	"github.com/ritme/backend-go/internal/messages/inbox"
 	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/messages/store"
@@ -190,6 +191,17 @@ func (c *ruleCache) get(ctx context.Context, q store.Querier) (*ruleSet, error) 
 	set.inbox = compiled.CompileRules(box)
 	c.memo.Store(set)
 	return set, nil
+}
+
+// texts are the title, body and button label of the rule key in locale: the served row's content (its translation
+// of that language, else the base text), or — held=true — the seed copy when no served row exists (a database the
+// seed did not reach, or a locked rule switched off).
+func (s *ruleSet) texts(ctx context.Context, q store.Querier, key, locale string) (v rules.Variant, held bool) {
+	if r := s.byKey[key]; r != nil && r.ID < CodeRuleIDBase {
+		return feed.RendererOf(ctx, q, s.base).Text(r, "a", locale), false
+	}
+	c, _ := CopyOf(key, locale)
+	return rules.Variant{Title: c.Title, Body: c.Body, CTALabel: c.CTA}, true
 }
 
 // sync runs the inbox diff of the meno.* alerts for userID over f at now (user-local) and returns the open rule ids.

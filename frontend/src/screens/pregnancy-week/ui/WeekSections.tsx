@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { highlightGlyph, type HighlightTone, type PregnancyWeek } from '@/entities/pregnancy';
 import { type Locale, Link, useDirection } from '@/shared/i18n';
-import { formatLongDate, formatNumber, fromApiDate } from '@/shared/lib/date';
+import { formatNumber } from '@/shared/lib/date';
 import { pilot } from '@/shared/pilot';
 import { Card, Icon, IconCircle, InfoNote, type Tone } from '@/shared/ui';
 import { FetusSize } from '@/shared/ui/illustrations';
@@ -18,7 +18,6 @@ const TONE: Record<HighlightTone, Tone> = { brand: 'brand', pink: 'bloom', teal:
 /** The stacked sections of PregFull_Week: hero, stats, baby, body, tasks, warning, review. */
 export function WeekSections({ data }: { data: PregnancyWeek }) {
   const t = useTranslations('pregnancyV2.week');
-  const tv = useTranslations('pregnancyV2');
   const locale = useLocale() as Locale;
   const dir = useDirection();
   const d = data.details;
@@ -117,44 +116,6 @@ export function WeekSections({ data }: { data: PregnancyWeek }) {
           </p>
         </section>
       )}
-
-      <InfoNote
-        icon="doctor"
-        source={
-          d.sources.length > 0 ? (
-            <details className="pgn-sources">
-              <summary>{t('sources')}</summary>
-              <ul>
-                {d.sources.map((s, i) => (
-                  <li key={`${s.title}-${i}`}>
-                    {s.url ? (
-                      <a href={s.url} target="_blank" rel="noopener noreferrer">
-                        {s.title}
-                      </a>
-                    ) : (
-                      s.title
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : undefined
-        }
-      >
-        {d.reviewerName ? (
-          <>
-            {t('reviewedBy', { name: d.reviewerName })}
-            {d.reviewedAt && (
-              <>
-                {tv('common.separator')}
-                {formatLongDate(fromApiDate(d.reviewedAt.slice(0, 10)), locale)}
-              </>
-            )}
-          </>
-        ) : (
-          t('notReviewed')
-        )}
-      </InfoNote>
     </>
   );
 }

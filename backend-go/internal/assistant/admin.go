@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strconv"
@@ -67,7 +68,8 @@ func departmentAdminJSON(d store.AssistantDepartment) *jsonx.OrderedMap {
 		"id", d.ID, "code", d.Code, "icon", nullText(d.Icon), "sort_order", d.SortOrder, "is_active", d.IsActive,
 		"name", form.Raw([]byte(d.Name)), "tagline", raw(d.Tagline), "intro", raw(d.Intro),
 		"does_not_do", raw(d.DoesNotDo), "quick_replies", raw(d.QuickReplies),
-		"system_prompt", d.SystemPrompt, "guardrails", nullText(d.Guardrails), "needs_review", d.NeedsReview,
+		"system_prompt", d.SystemPrompt, "guardrails", nullText(d.Guardrails), "profile_keys", departmentKeysJSON(d),
+		"needs_review", d.NeedsReview,
 		"updated_at", dt(d.UpdatedAt),
 	)
 }
@@ -84,7 +86,7 @@ func (h *DepartmentsAdmin) find(c fiber.Ctx) (store.AssistantDepartment, error) 
 	return d, err
 }
 
-// List is GET /assistant/departments — {items}.
+// List is GET /assistant/departments — {items, profile_keys (the filterable keys), always_sent, limits}.
 func (h *DepartmentsAdmin) List(c fiber.Ctx) error {
 	rows, err := h.q.ListAdminDepartments(c.Context())
 	if err != nil {
@@ -94,9 +96,10 @@ func (h *DepartmentsAdmin) List(c fiber.Ctx) error {
 	for _, r := range rows {
 		items = append(items, departmentAdminJSON(r))
 	}
-	return httpadmin.OK(c, jsonx.Obj("items", jsonx.List(items), "limits", jsonx.Obj(
-		"system_prompt", MaxPromptLen, "guardrails", MaxGuardrailsLen, "list_items", MaxListItems,
-		"list_item", MaxListItemLen, "text", MaxTextLen)))
+	return httpadmin.OK(c, jsonx.Obj("items", jsonx.List(items), "profile_keys", FilterableProfileKeys,
+		"always_sent", AlwaysSentKeys, "limits", jsonx.Obj(
+			"system_prompt", MaxPromptLen, "guardrails", MaxGuardrailsLen, "list_items", MaxListItems,
+			"list_item", MaxListItemLen, "text", MaxTextLen)))
 }
 
 // Show is GET /assistant/departments/:id — {department}.
@@ -128,7 +131,33 @@ func (h *DepartmentsAdmin) rules(c fiber.Ctx, create bool) validation.Rules {
 		validation.F("quick_replies", "nullable|array"),
 		validation.F("quick_replies.*", "array|max:"+strconv.Itoa(MaxListItems)),
 		validation.F("quick_replies.*.*", "required|string|max:"+strconv.Itoa(MaxListItemLen)),
+		validation.F("profile_keys", "nullable|array"),
+		validation.F("profile_keys.*", "required", "string", validation.In(FilterableProfileKeys...)),
 	)
+}
+
+// departmentKeysJSON is the department's profile filter for the editor: a list, or null (= every shared part).
+func departmentKeysJSON(d store.AssistantDepartment) any {
+	keys, all := DepartmentProfileKeys(d)
+	if all {
+		return nil
+	}
+	return keys
+}
+
+// profileKeysCol is the validated profile_keys input as the column: null when absent or null (= all parts).
+func profileKeysCol(data phpval.Map) sql.NullString {
+	v, ok := phpval.Get(data, "profile_keys")
+	if !ok || v == nil {
+		return sql.NullString{}
+	}
+	_, items := phpval.Entries(v)
+	keys := make([]string, 0, len(items))
+	for _, it := range items {
+		keys = append(keys, phpval.ToString(it))
+	}
+	raw, _ := json.Marshal(orderedKeys(keys))
+	return sql.NullString{String: string(raw), Valid: true}
 }
 
 func nullJSONStr(data phpval.Map, key string) sql.NullString {
@@ -171,7 +200,7 @@ func (h *DepartmentsAdmin) Store(c fiber.Ctx) error {
 		Name: string(form.ReqJSON(data, "name")), Tagline: cleanStr(data, "tagline"), Intro: cleanStr(data, "intro"),
 		DoesNotDo: nullJSONStr(data, "does_not_do"), QuickReplies: nullJSONStr(data, "quick_replies"),
 		SystemPrompt: httpadmin.String(data, "system_prompt"), Guardrails: form.Str(data, "guardrails"),
-		Now: httpadmin.DBTime(httpadmin.Now(c)),
+		ProfileKeys: profileKeysCol(data), Now: httpadmin.DBTime(httpadmin.Now(c)),
 	})
 	if err != nil {
 		return err
@@ -215,7 +244,7 @@ func (h *DepartmentsAdmin) Update(c fiber.Ctx) error {
 		Icon: icon, SortOrder: form.Int32(data, "sort_order", int64(cur.SortOrder)), IsActive: active,
 		Name: string(form.ReqJSON(data, "name")), Tagline: cleanStr(data, "tagline"), Intro: cleanStr(data, "intro"),
 		DoesNotDo: nullJSONStr(data, "does_not_do"), QuickReplies: nullJSONStr(data, "quick_replies"),
-		SystemPrompt: prompt, Guardrails: guard, NeedsReview: review, Now: httpadmin.DBTime(httpadmin.Now(c)), ID: cur.ID,
+		SystemPrompt: prompt, Guardrails: guard, ProfileKeys: keepKeys(c, data, cur), NeedsReview: review, Now: httpadmin.DBTime(httpadmin.Now(c)), ID: cur.ID,
 	}); err != nil {
 		return err
 	}
@@ -227,6 +256,15 @@ func (h *DepartmentsAdmin) Update(c fiber.Ctx) error {
 		return err
 	}
 	return httpadmin.OK(c, jsonx.Obj("department", departmentAdminJSON(d)), "Department updated.")
+}
+
+// keepKeys is the profile filter of an update: the given one when the field is in the request body (null clears it
+// to "every part"), else the current one. The validated data drops a null field, so presence is read from the body.
+func keepKeys(c fiber.Ctx, data phpval.Map, cur store.AssistantDepartment) sql.NullString {
+	if !phpval.Has(validation.Input(c), "profile_keys") {
+		return cur.ProfileKeys
+	}
+	return profileKeysCol(data)
 }
 
 // Approve is POST /assistant/departments/:id/approve: the medical-review sign-off (needs_review → false).

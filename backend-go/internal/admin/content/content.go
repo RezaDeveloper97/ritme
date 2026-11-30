@@ -1,7 +1,6 @@
 // Package content is the editorial part of the admin API (T-M2-21): CRUD (+ toggle where
-// the Blade panel has it) for articles, affirmations, challenges (+ the completions
-// report), recommendations, banners, task templates, info sections, pregnancy weeks and
-// phase contents. Validation follows the Admin\*Controller rules; translatable columns
+// the Blade panel has it) for articles, challenges («پیشنهادهای امروز», D-219), recommendations,
+// banners, info sections, pregnancy weeks and phase contents. Validation follows the Admin\*Controller rules; translatable columns
 // accept one value per active language and only the default language is required.
 package content
 
@@ -16,7 +15,6 @@ import (
 	"github.com/ritme/backend-go/internal/admin/httpadmin"
 	"github.com/ritme/backend-go/internal/admin/media"
 	"github.com/ritme/backend-go/internal/admin/store"
-	chstore "github.com/ritme/backend-go/internal/challenges/store"
 	"github.com/ritme/backend-go/internal/enums"
 	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
@@ -35,7 +33,6 @@ type Deps struct {
 type Handlers struct {
 	q      *store.Queries
 	db     *sql.DB
-	cq     *chstore.Queries // challenges v2 (B-N9-07)
 	disk   *media.Disk
 	opt    media.Optimizer
 	appURL string
@@ -53,14 +50,14 @@ func New(d Deps) *Handlers {
 	if d.Disk == nil {
 		d.Disk = media.NewDisk("")
 	}
-	return &Handlers{q: store.New(d.DB), db: d.DB, cq: chstore.New(d.DB), disk: d.Disk, opt: d.Optimizer, appURL: d.AppURL, logger: d.Logger}
+	return &Handlers{q: store.New(d.DB), db: d.DB, disk: d.Disk, opt: d.Optimizer, appURL: d.AppURL, logger: d.Logger}
 }
 
 // pub publishes the tables a write changed (configcache, T-M9-13).
 var pub = httpadmin.Publishes
 
-// challengeTables are what a challenge write may touch (v1 row, v2 program, tasks).
-var challengeTables = []string{"challenges", "challenge_programs", "challenge_tasks"}
+// challengeTables are what a suggestion write touches (the picker's pool snapshot, internal/challenges).
+var challengeTables = []string{"challenges"}
 
 // Route registers one endpoint (httpadmin.Handle with the prefix applied).
 type Route func(method, path string, chain httpadmin.Chain)
@@ -79,21 +76,11 @@ func (h *Handlers) Routes(route Route, kit *httpadmin.Kit) {
 	route(del, "/articles/:id", a(pub(h.DestroyArticle, "articles")))
 	route(post, "/articles/:id/toggle", a(pub(h.ToggleArticle, "articles")))
 
-	route(get, "/affirmations", a(h.ListAffirmations))
-	route(get, "/affirmations/options", a(h.AffirmationOptions))
-	route(post, "/affirmations", a(pub(h.StoreAffirmation, "affirmations")))
-	route(get, "/affirmations/:id", a(h.ShowAffirmation))
-	route(put, "/affirmations/:id", a(pub(h.UpdateAffirmation, "affirmations")))
-	route(del, "/affirmations/:id", a(pub(h.DestroyAffirmation, "affirmations")))
-	route(post, "/affirmations/:id/toggle", a(pub(h.ToggleAffirmation, "affirmations")))
-
-	route(get, "/challenge-completions", a(h.ChallengeCompletions))
 	route(get, "/challenges", a(h.ListChallenges))
 	route(get, "/challenges/options", a(h.ChallengeOptions))
 	route(post, "/challenges", a(pub(h.StoreChallenge, challengeTables...)))
 	route(get, "/challenges/:id", a(h.ShowChallenge))
 	route(put, "/challenges/:id", a(pub(h.UpdateChallenge, challengeTables...)))
-	route(get, "/challenges/:id/stats", a(h.ChallengeStats))
 	route(del, "/challenges/:id", a(pub(h.DestroyChallenge, challengeTables...)))
 	route(post, "/challenges/:id/toggle", a(pub(h.ToggleChallenge, challengeTables...)))
 
@@ -114,14 +101,6 @@ func (h *Handlers) Routes(route Route, kit *httpadmin.Kit) {
 	route(del, "/banners/:id", a(h.DestroyBanner))
 	route(post, "/banners/:id/toggle", a(h.ToggleBanner))
 	route(get, "/banners/:id/stats", a(h.BannerStats))
-
-	route(get, "/task-templates", a(h.ListTaskTemplates))
-	route(get, "/task-templates/options", a(h.TaskTemplateOptions))
-	route(post, "/task-templates", a(pub(h.StoreTaskTemplate, "task_templates")))
-	route(get, "/task-templates/:id", a(h.ShowTaskTemplate))
-	route(put, "/task-templates/:id", a(pub(h.UpdateTaskTemplate, "task_templates")))
-	route(del, "/task-templates/:id", a(pub(h.DestroyTaskTemplate, "task_templates")))
-	route(post, "/task-templates/:id/toggle", a(pub(h.ToggleTaskTemplate, "task_templates")))
 
 	route(get, "/info-sections", a(h.ListInfoSections))
 	route(get, "/info-sections/options", a(h.InfoSectionOptions))

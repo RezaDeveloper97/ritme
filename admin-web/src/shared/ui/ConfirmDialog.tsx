@@ -35,7 +35,7 @@ export function ConfirmDialog() {
           <h2 id="confirm-title" className="m-0 text-base font-bold">
             {current.title ?? t('title')}
           </h2>
-          <p className="m-0 text-ink-3">{current.message}</p>
+          <p className="m-0 whitespace-pre-line text-ink-3">{current.message}</p>
           <div className="mt-2 flex justify-end gap-2">
             <Button onClick={() => close(false)} autoFocus>
               {t('cancel')}

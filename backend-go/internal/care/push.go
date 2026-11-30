@@ -247,6 +247,9 @@ type PrefsGetter interface {
 // SetPush gives the handlers what the push endpoints need: the VAPID settings and the settings reader.
 func (h *Handlers) SetPush(cfg config.Push, prefs PrefsGetter) {
 	h.push, h.prefs = cfg, prefs
+	if prefs != nil {
+		h.zones = usertz.NewZones(prefs)
+	}
 }
 
 // PushConfig is GET /push/config: the VAPID public key a browser subscribes with (null = web push is off here).
@@ -364,25 +367,35 @@ func (h *Handlers) Upcoming(c fiber.Ctx) error {
 		hours = int(phpval.ToFloat(raw))
 	}
 	loc := civildate.Zone(c)
+	items, err := h.upcomingItems(c, userID, locale, loc, now, hours)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(c, jsonx.Obj("generated_at", now.In(loc).Format(wallClock), "items", items))
+}
+
+// upcomingItems is the list of GET /care/upcoming: userID's reminders that fire in the next hours on the clock
+// loc, rendered in locale, soonest first. Also what the Android app arms from POST /push/native/poll.
+func (h *Handlers) upcomingItems(c context.Context, userID uint64, locale string, loc *time.Location, now time.Time, hours int) ([]*jsonx.OrderedMap, error) {
 	type entry struct {
 		at   time.Time
 		item *jsonx.OrderedMap
 	}
 	var list []entry
-	out := func() error {
+	out := func() ([]*jsonx.OrderedMap, error) {
 		slices.SortStableFunc(list, func(a, b entry) int { return a.at.Compare(b.at) })
 		items := []*jsonx.OrderedMap{}
 		for _, e := range list[:min(len(list), UpcomingMaxItems)] {
 			items = append(items, e.item)
 		}
-		return httpx.OK(c, jsonx.Obj("generated_at", now.In(loc).Format(wallClock), "items", items))
+		return items, nil
 	}
 	if h.prefs == nil {
 		return out()
 	}
 	prefs, err := notifications.Load(c, h.prefs, userID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	prefs = prefs.InZone(loc)
 	from, to := now.Add(time.Second), now.Add(time.Duration(hours)*time.Hour)
@@ -404,13 +417,13 @@ func (h *Handlers) Upcoming(c fiber.Ctx) error {
 	if prefs.Enabled(notifications.Medications) {
 		meds, err := h.q.ListActiveMedications(c, userID)
 		if err != nil {
-			return fmt.Errorf("care: upcoming medications: %w", err)
+			return nil, fmt.Errorf("care: upcoming medications: %w", err)
 		}
 		taken, err := h.q.ListIntakesBetween(c, store.ListIntakesBetweenParams{
 			UserID: userID, FromDate: civildate.FromTime(now.In(loc)), ToDate: civildate.FromTime(to.In(loc)),
 		})
 		if err != nil {
-			return fmt.Errorf("care: upcoming intakes: %w", err)
+			return nil, fmt.Errorf("care: upcoming intakes: %w", err)
 		}
 		n := 0
 		for _, o := range OccurrencesIn(meds, from, to, loc) {
@@ -437,7 +450,7 @@ func (h *Handlers) Upcoming(c fiber.Ctx) error {
 			ToAt:    sql.NullTime{Time: to.Add(MaxRemindOffset), Valid: true},
 		})
 		if err != nil {
-			return fmt.Errorf("care: upcoming appointments: %w", err)
+			return nil, fmt.Errorf("care: upcoming appointments: %w", err)
 		}
 		for _, d := range AppointmentsDue(appts, from, to) {
 			if !notifications.Decide(prefs, notifications.Appointments, d.At, time.Time{}).Send {

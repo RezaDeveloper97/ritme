@@ -280,7 +280,13 @@ type MarkerInput struct {
 	RefText   string
 }
 
+// code is the catalog marker the row means. Only a numeric result is catalogued: the catalog describes measured
+// values (unit, typical range), and a text result under the same printed name is another test — the urinalysis
+// «Glucose: Negative» is not fasting glucose, «WBC 20-25 /hpf» is not the blood count.
 func (in MarkerInput) code(cat *Catalog) sql.NullString {
+	if in.Value == nil {
+		return sql.NullString{}
+	}
 	if mk, ok := cat.Match(in.Name); ok {
 		return sql.NullString{String: mk.Code, Valid: true}
 	}

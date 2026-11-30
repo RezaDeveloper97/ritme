@@ -70,7 +70,7 @@ type Page struct {
 }
 
 // NewPage returns the page with the given sections (registration order = available_sections
-// order); nil sections means the 17 production sections.
+// order); nil sections means the 15 production sections.
 func NewPage(logger *slog.Logger, sections ...Section) *Page {
 	if sections == nil {
 		sections = DefaultSections()
@@ -85,8 +85,8 @@ func NewPage(logger *slog.Logger, sections ...Section) *Page {
 func DefaultSections() []Section {
 	return []Section{
 		headerSection{}, weekCalendarSection{}, nextPeriodSection{}, cyclePredictionSection{},
-		recommendationsSection{}, tasksSection{}, challengeSection{}, doctorReminderSection{},
-		medicationReminderSection{}, smartTipSection{}, affirmationSection{}, weeklySummarySection{},
+		recommendationsSection{}, challengeSection{}, doctorReminderSection{},
+		medicationReminderSection{}, smartTipSection{}, weeklySummarySection{},
 		vitalsSection{}, statusChartsSection{}, articlesSection{}, myCyclesSection{}, cycleSummarySection{},
 	}
 }

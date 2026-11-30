@@ -3,6 +3,7 @@ package home
 import (
 	"math"
 	"slices"
+	"time"
 
 	"github.com/ritme/backend-go/internal/cycle/model"
 	"github.com/ritme/backend-go/internal/enums"
@@ -355,3 +356,6 @@ func intOrNil(p *int) any {
 	}
 	return *p
 }
+
+// dbNow is now() as Eloquent writes it: Tehran wall clock, whole seconds.
+func dbNow(now time.Time) time.Time { return now.In(civildate.Tehran).Truncate(time.Second) }

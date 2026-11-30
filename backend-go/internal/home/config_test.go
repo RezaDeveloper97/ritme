@@ -2,7 +2,6 @@ package home
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"testing"
 
@@ -16,52 +15,11 @@ import (
 // fakeConfigQ serves the whole-table config reads; every other Querier method panics (nil embed).
 type fakeConfigQ struct {
 	store.Querier
-	tasks    []store.ListActiveTaskTemplatesRow
-	affs     []store.ListActiveAffirmationsRow
 	articles []store.ListPublishedHomeArticlesRow
-}
-
-func (f *fakeConfigQ) ListActiveTaskTemplates(context.Context) ([]store.ListActiveTaskTemplatesRow, error) {
-	return f.tasks, nil
-}
-
-func (f *fakeConfigQ) ListActiveAffirmations(context.Context) ([]store.ListActiveAffirmationsRow, error) {
-	return f.affs, nil
 }
 
 func (f *fakeConfigQ) ListPublishedHomeArticles(context.Context) ([]store.ListPublishedHomeArticlesRow, error) {
 	return f.articles, nil
-}
-
-func phaseOf(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
-
-func TestForPhase_MatchesTheSQLScope(t *testing.T) {
-	q := &fakeConfigQ{tasks: []store.ListActiveTaskTemplatesRow{
-		{ID: 1}, {ID: 2, CyclePhase: phaseOf("luteal")}, {ID: 3, CyclePhase: phaseOf("Luteal ")},
-		{ID: 4, CyclePhase: phaseOf("menstrual")},
-	}}
-	ids := func(phase string) []uint64 {
-		rows, err := activeTaskTemplates(context.Background(), q, phase)
-		require.NoError(t, err)
-		out := []uint64{}
-		for _, r := range rows {
-			out = append(out, r.ID)
-		}
-		return out
-	}
-	assert.Equal(t, []uint64{1, 2, 3}, ids("luteal"), "NULL phase + equal under utf8mb4_unicode_ci, in snapshot order")
-	assert.Equal(t, []uint64{1, 4}, ids("menstrual"))
-	assert.Equal(t, []uint64{1}, ids(""), "no phase: only untagged rows")
-	assert.Equal(t, []uint64{1}, ids("0"), `"0" is falsy in PHP`)
-
-	q.affs = []store.ListActiveAffirmationsRow{{ID: 7, CyclePhase: phaseOf("follicular")}, {ID: 8}}
-	rows, err := activeAffirmations(context.Background(), q, "follicular")
-	require.NoError(t, err)
-	assert.Len(t, rows, 2)
-	rows, err = activeAffirmations(context.Background(), q, "luteal")
-	require.NoError(t, err)
-	require.Len(t, rows, 1)
-	assert.Equal(t, uint64(8), rows[0].ID)
 }
 
 func TestJSONOverlaps(t *testing.T) {

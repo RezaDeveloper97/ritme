@@ -382,12 +382,45 @@ export function useActivatePregnancy() {
   });
 }
 
+/**
+ * POST /pregnancy/confirm — the user reviewed the dating and confirmed it
+ * (sets `is_locked`; the profile stays editable). Sent last by the setup.
+ */
+export function useConfirmPregnancy() {
+  const queryClient = useQueryClient();
+  return useMutation<void, unknown, void>({
+    mutationFn: async () => {
+      await apiClient.post('/pregnancy/confirm');
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });
+    },
+  });
+}
+
 /** POST /pregnancy/deactivate — return to cycle mode. */
 export function useDeactivatePregnancy() {
   const queryClient = useQueryClient();
   return useMutation<void, unknown, void>({
     mutationFn: async () => {
       await apiClient.post('/pregnancy/deactivate');
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['message'] });
+    },
+  });
+}
+
+/**
+ * PUT /pregnancy/profile — re-date a running pregnancy (the «edit dates» screen). The server recomputes the
+ * confidence, the due date and the engine revision; every pregnancy read and the daily messages depend on them.
+ */
+export function useUpdatePregnancyProfile() {
+  const queryClient = useQueryClient();
+  return useMutation<void, unknown, Partial<OnboardingInput>>({
+    mutationFn: async (input) => {
+      await apiClient.put('/pregnancy/profile', compact(input));
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { useCurrentAdmin } from '@/features/auth';
@@ -10,6 +10,7 @@ import { blankToNull } from '@/shared/lib';
 import {
   Badge,
   Button,
+  CheckboxGrid,
   ErrorState,
   PageHeader,
   Panel,
@@ -89,7 +90,14 @@ export function DepartmentsScreen() {
             </ul>
           </Panel>
           {editing === 'new' || current ? (
-            <DepartmentForm key={editing === 'new' ? 'new' : current?.id} row={current} limits={query.data.limits} onDone={() => setEditing(null)} />
+            <DepartmentForm
+              key={editing === 'new' ? 'new' : current?.id}
+              row={current}
+              limits={query.data.limits}
+              profileKeys={query.data.profile_keys}
+              alwaysSent={query.data.always_sent}
+              onDone={() => setEditing(null)}
+            />
           ) : (
             <Panel>
               <p className="m-0 text-muted">{t('pick')}</p>
@@ -101,9 +109,30 @@ export function DepartmentsScreen() {
   );
 }
 
+const PROFILE_KEY_LABELS = ['age', 'life_mode', 'pregnancy', 'basics', 'cycle', 'recent_logs', 'pregnancies', 'conditions',
+  'medications', 'allergies', 'labs'] as const;
+type ProfileKeyLabel = (typeof PROFILE_KEY_LABELS)[number] | 'other';
+
+/** A profile key → its message key (an unknown key, e.g. a newer server, shows as «other»). */
+function profileKeyLabel(key: string): ProfileKeyLabel {
+  return PROFILE_KEY_LABELS.find((k) => k === key) ?? 'other';
+}
+
 const listText = (v: Record<string, string[]>, lang: string) => (v[lang] ?? []).join('\n');
 
-function DepartmentForm({ row, limits, onDone }: { row: Department | null; limits: Record<string, number>; onDone: () => void }) {
+function DepartmentForm({
+  row,
+  limits,
+  profileKeys,
+  alwaysSent,
+  onDone,
+}: {
+  row: Department | null;
+  limits: Record<string, number>;
+  profileKeys: readonly string[];
+  alwaysSent: readonly string[];
+  onDone: () => void;
+}) {
   const t = useTranslations('assistantDepartments');
   const notifyError = useNotifyError();
   const languages = useContentLanguages();
@@ -123,6 +152,9 @@ function DepartmentForm({ row, limits, onDone }: { row: Department | null; limit
   const [prompt, setPrompt] = useState(row?.system_prompt ?? '');
   const [guardrails, setGuardrails] = useState(row?.guardrails ?? '');
   const [active, setActive] = useState(row?.is_active ?? false);
+  const locale = useLocale();
+  const [allParts, setAllParts] = useState(row ? row.profile_keys === null : true);
+  const [parts, setParts] = useState<string[]>(row?.profile_keys ?? [...profileKeys]);
   const err = (f: string) => fieldError(save.error, f);
 
   const cleanT = (v: Translations) => {
@@ -151,6 +183,7 @@ function DepartmentForm({ row, limits, onDone }: { row: Department | null; limit
         quick_replies: toLists(quick),
         system_prompt: prompt,
         guardrails: blankToNull(guardrails),
+        profile_keys: allParts ? null : parts,
         is_active: active,
       },
       {
@@ -224,6 +257,21 @@ function DepartmentForm({ row, limits, onDone }: { row: Department | null; limit
           error={err('guardrails')}
           onChange={(e) => setGuardrails(e.target.value)}
         />
+        <div className="flex flex-col gap-3 rounded-lg border border-line p-3">
+          <Switch label={t('profileAll')} hint={t('profileAllHint')} checked={allParts} onChange={setAllParts} />
+          {allParts ? null : (
+            <CheckboxGrid
+              label={t('profileParts')}
+              hint={t('profilePartsHint', {
+                always: new Intl.ListFormat(locale).format(alwaysSent.map((k) => t(`profileKey.${profileKeyLabel(k)}`))),
+              })}
+              options={profileKeys.map((k) => ({ value: k, label: t(`profileKey.${profileKeyLabel(k)}`) }))}
+              value={parts}
+              onChange={setParts}
+              error={err('profile_keys')}
+            />
+          )}
+        </div>
         <Switch label={t('activeLabel')} hint={row?.needs_review ? t('activeBlocked') : t('activeHint')} checked={active} onChange={setActive} />
         {err('is_active') ? <span className="field-error" role="alert">{err('is_active')}</span> : null}
         <div className="flex gap-2">

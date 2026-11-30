@@ -29,8 +29,8 @@ interface Props {
 export function WeekRing({ week, label, children }: Props) {
   const current = Math.min(V2_TERM_WEEKS, Math.max(1, week)) - 1;
   return (
-    <div className="pgn-ring" role="img" aria-label={label}>
-      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden focusable="false">
+    <div className="pgn-ring">
+      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={label} focusable="false">
         {DOTS.map((d, i) => (
           <circle
             key={i}

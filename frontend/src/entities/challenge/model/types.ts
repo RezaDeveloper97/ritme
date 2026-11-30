@@ -9,9 +9,10 @@ export interface ChallengeCycleDayRange {
 }
 
 /**
- * Today's challenge: one task an admin authored, which the user can tick off.
- * The backend picks it (by cycle day and recent logs) and the app only renders
- * it — there is deliberately no streak, score or progression attached.
+ * Today's suggestion («پیشنهاد امروز»): one small thing to do today that an
+ * admin authored and the backend picked for her situation (mode, cycle phase,
+ * what she logged today). The app only renders it; the «انجام شد» tick is kept
+ * on the device, so `isCompleted` from the API is always false.
  */
 export interface TodayChallenge {
   id: number;
@@ -26,11 +27,5 @@ export interface TodayChallenge {
   cycleDay: number | null;
   /** The day range this challenge is targeted at. */
   cycleDayRange: ChallengeCycleDayRange;
-  isCompleted: boolean;
-}
-
-/** What `POST /home/challenges/{id}/toggle` reports back. */
-export interface ChallengeToggleResult {
-  challengeId: number;
   isCompleted: boolean;
 }

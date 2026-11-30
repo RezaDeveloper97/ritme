@@ -43,6 +43,17 @@ type Handlers struct {
 	mq     *mstore.Queries    // smart messages v2 rules (B-N9-05, rules.go)
 	user   *messages.Handlers // the user-facing engine: facts of a real user for the preview
 	logger *slog.Logger
+	// textOnly (D-217): the rules are the engine's — an admin edits a rule's texts and approves them, nothing else.
+	textOnly bool
+}
+
+// TextOnly makes the rule endpoints text-only (D-217, user decision 2026-11-29): POST and DELETE answer 409
+// rules_fixed, and PUT keeps every stored structural field (level, kind, priority, placement, conditions,
+// exceptions, caps, schedule, audience, topics, variants weights, rule_key, title) and writes only the content.
+// Editable rules created conflicts between hand-made conditions; when and where a message shows is the engine's.
+func (h *Handlers) TextOnly() *Handlers {
+	h.textOnly = true
+	return h
 }
 
 // New builds the handlers.

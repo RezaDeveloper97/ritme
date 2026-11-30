@@ -42,17 +42,6 @@ func (q *Queries) ArticleSlugTaken(ctx context.Context, arg ArticleSlugTakenPara
 	return taken, err
 }
 
-const challengeExists = `-- name: ChallengeExists :one
-SELECT EXISTS(SELECT 1 FROM ` + "`" + `challenges` + "`" + ` WHERE id = ?) AS found
-`
-
-func (q *Queries) ChallengeExists(ctx context.Context, id uint64) (bool, error) {
-	row := q.db.QueryRowContext(ctx, challengeExists, id)
-	var found bool
-	err := row.Scan(&found)
-	return found, err
-}
-
 const clearOtherDefaultLanguages = `-- name: ClearOtherDefaultLanguages :exec
 UPDATE ` + "`" + `languages` + "`" + ` SET is_default = 0, updated_at = ? WHERE id <> ? AND is_default = 1
 `
@@ -93,124 +82,6 @@ func (q *Queries) CloneMessageContents(ctx context.Context, arg CloneMessageCont
 	)
 }
 
-const completionTotals = `-- name: CompletionTotals :one
-
-SELECT COUNT(*) AS total, COUNT(DISTINCT c.user_id) AS users
-FROM ` + "`" + `user_challenge_completions` + "`" + ` c
-WHERE (c.challenge_id = ? OR ? = 0)
-  AND c.completion_date >= ? AND c.completion_date <= ?
-  AND (? = '%' OR EXISTS (
-        SELECT 1 FROM ` + "`" + `users` + "`" + ` u WHERE u.id = c.user_id
-          AND (IFNULL(u.name, '') LIKE ? OR IFNULL(u.mobile, '') LIKE ?)))
-`
-
-type CompletionTotalsParams struct {
-	ChallengeID uint64
-	DateFrom    civildate.Date
-	DateTo      civildate.Date
-	Pattern     sql.NullString
-}
-
-type CompletionTotalsRow struct {
-	Total int64
-	Users int64
-}
-
-// ---------------------------------------------------------------------------
-// Challenge completions report (ChallengeCompletionController). challenge_id = 0: all;
-// the date range is inclusive; pattern searches the user's name and mobile.
-func (q *Queries) CompletionTotals(ctx context.Context, arg CompletionTotalsParams) (CompletionTotalsRow, error) {
-	row := q.db.QueryRowContext(ctx, completionTotals,
-		arg.ChallengeID,
-		arg.ChallengeID,
-		arg.DateFrom,
-		arg.DateTo,
-		arg.Pattern,
-		arg.Pattern,
-		arg.Pattern,
-	)
-	var i CompletionTotalsRow
-	err := row.Scan(&i.Total, &i.Users)
-	return i, err
-}
-
-const completionsPerChallenge = `-- name: CompletionsPerChallenge :many
-SELECT c.challenge_id, ch.title AS challenge_title, COUNT(*) AS completions, COUNT(DISTINCT c.user_id) AS users
-FROM ` + "`" + `user_challenge_completions` + "`" + ` c
-LEFT JOIN ` + "`" + `challenges` + "`" + ` ch ON ch.id = c.challenge_id
-WHERE (c.challenge_id = ? OR ? = 0)
-  AND c.completion_date >= ? AND c.completion_date <= ?
-  AND (? = '%' OR EXISTS (
-        SELECT 1 FROM ` + "`" + `users` + "`" + ` u WHERE u.id = c.user_id
-          AND (IFNULL(u.name, '') LIKE ? OR IFNULL(u.mobile, '') LIKE ?)))
-GROUP BY c.challenge_id, ch.title
-ORDER BY completions DESC, c.challenge_id
-`
-
-type CompletionsPerChallengeParams struct {
-	ChallengeID uint64
-	DateFrom    civildate.Date
-	DateTo      civildate.Date
-	Pattern     sql.NullString
-}
-
-type CompletionsPerChallengeRow struct {
-	ChallengeID    uint64
-	ChallengeTitle db.NullRawJSON
-	Completions    int64
-	Users          int64
-}
-
-func (q *Queries) CompletionsPerChallenge(ctx context.Context, arg CompletionsPerChallengeParams) ([]CompletionsPerChallengeRow, error) {
-	rows, err := q.db.QueryContext(ctx, completionsPerChallenge,
-		arg.ChallengeID,
-		arg.ChallengeID,
-		arg.DateFrom,
-		arg.DateTo,
-		arg.Pattern,
-		arg.Pattern,
-		arg.Pattern,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []CompletionsPerChallengeRow{}
-	for rows.Next() {
-		var i CompletionsPerChallengeRow
-		if err := rows.Scan(
-			&i.ChallengeID,
-			&i.ChallengeTitle,
-			&i.Completions,
-			&i.Users,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const countAdminAffirmations = `-- name: CountAdminAffirmations :one
-
-SELECT COUNT(*) FROM ` + "`" + `affirmations` + "`" + `
-`
-
-// ---------------------------------------------------------------------------
-// Affirmations
-func (q *Queries) CountAdminAffirmations(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countAdminAffirmations)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const countAdminArticles = `-- name: CountAdminArticles :one
 
 
@@ -218,8 +89,8 @@ SELECT COUNT(*) FROM ` + "`" + `articles` + "`" + `
 `
 
 // Admin API II (T-M2-21): content CRUD, smart messages and languages.
-// Ported from backend/app/Http/Controllers/Admin/{Article,Affirmation,Challenge,ChallengeCompletion,
-// Recommendation,Banner,TaskTemplate,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
+// Ported from backend/app/Http/Controllers/Admin/{Article,Challenge,
+// Recommendation,Banner,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
 // and App\Services\Language\LanguageProvisioner.
 //
 // Optional filters use patterns instead of flags (sqlc cannot type bare flags for MySQL):
@@ -258,9 +129,6 @@ WHERE (IFNULL(category, '') LIKE CAST(? AS CHAR)
        OR IFNULL(description, '') LIKE CAST(? AS CHAR)
        OR IFNULL(description, '') LIKE CAST(? AS CHAR))
   AND is_active >= ? AND is_active <= ?
-  AND (((cycle_day_from IS NULL OR cycle_day_from <= ?) AND (cycle_day_to IS NULL OR cycle_day_to >= ?))
-       OR (cycle_day_from IS NULL AND cycle_day_to IS NULL)
-       OR ? = 0)
 `
 
 type CountAdminChallengesParams struct {
@@ -268,12 +136,12 @@ type CountAdminChallengesParams struct {
 	JsonPattern interface{}
 	ActiveMin   bool
 	ActiveMax   bool
-	Day         sql.NullInt16
 }
 
 // ---------------------------------------------------------------------------
-// Challenges (ChallengeController::filtered). day = 0: no cycle-day filter; otherwise
-// Challenge::scopeForCycleDay (untargeted rows match every day).
+// «پیشنهاد امروز» (daily suggestions, D-219; the `challenges` table). Search on category, title and description
+// (plain and JSON-escaped); `conditions` is the mode / phase / symptom JSON, NULL = a general suggestion. The legacy
+// cycle_day_from / cycle_day_to columns are left untouched (production Laravel still reads them).
 func (q *Queries) CountAdminChallenges(ctx context.Context, arg CountAdminChallengesParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, countAdminChallenges,
 		arg.Pattern,
@@ -283,9 +151,6 @@ func (q *Queries) CountAdminChallenges(ctx context.Context, arg CountAdminChalle
 		arg.JsonPattern,
 		arg.ActiveMin,
 		arg.ActiveMax,
-		arg.Day,
-		arg.Day,
-		arg.Day,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -350,55 +215,6 @@ func (q *Queries) CountAdminRecommendations(ctx context.Context, arg CountAdminR
 	var count int64
 	err := row.Scan(&count)
 	return count, err
-}
-
-const countAdminTaskTemplates = `-- name: CountAdminTaskTemplates :one
-
-SELECT COUNT(*) FROM ` + "`" + `task_templates` + "`" + `
-`
-
-// ---------------------------------------------------------------------------
-// Task templates
-func (q *Queries) CountAdminTaskTemplates(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countAdminTaskTemplates)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
-const countCompletionsOn = `-- name: CountCompletionsOn :one
-SELECT COUNT(*) FROM ` + "`" + `user_challenge_completions` + "`" + ` WHERE completion_date = ?
-`
-
-func (q *Queries) CountCompletionsOn(ctx context.Context, completionDate civildate.Date) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countCompletionsOn, completionDate)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
-const createAffirmation = `-- name: CreateAffirmation :execresult
-INSERT INTO ` + "`" + `affirmations` + "`" + ` (text, cycle_phase, is_active, sort_order, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?)
-`
-
-type CreateAffirmationParams struct {
-	Text       json.RawMessage
-	CyclePhase sql.NullString
-	IsActive   bool
-	SortOrder  int32
-	Now        sql.NullTime
-}
-
-func (q *Queries) CreateAffirmation(ctx context.Context, arg CreateAffirmationParams) (sql.Result, error) {
-	return q.db.ExecContext(ctx, createAffirmation,
-		arg.Text,
-		arg.CyclePhase,
-		arg.IsActive,
-		arg.SortOrder,
-		arg.Now,
-		arg.Now,
-	)
 }
 
 const createArticle = `-- name: CreateArticle :execresult
@@ -490,30 +306,27 @@ func (q *Queries) CreateBanner(ctx context.Context, arg CreateBannerParams) (sql
 }
 
 const createChallenge = `-- name: CreateChallenge :execresult
-INSERT INTO ` + "`" + `challenges` + "`" + ` (title, description, cycle_day_from, cycle_day_to, category, is_active, sort_order,
-                          created_at, updated_at)
-VALUES (?, ?, ?, ?,
-        ?, ?, ?, ?, ?)
+INSERT INTO ` + "`" + `challenges` + "`" + ` (title, description, category, conditions, is_active, sort_order, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?,
+        ?, ?, ?)
 `
 
 type CreateChallengeParams struct {
-	Title        json.RawMessage
-	Description  db.NullRawJSON
-	CycleDayFrom sql.NullInt16
-	CycleDayTo   sql.NullInt16
-	Category     sql.NullString
-	IsActive     bool
-	SortOrder    int32
-	Now          sql.NullTime
+	Title       json.RawMessage
+	Description db.NullRawJSON
+	Category    sql.NullString
+	Conditions  db.NullRawJSON
+	IsActive    bool
+	SortOrder   int32
+	Now         sql.NullTime
 }
 
 func (q *Queries) CreateChallenge(ctx context.Context, arg CreateChallengeParams) (sql.Result, error) {
 	return q.db.ExecContext(ctx, createChallenge,
 		arg.Title,
 		arg.Description,
-		arg.CycleDayFrom,
-		arg.CycleDayTo,
 		arg.Category,
+		arg.Conditions,
 		arg.IsActive,
 		arg.SortOrder,
 		arg.Now,
@@ -700,48 +513,6 @@ func (q *Queries) CreateRecommendation(ctx context.Context, arg CreateRecommenda
 	)
 }
 
-const createTaskTemplate = `-- name: CreateTaskTemplate :execresult
-INSERT INTO ` + "`" + `task_templates` + "`" + ` (` + "`" + `key` + "`" + `, title, description, category, icon, cycle_phase, is_active, sort_order,
-                              created_at, updated_at)
-VALUES (?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?)
-`
-
-type CreateTaskTemplateParams struct {
-	TemplateKey string
-	Title       json.RawMessage
-	Description db.NullRawJSON
-	Category    string
-	Icon        sql.NullString
-	CyclePhase  sql.NullString
-	IsActive    bool
-	SortOrder   int32
-	Now         sql.NullTime
-}
-
-func (q *Queries) CreateTaskTemplate(ctx context.Context, arg CreateTaskTemplateParams) (sql.Result, error) {
-	return q.db.ExecContext(ctx, createTaskTemplate,
-		arg.TemplateKey,
-		arg.Title,
-		arg.Description,
-		arg.Category,
-		arg.Icon,
-		arg.CyclePhase,
-		arg.IsActive,
-		arg.SortOrder,
-		arg.Now,
-		arg.Now,
-	)
-}
-
-const deleteAffirmation = `-- name: DeleteAffirmation :execresult
-DELETE FROM ` + "`" + `affirmations` + "`" + ` WHERE id = ?
-`
-
-func (q *Queries) DeleteAffirmation(ctx context.Context, id uint64) (sql.Result, error) {
-	return q.db.ExecContext(ctx, deleteAffirmation, id)
-}
-
 const deleteArticle = `-- name: DeleteArticle :execresult
 DELETE FROM ` + "`" + `articles` + "`" + ` WHERE id = ?
 `
@@ -815,14 +586,6 @@ func (q *Queries) DeleteRecommendation(ctx context.Context, id uint64) (sql.Resu
 	return q.db.ExecContext(ctx, deleteRecommendation, id)
 }
 
-const deleteTaskTemplate = `-- name: DeleteTaskTemplate :execresult
-DELETE FROM ` + "`" + `task_templates` + "`" + ` WHERE id = ?
-`
-
-func (q *Queries) DeleteTaskTemplate(ctx context.Context, id uint64) (sql.Result, error) {
-	return q.db.ExecContext(ctx, deleteTaskTemplate, id)
-}
-
 const firstActiveLanguageID = `-- name: FirstActiveLanguageID :one
 SELECT id FROM ` + "`" + `languages` + "`" + ` WHERE is_active = 1 ORDER BY sort_order, id LIMIT 1
 `
@@ -832,25 +595,6 @@ func (q *Queries) FirstActiveLanguageID(ctx context.Context) (uint64, error) {
 	var id uint64
 	err := row.Scan(&id)
 	return id, err
-}
-
-const getAffirmation = `-- name: GetAffirmation :one
-SELECT id, text, cycle_phase, is_active, sort_order, created_at, updated_at FROM ` + "`" + `affirmations` + "`" + ` WHERE id = ? LIMIT 1
-`
-
-func (q *Queries) GetAffirmation(ctx context.Context, id uint64) (Affirmation, error) {
-	row := q.db.QueryRowContext(ctx, getAffirmation, id)
-	var i Affirmation
-	err := row.Scan(
-		&i.ID,
-		&i.Text,
-		&i.CyclePhase,
-		&i.IsActive,
-		&i.SortOrder,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
 }
 
 const getArticle = `-- name: GetArticle :one
@@ -909,7 +653,7 @@ func (q *Queries) GetBanner(ctx context.Context, id uint64) (Banner, error) {
 }
 
 const getChallenge = `-- name: GetChallenge :one
-SELECT id, slug, title, description, cycle_day_from, cycle_day_to, category, is_active, sort_order, created_at, updated_at FROM ` + "`" + `challenges` + "`" + ` WHERE id = ? LIMIT 1
+SELECT id, slug, title, description, cycle_day_from, cycle_day_to, category, is_active, sort_order, created_at, updated_at, conditions FROM ` + "`" + `challenges` + "`" + ` WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetChallenge(ctx context.Context, id uint64) (Challenge, error) {
@@ -927,6 +671,7 @@ func (q *Queries) GetChallenge(ctx context.Context, id uint64) (Challenge, error
 		&i.SortOrder,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Conditions,
 	)
 	return i, err
 }
@@ -1074,29 +819,6 @@ func (q *Queries) GetRecommendation(ctx context.Context, id uint64) (Recommendat
 	return i, err
 }
 
-const getTaskTemplate = `-- name: GetTaskTemplate :one
-SELECT id, ` + "`" + `key` + "`" + `, title, description, category, icon, cycle_phase, is_active, sort_order, created_at, updated_at FROM ` + "`" + `task_templates` + "`" + ` WHERE id = ? LIMIT 1
-`
-
-func (q *Queries) GetTaskTemplate(ctx context.Context, id uint64) (TaskTemplate, error) {
-	row := q.db.QueryRowContext(ctx, getTaskTemplate, id)
-	var i TaskTemplate
-	err := row.Scan(
-		&i.ID,
-		&i.Key,
-		&i.Title,
-		&i.Description,
-		&i.Category,
-		&i.Icon,
-		&i.CyclePhase,
-		&i.IsActive,
-		&i.SortOrder,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const infoSectionKeyTaken = `-- name: InfoSectionKeyTaken :one
 SELECT EXISTS(SELECT 1 FROM ` + "`" + `info_sections` + "`" + `
               WHERE ` + "`" + `group` + "`" + ` = ? AND ` + "`" + `key` + "`" + ` = ? AND id <> ?) AS taken
@@ -1130,46 +852,6 @@ func (q *Queries) LanguageCodeTaken(ctx context.Context, arg LanguageCodeTakenPa
 	var taken bool
 	err := row.Scan(&taken)
 	return taken, err
-}
-
-const listAdminAffirmations = `-- name: ListAdminAffirmations :many
-SELECT id, text, cycle_phase, is_active, sort_order, created_at, updated_at FROM ` + "`" + `affirmations` + "`" + ` ORDER BY sort_order, id DESC LIMIT ? OFFSET ?
-`
-
-type ListAdminAffirmationsParams struct {
-	Limit  int32
-	Offset int32
-}
-
-func (q *Queries) ListAdminAffirmations(ctx context.Context, arg ListAdminAffirmationsParams) ([]Affirmation, error) {
-	rows, err := q.db.QueryContext(ctx, listAdminAffirmations, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Affirmation{}
-	for rows.Next() {
-		var i Affirmation
-		if err := rows.Scan(
-			&i.ID,
-			&i.Text,
-			&i.CyclePhase,
-			&i.IsActive,
-			&i.SortOrder,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listAdminArticles = `-- name: ListAdminArticles :many
@@ -1271,15 +953,12 @@ func (q *Queries) ListAdminBanners(ctx context.Context, arg ListAdminBannersPara
 }
 
 const listAdminChallenges = `-- name: ListAdminChallenges :many
-SELECT id, slug, title, description, cycle_day_from, cycle_day_to, category, is_active, sort_order, created_at, updated_at FROM ` + "`" + `challenges` + "`" + `
+SELECT id, slug, title, description, cycle_day_from, cycle_day_to, category, is_active, sort_order, created_at, updated_at, conditions FROM ` + "`" + `challenges` + "`" + `
 WHERE (IFNULL(category, '') LIKE CAST(? AS CHAR)
        OR title LIKE CAST(? AS CHAR) OR title LIKE CAST(? AS CHAR)
        OR IFNULL(description, '') LIKE CAST(? AS CHAR)
        OR IFNULL(description, '') LIKE CAST(? AS CHAR))
   AND is_active >= ? AND is_active <= ?
-  AND (((cycle_day_from IS NULL OR cycle_day_from <= ?) AND (cycle_day_to IS NULL OR cycle_day_to >= ?))
-       OR (cycle_day_from IS NULL AND cycle_day_to IS NULL)
-       OR ? = 0)
 ORDER BY sort_order, id DESC
 LIMIT ? OFFSET ?
 `
@@ -1289,7 +968,6 @@ type ListAdminChallengesParams struct {
 	JsonPattern interface{}
 	ActiveMin   bool
 	ActiveMax   bool
-	Day         sql.NullInt16
 	Limit       int32
 	Offset      int32
 }
@@ -1303,9 +981,6 @@ func (q *Queries) ListAdminChallenges(ctx context.Context, arg ListAdminChalleng
 		arg.JsonPattern,
 		arg.ActiveMin,
 		arg.ActiveMax,
-		arg.Day,
-		arg.Day,
-		arg.Day,
 		arg.Limit,
 		arg.Offset,
 	)
@@ -1328,6 +1003,7 @@ func (q *Queries) ListAdminChallenges(ctx context.Context, arg ListAdminChalleng
 			&i.SortOrder,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Conditions,
 		); err != nil {
 			return nil, err
 		}
@@ -1501,50 +1177,6 @@ func (q *Queries) ListAdminRecommendations(ctx context.Context, arg ListAdminRec
 	return items, nil
 }
 
-const listAdminTaskTemplates = `-- name: ListAdminTaskTemplates :many
-SELECT id, ` + "`" + `key` + "`" + `, title, description, category, icon, cycle_phase, is_active, sort_order, created_at, updated_at FROM ` + "`" + `task_templates` + "`" + ` ORDER BY sort_order, id DESC LIMIT ? OFFSET ?
-`
-
-type ListAdminTaskTemplatesParams struct {
-	Limit  int32
-	Offset int32
-}
-
-func (q *Queries) ListAdminTaskTemplates(ctx context.Context, arg ListAdminTaskTemplatesParams) ([]TaskTemplate, error) {
-	rows, err := q.db.QueryContext(ctx, listAdminTaskTemplates, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []TaskTemplate{}
-	for rows.Next() {
-		var i TaskTemplate
-		if err := rows.Scan(
-			&i.ID,
-			&i.Key,
-			&i.Title,
-			&i.Description,
-			&i.Category,
-			&i.Icon,
-			&i.CyclePhase,
-			&i.IsActive,
-			&i.SortOrder,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listAllLanguages = `-- name: ListAllLanguages :many
 
 SELECT id, code, name, english_name, direction, is_active, is_default, sort_order, created_at, updated_at FROM ` + "`" + `languages` + "`" + ` ORDER BY sort_order, id
@@ -1615,116 +1247,6 @@ func (q *Queries) ListBannerStats(ctx context.Context, arg ListBannerStatsParams
 	for rows.Next() {
 		var i ListBannerStatsRow
 		if err := rows.Scan(&i.Day, &i.Impressions, &i.Clicks); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listChallengeTitles = `-- name: ListChallengeTitles :many
-SELECT id, title FROM ` + "`" + `challenges` + "`" + ` ORDER BY sort_order, id
-`
-
-type ListChallengeTitlesRow struct {
-	ID    uint64
-	Title json.RawMessage
-}
-
-// Challenge::orderBy('sort_order')->orderBy('id')->get(['id', 'title']) (report filter).
-func (q *Queries) ListChallengeTitles(ctx context.Context) ([]ListChallengeTitlesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listChallengeTitles)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListChallengeTitlesRow{}
-	for rows.Next() {
-		var i ListChallengeTitlesRow
-		if err := rows.Scan(&i.ID, &i.Title); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCompletions = `-- name: ListCompletions :many
-SELECT c.id, c.user_id, c.challenge_id, c.completion_date, c.completed_at,
-       u.name AS user_name, u.mobile AS user_mobile, ch.title AS challenge_title
-FROM ` + "`" + `user_challenge_completions` + "`" + ` c
-LEFT JOIN ` + "`" + `users` + "`" + ` u ON u.id = c.user_id
-LEFT JOIN ` + "`" + `challenges` + "`" + ` ch ON ch.id = c.challenge_id
-WHERE (c.challenge_id = ? OR ? = 0)
-  AND c.completion_date >= ? AND c.completion_date <= ?
-  AND (? = '%' OR EXISTS (
-        SELECT 1 FROM ` + "`" + `users` + "`" + ` su WHERE su.id = c.user_id
-          AND (IFNULL(su.name, '') LIKE ? OR IFNULL(su.mobile, '') LIKE ?)))
-ORDER BY c.completion_date DESC, c.id DESC
-LIMIT ? OFFSET ?
-`
-
-type ListCompletionsParams struct {
-	ChallengeID uint64
-	DateFrom    civildate.Date
-	DateTo      civildate.Date
-	Pattern     sql.NullString
-	Limit       int32
-	Offset      int32
-}
-
-type ListCompletionsRow struct {
-	ID             uint64
-	UserID         uint64
-	ChallengeID    uint64
-	CompletionDate civildate.Date
-	CompletedAt    sql.NullTime
-	UserName       sql.NullString
-	UserMobile     sql.NullString
-	ChallengeTitle db.NullRawJSON
-}
-
-func (q *Queries) ListCompletions(ctx context.Context, arg ListCompletionsParams) ([]ListCompletionsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCompletions,
-		arg.ChallengeID,
-		arg.ChallengeID,
-		arg.DateFrom,
-		arg.DateTo,
-		arg.Pattern,
-		arg.Pattern,
-		arg.Pattern,
-		arg.Limit,
-		arg.Offset,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListCompletionsRow{}
-	for rows.Next() {
-		var i ListCompletionsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.UserID,
-			&i.ChallengeID,
-			&i.CompletionDate,
-			&i.CompletedAt,
-			&i.UserName,
-			&i.UserMobile,
-			&i.ChallengeTitle,
-		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1983,36 +1505,6 @@ func (q *Queries) SetLanguageDefault(ctx context.Context, arg SetLanguageDefault
 	return err
 }
 
-const taskTemplateKeyTaken = `-- name: TaskTemplateKeyTaken :one
-SELECT EXISTS(SELECT 1 FROM ` + "`" + `task_templates` + "`" + ` WHERE ` + "`" + `key` + "`" + ` = ? AND id <> ?) AS taken
-`
-
-type TaskTemplateKeyTakenParams struct {
-	TemplateKey string
-	ExceptID    uint64
-}
-
-func (q *Queries) TaskTemplateKeyTaken(ctx context.Context, arg TaskTemplateKeyTakenParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, taskTemplateKeyTaken, arg.TemplateKey, arg.ExceptID)
-	var taken bool
-	err := row.Scan(&taken)
-	return taken, err
-}
-
-const toggleAffirmation = `-- name: ToggleAffirmation :exec
-UPDATE ` + "`" + `affirmations` + "`" + ` SET is_active = NOT is_active, updated_at = ? WHERE id = ?
-`
-
-type ToggleAffirmationParams struct {
-	Now sql.NullTime
-	ID  uint64
-}
-
-func (q *Queries) ToggleAffirmation(ctx context.Context, arg ToggleAffirmationParams) error {
-	_, err := q.db.ExecContext(ctx, toggleAffirmation, arg.Now, arg.ID)
-	return err
-}
-
 const toggleBanner = `-- name: ToggleBanner :exec
 UPDATE ` + "`" + `banners` + "`" + ` SET is_active = NOT is_active, updated_at = ? WHERE id = ?
 `
@@ -2094,48 +1586,6 @@ type ToggleRecommendationParams struct {
 
 func (q *Queries) ToggleRecommendation(ctx context.Context, arg ToggleRecommendationParams) error {
 	_, err := q.db.ExecContext(ctx, toggleRecommendation, arg.Now, arg.ID)
-	return err
-}
-
-const toggleTaskTemplate = `-- name: ToggleTaskTemplate :exec
-UPDATE ` + "`" + `task_templates` + "`" + ` SET is_active = NOT is_active, updated_at = ? WHERE id = ?
-`
-
-type ToggleTaskTemplateParams struct {
-	Now sql.NullTime
-	ID  uint64
-}
-
-func (q *Queries) ToggleTaskTemplate(ctx context.Context, arg ToggleTaskTemplateParams) error {
-	_, err := q.db.ExecContext(ctx, toggleTaskTemplate, arg.Now, arg.ID)
-	return err
-}
-
-const updateAffirmation = `-- name: UpdateAffirmation :exec
-UPDATE ` + "`" + `affirmations` + "`" + `
-SET text = ?, cycle_phase = ?, is_active = ?,
-    sort_order = ?, updated_at = ?
-WHERE id = ?
-`
-
-type UpdateAffirmationParams struct {
-	Text       json.RawMessage
-	CyclePhase sql.NullString
-	IsActive   bool
-	SortOrder  int32
-	Now        sql.NullTime
-	ID         uint64
-}
-
-func (q *Queries) UpdateAffirmation(ctx context.Context, arg UpdateAffirmationParams) error {
-	_, err := q.db.ExecContext(ctx, updateAffirmation,
-		arg.Text,
-		arg.CyclePhase,
-		arg.IsActive,
-		arg.SortOrder,
-		arg.Now,
-		arg.ID,
-	)
 	return err
 }
 
@@ -2237,31 +1687,29 @@ func (q *Queries) UpdateBanner(ctx context.Context, arg UpdateBannerParams) erro
 
 const updateChallenge = `-- name: UpdateChallenge :exec
 UPDATE ` + "`" + `challenges` + "`" + `
-SET title = ?, description = ?, cycle_day_from = ?,
-    cycle_day_to = ?, category = ?, is_active = ?,
-    sort_order = ?, updated_at = ?
+SET title = ?, description = ?, category = ?,
+    conditions = ?, is_active = ?, sort_order = ?,
+    updated_at = ?
 WHERE id = ?
 `
 
 type UpdateChallengeParams struct {
-	Title        json.RawMessage
-	Description  db.NullRawJSON
-	CycleDayFrom sql.NullInt16
-	CycleDayTo   sql.NullInt16
-	Category     sql.NullString
-	IsActive     bool
-	SortOrder    int32
-	Now          sql.NullTime
-	ID           uint64
+	Title       json.RawMessage
+	Description db.NullRawJSON
+	Category    sql.NullString
+	Conditions  db.NullRawJSON
+	IsActive    bool
+	SortOrder   int32
+	Now         sql.NullTime
+	ID          uint64
 }
 
 func (q *Queries) UpdateChallenge(ctx context.Context, arg UpdateChallengeParams) error {
 	_, err := q.db.ExecContext(ctx, updateChallenge,
 		arg.Title,
 		arg.Description,
-		arg.CycleDayFrom,
-		arg.CycleDayTo,
 		arg.Category,
+		arg.Conditions,
 		arg.IsActive,
 		arg.SortOrder,
 		arg.Now,
@@ -2483,43 +1931,6 @@ func (q *Queries) UpdateRecommendation(ctx context.Context, arg UpdateRecommenda
 		arg.CyclePhase,
 		arg.CycleSubphases,
 		arg.SymptomTrigger,
-		arg.IsActive,
-		arg.SortOrder,
-		arg.Now,
-		arg.ID,
-	)
-	return err
-}
-
-const updateTaskTemplate = `-- name: UpdateTaskTemplate :exec
-UPDATE ` + "`" + `task_templates` + "`" + `
-SET ` + "`" + `key` + "`" + ` = ?, title = ?, description = ?,
-    category = ?, icon = ?, cycle_phase = ?,
-    is_active = ?, sort_order = ?, updated_at = ?
-WHERE id = ?
-`
-
-type UpdateTaskTemplateParams struct {
-	TemplateKey string
-	Title       json.RawMessage
-	Description db.NullRawJSON
-	Category    string
-	Icon        sql.NullString
-	CyclePhase  sql.NullString
-	IsActive    bool
-	SortOrder   int32
-	Now         sql.NullTime
-	ID          uint64
-}
-
-func (q *Queries) UpdateTaskTemplate(ctx context.Context, arg UpdateTaskTemplateParams) error {
-	_, err := q.db.ExecContext(ctx, updateTaskTemplate,
-		arg.TemplateKey,
-		arg.Title,
-		arg.Description,
-		arg.Category,
-		arg.Icon,
-		arg.CyclePhase,
 		arg.IsActive,
 		arg.SortOrder,
 		arg.Now,

@@ -64,6 +64,21 @@ func TestDepartmentsAdmin_SuperOnlyReviewAndAudit(t *testing.T) {
 	require.Equal(t, http.StatusOK, r.Status, r.Body)
 	assert.Equal(t, false, r.Obj("department")["needs_review"])
 
+	// The profile filter: unknown keys refused, the always-sent ones are not filterable, null = every part.
+	pk := body("Be very kind.", true)
+	pk["profile_keys"] = []any{"labs", "pregnancy"}
+	r = su.JSON(http.MethodPut, p, pk)
+	assert.Equal(t, http.StatusUnprocessableEntity, r.Status)
+	pk["profile_keys"] = []any{"labs", "cycle", "labs"}
+	r = su.JSON(http.MethodPut, p, pk)
+	require.Equal(t, http.StatusOK, r.Status, r.Body)
+	assert.Equal(t, []any{"cycle", "labs"}, r.Obj("department")["profile_keys"], "ProfileKeys order, no duplicates")
+	r = su.JSON(http.MethodPut, p, body("Be very kind.", true))
+	assert.Equal(t, []any{"cycle", "labs"}, r.Obj("department")["profile_keys"], "absent = unchanged")
+	pk["profile_keys"] = nil
+	r = su.JSON(http.MethodPut, p, pk)
+	assert.Nil(t, r.Obj("department")["profile_keys"])
+
 	// Create: inactive + unreviewed; duplicate code refused.
 	c := su.JSON(http.MethodPost, "/assistant/departments", map[string]any{"code": "new_dept",
 		"name": map[string]any{"fa": "جدید"}, "system_prompt": "Hi."})

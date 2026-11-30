@@ -45,6 +45,7 @@
 | `/analysis/fertility` | تحلیل باروری | ttc |
 | `/pregnancy/calendar` | تقویم بارداری | — |
 | `/pregnancy/setup` | تنظیم بارداری | — |
+| `/pregnancy/dates` | ویرایش تاریخ بارداری | — |
 | `/pregnancy/kicks` | شمارش ضربه | — |
 | `/pregnancy/contractions` | زمان‌سنج انقباض | — |
 | `/postpartum` | بعد از زایمان | postpartum |
@@ -212,11 +213,9 @@
 | `cycle-settings.auto` | bool | محاسبه‌ی خودکار طول دوره | route `/cycle/settings` | — | — |
 | `cycle-settings.cycle-length` | integer | طول دوره | route `/cycle/settings` | — | — |
 | `cycle-settings.period-length` | integer | طول پریود | route `/cycle/settings` | — | — |
-| `cycle-settings.days-before` | integer | چند روز قبل از پریود یادآوری شود | route `/cycle/settings` | yes | — |
-| `cycle-settings.reminder:*` | bool | — | route `/cycle/settings` | — | — |
-| `cycle-settings.reminder-edit:*` | section | — | route `/cycle/settings` | — | — |
-| `cycle-settings.reminder-time:*` | time | — | route `/cycle/settings` | yes | — |
-| `cycle-settings.mode:*` | action | — | route `/cycle/settings` | — | — |
+| `cycle-settings.edit:lastPeriod` | action | ویرایش شروع آخرین پریود | route `/cycle/settings` | — | — |
+| `cycle-settings.edit:weight` | action | ویرایش وزن | route `/cycle/settings` | — | — |
+| `cycle-settings.edit:height` | action | ویرایش قد | route `/cycle/settings` | — | — |
 | `cycle.group:*` | action | — | route `/cycle/symptoms` | — | — |
 | `cycle.add-previous` | action | افزودن دوره‌ی قبلی | route `/cycle` | — | — |
 | `cycle.symptoms` | action | الگوی علائم | route `/cycle` | — | — |
@@ -236,6 +235,7 @@
 | `home.later-appointment` | action | ثبت وقت پزشک | route `/home` | — | — |
 | `home.later-task` | action | افزودن کار | route `/home` | — | — |
 | `home.later-feeding` | action | ثبت شیردهی | route `/home` | — | — |
+| `home.suggestion-done` | bool | تیک «انجام شد» پیشنهاد امروز | route `/home` | — | — |
 | `home.reminders-all` | action | همه‌ی یادآورها | route `/home` | — | — |
 | `home.reminder-add` | action | افزودن یادآور | route `/home` | — | — |
 | `home.dose:*` | bool | — | route `/home` | — | — |
@@ -344,8 +344,21 @@
 | `preg.setup-conditions` | multi | بیماری‌های زمینه‌ای | route `/pregnancy/setup` | yes | `none` `chronic_hypertension` `diabetes` `hypothyroidism` `hyperthyroidism` |
 | `preg.setup-blood` | single | گروه خونی | route `/pregnancy/setup` | yes | `A` `B` `AB` `O` |
 | `preg.setup-rh` | single | آر‌اچ | route `/pregnancy/setup` | yes | `positive` `negative` |
+| `preg.setup-review` | action | رفتن به مرور اطلاعات | route `/pregnancy/setup` | yes | — |
 | `preg.setup-finish` | action | ثبت و پایان تنظیم | route `/pregnancy/setup` | yes | — |
-| `preg.setup-continue` | action | ادامه به بارداری | route `/pregnancy/setup` | — | — |
+| `preg.setup-change-basis` | action | تغییر مبنای محاسبه | route `/pregnancy/setup` | yes | — |
+| `preg.dates-basis` | single | مبنای محاسبه‌ی بارداری | route `/pregnancy/dates` | — | `lmp` `ultrasound` `due` `week` |
+| `preg.dates-date-open:lmp` | action | باز کردن تاریخ آخرین پریود | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date:lmp` | date | اولین روز آخرین پریود | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date-open:scan` | action | باز کردن تاریخ سونوگرافی | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date:scan` | date | تاریخ سونوگرافی | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date-open:due` | action | باز کردن تاریخ زایمان | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date:due` | date | تاریخ احتمالی زایمان | route `/pregnancy/dates` | yes | — |
+| `preg.dates-weeks:ultrasound` | integer | هفته در سونوگرافی | route `/pregnancy/dates` | yes | — |
+| `preg.dates-days:ultrasound` | integer | روز در سونوگرافی | route `/pregnancy/dates` | yes | — |
+| `preg.dates-weeks:week` | integer | هفته‌ی فعلی بارداری | route `/pregnancy/dates` | yes | — |
+| `preg.dates-days:week` | integer | روز فعلی بارداری | route `/pregnancy/dates` | yes | — |
+| `preg.dates-save` | action | ذخیره‌ی تاریخ بارداری | route `/pregnancy/dates` | — | — |
 | `baby.feed-child` | single | انتخاب بچه | — | — | — |
 | `baby.feed-type:*` | action | — | — | — | — |
 | `baby.feed-side:*` | action | — | — | — | — |
@@ -1013,14 +1026,9 @@
 | `me.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/profile` | — | — |
 | `account.edit:name` | action | ویرایش نام | route `/profile/account` | — | — |
 | `account.edit:birthday` | action | ویرایش تاریخ تولد | route `/profile/account` | — | — |
-| `account.edit:cycleDuration` | action | ویرایش طول چرخه | route `/profile/account` | — | — |
-| `account.edit:periodDuration` | action | ویرایش طول پریود | route `/profile/account` | — | — |
-| `account.edit:lastPeriod` | action | ویرایش شروع آخرین پریود | route `/profile/account` | — | — |
-| `account.edit:weight` | action | ویرایش وزن | route `/profile/account` | — | — |
-| `account.edit:height` | action | ویرایش قد | route `/profile/account` | — | — |
 | `quick.name` | text | نام | — | yes | — |
-| `quick.cycle-length` | integer | طول چرخه | — | yes | — |
-| `quick.period-length` | integer | طول پریود | — | yes | — |
+| `quick.cycle-length` | integer | طول چرخه | — | — | — |
+| `quick.period-length` | integer | طول پریود | — | — | — |
 | `quick.birthday:day` | integer | روز تولد | — | yes | — |
 | `quick.birthday:month` | integer | ماه تولد | — | yes | — |
 | `quick.birthday:year` | integer | سال تولد | — | yes | — |
@@ -1056,6 +1064,10 @@
 | `notifications.history` | action | سابقه‌ی هشدارها | sheet `notifications` | — | — |
 | `notifications.mark-all` | action | همه خوانده شد | sheet `notifications` | — | — |
 | `notif.category:*` | bool | — | route `/profile/notifications` | — | — |
+| `notif.reminder:pill` | bool | یادآور قرص پیشگیری | route `/profile/notifications` | — | — |
+| `notif.reminder-edit:*` | section | — | route `/profile/notifications` | — | — |
+| `notif.reminder-time:*` | time | — | route `/profile/notifications` | yes | — |
+| `notif.days-before` | integer | چند روز قبل از پریود یادآوری شود | route `/profile/notifications` | yes | — |
 | `notif.quiet` | bool | ساعت سکوت | route `/profile/notifications` | — | — |
 | `notif.quiet-edit` | action | ویرایش بازه‌ی سکوت | route `/profile/notifications` | — | — |
 | `notif.quiet-start` | time | شروع ساعت سکوت | route `/profile/notifications` | yes | — |

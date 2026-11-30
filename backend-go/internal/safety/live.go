@@ -12,6 +12,7 @@ import (
 	"github.com/ritme/backend-go/internal/messages/content"
 	"github.com/ritme/backend-go/internal/messages/facts"
 	"github.com/ritme/backend-go/internal/messages/inbox"
+	"github.com/ritme/backend-go/internal/messages/ppmessages"
 	"github.com/ritme/backend-go/internal/messages/pregnancyalerts/inboxalerts"
 	"github.com/ritme/backend-go/internal/messages/rules"
 	mstore "github.com/ritme/backend-go/internal/messages/store"
@@ -70,6 +71,7 @@ func LiveEnv(ctx context.Context, q store.Querier, mq mstore.Querier, vq vstore.
 		e.Default = langs[0].Code
 	}
 	e.Copy = content.NewRepository(mq)
+	e.PP = ppmessages.NewEngineQ(mq)
 	keys := make([]sql.NullString, 0, len(inboxalerts.Defs))
 	for _, d := range lockedDefs() {
 		keys = append(keys, sql.NullString{String: d.Key, Valid: true})
@@ -267,17 +269,16 @@ var ConfigChecks = []Scenario{
 				need(def.Key, loc, cp.Contact, postpartum.EmergencyNumber)
 			}
 			cp := e.copyFor(loc)
-			for _, key := range append(append([]string{}, guide.RedFlagAlerts...), guide.AlertHeavyBleeding) {
-				get := cp.Urgent
-				if !postpartum.IsUrgentAlert(key) {
-					get = cp.Text
-				}
-				t, err := get(ctx, guide.AlertGroup, key)
-				if err != nil {
-					d.fail("postpartum.%s: %v", key, err)
+			for _, def := range ppmessages.Defs { // the pp.* red flags and warnings: their words carry 115
+				if def.PageLevel == ppmessages.LevelInfo {
 					continue
 				}
-				need("postpartum."+key, loc, t["title"]+" "+t["body"]+" "+t["action"], postpartum.EmergencyNumber)
+				a, err := e.PP.Texts(ctx, def.Key, loc)
+				if err != nil {
+					d.fail("%s: %v", def.Key, err)
+					continue
+				}
+				need(def.Key, loc, a.Title+" "+a.Body+" "+a.Action, postpartum.EmergencyNumber)
 			}
 			t, err := cp.Text(ctx, guide.SafetyGroup, guide.SafetyUrgent)
 			if err != nil {
