@@ -5,7 +5,9 @@ import {
   detectChannel,
   type DeviceNotificationState,
   getExistingSubscription,
+  captureNativeDevice,
   hasNativeBridge,
+  nativeDeviceToken,
   nativeNotificationsState,
   nativeState,
   needsInstallForPush,
@@ -19,11 +21,16 @@ import {
 } from '@/shared/pwa';
 
 import {
+  bindNativeDevice,
   deletePushSubscription,
   fetchPushPublicKey,
   fetchUpcomingReminders,
   postPushSubscription,
+  unbindNativeDevice,
 } from '../api/requests';
+
+// The Android app passes its secret in the launch URL's hash; take it before any navigation drops the hash.
+captureNativeDevice();
 
 /**
  * One small interface over both delivery channels so screens never branch on
@@ -50,6 +57,8 @@ export async function getState(): Promise<DeviceNotificationState> {
   const channel = detectChannel(env);
   if (channel === 'native') return nativeState(nativeNotificationsState());
   if (channel === 'unsupported') return needsInstallForPush(env, navigator.maxTouchPoints) ? 'install' : 'unsupported';
+  // Inside the installed Android app the app itself fetches notifications: the permission is all it takes.
+  if (nativeDeviceToken() !== null) return webPushState(currentPermission(), currentPermission() === 'granted');
   try {
     if ((await publicKey()) === null) return 'unsupported';
   } catch {
@@ -69,11 +78,29 @@ async function syncNative(): Promise<void> {
 /** Web push: (re)register this browser's subscription with the server. Silent: never prompts. */
 async function syncWebPush(): Promise<void> {
   if (currentPermission() !== 'granted') return;
+  const device = nativeDeviceToken();
+  if (device !== null) {
+    await bindNativeDevice(device);
+    await dropWebPush(true); // the app delivers from now on; a push subscription would announce everything twice
+    return;
+  }
   const key = await publicKey();
   if (key === null) return;
   const subscription = await subscribeToPush(key);
   const body = subscription ? toSubscriptionBody(subscription) : null;
   if (body) await postPushSubscription(body);
+}
+
+/** Remove this browser's push subscription (and the server's copy when `authed`). Best effort. */
+async function dropWebPush(authed: boolean): Promise<void> {
+  try {
+    const subscription = await getExistingSubscription();
+    if (!subscription) return;
+    if (authed) await deletePushSubscription(subscription.endpoint).catch(() => undefined);
+    await subscription.unsubscribe();
+  } catch {
+    // Best effort: the next sign-in re-registers anyway.
+  }
 }
 
 /** Bring the device in line with the server. Safe to call often; never prompts. */
@@ -119,14 +146,9 @@ export async function teardown(authed: boolean): Promise<void> {
     return;
   }
   if (getNotificationChannel() !== 'webpush') return;
-  try {
-    const subscription = await getExistingSubscription();
-    if (!subscription) return;
-    if (authed) await deletePushSubscription(subscription.endpoint).catch(() => undefined);
-    await subscription.unsubscribe();
-  } catch {
-    // Best effort: the next sign-in re-registers anyway.
-  }
+  const device = nativeDeviceToken();
+  if (device !== null && authed) await unbindNativeDevice(device).catch(() => undefined);
+  await dropWebPush(authed);
 }
 
 /** Minimum gap between background syncs: native is cheap and alarm-critical, web push only re-registers. */
@@ -142,6 +164,7 @@ export async function canAsk(): Promise<boolean> {
   if (channel === 'native') return nativeNotificationsState() === 'prompt';
   if (channel !== 'webpush') return false;
   if (currentPermission() !== 'default') return false;
+  if (nativeDeviceToken() !== null) return true;
   try {
     return (await publicKey()) !== null;
   } catch {

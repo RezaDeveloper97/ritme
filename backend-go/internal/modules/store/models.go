@@ -2051,6 +2051,17 @@ type MetricSnapshot struct {
 	UpdatedAt  sql.NullTime
 }
 
+type NativeDevice struct {
+	ID           uint64
+	UserID       uint64
+	TokenHash    string
+	Locale       string
+	CursorID     uint64
+	LastPolledAt sql.NullTime
+	CreatedAt    sql.NullTime
+	UpdatedAt    sql.NullTime
+}
+
 type NotificationPreference struct {
 	ID                uint64
 	UserID            uint64

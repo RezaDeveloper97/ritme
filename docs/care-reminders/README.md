@@ -286,3 +286,26 @@ rules in `internal/care/push_retry.go`):
   hours waits for the end of the window without spending a try, like a new one.
 - No schema change: the marker lives in the existing claim columns. The hourly prune of `reminder_pushes` keeps a
   released row until its dose day is two days past, so a prune never resets the try count of a live dose.
+
+### The Android app's own channel, without a push service (2026-11-30)
+
+Web Push on Android always travels through Google's FCM. The TWA build has a second way that needs neither FCM nor
+the browser: the APK asks the API itself.
+
+- **Binding.** The APK makes a random secret once (32 bytes) and opens the site with `#nd=<secret>`. The web app
+  takes it out of the address at once, keeps it in `sessionStorage` and, once the user allowed notifications, posts
+  it to `POST /push/native-devices` (`native_devices`, goose 00142; only the sha256 is stored). In that tab the web
+  app drops its Web Push subscription, so nothing is announced twice.
+- **Polling.** A persisted `JobScheduler` job (`twa-native/java/PollJobService.java`) calls
+  `POST /push/native/poll` with the secret every `next_poll_seconds` (`NATIVE_POLL_SECONDS`, default 1800; Android
+  allows no less than 900) and once shortly after every launch. The answer is rendered by the same gate as a Web
+  Push (`DecideNotice` / `RenderNotice`), so categories, quiet hours and «متن خنثی» behave the same. The app
+  confirms a batch with the next poll (`ack` = the previous `cursor`).
+- **Reminders.** Every answer also carries the next 48 hours of `GET /care/upcoming`; the app replaces its
+  `AlarmManager` alarms with that list, so doses and appointment reminders fire on time without a poll.
+- **What it costs.** An event-driven row (an admin broadcast, a companion notice) arrives with the next poll, so up
+  to the poll interval late, and later still when Android defers background work (battery saver, Doze, a phone
+  maker's own limits). Nothing is lost meanwhile: rows wait in the inbox for 12 hours.
+
+The native sources are tracked in `twa-native/` and copied into a Bubblewrap project by `twa-native/apply.sh`
+(`twa/patch-app.sh` calls it); `twa/` itself stays untracked.

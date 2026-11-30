@@ -22,6 +22,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/config"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
+	"github.com/ritme/backend-go/internal/platform/usertz"
 	"github.com/ritme/backend-go/internal/platform/validation"
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
 )
@@ -32,9 +33,10 @@ type Handlers struct {
 	q          *store.Queries
 	txdb       txBeginner // member writes run in a transaction with RecheckTx (delegation.go); nil = none
 	clock      clock.Clock
-	delegation Delegation  // «ثبت برای …» (B-N4-02); nil = own records only
-	push       config.Push // VAPID settings (SetPush); zero = web push off
-	prefs      PrefsGetter // notification settings reader (SetPush); nil = /care/upcoming is empty
+	delegation Delegation    // «ثبت برای …» (B-N4-02); nil = own records only
+	push       config.Push   // VAPID settings (SetPush); zero = web push off
+	prefs      PrefsGetter   // notification settings reader (SetPush); nil = /care/upcoming is empty
+	zones      *usertz.Zones // each user's stored zone (SetPush): the native poll has no request zone
 }
 
 // NewHandlers wires the handlers; base is the fallback clock (tests pin it per request).
