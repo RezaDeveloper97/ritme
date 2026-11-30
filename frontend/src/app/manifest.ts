@@ -9,9 +9,13 @@ import type { MetadataRoute } from 'next';
 //   picks the user's locale (a hard-coded "/fa/splash" would force fa on en
 //   users). The manifest text is fa-only by design for M1 (dir/lang below too);
 //   a per-locale manifest is future work.
-// - `display: fullscreen` is a deliberate product choice (no browser chrome, no
-//   status bar — the app should not read as a web page); `display_override`
-//   spells out the fallback for platforms without fullscreen (iOS → standalone).
+// - `display: standalone`: the Android status bar and navigation bar (gesture
+//   handle or the three buttons, Back included) stay visible and are painted
+//   in the app's own colour (theme-color = live --page). Fullscreen hid them:
+//   three-button users had to swipe up before they could press Back, and the
+//   clock and notifications disappeared — immersive mode is for games and
+//   video, not a daily health app. The installed TWA takes its display mode
+//   from its own Android build (docs/twa-system-bars.md), not from here.
 // - One theme/background colour: the manifest has no per-scheme colours, so it
 //   carries the Night & Bloom light canvas (#F7F3FF = --page). The runtime
 //   theme-color meta switches to #17112B at night (chromeInitScript / store).
@@ -25,8 +29,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     start_url: '/splash',
     scope: '/',
-    display: 'fullscreen',
-    display_override: ['fullscreen', 'standalone'],
+    display: 'standalone',
     orientation: 'portrait',
     dir: 'rtl',
     lang: 'fa',

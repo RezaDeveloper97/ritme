@@ -131,92 +131,6 @@
     {
       "request": {
         "method": "GET",
-        "url": "/api/v1/home/sections/tasks",
-        "persona": "pregnant_ultrasound_w26",
-        "accept_language": "en",
-        "now": "2026-09-23T10:00:00+03:30"
-      },
-      "status": 200,
-      "headers": {
-        "content-type": "application/json"
-      },
-      "body": {
-        "success": true,
-        "data": {
-          "section": {
-            "key": "tasks",
-            "type": "tasks",
-            "title": "Today's tasks",
-            "subtitle": "0/5",
-            "order": 60,
-            "action": null,
-            "data": {
-              "items": [
-                {
-                  "id": 1,
-                  "key": "log_bbt",
-                  "title": "Log body temperature",
-                  "description": "Record your basal body temperature each morning",
-                  "category": "tracking",
-                  "category_label": "Tracking",
-                  "icon": "clipboard-check",
-                  "is_completed": false
-                },
-                {
-                  "id": 2,
-                  "key": "drink_water",
-                  "title": "Drink 8 glasses of water",
-                  "description": "Stay hydrated throughout the day",
-                  "category": "hydration",
-                  "category_label": "Hydration",
-                  "icon": "water-glass",
-                  "is_completed": false
-                },
-                {
-                  "id": 3,
-                  "key": "vitamin_d",
-                  "title": "Take vitamin D",
-                  "description": "Take your vitamin D supplement",
-                  "category": "supplement",
-                  "category_label": "Supplement",
-                  "icon": "pill",
-                  "is_completed": false
-                },
-                {
-                  "id": 4,
-                  "key": "walk_30",
-                  "title": "30 minutes walking",
-                  "description": "Take a light 30-minute walk",
-                  "category": "exercise",
-                  "category_label": "Exercise",
-                  "icon": "walking",
-                  "is_completed": false
-                },
-                {
-                  "id": 5,
-                  "key": "breathing_5",
-                  "title": "5 minutes of deep breathing",
-                  "description": "Practice deep breathing to calm your mind",
-                  "category": "mindfulness",
-                  "category_label": "Mindfulness",
-                  "icon": "lotus",
-                  "is_completed": false
-                }
-              ],
-              "progress": {
-                "completed": 0,
-                "total": 5,
-                "percent": 0
-              }
-            },
-            "meta": null
-          }
-        }
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
         "url": "/api/v1/home/sections/challenge",
         "persona": "pregnant_ultrasound_w26",
         "accept_language": "en",
@@ -314,38 +228,6 @@
             "data": {
               "text": "Energy is back and nausea is less. Good time for gentle exercise and enjoying pregnancy.",
               "source": "message_engine"
-            },
-            "meta": null
-          }
-        }
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
-        "url": "/api/v1/home/sections/affirmation",
-        "persona": "pregnant_ultrasound_w26",
-        "accept_language": "en",
-        "now": "2026-09-23T10:00:00+03:30"
-      },
-      "status": 200,
-      "headers": {
-        "content-type": "application/json"
-      },
-      "body": {
-        "success": true,
-        "data": {
-          "section": {
-            "key": "affirmation",
-            "type": "affirmation",
-            "title": null,
-            "subtitle": null,
-            "order": 110,
-            "action": null,
-            "data": {
-              "id": 1,
-              "text": "Every day is a fresh chance to care for yourself.",
-              "icon": "sparkle"
             },
             "meta": null
           }

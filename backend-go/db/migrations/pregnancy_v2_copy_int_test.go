@@ -49,6 +49,7 @@ func TestPregnancyV2CopyMigration(t *testing.T) {
 	require.NoError(t, err)
 	_, err = p.DownTo(ctx, pregnancyCopyVersion-1)
 	require.NoError(t, err)
+	replantPregnancyAlertSeed(t, db, "00005_pregnancy_v2.sql") // goose 00136 removed the rule rows at head
 	t.Cleanup(func() {
 		c := context.Background()
 		_, _ = db.ExecContext(c, "DELETE FROM message_contents WHERE `group` = 'pregnancy_setup' AND item_key = 'calendar_note'")

@@ -1,6 +1,10 @@
-# Home screen: /home, /home/sections/{section}, task + challenge toggles.
-# Fixture: engaged (1018) completed task 1 today, task 2 yesterday, challenges 1 and 2.
-# Task templates 1-5, challenges 1-25 are active.
+# Home screen: /home, /home/sections/{section}.
+# Fixture: engaged (1018) completed challenges 1 and 2; challenges 1-25 are active.
+# D-219: the `challenge` section is «پیشنهاد امروز» (Go picks by conditions, not by cycle day, and never reads the
+# completions), so its title and data differ from Laravel (allow-list home.yaml); POST /home/challenges/{c}/toggle is
+# removed in Go and its cases and goldens are deleted.
+# D-218: the `tasks` and `affirmation` sections and POST /home/tasks/{task}/toggle are removed in Go; the Laravel
+# goldens were patched to drop them (re-recording from Laravel brings them back — re-apply the patch, see D-218).
 # Case format: backend-go/cmd/contract/cases.go (StepSpec / CaseSpec doc comments).
 group: home
 defaults:
@@ -47,8 +51,8 @@ cases:
     persona: [regular, engaged, pregnant_ultrasound_w26, no_profile]
     sweep:
       var: s
-      values: [header, week_calendar, next_period, cycle_prediction, recommendations, tasks, challenge,
-        doctor_reminder, medication_reminder, smart_tip, affirmation, weekly_summary, vitals,
+      values: [header, week_calendar, next_period, cycle_prediction, recommendations, challenge,
+        doctor_reminder, medication_reminder, smart_tip, weekly_summary, vitals,
         status_charts, articles, my_cycles, cycle_summary]
     method: GET
     path: /api/v1/home/sections/{{s}}
@@ -58,8 +62,8 @@ cases:
     locales: ar
     sweep:
       var: s
-      values: [header, week_calendar, next_period, cycle_prediction, recommendations, tasks, challenge,
-        doctor_reminder, medication_reminder, smart_tip, affirmation, weekly_summary, vitals,
+      values: [header, week_calendar, next_period, cycle_prediction, recommendations, challenge,
+        doctor_reminder, medication_reminder, smart_tip, weekly_summary, vitals,
         status_charts, articles, my_cycles, cycle_summary]
     method: GET
     path: /api/v1/home/sections/{{s}}
@@ -74,7 +78,7 @@ cases:
     persona: engaged
     locales: none
     method: GET
-    path: /api/v1/home/sections/tasks
+    path: /api/v1/home/sections/challenge
     query: {date: "2026-02-31x"}
     status: 422
   - name: section_unknown
@@ -84,55 +88,3 @@ cases:
     path: /api/v1/home/sections/nope
     status: 404
 
-  - name: task_toggle
-    doc: engaged has task 1 done today → off, on; task 3 on, off; then the section
-    persona: engaged
-    steps:
-      - {method: POST, path: /api/v1/home/tasks/1/toggle, status: 200}
-      - {method: POST, path: /api/v1/home/tasks/1/toggle, status: 200}
-      - {method: POST, path: /api/v1/home/tasks/3/toggle, status: 200}
-      - {method: GET, path: /api/v1/home/sections/tasks, status: 200}
-      - {method: POST, path: /api/v1/home/tasks/3/toggle, status: 200}
-  - name: task_toggle_fresh_user
-    persona: regular
-    locales: none
-    steps:
-      - {method: POST, path: /api/v1/home/tasks/2/toggle, status: 200}
-      - {method: GET, path: /api/v1/home, status: 200}
-  - name: task_toggle_missing
-    doc: route-model binding miss → pretty framework 404
-    persona: engaged
-    locales: none
-    method: POST
-    path: /api/v1/home/tasks/99/toggle
-    status: 404
-    strict_bytes: true
-  - name: task_toggle_non_numeric
-    persona: engaged
-    locales: none
-    method: POST
-    path: /api/v1/home/tasks/abc/toggle
-    status: 404
-    strict_bytes: true
-  - name: challenge_toggle
-    doc: challenge 1 was completed yesterday, 3 never
-    persona: engaged
-    steps:
-      - {method: POST, path: /api/v1/home/challenges/1/toggle, status: 200}
-      - {method: POST, path: /api/v1/home/challenges/3/toggle, status: 200}
-      - {method: GET, path: /api/v1/home/sections/challenge, status: 200}
-      - {method: POST, path: /api/v1/home/challenges/3/toggle, status: 200}
-      - {method: GET, path: /api/v1/home/sections/challenge, status: 200}
-  - name: challenge_toggle_missing
-    persona: engaged
-    locales: none
-    method: POST
-    path: /api/v1/home/challenges/999/toggle
-    status: 404
-    strict_bytes: true
-  - name: toggle_anon
-    persona: anon
-    locales: none
-    method: POST
-    path: /api/v1/home/tasks/1/toggle
-    status: 401

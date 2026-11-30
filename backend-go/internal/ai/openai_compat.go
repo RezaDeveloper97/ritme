@@ -3,9 +3,11 @@ package ai
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -13,7 +15,12 @@ import (
 	"net/textproto"
 	"sort"
 	"strings"
+	"sync"
 	"time"
+
+	"golang.org/x/sync/errgroup"
+
+	"github.com/ritme/backend-go/internal/platform/pdfimage"
 )
 
 // OpenAICompat is a provider that speaks the OpenAI chat-completions API: POST {base}/chat/completions, with
@@ -21,18 +28,20 @@ import (
 // address ends in /v1, the key travels as `Authorization: apikey <key>`, and the `model` field picks one of the
 // models attached to the gateway — so one adapter serves every model the catalogue lists for it (route.go).
 //
-// It implements Chatter (streaming, photos as data: URLs), LogParser, Scripter and Extractor (images only — a PDF
-// is refused with ErrUpstream so a fallback model that reads PDFs can take the call), and Transcriber over the
+// It implements Chatter (streaming, photos as data: URLs), LogParser, Scripter and Extractor (images; a PDF is
+// rendered to one image per page first, see extractPDF), and Transcriber over the
 // OpenAI audio API (POST {base}/audio/transcriptions, multipart) for the speech models attached to the gateway.
 //
 // Like Gemini: the key is only ever in the Authorization header, error bodies are never read into errors (they
 // could echo the request) and nothing of the payload is logged.
 type OpenAICompat struct {
-	provider    string
-	baseURL     string
-	auth        string // the whole Authorization header value
-	model       string // default model when the call carries no route (tests)
-	http        *http.Client
+	provider string
+	baseURL  string
+	auth     string // the whole Authorization header value
+	model    string // default model when the call carries no route (tests)
+	http     *http.Client
+	// extractHTTP serves extraction calls when set (WithExtractHTTPClient); nil = http.
+	extractHTTP *http.Client
 	callTimeout time.Duration
 	streamIdle  time.Duration
 }
@@ -47,6 +56,14 @@ type OpenAICompatConfig struct {
 	// Model is used only when a call carries no route.
 	Model string
 }
+
+// PDF extraction on a provider that reads images only.
+const (
+	// MaxPDFPages is how many pages of a PDF are rendered and read (the rest is ignored).
+	MaxPDFPages = 10
+	// pdfPageCalls is how many pages of one PDF are read at the same time.
+	pdfPageCalls = 3
+)
 
 // Output caps of the non-chat calls (the same bounds as Gemini's).
 const (
@@ -155,11 +172,23 @@ func (o *OpenAICompat) request(ctx context.Context, body oaRequest) (*http.Reque
 
 // complete runs one non-streaming completion and returns the answer text.
 func (o *OpenAICompat) complete(ctx context.Context, body oaRequest) (string, Usage, error) {
+	return o.completeWithin(ctx, body, o.callTimeout, o.http)
+}
+
+// WithExtractHTTPClient sets the HTTP client of extraction calls: one whose wait for the response headers is as
+// long as ExtractCallTimeout (the ordinary client gives up after the short calls' bound).
+func (o *OpenAICompat) WithExtractHTTPClient(c *http.Client) *OpenAICompat {
+	o.extractHTTP = c
+	return o
+}
+
+// completeWithin is complete with its own bound and client (extraction: extractTimeout, the extraction client).
+func (o *OpenAICompat) completeWithin(ctx context.Context, body oaRequest, timeout time.Duration, client *http.Client) (string, Usage, error) {
 	u := o.usage(ctx)
 	body.Model = u.Model
-	if o.callTimeout > 0 {
+	if timeout > 0 {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, o.callTimeout)
+		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
 	}
 	req, raw, err := o.request(ctx, body)
@@ -167,7 +196,7 @@ func (o *OpenAICompat) complete(ctx context.Context, body oaRequest) (string, Us
 		return "", u, err
 	}
 	start := time.Now()
-	res, err := o.http.Do(req)
+	res, err := client.Do(req)
 	clear(raw)
 	u.Latency = time.Since(start)
 	if err != nil {
@@ -312,23 +341,84 @@ func (o *OpenAICompat) Transcribe(ctx context.Context, req TranscribeRequest) (T
 	return Transcript{Text: strings.TrimSpace(out.Text), Language: req.Language}, u, nil
 }
 
-// Extract implements Extractor for images. A PDF cannot travel as an image part: it is refused before any request.
+// Extract implements Extractor. An image travels as an image part; a PDF cannot, so its pages are rendered to
+// images first (extractPDF) and read one by one.
 func (o *OpenAICompat) Extract(ctx context.Context, req ExtractRequest) (Extraction, Usage, error) {
-	if !strings.HasPrefix(req.Document.MIME, "image/") {
+	switch {
+	case req.Document.MIME == "application/pdf":
+		return o.extractPDF(ctx, req)
+	case !strings.HasPrefix(req.Document.MIME, "image/"):
 		return Extraction{}, o.usage(ctx), fmt.Errorf("%w: document type not supported by this provider", ErrUpstream)
 	}
-	text, u, err := o.complete(ctx, oaRequest{MaxTokens: openAIExtractMaxTokens, Messages: []oaMessage{
+	return o.extractImage(ctx, req, req.Document.MIME, req.Document.Data)
+}
+
+// extractImage reads one image with the request's schema.
+func (o *OpenAICompat) extractImage(ctx context.Context, req ExtractRequest, mime string, data []byte) (Extraction, Usage, error) {
+	text, u, err := o.completeWithin(ctx, oaRequest{MaxTokens: openAIExtractMaxTokens, Messages: []oaMessage{
 		{Role: "system", Content: geminiExtractInstruction},
 		{Role: "user", Content: []oaPart{
 			{Type: "text", Text: extractPrompt(req)},
-			{Type: "image_url", ImageURL: &oaImageURL{URL: dataURL(req.Document.MIME, req.Document.Data)}},
+			{Type: "image_url", ImageURL: &oaImageURL{URL: dataURL(mime, data)}},
 		}},
-	}})
+	}}, extractTimeout(o.callTimeout), cmp.Or(o.extractHTTP, o.http))
 	if err != nil {
 		return Extraction{}, u, err
 	}
 	out, err := decodeExtraction(text)
 	return out, u, err
+}
+
+// extractPDF renders the first MaxPDFPages pages of the PDF (internal/platform/pdfimage: poppler, nothing on disk)
+// and reads them pdfPageCalls at a time; the answers are merged in page order (first answer per field, every item
+// row) and the usage is the sum. One page failing fails the call: the caller retries the document. Without the
+// renderer the PDF is refused with ErrUpstream (a fallback model that reads PDFs may take the call); a PDF that
+// cannot be opened is ErrInvalidRequest.
+func (o *OpenAICompat) extractPDF(ctx context.Context, req ExtractRequest) (Extraction, Usage, error) {
+	total := o.usage(ctx)
+	start := time.Now()
+	pages, err := pdfimage.Pages(ctx, req.Document.Data, MaxPDFPages)
+	switch {
+	case errors.Is(err, pdfimage.ErrUnreadable):
+		return Extraction{}, total, fmt.Errorf("%w: unreadable pdf", ErrInvalidRequest)
+	case err != nil:
+		return Extraction{}, total, fmt.Errorf("%w: pdf pages could not be rendered", ErrUpstream)
+	}
+	defer pdfimage.Wipe(pages)
+	var (
+		mu    sync.Mutex
+		parts = make([]Extraction, len(pages))
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(pdfPageCalls)
+	for i, page := range pages {
+		g.Go(func() error {
+			ex, u, err := o.extractImage(gctx, req, pdfimage.MIME, page)
+			mu.Lock()
+			total.InputTokens += u.InputTokens
+			total.OutputTokens += u.OutputTokens
+			parts[i] = ex
+			mu.Unlock()
+			return err
+		})
+	}
+	err = g.Wait()
+	total.Latency = time.Since(start)
+	if err != nil {
+		return Extraction{}, total, err
+	}
+	out := Extraction{}
+	seen := map[string]bool{}
+	for _, p := range parts {
+		for _, f := range p.Fields {
+			if !seen[f.Key] {
+				seen[f.Key] = true
+				out.Fields = append(out.Fields, f)
+			}
+		}
+		out.Items = append(out.Items, p.Items...)
+	}
+	return out, total, nil
 }
 
 func oaFinish(reason string) string {

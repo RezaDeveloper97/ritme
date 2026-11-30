@@ -1,4 +1,4 @@
-import type { OnboardingInput } from '@/entities/pregnancy';
+import type { DatingPreviewInput, OnboardingInput } from '@/entities/pregnancy';
 
 /*
  * Pure state + payload builders for the in-app pregnancy setup. The dating
@@ -57,25 +57,60 @@ export function withHistory(body: OnboardingInput, h: SetupHistory | null): Onbo
   return out;
 }
 
-/** The three writes of «تمومه», injected so the order is unit-tested without a server. */
+/**
+ * The review step's `POST /pregnancy/v2/dating-preview` body, from the same
+ * dating body the setup will submit (so what is reviewed is what is saved).
+ */
+export function toPreviewInput(body: OnboardingInput | null): DatingPreviewInput | null {
+  if (!body) return null;
+  const preview: DatingPreviewInput = { source: body.age_source };
+  if (body.lmp_date) preview.lmp_date = body.lmp_date;
+  if (body.ultrasound_date) preview.ultrasound_date = body.ultrasound_date;
+  if (body.ultrasound_weeks != null) preview.ultrasound_weeks = body.ultrasound_weeks;
+  if (body.ultrasound_days != null) preview.ultrasound_days = body.ultrasound_days;
+  if (body.manual_weeks != null) preview.manual_weeks = body.manual_weeks;
+  if (body.manual_days != null) preview.manual_days = body.manual_days;
+  return preview;
+}
+
+/** The writes of «تأیید», injected so the order is unit-tested without a server. */
 export interface SetupFinishSteps {
   /** POST /pregnancy/activate. */
   activate: () => Promise<unknown>;
   /** POST /pregnancy/onboarding with the dating (+ history) body. */
   onboard: () => Promise<unknown>;
+  /** POST /pregnancy/confirm — the user reviewed the dating. */
+  confirm: () => Promise<unknown>;
   /** PUT /profile/life-stage {mode: 'pregnancy'} — the stored mode. */
   storeMode: () => Promise<unknown>;
 }
 
 /**
- * Finishes the setup: activate → onboarding → store the mode. The mode page no
+ * Finishes the setup: activate → onboarding → confirm → store the mode. The mode page no
  * longer stores `pregnancy` before the wizard, so nothing is half-switched when
  * the user leaves it early (stage B-3); the stored mode follows only once the
  * pregnancy profile exists. A failure stops the chain (the caller shows the
- * error and «تمومه» can be pressed again — activate is idempotent).
+ * error and «تأیید» can be pressed again — activate is idempotent). The
+ * confirmation only marks the reviewed profile, so its failure never blocks
+ * entering pregnancy mode.
  */
 export async function finishPregnancySetup(steps: SetupFinishSteps): Promise<void> {
   await steps.activate();
   await steps.onboard();
+  await steps.confirm().catch(() => undefined);
   await steps.storeMode();
+}
+
+/**
+ * Resolves with `work`'s result, but not before `minMs` have passed, so the
+ * «preparing your plan» screen is readable instead of a flash. Rejections pass
+ * straight through. `wait` is injectable for tests.
+ */
+export async function atLeast<T>(
+  work: Promise<T>,
+  minMs: number,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<T> {
+  const [result] = await Promise.all([work, wait(minMs)]);
+  return result;
 }

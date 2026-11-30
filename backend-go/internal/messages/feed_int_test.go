@@ -31,8 +31,10 @@ import (
 	"github.com/ritme/backend-go/internal/auth/passport"
 	authstore "github.com/ritme/backend-go/internal/auth/store"
 	apihttp "github.com/ritme/backend-go/internal/http"
+	"github.com/ritme/backend-go/internal/messages/cycletips"
 	"github.com/ritme/backend-go/internal/messages/facts"
 	"github.com/ritme/backend-go/internal/messages/feed"
+	"github.com/ritme/backend-go/internal/messages/ppmessages"
 	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/platform/cache"
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -392,7 +394,8 @@ func TestFeedInt_BannerSeed(t *testing.T) {
 	}
 }
 
-// Budget (T-M10-06): the feed with a warm engine state and 200 active rules, ≤ 20 ms p95 and ≤ 3 queries plus auth.
+// Budget (T-M10-06): the feed with a warm engine state and 200 active rules, ≤ 20 ms p95 and ≤ 4 queries plus auth
+// (3 until D-216 added the day entries of symptoms_today).
 func TestFeedInt_Budget(t *testing.T) {
 	if racedet.Enabled {
 		t.Skip("latency budget is meaningless under -race")
@@ -403,7 +406,8 @@ func TestFeedInt_Budget(t *testing.T) {
 	slotKind := [][3]string{{"urgent_modal", rules.KindSafety, rules.LevelFollowSoon}, {"smart_tip", rules.KindClinical, rules.LevelInfo},
 		{"daily_advice", rules.KindContent, rules.LevelInfo}, {"daily_challenge", rules.KindProduct, rules.LevelSuggestion},
 		{"modal", rules.KindMarketing, rules.LevelInfo}}
-	for i := range 197 { // + the 3 seeded banner rules = 200
+	// + 3 banners + the tip.* / advice.* / pp.* rules (D-216) = 200
+	for i := range 197 - len(cycletips.Defs) - len(cycletips.PregnancyDefs) - len(cycletips.TTCDefs) - len(ppmessages.Defs) {
 		sk := slotKind[i%len(slotKind)]
 		lo, hi := rules.Band(sk[1])
 		prio := lo + i%(hi-lo+1)
@@ -432,5 +436,109 @@ func TestFeedInt_Budget(t *testing.T) {
 	p50, p95 := durs[n/2], durs[n*95/100]
 	t.Logf("feed warm, 200 rules: p50 %s, p95 %s, queries %d (auth included)", p50, p95, slices.Max(queries))
 	assert.LessOrEqual(t, p95, 20*time.Millisecond, "p95 over budget")
-	assert.LessOrEqual(t, slices.Max(queries), 3+1, "≤ 3 queries plus auth")
+	// D-216: + 1 since the smart-tip rules read today's log (symptoms_today, one indexed (user, day) read).
+	assert.LessOrEqual(t, slices.Max(queries), 4+1, "≤ 4 queries plus auth")
+}
+
+// D-216: the cycle home's smart tip is the engine's. A quiet day shows the phase message; a symptom logged today
+// takes the card; a combination of today's symptoms beats a single one — all from the seeded tip.* rules.
+func TestFeedInt_CycleSmartTipFromRules(t *testing.T) {
+	e := newFeedEnv(t, "09120006177", civildate.MustParse("2026-10-05"))
+	idOf := func(key string) int {
+		return e.count(`SELECT id FROM message_rules WHERE rule_key = ?`, key)
+	}
+	tipNow := func() map[string]any {
+		st, body, _ := e.call(fiber.MethodGet, "/api/v1/messages/feed", feedDay1, nil)
+		require.Equal(t, 200, st, body)
+		items := slotItems(body, "smart_tip")
+		require.Len(t, items, 1, body)
+		return items[0]
+	}
+	log := func(category, param, item, code string) {
+		_, err := e.db.Exec(`INSERT INTO health_log_entries (user_id, log_date, category, param, item, value_code, created_at, updated_at)
+			VALUES (?, '2026-10-21', ?, ?, ?, ?, NOW(), NOW())`, e.uid, category, param, item, code)
+		require.NoError(t, err)
+	}
+
+	// Day 17 of a cycle that started on 2026-10-05, nothing logged: the phase message of the cycle mode.
+	quiet := tipNow()
+	var key string
+	require.NoError(t, e.db.QueryRow(`SELECT rule_key FROM message_rules WHERE id = ?`, quiet["id"]).Scan(&key))
+	assert.Regexp(t, `^tip\.cycle\.(follicular|fertile|luteal|period_expected|menstrual)$`, key)
+	assert.NotEmpty(t, quiet["title"])
+	assert.NotEmpty(t, quiet["body"])
+
+	// Fatigue logged today: the low-energy message.
+	log("symptoms", "general", "fatigue", "yes")
+	got := tipNow()
+	assert.EqualValues(t, idOf("tip.symptom.low_energy"), got["id"])
+
+	// Poor sleep and low energy together: the correlation wins over the single symptom.
+	log("sleep", "quality", "", "poor")
+	log("appetite_energy", "energy", "", "low")
+	got = tipNow()
+	assert.EqualValues(t, idOf("tip.corr.sleep_deprivation"), got["id"])
+}
+
+// D-216: the pregnancy home's messages are the engine's. A quiet day has no smart tip (the card shows the week tip)
+// but this trimester's three advice lines; nausea in the pregnancy symptom log takes the smart tip.
+func TestFeedInt_PregnancySmartTipFromRules(t *testing.T) {
+	e := newFeedEnv(t, "09120006178", civildate.MustParse("2026-10-05"))
+	_, err := e.db.Exec(`INSERT INTO pregnancy_profiles (user_id, pregnancy_mode, cycle_mode, age_source, lmp_date, onboarding_completed, created_at, updated_at)
+		VALUES (?, 1, 0, 'lmp', '2026-07-01', 1, NOW(), NOW())`, e.uid) // 2026-10-21: 16+0, second trimester
+	require.NoError(t, err)
+	_, err = e.db.Exec(`INSERT INTO user_life_profiles (user_id, life_mode, created_at, updated_at) VALUES (?, 'pregnancy', NOW(), NOW())
+		ON DUPLICATE KEY UPDATE life_mode = 'pregnancy'`, e.uid)
+	require.NoError(t, err)
+	keyOf := func(item map[string]any) string {
+		var k string
+		require.NoError(t, e.db.QueryRow(`SELECT rule_key FROM message_rules WHERE id = ?`, item["id"]).Scan(&k))
+		return k
+	}
+	feedNow := func() map[string]any {
+		st, body, _ := e.call(fiber.MethodGet, "/api/v1/messages/feed", feedDay1, nil)
+		require.Equal(t, 200, st, body)
+		return body
+	}
+
+	body := feedNow()
+	assert.Empty(t, slotItems(body, "smart_tip"), "a quiet day: the week tip shows, no message")
+	var advice []string
+	for _, it := range slotItems(body, "daily_advice") {
+		advice = append(advice, keyOf(it))
+	}
+	assert.ElementsMatch(t, []string{"advice.preg.nutrition.t2", "advice.preg.sleep.t2", "advice.preg.exercise.t2"}, advice)
+
+	_, err = e.db.Exec(`INSERT INTO pregnancy_symptom_logs (user_id, log_date, has_nausea, created_at, updated_at)
+		VALUES (?, '2026-10-21', 1, NOW(), NOW())`, e.uid)
+	require.NoError(t, err)
+	tip := slotItems(feedNow(), "smart_tip")
+	require.Len(t, tip, 1)
+	assert.Equal(t, "tip.preg.symptom.nausea", keyOf(tip[0]))
+	assert.NotEmpty(t, tip[0]["title"])
+}
+
+// D-216: «take an LH test today» is the engine's tip.ttc.lh_test — trying to conceive, in the fertile window, no LH
+// result logged today; a logged test (log sheet or the /fertility LH log) takes it away.
+func TestFeedInt_TTCLHTipFromRules(t *testing.T) {
+	e := newFeedEnv(t, "09120006179", civildate.MustParse("2026-10-09")) // 2026-10-21 = day 13 of 28
+	_, err := e.db.Exec(`UPDATE user_profiles SET user_goal = 'ttc' WHERE user_id = ?`, e.uid)
+	require.NoError(t, err)
+	tipKey := func() string {
+		st, body, _ := e.call(fiber.MethodGet, "/api/v1/messages/feed", feedDay1, nil)
+		require.Equal(t, 200, st, body)
+		items := slotItems(body, "smart_tip")
+		if len(items) == 0 {
+			return ""
+		}
+		var k string
+		require.NoError(t, e.db.QueryRow(`SELECT rule_key FROM message_rules WHERE id = ?`, items[0]["id"]).Scan(&k))
+		return k
+	}
+	assert.Equal(t, "tip.ttc.lh_test", tipKey())
+
+	_, err = e.db.Exec(`INSERT INTO fertility_logs (user_id, log_date, lh_test, created_at, updated_at)
+		VALUES (?, '2026-10-21', 'negative', NOW(), NOW())`, e.uid)
+	require.NoError(t, err)
+	assert.NotEqual(t, "tip.ttc.lh_test", tipKey(), "a logged LH test takes the tip away")
 }

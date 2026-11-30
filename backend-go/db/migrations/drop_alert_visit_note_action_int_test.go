@@ -35,6 +35,7 @@ func TestDropAlertVisitNoteActionMigration(t *testing.T) {
 	_, err = p.DownTo(ctx, dropVisitNoteActionVersion-1)
 	require.NoError(t, err)
 	t.Cleanup(func() { _, _ = p.Up(context.Background()) })
+	replantPregnancyAlertSeed(t, db, "00005_pregnancy_v2.sql") // goose 00136 removed the rule rows at head
 
 	exec(t, db, "UPDATE message_contents SET payload = JSON_SET(payload, '$.actions', JSON_ARRAY("+
 		"JSON_OBJECT('key', 'call', 'label', 'Call'), JSON_OBJECT('key', 'add_to_visit_note', 'label', 'Note'), "+

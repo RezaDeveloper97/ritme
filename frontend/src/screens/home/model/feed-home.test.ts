@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_MODULES_ON } from '@/entities/app-module';
 import { feedLinkTarget, feedState, parseFeed, type FeedItem } from '@/entities/message';
 
-import { bannerSource, feedItemKey, firstVisible, legacyDailyEnabled, usableLink } from './feed-home';
+import { bannerSource, feedItemKey, firstVisible, usableLink } from './feed-home';
 
 const item = (over: Partial<FeedItem> = {}): FeedItem => ({
   slot: 'status_banner',
@@ -34,25 +34,15 @@ describe('banner source precedence', () => {
   });
 });
 
-describe('legacy fallback', () => {
-  it('feed 404 (parsed to null and settled) → legacy path, daily asked', () => {
-    const state = feedState({ data: null, isPending: false, fetchStatus: 'idle' });
-    expect(state).toBe('legacy');
-    expect(legacyDailyEnabled(state)).toBe(true);
+describe('feed state', () => {
+  it('feed 404 (parsed to null and settled) or offline → legacy: the home shows its built-in copy', () => {
+    expect(feedState({ data: null, isPending: false, fetchStatus: 'idle' })).toBe('legacy');
+    expect(feedState({ data: undefined, isPending: false, fetchStatus: 'idle' })).toBe('legacy');
   });
-  it('offline / network error (no data, settled) → legacy path', () => {
-    expect(legacyDailyEnabled(feedState({ data: undefined, isPending: false, fetchStatus: 'idle' }))).toBe(true);
-  });
-  it('while the feed is in flight the legacy daily waits', () => {
-    const state = feedState({ data: undefined, isPending: true, fetchStatus: 'fetching' });
-    expect(state).toBe('loading');
-    expect(legacyDailyEnabled(state)).toBe(false);
-  });
-  it('an answered feed stops the legacy daily call', () => {
+  it('in flight → loading; answered → ready', () => {
+    expect(feedState({ data: undefined, isPending: true, fetchStatus: 'fetching' })).toBe('loading');
     const feed = parseFeed({ slots: {}, alerts: { open: 0, urgent: 0 }, rules_rev: 1 });
-    const state = feedState({ data: feed, isPending: false, fetchStatus: 'idle' });
-    expect(state).toBe('ready');
-    expect(legacyDailyEnabled(state)).toBe(false);
+    expect(feedState({ data: feed, isPending: false, fetchStatus: 'idle' })).toBe('ready');
   });
 });
 

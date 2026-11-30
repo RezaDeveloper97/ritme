@@ -26,7 +26,9 @@ import (
 	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
 	"github.com/ritme/backend-go/internal/menopause"
 	"github.com/ritme/backend-go/internal/messages/menomessages"
+	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/platform/clock"
+	"github.com/ritme/backend-go/internal/platform/configcache"
 	"github.com/ritme/backend-go/internal/platform/db/testdb"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 )
@@ -310,13 +312,13 @@ func TestMessages_OverdueScoreAndHRT(t *testing.T) {
 	assert.Equal(t, "alert", sc["kind"])
 	assert.Equal(t, "Your latest score is 14, 5 points higher than the time before (9). Note what changed, and talk to your doctor if it stays high.", sc["body"])
 	assert.Equal(t, "/menopause/score", sc["link"])
-	assert.Equal(t, true, sc["needs_review"])
+	assert.Equal(t, false, sc["needs_review"], "the text is the approved meno.score_worsened rule's (D-216)")
 	assert.Equal(t, map[string]any{"month": "2026-09-23", "total": float64(14), "previous_month": "2026-08-23",
 		"previous": float64(9), "delta": float64(5)}, sc["data"])
 
 	hr := r.message("hrt_review")
 	assert.Contains(t, hr["body"], "Estradiol gel")
-	assert.Contains(t, hr["body"], "In 5 days: the review of Estradiol gel")
+	assert.Contains(t, hr["body"], "The review of Estradiol gel with your doctor (October 6, 2026)")
 	d := hr["data"].(map[string]any)
 	assert.Equal(t, "2026-10-06", d["review_on"])
 	assert.EqualValues(t, 5, d["days_left"])
@@ -331,22 +333,26 @@ func TestMessages_OverdueScoreAndHRT(t *testing.T) {
 	assert.Nil(t, e.get(t, tok, "en").message("score_worsened"))
 }
 
-func TestMessages_AdminEditedTexts(t *testing.T) {
+// D-216: the card's texts are the rule's content — an edit of meno.score_worsened is what the home shows, with the
+// hit's numbers.
+func TestMessages_TextsAreTheRules(t *testing.T) {
 	e := setup(t)
 	uid, tok := e.menopauseUser(t, "09120000007", "meno", "2025-01-01")
 	e.score(t, uid, "2026-08-23", 5)
 	e.score(t, uid, "2026-09-23", 15)
-	e.exec(t, "INSERT INTO message_contents (`group`, item_key, locale, payload, is_active, is_approved, created_at, updated_at)"+
-		` VALUES ('menopause_message', 'score_worsened', 'en', '{"title":"Edited","body":"Up by {delta} to {total}"}', 1, 1, NOW(), NOW())`)
 
 	m := e.get(t, tok, "en").message("score_worsened")
+	assert.Equal(t, "Your symptom score went up", m["title"])
+	assert.Equal(t, "See my score", m["action"])
+
+	e.exec(t, `UPDATE message_rules SET content = JSON_SET(content, '$.translations.en.a.title', 'Edited',
+		'$.translations.en.a.body', 'Up by {meno_score_rise} to {meno_score_total}') WHERE rule_key = 'meno.score_worsened'`)
+	configcache.Changed(context.Background(), rules.Table)
+	m = e.get(t, tok, "en").message("score_worsened")
 	assert.Equal(t, "Edited", m["title"])
 	assert.Equal(t, "Up by 10 to 15", m["body"])
-	assert.Equal(t, "See my score", m["action"], "a missing text falls back to the embedded copy")
-	assert.Equal(t, true, m["needs_review"])
-
-	e.exec(t, "UPDATE message_contents SET is_approved = 0 WHERE `group` = 'menopause_message'")
-	assert.Equal(t, "Your symptom score went up", e.get(t, tok, "en").message("score_worsened")["title"])
+	assert.Equal(t, "See my score", m["action"])
+	assert.Equal(t, false, m["needs_review"])
 }
 
 func TestMessages_UserIsolation(t *testing.T) {

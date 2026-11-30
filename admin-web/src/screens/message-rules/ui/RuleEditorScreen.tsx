@@ -260,7 +260,7 @@ function Editor({
                     <TextArea label={t('body')} rows={3} value={v.body} onChange={(e) => setRow(i, { body: e.target.value })} />
                     <div className="grid gap-3 sm:grid-cols-2">
                       <TextInput label={t('cta')} value={v.cta_label} onChange={(e) => setRow(i, { cta_label: e.target.value })} />
-                      <TextInput label={t('ctaTarget')} dir="ltr" value={v.cta_target} onChange={(e) => setRow(i, { cta_target: e.target.value })} placeholder="ritme://analysis/symptoms" />
+                      <TextInput disabled={structureLocked} label={t('ctaTarget')} dir="ltr" value={v.cta_target} onChange={(e) => setRow(i, { cta_target: e.target.value })} placeholder="ritme://analysis/symptoms" />
                     </div>
                     {overlayLangs.length > 0 ? (
                       <div className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
@@ -298,7 +298,10 @@ function Editor({
                   </>
                 ) : null}
                 {form.level === 'follow_soon' ? (
-                  <TextInput label={t('contact')} dir="ltr" value={form.contact} onChange={(e) => set('contact', e.target.value)} error={err('content.contact')} hint={t('contactHint')} required />
+                  <>
+                    <TextInput label={t('contact')} value={form.contact} onChange={(e) => set('contact', e.target.value)} error={err('content.contact')} hint={t('contactHint')} required disabled={structureLocked} />
+                    <TextInput label={t('contactPhone')} dir="ltr" inputMode="tel" value={form.contact_phone} onChange={(e) => set('contact_phone', e.target.value)} error={err('content.contact_phone')} hint={t('contactPhoneHint')} />
+                  </>
                 ) : null}
               </div>
             </Panel>
@@ -333,7 +336,7 @@ function Editor({
                       }));
                     }}
                   />
-                  <MatrixSelect label={t('placement')} value={form.placement} options={slotOpts} onChange={(v) => set('placement', v)} error={err('placement')} />
+                  <MatrixSelect label={t('placement')} value={form.placement} options={slotOpts} onChange={(v) => set('placement', v)} error={err('placement')} hint={t.has(`placementWhere.${form.placement}` as 'placementWhere.push') ? t(`placementWhere.${form.placement}` as 'placementWhere.push') : undefined} />
                   <TextInput label={t('priority')} value={form.priority} onChange={(e) => set('priority', e.target.value)} error={err('priority')} hint={band ? t('priorityBand', { min: band.min, max: band.max }) : undefined} type="number" />
                 </div>
                 {medical ? <p className="m-0 mt-3 text-[13px]">{t('levelMedicalNote')}</p> : null}

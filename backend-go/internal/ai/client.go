@@ -435,18 +435,19 @@ func New(d Deps) *Client {
 		timeout = DefaultCallTimeout
 	}
 	client := d.HTTPClient
+	slow := d.HTTPClient // extraction calls wait longer for their answer (ExtractCallTimeout)
 	if client == nil {
-		client = ProviderHTTPClient(timeout)
+		client, slow = ProviderHTTPClient(timeout), ProviderHTTPClient(extractTimeout(timeout))
 	}
 	// Every real adapter whose key is set is available to the Router, whatever AI_PROVIDER names.
 	base.Adapters = map[string]Adapter{}
 	if d.Config.Gemini.APIKey != "" {
-		g := NewGemini(d.Config.Gemini, client).WithCallTimeout(timeout)
+		g := NewGemini(d.Config.Gemini, client).WithCallTimeout(timeout).WithExtractHTTPClient(slow)
 		base.Adapters[ProviderGemini] = Adapter{Transcriber: g, LogParser: g, Chatter: g, Extractor: g, Scripter: g}
 	}
 	if d.Config.Arvan.APIKey != "" && d.Config.Arvan.BaseURL != "" {
 		a := NewOpenAICompat(OpenAICompatConfig{Provider: ProviderArvan, BaseURL: d.Config.Arvan.BaseURL,
-			APIKey: d.Config.Arvan.APIKey, AuthScheme: "apikey"}, client).WithCallTimeout(timeout)
+			APIKey: d.Config.Arvan.APIKey, AuthScheme: "apikey"}, client).WithCallTimeout(timeout).WithExtractHTTPClient(slow)
 		base.Adapters[ProviderArvan] = Adapter{Transcriber: a, LogParser: a, Chatter: a, Extractor: a, Scripter: a, Lister: a}
 	}
 	def, ok := base.Adapters[provider]

@@ -15,6 +15,7 @@ import (
 
 	"github.com/ritme/backend-go/internal/i18n/lang"
 	"github.com/ritme/backend-go/internal/messages/compiled"
+	"github.com/ritme/backend-go/internal/messages/feed"
 	"github.com/ritme/backend-go/internal/messages/inbox"
 	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/messages/store"
@@ -116,6 +117,16 @@ func (d Def) Rule(id uint64) rules.Rule {
 	return rules.Rule{ID: id, Level: d.Level, Kind: d.Kind, Priority: d.Prio, Placement: Slot,
 		Content: d.content(cp), Groups: d.Groups, HoursFrom: -1, HoursTo: -1, AudiencePercent: 100,
 		Status: rules.StatusApproved, IsActive: true, RuleKey: d.Key, Version: 1, ApprovedVersion: 1}
+}
+
+// texts are the title, body and button label of the rule key in locale: the served row's content (its translation
+// of that language, else the base text), or — held=true — the seed copy when no served row exists.
+func (s *ruleSet) texts(ctx context.Context, q store.Querier, key, locale string) (v rules.Variant, held bool) {
+	if r := s.byKey[key]; r != nil && r.ID < CodeRuleIDBase {
+		return feed.RendererOf(ctx, q, s.base).Text(r, "a", locale), false
+	}
+	c, _ := CopyOf(key, locale)
+	return rules.Variant{Title: c.Title, Body: c.Body, CTALabel: c.CTA}, true
 }
 
 // CodeRuleIDBase is the first id of a code-held nudge rule without a row (no message_rules id is that large; the

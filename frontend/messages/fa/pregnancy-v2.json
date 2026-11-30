@@ -104,7 +104,24 @@
     "stepOf": "مرحلهٔ {step} از {total}",
     "ageSheetTitle": "سن بارداری",
     "cancel": "انصراف",
-    "confirm": "تأیید"
+    "confirm": "تأیید",
+    "reviewTitle": "یک بار مرورش کن",
+    "reviewBody": "این خلاصهٔ چیزهایی است که وارد کردی. اگر همه‌چیز درست است تأیید کن؛ اگر نه، برگرد و اصلاحش کن.",
+    "reviewHistory": "سابقه و شرایط",
+    "reviewHistoryNone": "چیزی ثبت نکردی؛ این بخش اختیاری است.",
+    "reviewPast": "سابقه",
+    "confirmStart": "تأیید و شروع",
+    "preparing": {
+      "title": "برنامهٔ بارداری‌ات در حال آماده‌سازی است",
+      "body": "چند لحظه صبر کن؛ داریم همه‌چیز را برای هفته‌های پیش رو آماده می‌کنیم.",
+      "doneTitle": "برنامه‌ات آماده است",
+      "doneBody": "می‌رویم سراغ صفحهٔ امروز بارداری‌ات.",
+      "steps": {
+        "dating": "محاسبهٔ سن بارداری و تاریخ تقریبی زایمان",
+        "care": "تنظیم مراقبت‌ها و ویزیت‌های هر هفته",
+        "content": "آماده کردن محتوای هفتهٔ تو"
+      }
+    }
   },
   "today": {
     "alerts": "هشدارها",
@@ -132,6 +149,8 @@
     "nextVisit": "ویزیت بعدی، {days, plural, =0 {امروز} =1 {فردا} other {# روز دیگر}}",
     "visitMeta": "{weekday}، {time}، هفتهٔ {week, number}",
     "tipEyebrow": "نکتهٔ هوشمند · این هفته",
+    "tipEyebrowToday": "نکتهٔ هوشمند · امروز",
+    "tipTitle": "نکتهٔ هوشمند",
     "readMinutes": "{minutes, plural, other {# دقیقه}}",
     "readMore": "دربارهٔ هفتهٔ {week, number} بیشتر بخوان",
     "careTitle": "مراقبت‌های این هفته",
@@ -146,9 +165,12 @@
     },
     "setupCta": "راه‌اندازی حالت بارداری",
     "ringLabel": "هفتهٔ {week, number} از {total, number}، {days, number} روز تا زایمان",
-    "daysToBirth": "روز تا زایمان",
-    "percentShort": "{percent, number}٪ از راه",
-    "calendarLink": "تقویم"
+    "calendarLink": "تقویم",
+    "ring": {
+      "eyebrow": "هفتهٔ",
+      "daysLeft": "{days, number} روز تا زایمان",
+      "editDue": "تاریخ تقریبی زایمان {date}، ویرایش مبنای محاسبه"
+    }
   },
   "week": {
     "stripLabel": "هفته‌های بارداری",

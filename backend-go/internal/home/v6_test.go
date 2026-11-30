@@ -270,16 +270,6 @@ func TestV6_ActualHistoriesDropEstimatesAndSeeds(t *testing.T) {
 	assert.Equal(t, []int64{1, 4}, ids)
 }
 
-func TestBeyondChallengeContent(t *testing.T) {
-	assert.False(t, beyondChallengeContent(nil, 40))
-	pool := []challengeRow{{}}
-	assert.False(t, beyondChallengeContent(pool, 40), "untargeted only: no content range")
-	pool[0].CycleDayFrom.Int16, pool[0].CycleDayFrom.Valid = 1, true
-	pool[0].CycleDayTo.Int16, pool[0].CycleDayTo.Valid = 35, true
-	assert.False(t, beyondChallengeContent(pool, 35))
-	assert.True(t, beyondChallengeContent(pool, 36))
-}
-
 func TestV6_CycleOverview(t *testing.T) {
 	st := engine.Prepare(v6Personas()["regular"], engineparams.For(v6Today))
 	raw, err := jsonx.Marshal(BuildCycleOverviewV6(st, []civildate.Date{v6Today, v6Today.AddDays(-1)}, v6Today), 0)

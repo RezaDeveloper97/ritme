@@ -410,7 +410,7 @@ func (s *Service) Evaluate(ctx context.Context, q pstore.Querier, userID uint64,
 			out = append(out, a)
 		}
 	}
-	return withContactPhone(ctx, q, l, out)
+	return out, nil
 }
 
 // sameReading reports whether a reading rule's open row holds one of the handed-over readings (the save re-sent a
@@ -456,9 +456,6 @@ func (s *Service) List(ctx context.Context, q pstore.Querier, userID uint64, now
 	list := make([]*jsonx.OrderedMap, 0, len(rows))
 	for i := range rows {
 		list = append(list, s.alertJSON(snap, &rows[i], l))
-	}
-	if list, err = withContactPhone(ctx, q, l, list); err != nil {
-		return nil, err
 	}
 	alerts := make([]any, 0, len(list))
 	for _, a := range list {
@@ -577,11 +574,7 @@ func (s *Service) Act(ctx context.Context, q pstore.Querier, userID, id uint64, 
 	if r, err = s.get(ctx, userID, id); err != nil {
 		return nil, err
 	}
-	a, err := withContactPhone(ctx, q, l, []*jsonx.OrderedMap{s.alertJSON(snap, &r, l)})
-	if err != nil {
-		return nil, err
-	}
-	return jsonx.Obj("alert", a[0]), nil
+	return jsonx.Obj("alert", s.alertJSON(snap, &r, l)), nil
 }
 
 func (s *Service) get(ctx context.Context, userID, id uint64) (row, error) {
@@ -756,9 +749,14 @@ func (s *Service) alertJSON(snap *snapshot, r *row, l v2.Lang) *jsonx.OrderedMap
 		}
 		actions = append(actions, jsonx.Obj("key", key, "label", pregnancyalerts.T("actions."+a, l.Locale)))
 	}
+	// An urgent alert's contact; with the rule's contact_phone (B-N5-09: the maternity unit's number) it is
+	// {text, phone} and the app's «تماس» dials it. A code-held rule has no phone.
 	var contact any
 	if level == "urgent" && t.Contact != "" {
 		contact = t.Contact
+		if rule := snap.byID[r.RuleID]; rule != nil && !snap.codeHeld[r.RuleID] && rule.Content.ContactPhone != "" {
+			contact = jsonx.Obj("text", t.Contact, "phone", rule.Content.ContactPhone)
+		}
 	}
 	vars := r.vars()
 	var week, created, factDate, dateLabel any
@@ -793,56 +791,6 @@ func (s *Service) alertJSON(snap *snapshot, r *row, l v2.Lang) *jsonx.OrderedMap
 		"is_read", r.State != inbox.StateActive,
 		"is_acked", r.AckedAt.Valid,
 	)
-}
-
-// contactPhoneParam is the optional param of a legacy pregnancy_alert row (message_contents, B-N5-09: the maternity
-// unit's number of contractions_511) whose phone the urgent alert's call action dials.
-const contactPhoneParam = "contact_phone"
-
-// withContactPhone turns the contact of an urgent alert into {text, phone} when its legacy pregnancy_alert row
-// (message_contents, request locale else the default) has a contact_phone param, so the app's «تماس» dials it; without
-// one the contact stays the plain text.
-func withContactPhone(ctx context.Context, q pstore.Querier, l v2.Lang, list []*jsonx.OrderedMap) ([]*jsonx.OrderedMap, error) {
-	need := false
-	for _, a := range list {
-		if c, _ := a.Get("contact"); c != nil {
-			need = true
-		}
-	}
-	if !need {
-		return list, nil
-	}
-	rows, err := q.ListLiveMessageGroup(ctx, pregnancyalerts.Group)
-	if err != nil {
-		return nil, fmt.Errorf("pregnancy alerts: contact phone: %w", err)
-	}
-	phones := map[string]string{}
-	for _, loc := range []string{l.Default, l.Locale} { // the request locale wins
-		for _, r := range rows {
-			if r.Locale != loc {
-				continue
-			}
-			var p struct {
-				Params map[string]any `json:"params"`
-			}
-			if json.Unmarshal(r.Payload, &p) != nil {
-				continue
-			}
-			if ph, ok := p.Params[contactPhoneParam].(string); ok && strings.TrimSpace(ph) != "" {
-				phones[r.ItemKey] = strings.TrimSpace(ph)
-			}
-		}
-	}
-	for _, a := range list {
-		c, _ := a.Get("contact")
-		text, ok := c.(string)
-		key, _ := a.Get("rule_key")
-		k, _ := key.(string)
-		if ok && phones[k] != "" {
-			a.Set("contact", jsonx.Obj("text", text, "phone", phones[k]))
-		}
-	}
-	return list, nil
 }
 
 // V1Trigger is the evidence of a rule in the v1 alert terms (pregnancy_alerts.trigger_symptoms of the retired v1

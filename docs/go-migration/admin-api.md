@@ -148,7 +148,7 @@ B-N9-02 adds nine capability-based roles (`product_manager`, `medical_advisor`, 
 | POST | `/auth/logout` | A | — | `null` |
 | GET | `/auth/me` | A | — | `{admin, csrf_token}` |
 | PUT | `/auth/password` | A | `current_password`, `password` (8–72), `password_confirmation` | `null` |
-| GET | `/dashboard` | A | — | `{stats:{users, users_blocked, users_new_week, users_new_today, articles, affirmations, challenges, task_templates, messages, messages_pending}, recent_users:[8]}` |
+| GET | `/dashboard` | A | — | `{stats:{users, users_blocked, users_new_week, users_new_today, articles, challenges, messages, messages_pending}, recent_users:[8]}` (no `affirmations` / `task_templates` since D-218) |
 | GET | `/users` | A | `q` (name/mobile/email), `status=all\|active\|blocked`, `page`, `per_page` | list of `{id, name, mobile, email, is_blocked, blocked_at, subscription_type, user_goal, created_at}` |
 | GET | `/users/:id` | A | — | `{user, profile\|null, stats:{health_logs, reminders, notifications}, options:{subscription_types, user_goals}}` |
 | PUT | `/users/:id` | A | `name?` (nullable; absent = unchanged), `subscription_type`, `user_goal` | same as show |
@@ -177,7 +177,8 @@ secret is unset; `q` matches a substring or an exact RT- code. Churn (A-08): `ne
 14 days ≤ 50 % of the prior 14, or 7+ days inactive) → `medium` (≤ 75 %) → `low`.
 `GET /users/directory/export` (same filters, also needs `export`): anonymised CSV (ref, plan, signup_month, logged_days_30, churn_risk,
 mode, data_quality, blocked), audited as `users.export`. `GET /users/:id/overview` -> `{ref, summary, engine, cycle_lengths, events,
-messages, challenges, subscriptions, consents, support_reports (no text), health_access, health}`; `engine` is today's
+messages, subscriptions, consents, support_reports (no text), health_access, health}` (no `challenges` list or
+`challenge_joined` event since D-219); `engine` is today's
 snapshot as codes (phase, confidence, warnings, days_late), `cycle_lengths` lengths only (no dates), each message carries
 `rule {id, key, kind, title, version}`. `health` (`{user_goal}`) and clinical/safety/content/engine rule titles are null
 without a live health grant (D-84). The legacy `GET /users` / `GET /users/:id` show the full mobile only with
@@ -187,6 +188,22 @@ Saved segments (capability `segments`, D-181): `GET /segments`, `GET /segments/:
 below 10 users), `POST /segments`, `PUT /segments/:id`, `DELETE /segments/:id` `{name, filters}` — the directory filters
 without free-text `q`; writes audited as `segment.create|update|delete`. The message fact `segment` is the ids a user
 matches.
+
+Broadcasts — «اعلان گروهی» (capability `messages`, goose 00139, `internal/admin/broadcasts`): a notification for a list
+of mobiles, a saved segment or everyone.
+- `POST /broadcasts/preview` `{audience: all|segment|mobiles, segment_id?, mobiles?[]}` → `{audience, recipients,
+  push_reach, suppressed}` (+ `requested`, `unmatched`, `unmatched_mobiles` for mobiles). Writes nothing. A segment
+  under 10 users answers `recipients: null, suppressed: true`; `unmatched_mobiles` is null without `users:view`.
+- `POST /broadcasts` `{title{…}, body{…}?, action_url?, audience, segment_id?, mobiles?}` → 201, status `queued`.
+  `title` ≤ 80 and `body` ≤ 240 characters per language; `action_url` is an in-app path (`/home`), never a URL;
+  mobiles are normalised (Persian digits, `+98`, …), at most 1 000, and only the matched user ids are stored.
+  Blocked accounts never receive one. Audited as `broadcast.create` (audience kind and size only).
+- `GET /broadcasts` (paged, newest first), `GET /broadcasts/:id` → `{id, title, body, action_url, audience, segment,
+  requested, status: queued|sending|sent|failed, recipients, created_by, started_at, finished_at, created_at}`.
+- Delivery: the queue job `admin.broadcast` writes one `user_notifications` row per recipient (type `announcement`,
+  1 000 user ids per transaction, cursor on the row → a retry never doubles a notice); the inbox push sender
+  (`care.Pusher.TickNotices`) then sends them by Web Push with its usual rules (quiet hours defer, «متن خنثی»,
+  retries). A user without a push subscription still finds it under the bell.
 
 ## 6c. KPI & cohorts (B-N9-08, D-89)
 
@@ -304,16 +321,11 @@ the updated record.
 | PUT/POST | `/articles/:id` | A | as POST, plus `remove_image?` | `{article}` (old cover deleted when replaced) |
 | DELETE | `/articles/:id` | A | — | `{id}` (cover file deleted) |
 | POST | `/articles/:id/toggle` | A | — | `{article}` (publishing sets `published_at` = now) |
-| GET | `/affirmations` · `/affirmations/options` | A | — | list of `Affirmation` · `{phases}` |
-| POST · PUT | `/affirmations` · `/affirmations/:id` | A | `text` T req, `cycle_phase?`, `sort_order?`, `is_active?` | `{affirmation}` |
-| GET · DELETE · POST | `/affirmations/:id` · `/:id` · `/:id/toggle` | A | — | `{affirmation}` · `{id}` · `{affirmation}` |
-| GET | `/challenges` | A | `q` (title/description/category), `status=all\|active\|inactive`, `cycle_day=1…35` (also matches untargeted) | list + `filters` |
-| GET | `/challenges/options` | A | — | `{max_cycle_day: 35}` |
-| POST · PUT | `/challenges` · `/challenges/:id` | A | `title` T req, `description` T, `cycle_day_from?`, `cycle_day_to?` (1–35, `gte:cycle_day_from` — fails without a `from`, as in Laravel), `category?`, `sort_order?`, `is_active?` | `{challenge}` |
+| GET | `/challenges` | A | `q` (title/description/category), `status=all\|active\|inactive`, `page`, `per_page` | list of `{id, title T, description T, category, is_active, sort_order, conditions:{modes,phases,symptoms}, created_at, updated_at}` (conditions always an object; a NULL column answers three empty lists) + `filters` {q, status} — the «پیشنهاد امروز» rows (user decision 2026-11-29) |
+| GET | `/challenges/options` | A | — | `{categories:[…], modes:[codes], phases:[codes incl. pms], symptoms:[codes]}` — codes only; admin-web owns the labels (fallback: the code) |
+| POST · PUT | `/challenges` · `/challenges/:id` | A | `title` T req, `description` T, `category?`, `sort_order?`, `is_active?`, `conditions?` = `{modes?:[], phases?:[], symptoms?:[]}`\|null (each value in its option list, 422 on `conditions.modes.0` …; de-duplicated; all empty → null = everyone) | `{challenge}` |
 | GET · DELETE · POST | `/challenges/:id` · `/:id` · `/:id/toggle` | A | — | `{challenge}` · `{id}` · `{challenge}` |
-| GET | `/challenge-completions` | A | `challenge_id?` (exists), `q` (user name/mobile), `from?`, `to?` (dates, inclusive), `page`, `per_page` | list of `{id, completion_date, completed_at, user{id,name,mobile}, challenge{id,title}}` + `filters`, `stats{total,users,today}`, `per_challenge[{challenge_id,title,completions,users}]`, `challenges[{id,title}]` |
-| GET | `/challenges/:id/stats` | A | — | `{challenge_id, stats:{participants, completed, active, completion_rate (%), rewards_granted, plus_days_granted, per_day:[{day, users}]}}` (B-N9-07, D-87) |
-| POST · PUT | `/challenges` · `/challenges/:id` (v2, additive) | A | `duration_days?` (1–366; present = multi-day run, needs `tasks`), `start_rule?` (`anytime`\|`menstrual`\|`fixed_date`, the last needs `starts_on` Y-m-d), `reminder_time?` (H:i), `modes_include[]`, `modes_exclude[]` (life modes), `phases_include[]`, `phases_exclude[]` (main phases), `reward_badge_code?`, `reward_badge_title` T, `reward_plus_days?` (0–365), `completion_min_days?` (≤ duration), `tasks[]` = `{id?, day_from, day_to (≤ duration), title T, sort_order?}` — replaces the set: ids kept, others deleted/created | `{challenge}` now also `program` (null for a legacy challenge), `tasks`, `stats{participants, completed, completion_rate}`; list rows carry `program` + `stats` |
+| — | `/challenge-completions`, `/challenges/:id/stats`, program/tasks/reward fields | — | — | removed 2026-11-29 (the «انجام شد» tick stays on the user's device; multi-day challenges are gone) |
 | GET | `/recommendations` | A | `phase=general\|<phase>`, `type` | list + `filters` (phase-less last, then phase, sort_order, id) |
 | GET | `/recommendations/options` | A | — | `{phases, subphases, subphase_phases:{sub:phase}, types, triggers}` |
 | POST · PUT | `/recommendations` · `/:id` | A | `type` req, `title` T (≤255, all empty → null), `text` T req (≤2000), `cycle_phase?`, `cycle_subphases[]` (only those the phase reaches), `symptom_trigger?`, `sort_order?`, `is_active?` | `{recommendation}` |
@@ -323,9 +335,6 @@ the updated record.
 | POST | `/banners` | A | multipart: `image` **req** (jpeg/png/webp ≤ 4 MB, ≥ 800×400, stored as uploaded in `banners/`), `title` T (≤255), `position` req, `link_type?`, `link_url?` (required with `link_type`; `url` when external, a single leading `/` path when internal — D-16; empty drops both), `starts_at?`, `ends_at?` (≥ starts_at), `sort_order?`, `is_active?`; B-N10-02 additive: `kind?` (`banner`\|`ad`; an ad needs an `ad_slider\|ad_square\|ad_strip` position, a banner a `home_*` one), `advertiser?` (≤120, admin-only), `cta_label` T (≤60), `modes?` (list of life modes; empty = all) | `{banner}` (`image_path`, `image_url`, + `kind`, `advertiser`, `cta_label`, `modes`); `/banners/options` also returns `kinds`, `ad_slots`, `modes` |
 | PUT/POST | `/banners/:id` | A | as POST, `image` optional (replaces + deletes the old file) | `{banner}` |
 | GET · DELETE · POST | `/banners/:id` · `/:id` · `/:id/toggle` | A | — | `{banner}` · `{id}` (file deleted) · `{banner}` |
-| GET | `/task-templates` · `/task-templates/options` | A | — | list · `{phases, categories}` |
-| POST · PUT | `/task-templates` · `/:id` | A | `key` req unique, `title` T req, `description` T, `category` req, `icon?`, `cycle_phase?`, `sort_order?`, `is_active?` | `{task_template}` |
-| GET · DELETE · POST | `/task-templates/:id` · `/:id` · `/:id/toggle` | A | — | `{task_template}` · `{id}` · `{task_template}` |
 | GET | `/info-sections` | A | `group=help\|privacy\|terms\|about\|support` (unknown → help) | list + `filters{group}` (sort_order, id) |
 | GET | `/info-sections/options` | A | `group` | `{groups, group, next_sort_order}` |
 | POST · PUT | `/info-sections` · `/:id` | A | `group` req, `key?` (≤64, slug `^[a-z0-9]+([-_][a-z0-9]+)*$`, unique within the group; PUT: absent = unchanged, null/"" = cleared — B-N1-12b), `heading` T req (≤200), `body` T req, `link_label` T (≤60, empty → null), `link_url?` (≤500, `https?://`, `mailto:` or `tel:`), `sort_order?`, `is_active?` | `{info_section}` |
@@ -479,41 +488,12 @@ Fields: `key` (create only, `^[a-z][a-z0-9_]*$`, ≤ 64, unique), `title` T req 
 `remind_before` 0–30 days (create default 1), `sort_order` (create default last + 1), `is_active` (`$request->boolean()`,
 absent = false). `CareItem` = the columns + `appointments_count` + `created_at`, `updated_at`.
 
-### Alert rules (`message_contents` group `pregnancy_alert`)
+### Alert rules — retired (D-216, goose 00136)
 
-One row per rule and locale; payload `{enabled, level, window_days, params{…}, title, what_we_saw, how_sure, advice,
-actions:[{key,label}], contact}`. The **behaviour** (`enabled`, `level`, `window_days`, `params`) is written to every
-locale's row of the rule (they never drift; the engine reads it from the default-language row); the **texts** are per
-locale. `legend` is not a rule: it is edited through `/messages` (its row ids are in the list's `legend`).
-
-| Method | Path | `data` |
-|---|---|---|
-| GET | `/pregnancy-alert-rules` | `{items:[{key, configured, enabled, level, window_days, params, title, locales[], missing_locales[], updated_at}], legend:{group, item_key, rows:[{id, locale}]}}` — the 8 rules in registry order |
-| GET | `/pregnancy-alert-rules/options` | `{levels, actions, min_window_days: 1, max_window_days: 30, text_fields: Schema, rules:[{key, params_schema: Schema, placeholders[]}]}` |
-| GET | `/pregnancy-alert-rules/:key` | `{rule: {key, configured, enabled, level, window_days, params, texts:{code: {title, what_we_saw, how_sure, advice, actions, contact}}, rows:[{id, locale, is_active, is_approved, updated_at}], missing_locales, params_schema, placeholders, updated_at}}` |
-| PUT | `/pregnancy-alert-rules/:key` | `{rule}` (same shape) |
-
-PUT body: `enabled` (boolean, req), `level` req `info|suggestion|follow_up|urgent`, `window_days` req 1–30, `params`
-(object, typed per rule, unknown keys dropped), `texts?: {code: {title ≤ 255, what_we_saw ≤ 500, how_sure ≤ 500,
-advice ≤ 2000 (all req), actions: list ≤ 4 of {key: ack|add_to_visit_note|log_weight|open_week|call (distinct), label ≤ 60},
-contact? ≤ 500}}`. A locale's texts are optional (absent keeps them) except the default language's while its row does
-not exist; sending texts for an active language without a row creates it (active, approved). One transaction.
-
-| Rule | `params` | Placeholders |
-|---|---|---|
-| `vomiting_streak` | `min_streak_days` 2–14, `severe_min_count` 0–14 | `{days}`, `{severe_count}` |
-| `severe_symptom_count` | `min_count` 1–50, `symptoms[]` ⊂ Log symptoms (≥ 1, distinct) | `{count}` |
-| `critical_symptom` | `symptoms[]` ⊂ `spotting, bleeding, fluid_leakage, severe_sudden_pain`, `spotting_until_week` 0–42 | `{symptom}` |
-| `weight_missing_week` | `from_week` 1–42, `from_weekday` 0–6 or null (0-based day of the week it fires from; null / missing = engine default 5, the 6th day; T-M2-34, editable since T-M7-20) | `{week}` |
-| `week_entered` | — (`{}`) | `{week}`, `{basis}` |
-| `bp_high` | `systolic_min` 90–200, `diastolic_min` 50–130 | `{systolic}`, `{diastolic}` |
-| `sugar_high` | `fasting_max` 60–200, `post_meal_max` 80–300 | `{fasting}`, `{post_meal}` |
-| `fetal_movement` | `from_week` 12–42, `statuses[]` ⊂ `FetalMovementStatus` | `{status}` |
-| `contractions_511` | `interval_max_minutes` 2–15, `duration_min_seconds` 20–120, `run_minutes` 20–180 (contraction timer, bloom B-N5-03, D-60; fires once per session), `contact_phone` text or null (B-N5-09: the number the «تماس» action dials — ASCII digits, optional leading `+`, inner spaces / dashes, 3–20 chars, else 422 `regex`; `""` clears it; when set, the user alert's `contact` is `{text, phone}` instead of the plain text) | `{count}`, `{minutes}`, `{interval}`, `{duration}` (m:ss) |
-
-`Schema` = `[{key, kind, nullable, …}]` with `kind` ∈ `text|text_list|integer|boolean|enum|enum_list|url|object|object_list`
-plus `max_length` (text/url/text_list), `min`/`max` (integer), `values` (enums), `min_items`/`max_items` (lists) and
-nested `fields` (objects) — enough for admin-web to render a form.
+The pregnancy alerts are `preg.*` message rules (goose 00113, alerts_inbox): conditions, levels and texts live on the
+rule and are read in Messages › Rules (text-only, D-217); the 5-1-1 rule's maternity phone is `content.contact_phone`.
+The `/pregnancy-alert-rules` routes and the per-rule `message_contents` rows are gone; group `pregnancy_alert` keeps
+only its `legend` row, edited through `/messages`.
 
 ### Messages: create in a registered group (additions to §11)
 
@@ -528,7 +508,7 @@ lists).
 | GET | `/messages` | as §11 | as §11 plus `registered_groups[]` and `missing:[{group, item_key, locale}]` — every registered item × active language without a row, narrowed by `group` / `locale` |
 | GET | `/messages/registry` | — | `{groups:[{group, typed, keys[]}]}` |
 | GET | `/messages/registry/:group/:key` | `locale?` | `{group, item_key, typed, fields: Schema, placeholders[], existing:[{id, locale}], template}` — `template` prefills a new row: the default-language row, else any row, else the code fallback copy in `locale` (default: the default language), else an empty shape. Unregistered → 404 |
-| POST | `/messages` | `group` (registered), `item_key` (registered for the group), `locale` (active), `payload` (validated against the item's schema, errors on `payload.<path>`; stored in schema order, unknown keys dropped), `label?` (default `"<group> / <item_key>"`), `is_active?`, `is_approved?` (absent = **true**), `sort_order?` (0–65535) | 201 `{message}`; an existing (group, item_key, locale) → 422 `unique` on `item_key` |
+| POST | `/messages` | `group` (registered), `item_key` (registered for the group), `locale` (active), `payload` (validated against the item's schema, errors on `payload.<path>`; stored in schema order, unknown keys dropped), `label?` (default `"<group> / <item_key>"`), `is_active?` (absent = true), `is_approved?` (absent = **false**: a new row waits for «تأیید», D-215), `sort_order?` (0–65535) | 201 `{message}`; an existing (group, item_key, locale) → 422 `unique` on `item_key` |
 
 `PUT /messages/:id` on a **typed** item no longer uses the shape-keeping string merge (which would flatten `params`,
 `actions` and `levels` into string lists): the sent top-level keys replace the stored ones and the whole payload is
@@ -938,7 +918,8 @@ needs_medical_approval, approved_by, approved_at, …}`.
 | `PUT /messages/rules/{id}` | whole definition; version +1, snapshot, status → `draft` (approval withdrawn) |
 | `DELETE /messages/rules/{id}` | |
 | `POST /messages/rules/{id}/submit` | medical rules, draft → pending_approval (422 `approval_not_needed`, 409 `not_pending`) |
-| `POST /messages/rules/{id}/approve` · `/reject` | `clinical` manage; only from pending (409 `not_pending`) |
+| `POST /messages/rules` · `DELETE /messages/rules/{id}` | D-217: 409 `rules_fixed` — rules are defined by the engine (seeded from code); `PUT /messages/rules/{id}` writes the texts only and keeps every structural field as stored |
+| `POST /messages/rules/{id}/approve` · `/reject` | `clinical` manage; approve from draft or pending (D-215: one approval, the author may give it; a non-clinical author still uses `/submit`), reject only from pending (409 `not_pending`) |
 | `POST /messages/rules/{id}/toggle` | publish / unpublish; 409 `approval_required` for an unapproved medical rule |
 | `POST /messages/rules/conflicts` `{rule\|rule_id}` | overlapping messages of the placement with the winner (`this` / `other` / `tie`) |
 | `POST /messages/rules/preview` `{rule\|rule_id, user_id?, facts?}` | `{eligible, reasons[], variant, title, body, cta_label, level}`; audited when a user id is used; fact values never returned |
@@ -983,13 +964,13 @@ fit the fact's type (e.g. `between` on a bool, a value outside the enum). Other 
 Package `internal/admin/clinicalcfg` (store side) + `internal/clinicalconfig` (leaf registry + cached lookup the
 engines call), routes `routes_admin_clinical_config.go`, queries `db/queries/admin/clinical_config.sql`, goose
 **00063** (+ Laravel twin `2026_10_11_000063_create_clinical_config_tables.php`). Capability `config` (GET = view,
-writes = manage); approve / reject additionally need role `medical_advisor` (403 `medical_advisor_required`).
+writes = manage); approve / reject additionally need the `clinical` capability at manage (403 `medical_advisor_required`) — D-215.
 
 **Model.** Every key (`bp.crisis`, `glucose.fasting`, `epds.cutoff.likely`, `cycle.figo.frequency`,
 `engine.period_hard_cap`, `engine.fertile_window`, `lab.ferritin.low`, … — `clinicalconfig.Defs`) has a value
 (named numbers, e.g. `{"systolic":180,"diastolic":120}`), unit, source, version and effective date. **Version 1 is
-the code default** (the pre-B-N9-11 constants; never stored). A stored version is `pending` → `approved` after **two
-distinct medical advisors** approve (never the proposer) or `rejected`. The server reads the approved version with the
+the code default** (the pre-B-N9-11 constants; never stored). A stored version is `pending` → `approved` after **one
+approval** by an admin with the clinical capability (the proposer included, D-215; it was two distinct advisors) or `rejected`. The server reads the approved version with the
 latest `effective_from` ≤ the engine's target date (reading day, check day, cycle target, report day), so historic
 outputs keep their thresholds. Snapshot cached in-process, refreshed on approval and every minute; an empty or
 unreachable store answers the code defaults.
@@ -1000,8 +981,8 @@ unreachable store answers the code defaults.
 | GET | `/clinical-config/resolve` | config | `key, date` (Y-m-d) | `{key, date, version, value, effective_from}` — what the server reads |
 | GET | `/clinical-config/:key` | config | — | `{key, versions:[stored newest first…, v1], can_approve, required_approvals}`; 404 unknown key |
 | POST | `/clinical-config/:key/proposals` | config manage | `value {field: number}` (all fields, in range, ordered pairs increasing), `effective_from` (≥ today), `source?` (≤ 255, default the v1 source), `note?` (≤ 500) | 201 `{proposal}`; 409 `pending_exists` (one pending per key); 422 validation; audit `clinical_config.propose` |
-| POST | `/clinical-config/proposals/:id/approve` | medical advisor | — | `{proposal}` (approved on the 2nd distinct approval); 403 `self_approval`, 409 `already_approved` / `not_pending`, 422 `effective_date_passed`, 404 unknown; audit `clinical_config.approve` |
-| POST | `/clinical-config/proposals/:id/reject` | medical advisor or the proposer | — | `{proposal}`; 409 `not_pending`; audit `clinical_config.reject` |
+| POST | `/clinical-config/proposals/:id/approve` | clinical manage | — | `{proposal}` (approved on the first approval, D-215); 409 `already_approved` / `not_pending`, 422 `effective_date_passed`, 404 unknown; audit `clinical_config.approve` |
+| POST | `/clinical-config/proposals/:id/reject` | clinical manage or the proposer | — | `{proposal}`; 409 `not_pending`; audit `clinical_config.reject` |
 
 ## 24. Safety & clinical content — «ایمنی و محتوای بالینی» (B-N9-10, D-90)
 
@@ -1077,9 +1058,12 @@ Every write is audited (`insurance_insurer.save|delete`, `insurance_centre.save|
 
 Table `app_modules` (goose 00094 + Laravel twin), one row per key: `companion`, `ttc`, `ivf`, `menopause`, `teen`,
 `postpartum`, `children`, `contraception`, `programs`, `mother_child`, `learning`, `my_courses`, `shop`, `insurance`,
-`record`, `devices`, `doctors`, `todo`, `reminders`, `home_articles` (all seeded on; a missing row = on). `my_courses`
+`record`, `devices`, `doctors`, `todo`, `reminders`, `home_articles`, `services`, `vitals`, `backup`, `support` (seeded on;
+the last four have no row until an admin writes one — a missing row = on). `my_courses`
 and `devices` are UI-only (a «من» row each); `reminders` (the «یادآورها» hub + the «یادآورهای امروز» card) and
-`home_articles` (home's «بر اساس سیکل فعلی‌ات» strip) are UI-only too — `/care` stays open because pregnancy visits,
+`home_articles` (home's «بر اساس سیکل فعلی‌ات» strip) are UI-only too, and so are the «من» rows `services` (the «خدمات»
+hub: its row, back links go to «من»), `vitals` (row, hub tile, the log sheet's add links), `backup` and `support` (help +
+chat rows) — their APIs serve other screens — `/care` stays open because pregnancy visits,
 IVF, checkups and the log sheet book through it. `doctors` gates `/telemed`, `todo` gates `/todo`. The
 gate keeps `/health-record/emergency-card*` open with `record` off (safety). Capability `config` (view / manage).
 Package `internal/modules`; the switches are cached 60 s in Redis and cleared on every write.

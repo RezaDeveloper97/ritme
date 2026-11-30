@@ -1,6 +1,6 @@
 package home
 
-// T-M9-34b: the v6 home's merged reads (challenge completions, doctor + medication reminders) return exactly what the
+// T-M9-34b: the v6 home's merged reads (doctor + medication reminders) return exactly what the
 // v1 single-purpose queries return.
 
 import (
@@ -32,7 +32,6 @@ func TestMergedReads_MatchV1Queries(t *testing.T) {
 		require.NoError(t, err)
 	}
 	exec("DELETE FROM reminders WHERE user_id = ?", uid)
-	exec("DELETE FROM user_challenge_completions WHERE user_id = ?", uid)
 
 	// Reminders that compete on each type's order: NULL scheduled_at sorts first for doctor; medication orders on
 	// COALESCE(recurrence_time, TIME(scheduled_at)); inactive, expired and other-type rows never count.
@@ -74,38 +73,4 @@ func TestMergedReads_MatchV1Queries(t *testing.T) {
 
 	exec("DELETE FROM reminders WHERE user_id = ?", uid) // none of either type
 	compare()
-
-	// Challenge completions: window (day − 14 … day − 1) and the day itself from one read.
-	var ids []uint64
-	rows, err := db.QueryContext(ctx, "SELECT id FROM challenges ORDER BY id LIMIT 3")
-	require.NoError(t, err)
-	defer rows.Close()
-	for rows.Next() {
-		var id uint64
-		require.NoError(t, rows.Scan(&id))
-		ids = append(ids, id)
-	}
-	require.NoError(t, rows.Err())
-	require.Len(t, ids, 3, "the fixture has challenges")
-	insC := func(id uint64, d civildate.Date) {
-		exec("INSERT INTO user_challenge_completions (user_id, challenge_id, completion_date) VALUES (?, ?, ?)", uid, id, d)
-	}
-	insC(ids[0], day.AddDays(-15)) // outside the window
-	insC(ids[0], day.AddDays(-14))
-	insC(ids[1], day.AddDays(-1))
-	insC(ids[2], day)
-	insC(ids[1], day.AddDays(1)) // future
-
-	recent1, today1, err := challengeCompletions(ctx, q, uid, day, false)
-	require.NoError(t, err)
-	recent6, today6, err := challengeCompletions(ctx, q, uid, day, true)
-	require.NoError(t, err)
-	assert.ElementsMatch(t, recent1, recent6)
-	assert.Nil(t, today1)
-	assert.Equal(t, []uint64{ids[2]}, today6)
-	for _, id := range ids {
-		done, err := q.ChallengeCompletedOn(ctx, store.ChallengeCompletedOnParams{UserID: uid, ChallengeID: id, CompletionDate: day})
-		require.NoError(t, err)
-		assert.Equal(t, done, id == ids[2])
-	}
 }

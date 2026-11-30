@@ -190,14 +190,6 @@ WHERE user_id = ?
 ORDER BY id DESC
 LIMIT ?;
 
--- name: ListOverviewChallenges :many
-SELECT e.challenge_id, ch.title, e.status, e.started_on
-FROM `challenge_enrollments` e
-JOIN `challenges` ch ON ch.id = e.challenge_id
-WHERE e.user_id = ?
-ORDER BY e.id DESC
-LIMIT ?;
-
 -- name: ListOverviewMessages :many
 -- Messages the user was shown, with the rule that triggered them (id, key, kind, title) and the version she saw.
 SELECT e.rule_id, r.rule_key, r.kind, r.title, r.placement, e.slot, e.version, e.variant, e.event, e.created_at

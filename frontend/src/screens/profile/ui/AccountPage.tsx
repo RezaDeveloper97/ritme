@@ -10,8 +10,9 @@ import { QuickEditSheet, type QuickEditField } from '@/features/edit-profile';
 import { DeleteAccountConfirm } from '@/features/manage-account';
 import { pilot } from '@/shared/pilot';
 import { localizeHref, useRouter, type Locale } from '@/shared/i18n';
-import { formatLongDate, formatNumber } from '@/shared/lib/date';
+import { formatLongDate } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
+import { leaveSignedOut } from '@/shared/session';
 import {
   Icon,
   ListGroup,
@@ -22,9 +23,10 @@ import {
   SkyLayer,
   StatusPill,
 } from '@/shared/ui';
+import { WomanAvatar } from '@/shared/ui/illustrations';
 
 import { MeErrorCard } from './MeErrorCard';
-import { firstLetter, groupMobile } from './me-format';
+import { groupMobile } from './me-format';
 import './acct.css';
 
 /** One labelled value with an action at the end (`nbl_Me_Profile` field card). */
@@ -55,13 +57,13 @@ function FieldRow({
 /**
  * Account screen (B-N1-10, `nbl_Me_Profile` / `nbd_Me_Profile`) at
  * `/profile/account`. Name and birth date are editable today (POST /profile);
- * family name, email, phone change, photo and the device list have no API yet
- * and show «به‌زودی» (bloom/QUESTIONS.md). The cycle & health numbers that the
- * old profile tab edited inline live here until `/cycle/settings` (B-N1-09).
+ * family name, email, phone change and the device list have no API yet
+ * and show «به‌زودی» (bloom/QUESTIONS.md); photo upload is off for now, so the
+ * avatar is the default `WomanAvatar`. The cycle & health numbers (lengths,
+ * last period, weight, height) are edited only on `/cycle/settings`.
  */
 export function AccountPage() {
   const t = useTranslations('me');
-  const th = useTranslations('profile');
   const router = useRouter();
   const loc = useLocale() as Locale;
   const mounted = useMounted();
@@ -88,17 +90,10 @@ export function AccountPage() {
     </button>
   );
 
-  const dateOrEmpty = (iso: string | null | undefined) =>
-    iso ? formatLongDate(new Date(iso), loc) : th('health.empty');
-  const daysOrEmpty = (v: number | null | undefined) =>
-    v != null ? th('health.days', { days: formatNumber(v, loc) }) : th('health.empty');
-  const measureOrEmpty = (key: 'kg' | 'cm', v: number | null | undefined) =>
-    v != null ? th(`health.${key}`, { value: formatNumber(v, loc) }) : th('health.empty');
-
   const handleLogout = () => {
     if (logout.isPending) return;
     logout.mutate(undefined, {
-      onSettled: () => window.location.replace(localizeHref('/signup', loc)),
+      onSettled: () => leaveSignedOut(localizeHref('/signup', loc)),
     });
   };
 
@@ -106,7 +101,7 @@ export function AccountPage() {
     <div className="view acct-page">
       <SkyLayer />
       <div className="scroll acct-scroll">
-        <ScreenHeader title={t('account.title')} onBack={() => router.push('/profile')} backLabel={t('account.back')} />
+        <ScreenHeader title={t('account.title')} onBack={() => router.back('/profile')} backLabel={t('account.back')} />
 
         {loading ? (
           <SkeletonGroup label={t('loading')} className="acct-skel">
@@ -118,14 +113,11 @@ export function AccountPage() {
           <MeErrorCard onRetry={() => profileQuery.refetch()} />
         ) : (
           <>
+            {/* Photo upload is off for now — everyone gets the default avatar. */}
             <div className="acct-photo">
               <span className="acct-avatar" aria-hidden>
-                {profile?.name ? firstLetter(profile.name) : <Icon name="user" size={40} />}
-                <span className="acct-avatar-cam">
-                  <Icon name="camera" size={16} />
-                </span>
+                <WomanAvatar size={92} />
               </span>
-              <span className="acct-photo-hint">{t('account.photoHint')}</span>
             </div>
 
             <section className="nb-card acct-fields">
@@ -164,43 +156,6 @@ export function AccountPage() {
               />
             </ListGroup>
 
-            {health ? (
-              <ListGroup title={t('account.health')}>
-                <ListRow
-                  icon="refresh"
-                  title={th('health.cycleDuration')}
-                  value={daysOrEmpty(health.cycleDuration)}
-                  onClick={() => setEditing('cycleDuration')} pilot={pilot('account.edit:cycleDuration')}
-                />
-                <ListRow
-                  icon="drop"
-                  iconTone="period"
-                  title={th('health.periodDuration')}
-                  value={daysOrEmpty(health.periodDuration)}
-                  onClick={() => setEditing('periodDuration')} pilot={pilot('account.edit:periodDuration')}
-                />
-                <ListRow
-                  icon="calendar"
-                  title={th('health.lastPeriod')}
-                  value={dateOrEmpty(health.lastPeriodStart)}
-                  onClick={() => setEditing('lastPeriod')} pilot={pilot('account.edit:lastPeriod')}
-                />
-                <ListRow
-                  icon="scale"
-                  iconTone="data"
-                  title={th('health.weight')}
-                  value={measureOrEmpty('kg', health.weight)}
-                  onClick={() => setEditing('weight')} pilot={pilot('account.edit:weight')}
-                />
-                <ListRow
-                  icon="walk"
-                  iconTone="data"
-                  title={th('health.height')}
-                  value={measureOrEmpty('cm', health.height)}
-                  onClick={() => setEditing('height')} pilot={pilot('account.edit:height')}
-                />
-              </ListGroup>
-            ) : null}
           </>
         )}
 
@@ -215,15 +170,7 @@ export function AccountPage() {
 
       <QuickEditSheet
         field={editing}
-        values={{
-          name: profile?.name,
-          cycleDuration: health?.cycleDuration,
-          periodDuration: health?.periodDuration,
-          birthday: health?.birthday,
-          lastPeriodStart: health?.lastPeriodStart,
-          weight: health?.weight,
-          height: health?.height,
-        }}
+        values={{ name: profile?.name, birthday: health?.birthday }}
         onClose={() => setEditing(null)}
       />
       {/* Deleting ends the session and lands on /signup (§11). */}

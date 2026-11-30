@@ -4,6 +4,7 @@ package ai
 // model routing (primary, fallback, no route, the route's prices).
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ritme/backend-go/internal/platform/config"
+	"github.com/ritme/backend-go/internal/platform/pdfimage"
 )
 
 // gateway is a fake OpenAI-compatible server: it records each request and answers with handle.
@@ -118,12 +120,16 @@ func TestOpenAICompat_UpstreamErrors(t *testing.T) {
 	}
 }
 
-func TestOpenAICompat_RefusesPDFBeforeAnyRequest(t *testing.T) {
+func TestOpenAICompat_UnreadablePDFSendsNothing(t *testing.T) {
 	o, g := newCompat(t, func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, completion(`{"fields":[],"items":[]}`, "stop"))
 	})
 	_, _, err := o.Extract(context.Background(), ExtractRequest{Document: Document{Data: []byte("%PDF-1.4"), MIME: "application/pdf"}})
-	require.ErrorIs(t, err, ErrUpstream, "a fallback model that reads PDFs may take the call")
+	if pdfimage.Available() {
+		require.ErrorIs(t, err, ErrInvalidRequest, "a PDF that cannot be opened is the user's file, not the provider")
+	} else {
+		require.ErrorIs(t, err, ErrUpstream, "without the renderer a fallback model that reads PDFs may take the call")
+	}
 	assert.Empty(t, g.reqs, "nothing was sent")
 
 	_, _, err = o.Extract(context.Background(), ExtractRequest{Document: Document{Data: []byte("\x89PNG...."), MIME: "image/png"},
@@ -403,4 +409,65 @@ func TestClient_ChatFallsBackBeforeStreaming(t *testing.T) {
 	assert.Equal(t, "fallback", rec.u[1].Model)
 	assert.Equal(t, ProviderArvan, rec.u[1].Provider)
 	assert.True(t, rec.u[1].OK)
+}
+
+// testPDF is a minimal PDF with n empty A4 pages.
+func testPDF(n int) []byte {
+	var b bytes.Buffer
+	var offs []int
+	obj := func(body string) {
+		offs = append(offs, b.Len())
+		fmt.Fprintf(&b, "%d 0 obj\n%s\nendobj\n", len(offs), body)
+	}
+	b.WriteString("%PDF-1.4\n")
+	kids := ""
+	for i := range n {
+		kids += fmt.Sprintf("%d 0 R ", 3+i)
+	}
+	obj("<< /Type /Catalog /Pages 2 0 R >>")
+	obj(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", kids, n))
+	for range n {
+		obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>")
+	}
+	xref := b.Len()
+	fmt.Fprintf(&b, "xref\n0 %d\n0000000000 65535 f \n", len(offs)+1)
+	for _, o := range offs {
+		fmt.Fprintf(&b, "%010d 00000 n \n", o)
+	}
+	fmt.Fprintf(&b, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offs)+1, xref)
+	return b.Bytes()
+}
+
+func TestOpenAICompat_PDFIsReadPageByPageAsImages(t *testing.T) {
+	if !pdfimage.Available() {
+		t.Skip("poppler (pdftoppm, pdfinfo) is not installed")
+	}
+	var mu sync.Mutex
+	calls := 0
+	o, g := newCompat(t, func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		calls++
+		n := calls
+		mu.Unlock()
+		_, _ = io.WriteString(w, completion(fmt.Sprintf(
+			`{"fields":[{"key":"lab_name","value":"Lab %d","confidence":1}],"items":[[{"key":"marker","value":"M%d","confidence":1}]]}`, n, n), "stop"))
+	})
+	ex, u, err := o.Extract(context.Background(), ExtractRequest{Document: Document{Data: testPDF(MaxPDFPages + 2), MIME: "application/pdf"},
+		Schema: ExtractSchema{Name: "lab"}})
+	require.NoError(t, err)
+	require.Len(t, g.reqs, MaxPDFPages, "one call per page, at most MaxPDFPages")
+	require.Len(t, ex.Fields, 1, "the first answer per field wins")
+	assert.Len(t, ex.Items, MaxPDFPages, "every page's rows are kept")
+	assert.Positive(t, u.Latency)
+	for _, body := range g.bodies {
+		parts := body["messages"].([]any)[1].(map[string]any)["content"].([]any)
+		url := parts[1].(map[string]any)["image_url"].(map[string]any)["url"].(string)
+		assert.True(t, strings.HasPrefix(url, "data:image/jpeg;base64,/9j/"), "a page travels as a JPEG image")
+	}
+}
+
+func TestExtractTimeout(t *testing.T) {
+	assert.Equal(t, ExtractCallTimeout, extractTimeout(30*time.Second), "extraction gets more than the short calls")
+	assert.Equal(t, 5*time.Minute, extractTimeout(5*time.Minute), "a longer configured bound is kept")
+	assert.Zero(t, extractTimeout(0))
 }

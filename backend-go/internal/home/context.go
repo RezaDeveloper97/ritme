@@ -1,5 +1,5 @@
-// Package home is the home page (backend/app/Services/HomePage/**, DailyChallengeService and
-// HomeController): the 17 sections, the task / challenge toggles and the in-app notifications.
+// Package home is the home page (backend/app/Services/HomePage/**, the «پیشنهاد امروز» section and
+// HomeController): the home sections and the in-app notifications.
 //
 // One request = one Context: the cycle service snapshot (profile, cycle_histories and the daily
 // logs of the log window, each read once), the pregnancy profile, and per-request memos of the
@@ -51,8 +51,8 @@ type Deps struct {
 	// Accounts tells a companion (male) account apart (bloom B-N4-03): /home, /home/sections/{section} and
 	// /home/cycle-overview answer him 409 companion_account instead of a cycle built from defaults (nil = no check).
 	Accounts AccountKind
-	// Challenges is the v2 challenges port (T-M10-10); nil = the legacy daily pick only.
-	Challenges ChallengeCards
+	// Challenges is the «پیشنهاد امروز» picker (D-219); nil = no challenge section.
+	Challenges Suggestions
 }
 
 // AccountKind is the companion-account port of the home (internal/companion.Accounts).

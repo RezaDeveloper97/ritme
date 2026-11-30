@@ -44,10 +44,6 @@ SELECT
     WHERE i.user_id = u.id AND i.open_flag = 1) AS inbox_open,
   (SELECT CAST(COUNT(*) AS SIGNED) FROM `message_inbox` i
     WHERE i.user_id = u.id AND i.open_flag = 1 AND i.level IN ('follow_soon', 'urgent')) AS inbox_urgent,
-  -- T-M10-10: the user's challenge runs (every status: a joined challenge is never a product candidate again) as a
-  -- JSON list [{"id", "started_on", "status"}] for the feed's daily_challenge slot — no extra query (NULL = none).
-  (SELECT CAST(JSON_ARRAYAGG(JSON_OBJECT('id', ce.challenge_id, 'started_on', ce.started_on, 'status', ce.status)) AS CHAR)
-    FROM `challenge_enrollments` ce WHERE ce.user_id = u.id) AS challenge_runs,
   -- T-M9-49b: the condition programs she is enrolled in (ListEnrolments' programs) as a JSON list (NULL = none), so
   -- the cond.* facts cost no enrolment read.
   (SELECT CAST(JSON_ARRAYAGG(en.program) AS CHAR)
@@ -93,6 +89,26 @@ WHERE user_id = sqlc.arg(user_id)
   AND item <> ''
   AND log_date >= sqlc.arg(date_from) AND log_date <= sqlc.arg(date_to)
 ORDER BY log_date;
+
+-- name: ListMessageFactDayEntries :many
+-- symptoms_today / lh_logged_today: the entries of one day that a message rule may react to — flow, pain locations,
+-- moods, digestive / general symptoms, energy, sleep quality and skin symptoms (facts.DayCodes maps them onto symptom
+-- codes), and an LH test from the log sheet (measurements.lh_test) or the /fertility LH log (as the same entry).
+SELECT e.category, e.param, e.item, e.value_code, e.value_num
+FROM `health_log_entries` e
+WHERE e.user_id = sqlc.arg(user_id) AND e.log_date = sqlc.arg(log_date)
+  AND ((e.category = 'bleeding' AND e.param = 'flow')
+    OR (e.category = 'pain' AND e.param = 'location')
+    OR (e.category = 'mood' AND e.param = 'moods')
+    OR (e.category = 'symptoms' AND e.param IN ('digestive', 'general'))
+    OR (e.category = 'appetite_energy' AND e.param = 'energy')
+    OR (e.category = 'sleep' AND e.param = 'quality')
+    OR (e.category = 'skin_hair' AND e.param = 'symptoms')
+    OR (e.category = 'measurements' AND e.param = 'lh_test' AND e.item = ''))
+UNION ALL
+SELECT 'measurements', 'lh_test', '', f.lh_test, NULL
+FROM `fertility_logs` f
+WHERE f.user_id = sqlc.arg(user_id) AND f.log_date = sqlc.arg(log_date) AND f.lh_test IS NOT NULL;
 
 -- name: ListMessageFactVitalReadings :many
 -- vitals: the timed blood pressure and glucose readings of [date_from, date_to), newest first (vitals ListReadings).

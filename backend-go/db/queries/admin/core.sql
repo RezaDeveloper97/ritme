@@ -52,9 +52,7 @@ SELECT
     (SELECT COUNT(*) FROM `users` uw WHERE uw.created_at >= sqlc.arg(week_start)) AS users_new_week,
     (SELECT COUNT(*) FROM `users` ut WHERE ut.created_at >= sqlc.arg(today_start)) AS users_new_today,
     (SELECT COUNT(*) FROM `articles`)                                           AS articles,
-    (SELECT COUNT(*) FROM `affirmations`)                                       AS affirmations,
     (SELECT COUNT(*) FROM `challenges`)                                         AS challenges,
-    (SELECT COUNT(*) FROM `task_templates`)                                     AS task_templates,
     (SELECT COUNT(*) FROM `message_contents`)                                   AS messages,
     (SELECT COUNT(*) FROM `message_contents` mp WHERE mp.is_approved = 0)       AS messages_pending;
 

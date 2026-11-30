@@ -2,9 +2,161 @@ group: home
 entries:
   # D-169 (task T-M10-18, engine v6 M10, user OK 2026-10-21): the trimester is by completed days (ACOG CO 700: T1 to
   # 13+6; Laravel's `weeks <= 12` put 13+0 … 13+6 in trimester 2). The manual 12+0 persona is 13+0 on the contract
-  # day, so the trimester-keyed smart tip (sections[3]) carries the first-trimester copy.
+  # day, so the trimester-keyed smart tip (sections[2] since D-218 dropped `tasks`) carries the first-trimester copy.
   - case: "index.pregnant_manual_w14.*"
     step: 1
-    where: data.sections[3].data.text
+    where: data.sections[2].data.text
     deviation: D-169
     reason: smart tip keyed by the trimester (13+0 → trimester 1 copy)
+  # D-218 (user OK 2026-11-29): the `tasks` and `affirmation` sections are gone, so the 404 of an unknown section
+  # lists 15 keys instead of Laravel's 17. (The removed sections themselves were patched out of the Laravel goldens:
+  # the positional array diff cannot skip one element without hiding the whole `sections` array.)
+  - case: "section_unknown.*"
+    where: available_sections.**
+    deviation: D-218
+    reason: available_sections without tasks and affirmation
+  # D-219 (user decision 2026-11-29): the `challenge` section is «پیشنهاد امروز» — title "Today's suggestion", the pick
+  # by the suggestion conditions (mode / phase / PMS / today's symptoms) and crc32(uid:date) instead of Laravel's
+  # cycle-day targeting, repeat window and signal category, cycle_day_from / cycle_day_to always null and is_completed
+  # always false (the tick lives on the device). Its index in data.sections: 5 for the cycle personas, 2 for
+  # no_profile, 1 for the pregnant personas (cycle_day itself is unchanged but sits under the same path).
+  - case: "index*.regular.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.regular.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.irregular.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.irregular.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.short_outlier.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.short_outlier.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.open_period_day3.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.open_period_day3.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.open_period_day11.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.open_period_day11.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.open_period_day13.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.open_period_day13.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.overdue_10.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.overdue_10.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.overdue_20.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.overdue_20.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.ttc.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.ttc.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.premium.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.premium.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.profile_no_history.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.profile_no_history.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.onboarding_declared.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.onboarding_declared.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.engaged.*"
+    where: data.sections[5].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.engaged.*"
+    where: data.sections[5].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.no_profile.*"
+    where: data.sections[2].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.no_profile.*"
+    where: data.sections[2].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "index*.pregnant_*.*"
+    where: data.sections[1].title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "index*.pregnant_*.*"
+    where: data.sections[1].data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "section.*"
+    step: 6
+    where: data.section.title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "section.*"
+    step: 6
+    where: data.section.data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)
+  - case: "section_ar"
+    step: 6
+    where: data.section.title
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (title)
+  - case: "section_ar"
+    step: 6
+    where: data.section.data.**
+    deviation: D-219
+    reason: «پیشنهاد امروز» section (data)

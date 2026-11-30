@@ -70,11 +70,12 @@
   --warm-deep: #B45309;  /* amber as text */
   --warm-soft: #FFF3DF;  /* amber surface */
 
-  /* Fertility (cycle ring + calendar): one green, graded by conception chance —
-     the lightest step opens the window, the full green is ovulation. */
-  --fertile:      #1E9E57;  /* ovulation / peak chance fill */
-  --fertile-deep: #11683A;  /* green as text on the light steps */
-  --on-fertile:   #FFFFFF;  /* label on the two strong steps */
+  /* Fertility (cycle ring + calendar): one turquoise (data, §10.2), graded by
+     pregnancy chance — the lightest step opens the window, the full turquoise is
+     ovulation. No green: the window and ovulation are engine output. */
+  --fertile:      var(--data);       /* ovulation / peak chance fill */
+  --fertile-deep: var(--data-deep);  /* turquoise as text */
+  --on-fertile:   var(--text-1);     /* label on the two strong steps (3, 4) */
 
   --period:      #E8436F;  /* period marker / fill — red means menstruation */
   --period-deep: #B82A52;  /* period text, hero numbers */
@@ -83,6 +84,12 @@
 
   --bloom:      #FF6FAE;  /* illustration / avatar / companion accent (peach at night) */
   --bloom-deep: #D9447F;  /* bloom as text */
+
+  /* Default woman avatar (shared/ui/illustrations/WomanAvatar) — skin, hair, top. */
+  --avatar-skin:  #F6C9A8;
+  --avatar-cheek: #F3A3A0;
+  --avatar-hair:  #4A2E3F;
+  --avatar-top:   var(--bloom);
 
   --success:      #0F7B6C;
   --success-soft: #E7F8EF;
@@ -247,7 +254,7 @@
   --data-soft-strong:   color-mix(in srgb, var(--data) 30%, var(--data-soft));
   --period-soft-faint:  color-mix(in srgb, var(--period-soft) 45%, var(--surface));
   --period-soft-strong: color-mix(in srgb, var(--period) 30%, var(--period-soft));
-  /* Fertile-window chance steps 1 (low) → 4 (ovulation). Derived from --fertile. */
+  /* Fertile-window chance steps 1 (low) → 4 (ovulation). Derived from --fertile (turquoise). */
   --fertile-1:    color-mix(in srgb, var(--fertile) 28%, var(--surface));
   --fertile-2:    color-mix(in srgb, var(--fertile) 52%, var(--surface));
   --fertile-3:    color-mix(in srgb, var(--fertile) 78%, var(--surface));
@@ -296,9 +303,7 @@
   --warm-deep: #FFC98A;
   --warm-soft: #3A2F1E;
 
-  --fertile:      #6EDC9E;
-  --fertile-deep: #BFF3D5;
-  --on-fertile:   #17112B;
+  --on-fertile:   #17112B;  /* the night turquoise is bright: dark label */
 
   --period:      #FF6B8B;
   --period-deep: #FF6B8B;
@@ -307,6 +312,11 @@
 
   --bloom:      #FFD5B8;
   --bloom-deep: #FFD5B8;
+
+  --avatar-skin:  #E8B896;
+  --avatar-cheek: #E58E8B;
+  --avatar-hair:  #2B1A26;
+  --avatar-top:   var(--brand-fill);
 
   --success:      #7FE0A8;
   --success-soft: #1F3A2E;
@@ -351,6 +361,9 @@
 
 html,
 body { margin: 0; }
+
+/* A signed-out document on its way to /signup (shared/session/leave): if Back restores it from the bfcache, it shows nothing. */
+html[data-signed-out] body { visibility: hidden; }
 
 /* ── Native-app feel: no text selection, no pinch/double-tap zoom, no tap flash ──
    Inputs stay selectable so typing/editing still works normally. */
@@ -436,6 +449,16 @@ body {
   --gutter-form: 20px;  /* forms / detail screens */
   --gap-section: 14px;
   --pad-card:    16px;
+
+  /* Screen edges. `env(safe-area-inset-*)` is 0 on most Android phones (the
+     system bars sit outside the page, and an older fullscreen install has no
+     bars at all), so a screen would start right at the edge of the viewport.
+     These floors give the first header row and the last button breathing
+     room; a real inset (notch, iOS home indicator) wins when it is larger. */
+  --edge-top:    12px;
+  --edge-bottom: 8px;
+  --safe-top:    max(env(safe-area-inset-top, 0px), var(--edge-top));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--edge-bottom));
   --h-btn:       54px;  /* primary button */
   --h-btn-2:     58px;  /* secondary tile button */
   --h-chip:      40px;
@@ -503,9 +526,6 @@ body {
      are the white (--surface) layer on top of it. */
   background: var(--page);
   overflow: hidden;
-  /* No fixed top gap: the Android build runs immersive fullscreen (inset 0),
-     so the shell sits flush. Only a real notch/status-bar inset pads. */
-  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /* Desktop: lift the column off the neutral backdrop */
@@ -524,12 +544,14 @@ body {
 
 .view { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
 
-/* iOS home indicator (standalone + viewport-fit=cover): every screen's last
-   child — tab bar, onboarding CTA, footer — stops above it. Padding, not a
-   shell inset, so the strip under the indicator keeps the screen's own
-   background. 0 everywhere without an inset (desktop, Android). */
+/* Screen edges: the first header row starts --safe-top below the glass and
+   the last child (CTA, sticky footer) ends --safe-bottom above it — the real
+   notch / home-indicator inset, or the --edge-* floor where there is none.
+   Padding on the screen, not on the shell: the screen's own background and
+   its absolutely placed decor (sky, glows) still run to the very edge, only
+   the content moves in. */
 
-.view { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.view { padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
 
 .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
 
@@ -4363,7 +4385,7 @@ body {
 }
 
 .ap-bar {
-  position: absolute; inset-inline: 12px; inset-block-start: calc(10px + env(safe-area-inset-top, 0px));
+  position: absolute; inset-inline: 12px; inset-block-start: calc(10px + var(--safe-top));
   display: flex; align-items: center; gap: 8px; padding-block: 8px; padding-inline: 14px 8px; direction: inherit;
   pointer-events: auto; border: 1px solid var(--line); border-radius: var(--r-xl);
   background: var(--surface-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
@@ -4585,7 +4607,7 @@ body {
 
 .cal-grid-card { padding: 14px 14px 16px; position: relative; }
 
-.cal-legend-wrap { margin-bottom: 6px; }
+.cal-legend-wrap { margin-bottom: 4px; }
 
 .cal-legend-hint { font-size: 11px; color: var(--muted); font-weight: 700; text-align: start; }
 
@@ -4596,6 +4618,8 @@ body {
 .cal-page .page-scroll { overflow-anchor: none; }
 
 .cal-weeks {
+  /* Room inside the clip for the selected ring + shadow (WEEKS_PAD_PX in CalendarPage). */
+  box-sizing: border-box; padding-block: 6px; margin-inline: -6px; padding-inline: 6px;
   overflow: hidden;
   transition: height .42s cubic-bezier(.32, .72, 0, 1);
 }
@@ -4682,6 +4706,7 @@ body {
 @keyframes osheetFade    { from { opacity: 0; } }
 
 .osheet-backdrop {
+  overscroll-behavior: contain; /* a drag on the scrim must not scroll the screen under the sheet */
   position: absolute; inset: 0; z-index: var(--z-sheet);
   display: flex; align-items: flex-end;
   background: var(--scrim);
@@ -4719,7 +4744,7 @@ body {
   flex: 1; min-height: 0;
   overflow: hidden;
   padding-inline: var(--gutter);
-  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  padding-bottom: calc(18px + var(--safe-bottom));
 }
 
 .osheet.is-full > .osheet-body,
@@ -4731,7 +4756,7 @@ body {
 
 .osheet-foot {
   flex-shrink: 0;
-  padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+  padding: 12px var(--gutter) calc(12px + var(--safe-bottom));
   border-top: 1px solid var(--line);
   background: var(--surface);
 }

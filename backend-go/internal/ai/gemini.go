@@ -23,6 +23,8 @@ type Gemini struct {
 	model   string
 	baseURL string
 	http    *http.Client
+	// extractHTTP serves extraction calls when set (WithExtractHTTPClient); nil = http.
+	extractHTTP *http.Client
 	// callTimeout bounds one non-streaming call (generateContent); streamIdle the silence allowed between two
 	// lines of a streamed answer (B-N6-05b: the HTTP client has no total timeout, see ProviderHTTPClient).
 	callTimeout time.Duration
@@ -67,6 +69,13 @@ func (g *Gemini) WithCallTimeout(d time.Duration) *Gemini {
 	if d > 0 {
 		g.callTimeout = d
 	}
+	return g
+}
+
+// WithExtractHTTPClient sets the HTTP client of extraction calls: one whose wait for the response headers is as
+// long as ExtractCallTimeout (the ordinary client gives up after the short calls' bound).
+func (g *Gemini) WithExtractHTTPClient(c *http.Client) *Gemini {
+	g.extractHTTP = c
 	return g
 }
 
