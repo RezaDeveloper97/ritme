@@ -146,9 +146,12 @@
     },
     "setupCta": "Set up pregnancy mode",
     "ringLabel": "Week {week, number} of {total, number}, {days, number} days to go",
-    "daysToBirth": "days to go",
-    "percentShort": "{percent, number}% of the way",
-    "calendarLink": "Calendar"
+    "calendarLink": "Calendar",
+    "ring": {
+      "eyebrow": "Week",
+      "daysLeft": "{days, number} days to go",
+      "editDue": "Estimated due date {date}, edit the calculation basis"
+    }
   },
   "week": {
     "stripLabel": "Pregnancy weeks",

@@ -146,9 +146,12 @@
     },
     "setupCta": "راه‌اندازی حالت بارداری",
     "ringLabel": "هفتهٔ {week, number} از {total, number}، {days, number} روز تا زایمان",
-    "daysToBirth": "روز تا زایمان",
-    "percentShort": "{percent, number}٪ از راه",
-    "calendarLink": "تقویم"
+    "calendarLink": "تقویم",
+    "ring": {
+      "eyebrow": "هفتهٔ",
+      "daysLeft": "{days, number} روز تا زایمان",
+      "editDue": "تاریخ تقریبی زایمان {date}، ویرایش مبنای محاسبه"
+    }
   },
   "week": {
     "stripLabel": "هفته‌های بارداری",

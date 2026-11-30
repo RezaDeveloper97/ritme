@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 
 import { useModuleEnabled } from '@/entities/app-module';
 import {
-  type DueCard,
   type NextVisit,
   type PregnancyToday,
   usePregnancyToday,
@@ -77,30 +76,46 @@ function Header({ t }: { t: T }) {
 }
 
 // ── Ring + status pills ────────────────────────────────────────
+/** The week leads (that is how a pregnancy is counted); days to birth and the due date sit under it, and the
+ *  date chip is the way to edit the calculation basis — no separate due-date card. */
 function RingHero({ data, t }: { data: PregnancyToday; t: T }) {
   const locale = useLocale() as Locale;
   const week = data.progress.week;
-  const days = data.due?.daysLeft ?? null;
+  const due = data.due;
+  const days = due?.daysLeft ?? null;
+  const dueText = due ? due.dateLabel ?? formatLongDate(fromApiDate(due.date), locale) : null;
+  const dueShort = due ? formatDayMonth(fromApiDate(due.date), locale) : null;
   const trimester = data.trimester as 1 | 2 | 3 | null;
   const level = data.confidence.level;
   const levelText = level ? t(`common.confidence.levels.${level}`) : null;
   const weekText = t('common.weekOf', { week, total: V2_TERM_WEEKS });
+  const label = [
+    days != null ? t('today.ringLabel', { week, total: V2_TERM_WEEKS, days }) : weekText,
+    t('common.age', { weeks: data.age.weeks, days: data.age.days }),
+  ].join(t('common.separator'));
   return (
     <>
       <WeekRing
         week={week}
-        label={days != null ? t('today.ringLabel', { week, total: V2_TERM_WEEKS, days }) : weekText}
+        label={label}
+        action={
+          <Link
+            href="/pregnancy/setup"
+            className="pgn-ring-due"
+            aria-label={dueText ? t('today.ring.editDue', { date: dueText }) : t('setup.editBasis')}
+            {...pilot('preg.setup-edit')}
+          >
+            <span className="pgn-ring-due-pill">
+              {dueShort ?? t('setup.editBasis')}
+              <Icon name="pen" size={13} strokeWidth={2} />
+            </span>
+          </Link>
+        }
       >
-        <span className="pgn-ring-week">{weekText}</span>
-        {days != null ? (
-          <>
-            <span className="pgn-ring-num">{formatNumber(days, locale)}</span>
-            <span className="pgn-ring-cap">{t('today.daysToBirth')}</span>
-          </>
-        ) : (
-          <span className="pgn-ring-num">{formatNumber(week, locale)}</span>
-        )}
-        <span className="pgn-ring-sub">{t('today.percentShort', { percent: data.progress.percent })}</span>
+        <span className="pgn-ring-week">{t('today.ring.eyebrow')}</span>
+        <span className="pgn-ring-num">{formatNumber(week, locale)}</span>
+        <span className="pgn-ring-cap">{t('common.age', { weeks: data.age.weeks, days: data.age.days })}</span>
+        {days != null && <span className="pgn-ring-sub">{t('today.ring.daysLeft', { days })}</span>}
       </WeekRing>
       {(trimester || levelText) && (
         <div className="pgn-pills">
@@ -115,33 +130,6 @@ function RingHero({ data, t }: { data: PregnancyToday; t: T }) {
         </div>
       )}
     </>
-  );
-}
-
-// ── Due date ───────────────────────────────────────────────────
-function DueDateCard({ due, t }: { due: DueCard; t: T }) {
-  const locale = useLocale() as Locale;
-  const range = due.range
-    ? t('today.usualRange', {
-        from: formatDayMonth(fromApiDate(due.range.from), locale),
-        to: formatDayMonth(fromApiDate(due.range.to), locale),
-      })
-    : null;
-  return (
-    <Card as="section" className="pgn-sect" aria-labelledby="pgn-due">
-      <div className="pgn-sect-head">
-        <h2 id="pgn-due" className="pgn-sect-title">
-          {t('common.dueDate')}
-        </h2>
-        <Link href="/pregnancy/setup" className="pgn-icon-link" aria-label={t('setup.editBasis')} {...pilot('preg.setup-edit')}>
-          <Icon name="pen" size={18} strokeWidth={1.8} />
-        </Link>
-      </div>
-      <span className="pgn-display">{due.dateLabel ?? formatLongDate(fromApiDate(due.date), locale)}</span>
-      <p className="pgn-caption">
-        {range ? `${range}${t('common.separator')}${t('common.estimateNote')}` : t('common.estimateNote')}
-      </p>
-    </Card>
   );
 }
 
@@ -380,7 +368,6 @@ export function PregnancyPage() {
   return (
     <Shell header={<Header t={t} />}>
       <RingHero data={data} t={t} />
-      {data.due && <DueDateCard due={data.due} t={t} />}
       <QuickTiles data={data} t={t} />
       {/* The «ویزیت بعدی» card below already shows this appointment. */}
       {/* CB-NAV-03b: «برای امروز» = reminders + to-do row, like the other homes. */}
