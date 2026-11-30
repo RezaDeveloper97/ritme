@@ -25770,6 +25770,143 @@ paths:
                       subscribed: {type: boolean}
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '422': {$ref: "#/components/responses/ValidationFailed"}
+  /api/v1/push/native-devices:
+    post:
+      tags: [Care]
+      summary: Bind the installed Android app to this account
+      description: |
+        The Android app's own notification channel (no push service). The app makes a random secret (32 bytes, lower-case
+        hex) and opens the site with `#nd=<secret>`; the signed-in web app posts it here. From then on the app asks
+        `POST /push/native/poll` with that secret. Idempotent; an app belongs to the last account that bound it and
+        starts from that account's newest notification; at most 10 per user (the oldest is dropped). Only the sha256
+        of the secret is stored.
+      operationId: storeNativeDevice
+      security:
+        - {bearerAuth: []}
+      parameters: [{$ref: "#/components/parameters/AcceptLanguage"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string, pattern: "^[0-9a-f]{64}$"}
+      responses:
+        '200':
+          description: Bound
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: {type: boolean}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [bound]
+                    properties:
+                      bound: {type: boolean}
+        '401': {$ref: "#/components/responses/Unauthenticated"}
+        '422': {$ref: "#/components/responses/ValidationFailed"}
+    delete:
+      tags: [Care]
+      summary: Unbind the installed Android app
+      description: Removes the device (`token` in the body or the query). Idempotent; only the owner's device is removed.
+      operationId: destroyNativeDevice
+      security:
+        - {bearerAuth: []}
+      parameters:
+        - {$ref: "#/components/parameters/AcceptLanguage"}
+        - {name: token, in: query, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Unbound
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: {type: boolean}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [bound]
+                    properties:
+                      bound: {type: boolean}
+        '401': {$ref: "#/components/responses/Unauthenticated"}
+        '422': {$ref: "#/components/responses/ValidationFailed"}
+  /api/v1/push/native/poll:
+    post:
+      tags: [Care]
+      summary: The Android app asks for new notifications
+      description: |
+        No session: the device secret in `X-Device-Token` is the credential (bound with `POST /push/native-devices`).
+        `ack` is the `cursor` of the previous answer, sent once those notifications are on the screen; a row is listed
+        until it is confirmed, so a lost answer loses nothing. `notifications` are the unread inbox rows after the
+        cursor that may be shown now, already rendered like a Web Push of the same row (category switches, «متن خنثی»);
+        a row inside quiet hours stops the list until the window is over; rows older than 12 hours are left out.
+        `reminders` are the items of `GET /care/upcoming` for the next 48 hours, to arm as local alarms (replace the
+        previous set). Ask again after `next_poll_seconds` (`NATIVE_POLL_SECONDS`, default 1800). An unknown secret is
+        404 `unknown_device`, never 401. At most 30 polls per minute per address.
+      operationId: pollNativeDevice
+      security: []
+      parameters:
+        - {name: X-Device-Token, in: header, required: true, schema: {type: string, pattern: "^[0-9a-f]{64}$"}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ack: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: What to show and arm
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: {type: boolean}
+                  data:
+                    type: object
+                    required: [cursor, notifications, reminders, next_poll_seconds, generated_at]
+                    properties:
+                      cursor: {type: integer}
+                      notifications:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, tag, title, body, url]
+                          properties:
+                            id: {type: integer}
+                            tag: {type: string}
+                            title: {type: string}
+                            body: {type: string}
+                            url: {type: string}
+                      reminders:
+                        type: array
+                        items: {type: object, description: "An item of GET /care/upcoming."}
+                      next_poll_seconds: {type: integer}
+                      generated_at: {type: string}
+        '404':
+          description: The secret is bound to no account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean}
+                  message: {type: string}
+                  error_code: {type: string, enum: [unknown_device]}
+        '429':
+          description: Too many polls from this address
 components:
   securitySchemes:
     bearerAuth:

@@ -21,12 +21,15 @@ type Querier interface {
 	ClaimReminderPush(ctx context.Context, arg ClaimReminderPushParams) (int64, error)
 	// 1 = this process handles the occurrence; 0 = another one already did.
 	ClaimReminderSMS(ctx context.Context, arg ClaimReminderSMSParams) (int64, error)
+	CountNativeDevices(ctx context.Context, userID uint64) (int64, error)
 	CountPushSubscriptions(ctx context.Context, userID uint64) (int64, error)
 	// The SMS a user was sent since a moment (the per-day cap).
 	CountReminderSMSSince(ctx context.Context, arg CountReminderSMSSinceParams) (int64, error)
 	DeleteAppointment(ctx context.Context, arg DeleteAppointmentParams) (int64, error)
 	DeleteIntake(ctx context.Context, arg DeleteIntakeParams) (int64, error)
 	DeleteMedication(ctx context.Context, arg DeleteMedicationParams) (int64, error)
+	DeleteNativeDevice(ctx context.Context, arg DeleteNativeDeviceParams) (int64, error)
+	DeleteOldestNativeDevice(ctx context.Context, userID uint64) error
 	DeleteOldestPushSubscription(ctx context.Context, userID uint64) error
 	DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) (int64, error)
 	// A push service answered 404 / 410: the subscription is gone.
@@ -34,6 +37,7 @@ type Querier interface {
 	GetAppointment(ctx context.Context, arg GetAppointmentParams) (Reminder, error)
 	GetIntake(ctx context.Context, arg GetIntakeParams) (ReminderIntake, error)
 	GetMedication(ctx context.Context, arg GetMedicationParams) (Reminder, error)
+	GetNativeDeviceByToken(ctx context.Context, tokenHash string) (NativeDevice, error)
 	GetUserMobile(ctx context.Context, id uint64) (sql.NullString, error)
 	InsertAppointment(ctx context.Context, arg InsertAppointmentParams) (int64, error)
 	// Care reminders: doses taken (reminder_intakes, T-M3-01). One row per (reminder, day, slot).
@@ -60,6 +64,8 @@ type Querier interface {
 	// Care reminders: medications (T-M3-01). Rows live in `reminders` with type = 'medication';
 	// the structured fields are in `meta` (internal/care). Every query is scoped by user_id.
 	ListMedications(ctx context.Context, userID uint64) ([]Reminder, error)
+	// Unread inbox rows after the device's cursor, oldest first (the columns of ListUnpushedNotifications).
+	ListNativeNotices(ctx context.Context, arg ListNativeNoticesParams) ([]ListNativeNoticesRow, error)
 	ListPushSubscriptions(ctx context.Context, userID uint64) ([]PushSubscription, error)
 	// Active medications of every user with at least one push subscription (the sender's working set).
 	ListPushableMedications(ctx context.Context) ([]Reminder, error)
@@ -72,6 +78,8 @@ type Querier interface {
 	// the year-2000 marker, T-M12-22b), oldest first, after the cursor.
 	ListUnpushedNotifications(ctx context.Context, arg ListUnpushedNotificationsParams) ([]ListUnpushedNotificationsRow, error)
 	MarkReminderSMSSent(ctx context.Context, arg MarkReminderSMSSentParams) error
+	// The user's newest inbox row (0 = none): where a new device starts and the most a device may confirm.
+	NewestNotificationID(ctx context.Context, userID uint64) (int64, error)
 	// GET /care/today's next_appointment: the earliest not-cancelled appointment at or after a moment (zero or one row).
 	// meta.status is scheduled | cancelled; anything else reads as scheduled (care.ParseAppointment), so only an exact
 	// 'cancelled' is skipped here.
@@ -87,11 +95,18 @@ type Querier interface {
 	ReleaseNotificationPush(ctx context.Context, arg ReleaseNotificationPushParams) error
 	// The claiming process gives the dose back after a passing failure (released_at = the marker of its tries).
 	ReleaseReminderPush(ctx context.Context, arg ReleaseReminderPushParams) error
+	// One poll: the device confirmed everything up to cursor_id (never moves back).
+	TouchNativeDevice(ctx context.Context, arg TouchNativeDeviceParams) error
 	UpdateAppointment(ctx context.Context, arg UpdateAppointmentParams) error
 	UpdateMedication(ctx context.Context, arg UpdateMedicationParams) error
 	// A PUT that only flips is_active / notify (review #6, T-M2-34): no full re-validation, so legacy
 	// rows (POST /reminders: no starts_on / times) can be toggled too.
 	UpdateMedicationSwitches(ctx context.Context, arg UpdateMedicationSwitchesParams) error
+	// The Android app's own notification channel (goose 00142): devices bound to an account and the inbox rows a device
+	// has not confirmed yet.
+	// One row per installed app; an app that changes account moves to the new user and starts from her newest row
+	// (cursor_id is assigned before user_id on purpose: the comparison must see the old owner).
+	UpsertNativeDevice(ctx context.Context, arg UpsertNativeDeviceParams) error
 	// Web Push for medication reminders (goose 00121): subscriptions and the doses already pushed.
 	// One row per browser endpoint; a browser that changes account moves to the new user.
 	UpsertPushSubscription(ctx context.Context, arg UpsertPushSubscriptionParams) error

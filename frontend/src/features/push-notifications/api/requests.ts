@@ -26,6 +26,16 @@ export async function deletePushSubscription(endpoint: string): Promise<void> {
   await apiClient.delete('/push/subscriptions', { data: { endpoint } });
 }
 
+/** POST /push/native-devices — the installed Android app this tab runs in now belongs to this account. Idempotent. */
+export async function bindNativeDevice(token: string): Promise<void> {
+  await apiClient.post('/push/native-devices', { token });
+}
+
+/** DELETE /push/native-devices `{token}`. */
+export async function unbindNativeDevice(token: string): Promise<void> {
+  await apiClient.delete('/push/native-devices', { data: { token } });
+}
+
 const upcomingSchema = z
   .object({
     items: z

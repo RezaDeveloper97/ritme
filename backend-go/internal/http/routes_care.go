@@ -15,6 +15,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/config"
+	"github.com/ritme/backend-go/internal/platform/ratelimit"
 	"github.com/ritme/backend-go/internal/plus"
 	profilestore "github.com/ritme/backend-go/internal/profile/store"
 	"github.com/ritme/backend-go/internal/remindersms"
@@ -66,6 +67,10 @@ func init() {
 		r.Get("/api/v1/push/config", locale, guard, h.PushConfig)
 		r.Post("/api/v1/push/subscriptions", locale, guard, writes, h.Subscribe)
 		r.Delete("/api/v1/push/subscriptions", locale, guard, writes, h.Unsubscribe)
+		// The Android app's own channel (no FCM): the web app binds the installed app, the app polls with its secret.
+		r.Post("/api/v1/push/native-devices", locale, guard, writes, h.BindDevice)
+		r.Delete("/api/v1/push/native-devices", locale, guard, writes, h.UnbindDevice)
+		r.Post("/api/v1/push/native/poll", nativePollThrottle(d), h.NativePoll)
 		r.Get("/api/v1/care/today", locale, guard, h.Today)
 		r.Get("/api/v1/care/medications", locale, guard, h.ListMedications)
 		r.Post("/api/v1/care/medications", locale, guard, writes, h.StoreMedication)
@@ -82,4 +87,17 @@ func init() {
 		r.Post("/api/v1/care/appointments/:id/cancel", locale, guard, writes, h.CancelAppointment)
 		r.Patch("/api/v1/care/appointments/:id/prep/:itemId", locale, guard, writes, h.TogglePrepItem)
 	})
+}
+
+// NativePollMax is how many polls one address may send per minute: an app asks twice an hour, so this only stops a
+// script guessing device secrets (256 random bits each).
+const NativePollMax = 30
+
+// nativePollThrottle is the per-IP limit of POST /push/native/poll, the one care route without a session. Without
+// Redis (unit tests) it lets everything through.
+func nativePollThrottle(d *Deps) fiber.Handler {
+	if d.Cache == nil {
+		return func(c fiber.Ctx) error { return c.Next() }
+	}
+	return ratelimit.New(d.Cache, clock.Real{}).NamedWith("native-poll", NativePollMax, time.Minute, nil, writeThrottled)
 }
