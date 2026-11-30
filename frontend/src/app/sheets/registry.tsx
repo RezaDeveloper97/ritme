@@ -195,7 +195,7 @@ export const SHEET_REGISTRY: Record<string, SheetDefinition> = {
   },
 
   /**
-   * Log sheet v2 (B-N3-03, nbl_Log_Sheet_Cycle): the nav FAB, home «ثبت امروز»
+   * Log sheet v2 (B-N3-03, nbl_Log_Sheet_Cycle): home «ثبت امروز» (the «علائم» card)
    * and calendar «ثبت جزئیات». `arg` = the day (`YYYY-MM-DD`), today if absent.
    */
   log: {

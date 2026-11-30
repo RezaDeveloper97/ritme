@@ -165,7 +165,6 @@
 | `log.param:*` | single | — | sheet `log` | yes | — |
 | `log.level:*` | single | — | sheet `log` | yes | — |
 | `log.date:*` | action | — | sheet `log` | — | — |
-| `nav.log` | action | دکمه‌ی ثبت | — | — | — |
 | `nav.tab:*` | action | — | — | — | — |
 | `sheet.close` | action | بستن پنجره | — | — | — |
 | `log.panel:pain` | action | جزئیات درد | sheet `log` | yes | — |

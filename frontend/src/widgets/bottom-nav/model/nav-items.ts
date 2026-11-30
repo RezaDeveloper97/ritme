@@ -1,10 +1,11 @@
 /**
  * Night & Bloom bottom nav per life-stage mode (B-N1-04, docs/night-bloom/nav.md):
- * امروز · <mode tab> · FAB(+) · تحلیل · من. The services hub (`/services`) left
- * the nav for «تحلیل» (analysis + cycle history) and is now reached from «من».
+ * امروز · <mode tab> · تحلیل · خدمات · من. The centre FAB (+) is gone: the log
+ * sheet (`?sheet=log`) opens from home «ثبت امروز» → «علائم» (and the calendar /
+ * analysis log buttons), and its slot went to the services hub (`/services`).
  *
  * DOM order is the RTL visual order: «امروز» sits on the right in `fa`, «من»
- * on the left, the FAB always in the middle; in LTR it simply mirrors.
+ * on the left; in LTR it simply mirrors.
  */
 
 /**
@@ -55,11 +56,8 @@ export interface NavTab {
 }
 
 export interface NavConfig {
-  /** Tabs in DOM order; the FAB sits between `before` and `after`. */
-  before: NavTab[];
-  after: NavTab[];
-  /** Companion nav has no FAB (nav.md «male companion»). */
-  fab: boolean;
+  /** Tabs in DOM order; the mode tab, when there is one, is the second. */
+  tabs: NavTab[];
 }
 
 export interface NavModeInput {
@@ -128,10 +126,9 @@ export const IVF_TREATMENT_FALLBACK = '/ivf#ivf-doses';
 
 // «تحلیل»: the analysis hub + the cycle history (`/cycle` redirects to `/analysis?tab=history`).
 const ANALYSIS: NavTab = { key: 'analysis', href: '/analysis', icon: 'analysis', alsoActive: ['/analysis/', '/cycle', '/cycle/'] };
-// B-N6-08: «کارهای من» lives under «من» (nav.md: Todo_Home → من). The services hub and its sub-hubs
-// (B-N6-02 vitals, programs, insurance, city services) moved under «من» when «تحلیل» took the «خدمات» slot.
+// «خدمات»: the services hub and its sub-hubs (B-N6-02 vitals, programs, insurance, assistant, city services).
 const SERVICES_PATHS: readonly string[] = [
-  '/services',
+  '/services/',
   '/vitals',
   '/programs',
   '/programs/pelvic',
@@ -140,7 +137,9 @@ const SERVICES_PATHS: readonly string[] = [
   '/city-services',
   '/city-services/',
 ];
-const ME: NavTab = { key: 'me', href: '/profile', icon: 'me', alsoActive: ['/todo', '/learn', ...SERVICES_PATHS] };
+const SERVICES: NavTab = { key: 'services', href: '/services', icon: 'services', alsoActive: SERVICES_PATHS };
+// B-N6-08: «کارهای من» lives under «من» (nav.md: Todo_Home → من), like «دوره‌های من».
+const ME: NavTab = { key: 'me', href: '/profile', icon: 'me', alsoActive: ['/todo', '/learn'] };
 
 /** The second tab, whose label and target follow the mode. */
 export function modeTab(mode: NavMode, options: NavOptions = {}): NavTab | null {
@@ -206,32 +205,25 @@ export function todayHref(mode: NavMode, ready: Partial<NavReady> = {}, ivf = fa
 }
 
 /**
- * Companion v2 (tabbarM): امروز · تقویم · یادگیری · اقدام‌ها · پروفایل, no FAB — a man logs nothing of hers. «تقویم»
+ * Companion v2 (tabbarM): امروز · تقویم · یادگیری · اقدام‌ها · پروفایل — a man logs nothing of hers. «تقویم»
  * holds his own medication / appointment reminders and, with her consent, her likely period days.
  */
 const COMPANION_NAV: NavConfig = {
-  before: [
+  tabs: [
     { key: 'today', href: '/companion', icon: 'home' },
     { key: 'calendar', href: '/companion/calendar', icon: 'calendar' },
     { key: 'learn', href: '/companion/learn', icon: 'learn' },
-  ],
-  after: [
     { key: 'actions', href: '/companion/actions', icon: 'actions' },
     { key: 'profile', href: '/profile', icon: 'me' },
   ],
-  fab: false,
 };
 
-/** Every tab + FAB presence for `mode`. */
+/** Every tab for `mode`. */
 export function navConfig(mode: NavMode, options: NavOptions = {}): NavConfig {
   if (mode === 'companion') return COMPANION_NAV;
   const today: NavTab = { key: 'today', href: todayHref(mode, options.ready, options.ivf), icon: 'home' };
   const second = modeTab(mode, options);
-  return {
-    before: second ? [today, second] : [today],
-    after: [ANALYSIS, ME],
-    fab: true,
-  };
+  return { tabs: second ? [today, second, ANALYSIS, SERVICES, ME] : [today, ANALYSIS, SERVICES, ME] };
 }
 
 function stripSlash(path: string): string {
@@ -243,16 +235,14 @@ function matches(pattern: string, path: string): boolean {
 }
 
 /**
- * Which tab is active on `pathname` (locale stripped), or `null`. The FAB is
- * never "active" — it opens a sheet over the current screen.
- * Services sub-screens (`/services/*`) keep «من» lit (the services hub lives under «من»).
+ * Which tab is active on `pathname` (locale stripped), or `null`.
+ * The services hub and its sub-screens (`/services/*`, `/vitals`, …) light «خدمات».
  */
 export function activeTabKey(config: NavConfig, pathname: string): NavKey | null {
   const path = stripSlash(pathname);
-  const tabs = [...config.before, ...config.after];
+  const { tabs } = config;
   const exact = tabs.find((tab) => tab.href === path);
   if (exact) return exact.key;
-  if (path.startsWith('/services/')) return 'me';
   const also = tabs.find((tab) => tab.alsoActive?.some((p) => matches(p, path)));
   return also?.key ?? null;
 }

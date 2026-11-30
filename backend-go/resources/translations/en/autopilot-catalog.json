@@ -147,7 +147,6 @@
   },
   "targets": {
     "logSave": "Save the daily log",
-    "navLog": "Log button",
     "sheetClose": "Close the panel",
     "navTab": "Bottom bar tab",
     "log_panel_pain": "Pain details",

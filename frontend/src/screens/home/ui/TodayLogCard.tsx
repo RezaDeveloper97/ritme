@@ -28,8 +28,8 @@ interface Tile {
  * «ثبت امروز» (nbl_Cycle_Home): three cards — «ثبت پریود», «علائم», «حال و روحیه» — with the logging
  * streak (user request, 2026-11-22). «ثبت پریود» opens the period date editor in place via `onEditPeriod`
  * (the same editor as the ring's edit button — the user stays on Today);
- * the other two open the log sheet (`?sheet=log`, B-N3-03) on their own section. Each card is one
- * target.
+ * the other two open the log sheet (`?sheet=log`, B-N3-03) on their own section — «علائم» is the way
+ * into that sheet since the nav FAB (+) was removed. Each card is one target.
  */
 export function TodayLogCard({ streakDays, onEditPeriod }: { streakDays: number | null; onEditPeriod: () => void }) {
   const t = useTranslations('home.nb.log');

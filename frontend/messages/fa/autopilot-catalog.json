@@ -147,7 +147,6 @@
   },
   "targets": {
     "logSave": "ذخیره‌ی ثبت روزانه",
-    "navLog": "دکمه‌ی ثبت",
     "sheetClose": "بستن پنجره",
     "navTab": "تب نوار پایین",
     "log_panel_pain": "جزئیات درد",
