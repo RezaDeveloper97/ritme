@@ -132,6 +132,14 @@ for non-AI Plus features such as `plus.companion`).
 `ai_credits` on plans, `trial_ai_credits` in Plus settings, a user's balance + manual gift / deduction, and the
 usage report.
 
+### The one admin-side caller: the assistant playground
+
+`POST /api/admin/v1/assistant/playground/chat` (admin-api.md §19d) is the only model call outside the user gate: a super
+admin testing a department has no subscription or credits. It still goes through `*ai.Client` only, labels its calls
+`assistant_playground` (`ai.FeatureAssistantPlayground`, not a registered slot, so it never appears in `ai_features` or
+`GET /ai/credits`), pins its model with `ai.WithRoutes` and reads the cost with `ai.WithUsageObserver`. Its spend is in
+the usage report and the global daily cap, never in a user's credits. No other admin route may call a model.
+
 ## Frontend gate
 
 Every AI surface goes through `features/ai-gate` (`useAiGate(featureKey)` / `<AiGate>`); a 402/403 of the table

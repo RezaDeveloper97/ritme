@@ -128,9 +128,12 @@ func (c *Client) candidates(ctx context.Context, feature Feature) ([]candidate, 
 	if c.router == nil || c.provider == config.AIProviderFake {
 		return []candidate{{ctx: ctx, a: c.def}}, nil
 	}
-	routes, err := c.router.Routes(ctx, feature)
-	if err != nil {
-		return nil, err
+	routes, pinned := pinnedRoutes(ctx)
+	if !pinned {
+		var err error
+		if routes, err = c.router.Routes(ctx, feature); err != nil {
+			return nil, err
+		}
 	}
 	out := make([]candidate, 0, len(routes))
 	for _, r := range routes {
@@ -340,6 +343,9 @@ func (c *Client) record(ctx context.Context, u Usage, start time.Time) {
 		}
 	}
 	u.CostMicros = c.cost(ctx, u)
+	if observe := usageObserver(ctx); observe != nil {
+		observe(u)
+	}
 	if c.recorder != nil {
 		c.recorder.Record(context.WithoutCancel(ctx), u)
 	}

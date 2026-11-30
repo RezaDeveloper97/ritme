@@ -111,6 +111,8 @@ export const NAV: readonly NavGroup[] = [
       { key: 'telemedReviews', href: '/telemed/reviews', icon: 'heart', cap: 'telemed', ready: true },
       { key: 'telemedInbox', href: '/telemed/inbox', icon: 'message', cap: 'telemed_doctor', ready: true },
       { key: 'assistantDepartments', href: '/assistant/departments', icon: 'idea', role: 'super', ready: true },
+      // The assistant playground: chat with a department, see each answer's cost, check it stays in scope (super only).
+      { key: 'assistantPlayground', href: '/assistant/playground', icon: 'message', role: 'super', ready: true },
       { key: 'labRequests', href: '/lab-requests', icon: 'inbox', cap: 'support', ready: true }, // B-N10-04 home lab request queue
       { key: 'labServices', href: '/lab-services', icon: 'listBullet', cap: 'support', ready: true }, // B-N10-04 orderable services
     ],
