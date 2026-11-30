@@ -753,7 +753,7 @@ reasons or message text is exposed; the patient mobile is masked (`0912•••
 | GET/PUT | `/assistant/departments/{id}` | S | PUT = full form + `is_active?`; `profile_keys` absent = unchanged, `null` = every part | `{department}`; changing `system_prompt` / `guardrails` sets `needs_review`; switching an unreviewed department on is a 422 on `is_active` |
 | POST | `/assistant/departments/{id}/approve` | S | — | `{department}` (needs_review → false); audit `assistant_department.approve` |
 
-`profile_keys` (goose 00142) narrows which parts of the user's shared health profile reach this department's model.
+`profile_keys` (goose 00143) narrows which parts of the user's shared health profile reach this department's model.
 Age, life stage and the current pregnancy / postpartum status (`always_sent`) are not filterable: they change almost
 every answer. The user's own toggles always come first; a department only narrows them. Seeds: sexual health, skin &
 beauty and mental health have a filter, the other departments send every part. The model also gets a `not_known` list

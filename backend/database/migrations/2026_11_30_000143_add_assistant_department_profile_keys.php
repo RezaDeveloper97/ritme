@@ -10,7 +10,7 @@ return new class extends Migration
     /**
      * Run the migrations.
      *
-     * Twin of backend-go/db/migrations/00142_assistant_department_profile_keys.sql: which parts of the user's shared
+     * Twin of backend-go/db/migrations/00143_assistant_department_profile_keys.sql: which parts of the user's shared
      * profile each assistant department sends to the model (JSON array, null = all). Used only by the Go backend:
      * schema and the same seed rows.
      */

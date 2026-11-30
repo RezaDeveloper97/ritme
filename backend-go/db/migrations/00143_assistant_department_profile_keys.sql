@@ -1,4 +1,4 @@
--- 00142_assistant_department_profile_keys.sql — which parts of the user's shared profile each assistant department
+-- 00143_assistant_department_profile_keys.sql — which parts of the user's shared profile each assistant department
 -- sends to the model (the health-profile extension of the assistant clinic).
 --
 -- assistant_departments + profile_keys  JSON array of profile keys (internal/assistant ProfileKeys), NULL = every part
@@ -9,7 +9,7 @@
 -- Seeds: sexual health, skin & beauty and mental health get the parts their subject needs; the others get all.
 --
 -- Go-only feature. Laravel owns the prod schema until T-M2-27, so the twin
--- backend/database/migrations/2026_11_30_000142_add_assistant_department_profile_keys.php adds the same column and the
+-- backend/database/migrations/2026_11_30_000143_add_assistant_department_profile_keys.php adds the same column and the
 -- same seeds, and `make schema-diff` stays green. IF [NOT] EXISTS / IS NULL so either half may run first.
 
 -- +goose Up
