@@ -115,26 +115,19 @@ type Querier interface {
 	// Every bucket of the user, newest first, with the period that bounds a plan / trial bucket.
 	AdminUserAiCreditGrants(ctx context.Context, userID uint64) ([]AdminUserAiCreditGrantsRow, error)
 	AdminUserAiCreditSpends(ctx context.Context, userID uint64) ([]AdminUserAiCreditSpendsRow, error)
+	// One chunk is written: move the cursor and add its rows.
+	AdvanceAdminBroadcast(ctx context.Context, arg AdvanceAdminBroadcastParams) error
 	AnyDefaultLanguage(ctx context.Context) (bool, error)
 	ApproveLearningInstructor(ctx context.Context, arg ApproveLearningInstructorParams) error
 	// unique:articles,slug (->ignore($article) when except_id > 0).
 	ArticleSlugTaken(ctx context.Context, arg ArticleSlugTakenParams) (bool, error)
-	ChallengeExists(ctx context.Context, id uint64) (bool, error)
 	ClearOtherDefaultLanguages(ctx context.Context, arg ClearOtherDefaultLanguagesParams) error
 	// LanguageProvisioner::cloneMessageContents: the source locale's rows, unapproved; rows that
 	// already exist (unique group+item_key+locale) are skipped.
 	CloneMessageContents(ctx context.Context, arg CloneMessageContentsParams) (sql.Result, error)
-	// ---------------------------------------------------------------------------
-	// Challenge completions report (ChallengeCompletionController). challenge_id = 0: all;
-	// the date range is inclusive; pattern searches the user's name and mobile.
-	CompletionTotals(ctx context.Context, arg CompletionTotalsParams) (CompletionTotalsRow, error)
-	CompletionsPerChallenge(ctx context.Context, arg CompletionsPerChallengeParams) ([]CompletionsPerChallengeRow, error)
-	// ---------------------------------------------------------------------------
-	// Affirmations
-	CountAdminAffirmations(ctx context.Context) (int64, error)
 	// Admin API II (T-M2-21): content CRUD, smart messages and languages.
-	// Ported from backend/app/Http/Controllers/Admin/{Article,Affirmation,Challenge,ChallengeCompletion,
-	// Recommendation,Banner,TaskTemplate,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
+	// Ported from backend/app/Http/Controllers/Admin/{Article,Challenge,
+	// Recommendation,Banner,InfoSection,PregnancyWeek,PhaseContent,MessageContent,Language}Controller.php
 	// and App\Services\Language\LanguageProvisioner.
 	//
 	// Optional filters use patterns instead of flags (sqlc cannot type bare flags for MySQL):
@@ -148,9 +141,11 @@ type Querier interface {
 	// ---------------------------------------------------------------------------
 	// Banners
 	CountAdminBanners(ctx context.Context) (int64, error)
+	CountAdminBroadcasts(ctx context.Context) (int64, error)
 	// ---------------------------------------------------------------------------
-	// Challenges (ChallengeController::filtered). day = 0: no cycle-day filter; otherwise
-	// Challenge::scopeForCycleDay (untargeted rows match every day).
+	// «پیشنهاد امروز» (daily suggestions, D-219; the `challenges` table). Search on category, title and description
+	// (plain and JSON-escaped); `conditions` is the mode / phase / symptom JSON, NULL = a general suggestion. The legacy
+	// cycle_day_from / cycle_day_to columns are left untouched (production Laravel still reads them).
 	CountAdminChallenges(ctx context.Context, arg CountAdminChallengesParams) (int64, error)
 	// B-N9-02b approver independence: admin.create / admin.update rows written by actor_id about target_id since since_at
 	// (creation, password, role or any other account change of the would-be approver by the requester).
@@ -169,13 +164,14 @@ type Querier interface {
 	// Recommendations. phase_pattern over IFNULL(cycle_phase, ''): '%' = all, '' = general (NULL),
 	// a value = that phase. type_pattern: '%' = all.
 	CountAdminRecommendations(ctx context.Context, arg CountAdminRecommendationsParams) (int64, error)
-	// ---------------------------------------------------------------------------
-	// Task templates
-	CountAdminTaskTemplates(ctx context.Context) (int64, error)
 	CountAdmins(ctx context.Context) (int64, error)
 	CountAdminsByRole(ctx context.Context) ([]CountAdminsByRoleRow, error)
+	// The size of a filtered audience: every account that is not blocked and matches the directory filters (NULL = no
+	// filter; the same columns as CountAdminDirectory). push_only = 1 counts only users with a Web Push subscription.
+	CountBroadcastAudience(ctx context.Context, arg CountBroadcastAudienceParams) (int64, error)
+	// How many of these users have at least one Web Push subscription (the preview's «اعلان فعال»).
+	CountBroadcastPushUsers(ctx context.Context, userIds []uint64) (int64, error)
 	CountCompanionLinksByTypeStatus(ctx context.Context) ([]CountCompanionLinksByTypeStatusRow, error)
-	CountCompletionsOn(ctx context.Context, completionDate civildate.Date) (int64, error)
 	CountHealthAccessRequests(ctx context.Context, arg CountHealthAccessRequestsParams) (int64, error)
 	// Distinct students who opened a lesson since `since` (activity, not access).
 	CountLearningActiveStudents(ctx context.Context, since sql.NullTime) (int64, error)
@@ -214,8 +210,10 @@ type Querier interface {
 	// blocked = [1971-01-02, 2037-12-31]. See users.statusRange.
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)
 	CreateAdmin(ctx context.Context, arg CreateAdminParams) (sql.Result, error)
+	// Admin broadcasts (goose 00139): a notification for a list of mobiles, a saved segment or everyone. The job writes
+	// inbox rows (user_notifications, type `announcement`); the inbox push sender does the rest.
+	CreateAdminBroadcast(ctx context.Context, arg CreateAdminBroadcastParams) (int64, error)
 	CreateAdminSegment(ctx context.Context, arg CreateAdminSegmentParams) (int64, error)
-	CreateAffirmation(ctx context.Context, arg CreateAffirmationParams) (sql.Result, error)
 	CreateArticle(ctx context.Context, arg CreateArticleParams) (sql.Result, error)
 	CreateBanner(ctx context.Context, arg CreateBannerParams) (sql.Result, error)
 	CreateChallenge(ctx context.Context, arg CreateChallengeParams) (sql.Result, error)
@@ -231,7 +229,6 @@ type Querier interface {
 	// so the caller's UpdateProfilePlan lands on the one profile instead of failing with 1062.
 	CreateProfilePlan(ctx context.Context, arg CreateProfilePlanParams) (sql.Result, error)
 	CreateRecommendation(ctx context.Context, arg CreateRecommendationParams) (sql.Result, error)
-	CreateTaskTemplate(ctx context.Context, arg CreateTaskTemplateParams) (sql.Result, error)
 	// ---------------------------------------------------------------------------
 	// Dashboard (DashboardController::index)
 	DashboardCounts(ctx context.Context, arg DashboardCountsParams) (DashboardCountsRow, error)
@@ -241,7 +238,6 @@ type Querier interface {
 	DeleteAdmin(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteAdminRole(ctx context.Context, role string) error
 	DeleteAdminSegment(ctx context.Context, id uint64) (int64, error)
-	DeleteAffirmation(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteArticle(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteBanner(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteChallenge(ctx context.Context, id uint64) (sql.Result, error)
@@ -254,12 +250,13 @@ type Querier interface {
 	DeleteRecommendation(ctx context.Context, id uint64) (sql.Result, error)
 	// Rows the nightly rebuild did not touch (users no longer in scope).
 	DeleteStaleAdminUserActivity(ctx context.Context, beforeDay civildate.Date) (int64, error)
-	DeleteTaskTemplate(ctx context.Context, id uint64) (sql.Result, error)
 	DeleteUser(ctx context.Context, id uint64) (sql.Result, error)
+	FinishAdminBroadcast(ctx context.Context, arg FinishAdminBroadcastParams) error
 	FirstActiveLanguageID(ctx context.Context) (uint64, error)
 	FirstProfileID(ctx context.Context, userID uint64) (uint64, error)
 	// Verification reads the head without locking it (inside a read-only REPEATABLE READ snapshot).
 	GetAdminAuditChainHead(ctx context.Context) (AdminAuditChainHead, error)
+	GetAdminBroadcast(ctx context.Context, id uint64) (AdminBroadcast, error)
 	// EloquentUserProvider::retrieveByCredentials (email only; is_active is checked in Go).
 	GetAdminByEmail(ctx context.Context, email string) (Admin, error)
 	// Admin API core (T-M2-20): admin accounts, dashboard, user management.
@@ -270,7 +267,6 @@ type Querier interface {
 	GetAdminRolePermissions(ctx context.Context, role string) (string, error)
 	GetAdminSegment(ctx context.Context, id uint64) (AdminSegment, error)
 	GetAdminUserActivity(ctx context.Context, userID uint64) (AdminUserActivity, error)
-	GetAffirmation(ctx context.Context, id uint64) (Affirmation, error)
 	GetArticle(ctx context.Context, id uint64) (Article, error)
 	GetBanner(ctx context.Context, id uint64) (Banner, error)
 	GetChallenge(ctx context.Context, id uint64) (Challenge, error)
@@ -297,13 +293,16 @@ type Querier interface {
 	// run for her yet) plus the account columns the filters read.
 	GetSegmentSubject(ctx context.Context, id uint64) (GetSegmentSubjectRow, error)
 	GetSupportReport(ctx context.Context, id uint64) (GetSupportReportRow, error)
-	GetTaskTemplate(ctx context.Context, id uint64) (TaskTemplate, error)
 	GetUserDetail(ctx context.Context, id uint64) (GetUserDetailRow, error)
 	// unique:info_sections,key per group (the (group, key) unique index; NULL keys never collide).
 	InfoSectionKeyTaken(ctx context.Context, arg InfoSectionKeyTakenParams) (bool, error)
 	// ---------------------------------------------------------------------------
 	// Audit log
 	InsertAdminAuditLog(ctx context.Context, arg InsertAdminAuditLogParams) error
+	// One chunk of a filtered broadcast: an inbox row for every matching account in (after_id, upto_id].
+	InsertBroadcastNotices(ctx context.Context, arg InsertBroadcastNoticesParams) (int64, error)
+	// A broadcast to named accounts (audience `mobiles`): one inbox row each, blocked accounts left out.
+	InsertBroadcastNoticesForUsers(ctx context.Context, arg InsertBroadcastNoticesForUsersParams) (int64, error)
 	InsertChainedAdminAuditLog(ctx context.Context, arg InsertChainedAdminAuditLogParams) (int64, error)
 	InsertClinicalConfigApproval(ctx context.Context, arg InsertClinicalConfigApprovalParams) error
 	InsertClinicalConfigVersion(ctx context.Context, arg InsertClinicalConfigVersionParams) (int64, error)
@@ -326,7 +325,6 @@ type Querier interface {
 	// user_activity_days (KEY user_id, day), and the newest engine snapshot on or after snapshot_since (today's row on the
 	// user's own day; yesterday's covers a zone behind Tehran).
 	ListAdminActivitySources(ctx context.Context, arg ListAdminActivitySourcesParams) ([]ListAdminActivitySourcesRow, error)
-	ListAdminAffirmations(ctx context.Context, arg ListAdminAffirmationsParams) ([]Affirmation, error)
 	// Article::orderBy('sort_order')->orderByDesc('id')->paginate(20).
 	ListAdminArticles(ctx context.Context, arg ListAdminArticlesParams) ([]Article, error)
 	// Filters are optional: 0 / '' / NULL = no filter. action matches a prefix ("article." → every article action).
@@ -334,6 +332,7 @@ type Querier interface {
 	// Walk the log by id from after_id (verification and genesis), oldest first.
 	ListAdminAuditLogsForChain(ctx context.Context, arg ListAdminAuditLogsForChainParams) ([]AdminAuditLog, error)
 	ListAdminBanners(ctx context.Context, arg ListAdminBannersParams) ([]Banner, error)
+	ListAdminBroadcasts(ctx context.Context, arg ListAdminBroadcastsParams) ([]ListAdminBroadcastsRow, error)
 	ListAdminChallenges(ctx context.Context, arg ListAdminChallengesParams) ([]Challenge, error)
 	ListAdminCompanionLinks(ctx context.Context, arg ListAdminCompanionLinksParams) ([]ListAdminCompanionLinksRow, error)
 	// CountAdminDirectory's filters, one page newest signup first (KEY users.created_at).
@@ -348,7 +347,6 @@ type Querier interface {
 	// ---------------------------------------------------------------------------
 	// Saved segments
 	ListAdminSegments(ctx context.Context) ([]AdminSegment, error)
-	ListAdminTaskTemplates(ctx context.Context, arg ListAdminTaskTemplatesParams) ([]TaskTemplate, error)
 	ListAdminUserActivityByIDs(ctx context.Context, userIds []uint64) ([]AdminUserActivity, error)
 	// Admin::orderByDesc('id')->paginate(20).
 	ListAdmins(ctx context.Context, arg ListAdminsParams) ([]Admin, error)
@@ -361,8 +359,8 @@ type Querier interface {
 	ListApprovedClinicalConfigVersions(ctx context.Context) ([]ListApprovedClinicalConfigVersionsRow, error)
 	// Daily impression / click counters of one banner (newest day first); aggregate only, no user data.
 	ListBannerStats(ctx context.Context, arg ListBannerStatsParams) ([]ListBannerStatsRow, error)
-	// Challenge::orderBy('sort_order')->orderBy('id')->get(['id', 'title']) (report filter).
-	ListChallengeTitles(ctx context.Context) ([]ListChallengeTitlesRow, error)
+	// The accounts behind a list of normalised mobiles (users.mobile is UNIQUE); blocked accounts are left out.
+	ListBroadcastUsersByMobile(ctx context.Context, mobiles []sql.NullString) ([]ListBroadcastUsersByMobileRow, error)
 	ListClinicalConfigApprovals(ctx context.Context) ([]ListClinicalConfigApprovalsRow, error)
 	ListClinicalConfigVersions(ctx context.Context) ([]ListClinicalConfigVersionsRow, error)
 	ListClinicalConfigVersionsOfKey(ctx context.Context, configKey string) ([]ListClinicalConfigVersionsOfKeyRow, error)
@@ -371,7 +369,6 @@ type Querier interface {
 	// metadata and the people's name / mobile only (masked in Go): never an invite code hash, never grants' data, never
 	// anything of the owner's health records. Status / type filters are LIKE patterns ('%' = all).
 	ListCompanionTipRows(ctx context.Context) ([]MessageContent, error)
-	ListCompletions(ctx context.Context, arg ListCompletionsParams) ([]ListCompletionsRow, error)
 	// admin_id = 0 → every admin's requests (super); an empty status → every status.
 	ListHealthAccessRequests(ctx context.Context, arg ListHealthAccessRequestsParams) ([]ListHealthAccessRequestsRow, error)
 	// ───────────── usage aggregates (completion) ─────────────
@@ -390,7 +387,6 @@ type Querier interface {
 	// Smart messages (message_contents). group/locale patterns: '%' = all.
 	ListMessageGroups(ctx context.Context) ([]string, error)
 	ListMessageLocales(ctx context.Context) ([]string, error)
-	ListOverviewChallenges(ctx context.Context, arg ListOverviewChallengesParams) ([]ListOverviewChallengesRow, error)
 	ListOverviewConsents(ctx context.Context, arg ListOverviewConsentsParams) ([]ListOverviewConsentsRow, error)
 	// Messages the user was shown, with the rule that triggered them (id, key, kind, title) and the version she saw.
 	ListOverviewMessages(ctx context.Context, arg ListOverviewMessagesParams) ([]ListOverviewMessagesRow, error)
@@ -413,11 +409,15 @@ type Querier interface {
 	// (BEFORE UPDATE / DELETE triggers), so row_hash is computed before the insert. The writer locks the head's one row,
 	// never the log's tail, so inserts take no gap locks on the log.
 	LockAdminAuditChainHead(ctx context.Context) (AdminAuditChainHead, error)
+	// The job's read of its row: held for the chunk's transaction, so two workers never fan the same chunk out.
+	LockAdminBroadcast(ctx context.Context, id uint64) (AdminBroadcast, error)
 	MaxClinicalConfigVersion(ctx context.Context, configKey string) (int64, error)
 	MaxInfoSectionSortOrder(ctx context.Context, group string) (int64, error)
 	MaxLanguageSortOrder(ctx context.Context) (int64, error)
 	MessageLocaleExists(ctx context.Context, locale string) (bool, error)
 	MoveAdminAuditChainHead(ctx context.Context, arg MoveAdminAuditChainHeadParams) error
+	// The last user id of the next chunk after the cursor (0 = no user is left).
+	NextBroadcastBound(ctx context.Context, arg NextBroadcastBoundParams) (int64, error)
 	PhaseContentTaken(ctx context.Context, arg PhaseContentTakenParams) (bool, error)
 	PregnancyWeekTaken(ctx context.Context, arg PregnancyWeekTakenParams) (bool, error)
 	// User::latest()->take(8).
@@ -439,15 +439,12 @@ type Querier interface {
 	SumAllLearningProgress(ctx context.Context) ([]SumAllLearningProgressRow, error)
 	// Per (course, student): the summed effective percent over published lessons (a completed lesson counts 100).
 	SumLearningProgress(ctx context.Context, courseIds []uint64) ([]SumLearningProgressRow, error)
-	TaskTemplateKeyTaken(ctx context.Context, arg TaskTemplateKeyTakenParams) (bool, error)
-	ToggleAffirmation(ctx context.Context, arg ToggleAffirmationParams) error
 	ToggleBanner(ctx context.Context, arg ToggleBannerParams) error
 	ToggleChallenge(ctx context.Context, arg ToggleChallengeParams) error
 	ToggleInfoSection(ctx context.Context, arg ToggleInfoSectionParams) error
 	ToggleMessageActive(ctx context.Context, arg ToggleMessageActiveParams) error
 	ToggleMessageApproved(ctx context.Context, arg ToggleMessageApprovedParams) error
 	ToggleRecommendation(ctx context.Context, arg ToggleRecommendationParams) error
-	ToggleTaskTemplate(ctx context.Context, arg ToggleTaskTemplateParams) error
 	// forceFill(['last_login_at' => now()])->save().
 	TouchAdminLastLogin(ctx context.Context, arg TouchAdminLastLoginParams) error
 	// A takedown: back to draft (students stop seeing it at once) and flagged with the admin's reason.
@@ -455,7 +452,6 @@ type Querier interface {
 	UpdateAdmin(ctx context.Context, arg UpdateAdminParams) error
 	UpdateAdminPassword(ctx context.Context, arg UpdateAdminPasswordParams) error
 	UpdateAdminSegment(ctx context.Context, arg UpdateAdminSegmentParams) (int64, error)
-	UpdateAffirmation(ctx context.Context, arg UpdateAffirmationParams) error
 	UpdateArticle(ctx context.Context, arg UpdateArticleParams) error
 	UpdateBanner(ctx context.Context, arg UpdateBannerParams) error
 	UpdateChallenge(ctx context.Context, arg UpdateChallengeParams) error
@@ -466,7 +462,6 @@ type Querier interface {
 	UpdatePregnancyWeek(ctx context.Context, arg UpdatePregnancyWeekParams) error
 	UpdateProfilePlan(ctx context.Context, arg UpdateProfilePlanParams) error
 	UpdateRecommendation(ctx context.Context, arg UpdateRecommendationParams) error
-	UpdateTaskTemplate(ctx context.Context, arg UpdateTaskTemplateParams) error
 	// $user->update(['name' => …]): updated_at only moves when the name changed (Eloquent dirty check).
 	// MariaDB evaluates SET left to right, so updated_at is compared against the old name.
 	UpdateUserName(ctx context.Context, arg UpdateUserNameParams) error

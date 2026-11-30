@@ -382,6 +382,22 @@ export function useActivatePregnancy() {
   });
 }
 
+/**
+ * POST /pregnancy/confirm — the user reviewed the dating and confirmed it
+ * (sets `is_locked`; the profile stays editable). Sent last by the setup.
+ */
+export function useConfirmPregnancy() {
+  const queryClient = useQueryClient();
+  return useMutation<void, unknown, void>({
+    mutationFn: async () => {
+      await apiClient.post('/pregnancy/confirm');
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });
+    },
+  });
+}
+
 /** POST /pregnancy/deactivate — return to cycle mode. */
 export function useDeactivatePregnancy() {
   const queryClient = useQueryClient();

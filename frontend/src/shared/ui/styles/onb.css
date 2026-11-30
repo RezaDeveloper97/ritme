@@ -409,6 +409,40 @@
 
 .onb2-ready-card { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
 
+/* «در حال آماده‌سازی» of /pregnancy/setup: the ready ring with a turning arc, then a check. */
+.onb2-prep-ring { position: relative; }
+
+.onb2-prep-ring::after {
+  content: ''; position: absolute; inset: -12px; border-radius: 50%;
+  border: 12px solid transparent; border-block-start-color: var(--brand);
+  animation: onb2-prep-turn 1.1s linear infinite;
+}
+
+.onb2-prep-ring.is-done::after { display: none; }
+
+.onb2-prep-ring.is-done { border-color: var(--brand); animation: nb-tick-pop .32s ease-out; }
+
+@keyframes onb2-prep-turn { to { transform: rotate(360deg); } }
+
+.onb2-prep-list { margin: 0; list-style: none; }
+
+.onb2-prep-line { display: flex; align-items: center; gap: 10px; opacity: .55; transition: opacity .3s ease; }
+
+.onb2-prep-line.is-done { opacity: 1; }
+
+.onb2-prep-mark {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); color: var(--on-brand);
+}
+
+.onb2-prep-line.is-done .onb2-prep-mark { border-color: var(--brand-fill); background: var(--brand-fill); }
+
+@media (prefers-reduced-motion: reduce) {
+  .onb2-prep-ring::after { animation: none; }
+  .onb2-prep-ring.is-done { animation: none; }
+  .onb2-prep-line { transition: none; }
+}
+
 .onb2-ready-row { display: flex; align-items: center; gap: 10px; }
 
 .onb2-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }

@@ -13,8 +13,8 @@ import (
 
 // resource bundles what the generic show/toggle/delete endpoints need for one table.
 type resource[T any] struct {
-	name   string // "Affirmation" (404 message)
-	key    string // "affirmation" (response key, audit target)
+	name   string // "Banner" (404 message)
+	key    string // "banner" (response key, audit target)
 	get    func(context.Context, uint64) (T, error)
 	json   func(*T) *jsonx.OrderedMap
 	id     func(*T) uint64

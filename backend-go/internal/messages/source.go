@@ -42,7 +42,13 @@ import (
 
 // The feed renders a fanned-out preg.* inbox row (urgent_modal, status_banner) with its stored evidence in the
 // pregnancy alert copy's terms (localized digits, dates, symptom labels: inboxalerts.Render), T-M10-08b.
-func init() { feed.InstallEvidenceRenderer(inboxalerts.KeyPrefix, inboxalerts.Render) }
+//
+// Its open rows are fanned out only while she is in pregnancy (feed.InstallModeScope): after a switch to another life
+// mode an unacknowledged pregnancy alert stays in the alerts list but no longer pops up as the urgent modal.
+func init() {
+	feed.InstallEvidenceRenderer(inboxalerts.KeyPrefix, inboxalerts.Render)
+	feed.InstallModeScope(inboxalerts.KeyPrefix, string(enums.LifeModePregnancy))
+}
 
 // StoreSource is the sqlc-backed manager.Source for one user and request. It memoises every
 // read (Laravel's relation cache and HealthDataEngine's per-request caches) and builds the
@@ -558,6 +564,30 @@ func (s *StoreSource) SymptomEntries(ctx context.Context, from, to civildate.Dat
 	return out, nil
 }
 
+// PregnancySymptomCodes implements facts.PregnancySymptomSource: the day's pregnancy symptoms, only while a pregnancy
+// is active (the profile row is memoised, so a non-pregnant user costs no extra query).
+func (s *StoreSource) PregnancySymptomCodes(ctx context.Context, day civildate.Date) ([]string, error) {
+	p, err := s.activePregnancy(ctx)
+	if err != nil || p == nil {
+		return nil, err
+	}
+	return s.PregnancySymptoms(ctx, day)
+}
+
+// DayEntries implements facts.LogSource.
+func (s *StoreSource) DayEntries(ctx context.Context, day civildate.Date) ([]facts.SymptomEntry, error) {
+	rows, err := s.q.ListMessageFactDayEntries(ctx, store.ListMessageFactDayEntriesParams{UserID: s.userID, LogDate: day})
+	if err != nil {
+		return nil, fmt.Errorf("messages: day entries: %w", err)
+	}
+	out := make([]facts.SymptomEntry, len(rows))
+	for i, r := range rows {
+		out[i] = facts.SymptomEntry{Category: r.Category, Param: r.Param, Item: r.Item,
+			Level: r.ValueCode.String, Score: r.ValueNum.String}
+	}
+	return out, nil
+}
+
 // LastVitals implements facts.VitalsSource: the newest blood pressure and glucose reading of [from, to] (timed and
 // log-sheet values merged by vitals.Merge), classified by vitals.Reading.Class with the user's context — the pregnancy
 // table for a reading inside the active pregnancy, the diabetic targets for a diabetic user — as the vitals screens.
@@ -648,11 +678,23 @@ func (s *StoreSource) markVitals(ctx context.Context, bp, glucose *vitals.Readin
 // through ModuleReads, which the route mount installs once (InstallModuleReads), as the feed's inbox and challenges
 // are installed. Without them both groups stay absent (every meno.* / cond.* rule silent), as before T-M10-09b.
 
-// ModuleReads are the module reads behind the meno.* and cond.* facts.
+// ModuleReads are the module reads behind the meno.*, cond.* and pp.* facts.
 type ModuleReads struct {
 	meno menomessages.SignalSource // *menopause.Service
 	cq   cstore.Querier
 	logs *healthlog.Service
+	pp   PostpartumAlertReads // *postpartum.Service; nil = the pp.* facts stay absent
+}
+
+// PostpartumAlertReads read a user's pp.* input (*postpartum.Service: the recovery log's flags and the check-in due).
+type PostpartumAlertReads interface {
+	AlertInput(ctx context.Context, userID uint64, day civildate.Date) (*facts.PostpartumAlertInput, error)
+}
+
+// WithPostpartum sets the reads behind the pp.* facts (D-216: the postpartum alerts are message rules).
+func (m *ModuleReads) WithPostpartum(pp PostpartumAlertReads) *ModuleReads {
+	m.pp = pp
+	return m
 }
 
 // NewModuleReads wires the reads on db; meno is the menopause signal source (*menopause.Service on the same db).
@@ -687,6 +729,24 @@ func (s *StoreSource) moduleReads() *ModuleReads {
 		return b.m
 	}
 	return nil
+}
+
+// PostpartumAlertInput implements facts.PostpartumAlertSource: the postpartum screens' own detection (the recovery
+// log's flags with the clinical config, the check-in schedule) as the pp.* input. A user whose stored life mode is not
+// postpartum gets the «nothing» input without a read, so her open pp.* rows resolve and the feed pays nothing for her.
+func (s *StoreSource) PostpartumAlertInput(ctx context.Context, day civildate.Date) (*facts.PostpartumAlertInput, error) {
+	m := s.moduleReads()
+	if m == nil || m.pp == nil {
+		return nil, nil
+	}
+	row, err := s.factProfile(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if row == nil || row.LifeMode.String != string(enums.LifeModePostpartum) {
+		return &facts.PostpartumAlertInput{}, nil
+	}
+	return m.pp.AlertInput(ctx, s.userID, day)
 }
 
 // menoDefaultLocale is the language of the checkup titles of a request in no known language (the jobs): the default

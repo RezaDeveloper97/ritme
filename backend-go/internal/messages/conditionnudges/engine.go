@@ -17,7 +17,6 @@ import (
 	"github.com/ritme/backend-go/internal/cycle/engine"
 	"github.com/ritme/backend-go/internal/healthlog"
 	"github.com/ritme/backend-go/internal/i18n/lang"
-	"github.com/ritme/backend-go/internal/messages/content"
 	mfacts "github.com/ritme/backend-go/internal/messages/facts"
 	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/messages/store"
@@ -135,26 +134,20 @@ func (e *Engine) EvaluateAt(ctx context.Context, userID uint64, now time.Time, l
 	if len(hits) == 0 {
 		return res, nil
 	}
-	repo := content.NewRepository(e.mq)
 	for _, h := range hits {
 		n := Nudge{Hit: h, Texts: map[string]string{}}
-		var admin content.Payload
-		if v, ok, err := repo.Payload(ctx, Group, h.Rule, locale); err != nil {
-			return Result{}, fmt.Errorf("condition nudges: texts: %w", err)
-		} else if ok {
-			admin = content.NewPayload(v)
-		}
 		days := strconv.Itoa(len(h.Dates))
 		if locale == "fa" {
 			days = phpround.PersianDigits(days) // «۲ روز», like the daily card (cycle/view)
 		}
-		for _, k := range TextKeys {
-			s, _ := admin.Or(k, "").(string)
-			if strings.TrimSpace(s) == "" {
-				s, n.NeedsReview = fallbackText(h.Rule, k, locale), true
-			}
-			n.Texts[k] = strings.ReplaceAll(s, "{days}", days)
-		}
+		// D-216: the texts are the rule's own (cond.<rule> — the copy the alerts inbox shows and an admin edits under
+		// the engine's messages), with this hit's day count; no second copy in message_contents. The «talk to a
+		// doctor» label is UI copy of the card, not part of the rule.
+		v, held := set.texts(ctx, e.mq, KeyPrefix+h.Rule, locale)
+		vars := strings.NewReplacer("{cond_pain_days}", days, "{cond_bleeding_days}", days)
+		n.Texts["title"], n.Texts["body"], n.Texts["action"] = vars.Replace(v.Title), vars.Replace(v.Body), vars.Replace(v.CTALabel)
+		n.Texts["doctor_action"] = fallbackText(h.Rule, "doctor_action", locale)
+		n.NeedsReview = held
 		if e.doctors != nil {
 			link, ok, err := e.doctors.DoctorLink(ctx, h.Rule)
 			if err != nil {

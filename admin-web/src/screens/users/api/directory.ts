@@ -125,14 +125,6 @@ const overviewSchema = z.object({
       created_at: at,
     }),
   ),
-  challenges: z.array(
-    z.object({
-      rule: ruleRefSchema.nullable().optional(),
-      title: z.string().nullable(),
-      status: z.string(),
-      started_on: at,
-    }),
-  ),
   subscriptions: z.array(
     z.object({
       status: z.string(),

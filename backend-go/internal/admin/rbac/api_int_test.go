@@ -190,7 +190,7 @@ func TestAudit_RowsFromModulesAndFilters(t *testing.T) {
 	// users module
 	require.Equal(t, 200, ed.JSON(fiber.MethodPost, "/users/11/block", nil).Status)
 	// content module
-	r := ed.JSON(fiber.MethodPost, "/affirmations", map[string]any{"text": map[string]any{"fa": "متن تأکیدی"}, "is_active": true})
+	r := ed.JSON(fiber.MethodPost, "/challenges", map[string]any{"title": map[string]any{"fa": "آب بنوش"}, "is_active": true})
 	require.Equal(t, 201, r.Status, string(r.Raw))
 	// admins module (super)
 	r = super.JSON(fiber.MethodPost, "/admins", map[string]any{"name": "New", "email": "new@ritme.test",
@@ -198,7 +198,7 @@ func TestAudit_RowsFromModulesAndFilters(t *testing.T) {
 	require.Equal(t, 201, r.Status, string(r.Raw))
 
 	assert.Equal(t, 1, e.Int(`SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'user.block' AND target_type = 'user' AND target_id = 11 AND admin_id = 2`))
-	assert.Equal(t, 1, e.Int(`SELECT COUNT(*) FROM admin_audit_logs WHERE action LIKE 'affirmation.%' AND admin_id = 2`))
+	assert.Equal(t, 1, e.Int(`SELECT COUNT(*) FROM admin_audit_logs WHERE action LIKE 'challenge.%' AND admin_id = 2`))
 	assert.Equal(t, 1, e.Int(`SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'admin.create' AND admin_id = 1`))
 	assert.Equal(t, "analyst", e.String(`SELECT JSON_VALUE(detail, '$.role') FROM admin_audit_logs WHERE action = 'admin.create'`))
 

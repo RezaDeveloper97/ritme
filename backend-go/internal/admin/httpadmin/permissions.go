@@ -210,11 +210,11 @@ func capabilityOf(path string) string {
 		return CapSegments
 	case "health-access":
 		return CapHealth
-	case "messages":
+	case "messages", "broadcasts": // broadcasts: a notification to a list of mobiles, a segment or everyone (goose 00139)
 		return CapMessages
-	case "challenges", "challenge-completions":
+	case "challenges": // «پیشنهادهای امروز» (D-219)
 		return CapChallenges
-	case "pregnancy-weeks", "pregnancy-week-details", "pregnancy-care-items", "pregnancy-alert-rules",
+	case "pregnancy-weeks", "pregnancy-week-details", "pregnancy-care-items",
 		"checkup-types", "catalog", "children", "assistant", "safety":
 		return CapClinical
 	case "clinical-config":
@@ -224,8 +224,8 @@ func capabilityOf(path string) string {
 			return CapBilling
 		}
 		return CapConfig
-	case "articles", "affirmations", "banners", "info-sections", "phase-contents", "recommendations",
-		"task-templates", "companions", "uploads", "media", "city-services":
+	case "articles", "banners", "info-sections", "phase-contents", "recommendations",
+		"companions", "uploads", "media", "city-services":
 		return CapContent
 	case "shop":
 		// CB-SHOP-05: the shipment queue, order detail and returns hold the recipient's name, phone and address →

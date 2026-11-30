@@ -87,7 +87,7 @@ function RequestAccess({ id }: { id: number }) {
 
 type RuleInfo = UserOverview["messages"][number]["rule"];
 
-/** «rule key · v3 · kind» under a message or challenge; the title is already null without a health grant. */
+/** «rule key · v3 · kind» under a message; the title is already null without a health grant. */
 function RuleRef({ rule }: { rule: RuleInfo }) {
   const t = useTranslations("users");
   if (!rule) return null;
@@ -291,31 +291,6 @@ function TabBody({
                       </Badge>
                       <span className="cell-num text-ink-3">
                         {d(m.created_at)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          <Panel title={t("challengesJoined")} bodyClassName="">
-            {data.challenges.length === 0 ? (
-              <Empty />
-            ) : (
-              <ul className="m-0 list-none p-0">
-                {data.challenges.map((c, i) => (
-                  <li
-                    key={i}
-                    className="flex justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0"
-                  >
-                    <span className="flex flex-col">
-                      <span>{c.title ?? "—"}</span>
-                      <RuleRef rule={c.rule} />
-                    </span>
-                    <span className="flex gap-2">
-                      <Badge tone="neutral">{c.status}</Badge>
-                      <span className="cell-num text-ink-3">
-                        {d(c.started_on)}
                       </span>
                     </span>
                   </li>

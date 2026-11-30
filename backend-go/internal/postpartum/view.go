@@ -4,6 +4,8 @@ import (
 	"context"
 	"math"
 
+	"github.com/ritme/backend-go/internal/messages/facts"
+	"github.com/ritme/backend-go/internal/messages/ppmessages"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 	"github.com/ritme/backend-go/internal/postpartum/guide"
@@ -176,76 +178,56 @@ func VisitsJSON(visits []Visit) []*jsonx.OrderedMap {
 	return out
 }
 
-// alertJSON is one alert from guide.AlertGroup.
-func alertJSON(ctx context.Context, cp *guide.Copy, key, level string, action any) (*jsonx.OrderedMap, error) {
-	t, err := cp.Text(ctx, guide.AlertGroup, key)
-	if err != nil {
-		return nil, err
-	}
-	return jsonx.Obj(
-		"key", key,
-		"level", level,
-		"title", t["title"],
-		"body", t["body"],
-		"action_label", strOrNil(t["action"]),
-		"action", action,
-	), nil
-}
-
 func callAction(number string) *jsonx.OrderedMap {
 	return jsonx.Obj("type", "call", "number", number)
 }
 
-// RecoveryAlerts are the day's recovery alerts with a call action to 115: the red flags (urgent, embedded copy when
-// the admin row is missing or empty — Copy.Urgent) first, then heavy bleeding and large clots (warning), with the
-// clinical config valid on day.
-func RecoveryAlerts(ctx context.Context, cp *guide.Copy, r Recovery, day civildate.Date) ([]any, error) {
-	out := []any{}
-	for _, k := range r.AlertsOn(day) {
-		var (
-			a   *jsonx.OrderedMap
-			err error
-		)
-		if IsUrgentAlert(k) {
-			a, err = urgentAlertJSON(ctx, cp, k)
-		} else {
-			a, err = alertJSON(ctx, cp, k, LevelWarning, callAction(EmergencyNumber))
+// AlertsJSON are the postpartum alerts the message engine raised (ppmessages, D-216), in its display order: the red
+// flags (urgent) and the lochia warnings (warning) with a call to 115, the due check-in (info) opening its check. The
+// words are the rule's; the action is the screen's.
+func AlertsJSON(list []ppmessages.Alert) []any {
+	out := make([]any, 0, len(list))
+	for _, a := range list {
+		action := callAction(EmergencyNumber)
+		if a.PageLevel == ppmessages.LevelInfo {
+			kind := KindShort
+			if a.Item == guide.AlertCheckinFull {
+				kind = KindFull
+			}
+			action = jsonx.Obj("type", "open_check", "kind", kind)
 		}
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, a)
+		out = append(out, jsonx.Obj(
+			"key", a.Item,
+			"level", a.PageLevel,
+			"title", a.Title,
+			"body", a.Body,
+			"action_label", strOrNil(a.Action),
+			"action", action,
+		))
 	}
-	return out, nil
+	return out
 }
 
-func urgentAlertJSON(ctx context.Context, cp *guide.Copy, key string) (*jsonx.OrderedMap, error) {
-	t, err := cp.Urgent(ctx, guide.AlertGroup, key)
-	if err != nil {
-		return nil, err
+// RecoveryOnly are the alerts of the recovery log (the check-in prompt left out).
+func RecoveryOnly(list []ppmessages.Alert) []ppmessages.Alert {
+	out := make([]ppmessages.Alert, 0, len(list))
+	for _, a := range list {
+		if a.PageLevel != ppmessages.LevelInfo {
+			out = append(out, a)
+		}
 	}
-	return jsonx.Obj(
-		"key", key,
-		"level", LevelUrgent,
-		"title", t["title"],
-		"body", t["body"],
-		"action_label", strOrNil(t["action"]),
-		"action", callAction(EmergencyNumber),
-	), nil
+	return out
 }
 
-// CheckinAlert is the «check-in due» prompt (nil when nothing is due).
-func CheckinAlert(ctx context.Context, cp *guide.Copy, s Schedule) (*jsonx.OrderedMap, error) {
-	key := ""
-	switch s.Due {
-	case KindShort:
-		key = guide.AlertCheckinShort
-	case KindFull:
-		key = guide.AlertCheckinFull
-	default:
-		return nil, nil
-	}
-	return alertJSON(ctx, cp, key, LevelInfo, jsonx.Obj("type", "open_check", "kind", s.Due))
+// AlertInputOf is the pp.* facts input of a recovery log and a check-in schedule on day.
+func AlertInputOf(r Recovery, day civildate.Date, s Schedule) *facts.PostpartumAlertInput {
+	return &facts.PostpartumAlertInput{Flags: r.AlertsOn(day), CheckinDue: s.Due}
+}
+
+// PureRecoveryAlerts are the recovery alerts of r on day in locale over the code-held rules and the seed copy (the
+// safety path scenarios, no database).
+func PureRecoveryAlerts(r Recovery, day civildate.Date, locale string) []any {
+	return AlertsJSON(ppmessages.PureRender(AlertInputOf(r, day, Schedule{}), locale))
 }
 
 // SafetyJSON is the result message of a scored check (nil for a low result): urgent with the call actions (EPDS item
@@ -254,7 +236,9 @@ func CheckinAlert(ctx context.Context, cp *guide.Copy, s Schedule) (*jsonx.Order
 func SafetyJSON(ctx context.Context, cp *guide.Copy, r Result) (any, error) {
 	switch {
 	case r.Urgent:
-		t, err := cp.Text(ctx, guide.SafetyGroup, guide.SafetyUrgent)
+		// Copy.Urgent: an admin row with an empty title or body falls back to the embedded copy, so the urgent path
+		// never goes blank.
+		t, err := cp.Urgent(ctx, guide.SafetyGroup, guide.SafetyUrgent)
 		if err != nil {
 			return nil, err
 		}

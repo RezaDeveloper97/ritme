@@ -70,14 +70,28 @@ func Keys(group string) []string {
 	return nil
 }
 
+// Retired are the message_contents groups whose messages moved into the message engine (D-216, one decision layer):
+// the cycle home's smart tip is the tip.* rules, the menopause messages are meno.*, the condition nudges cond.*. They
+// are no longer listed, created or edited here — their texts are edited on the rule — and goose 00134 / 00135 removed
+// their rows. The nutrition / sleep / exercise cycle modules and the pattern layer were never reached by a screen.
+var Retired = []string{
+	"cycle_base_non_ttc", "cycle_base_ttc", "cycle_override", "correlation_cycle", "pattern",
+	"nutrition_cycle", "nutrition_ttc", "nutrition_symptom", "sleep_cycle", "sleep_symptom",
+	"exercise_cycle", "exercise_symptom", "exercise_ttc",
+	"menopause_message", "condition_nudge",
+	// The pregnancy smart tip (goose 00135): tip.preg.* / advice.preg.* rules; the fallbacks of an empty week tip.
+	"pregnancy_override", "correlation_pregnancy", "correlation_common", "nutrition_trimester", "sleep_trimester",
+	"exercise_trimester", "pregnancy_trimester", "pregnancy_week", "pregnancy_base",
+}
+
 var groups = buildGroups()
 
 func buildGroups() []Group {
-	out := []Group{weekTipGroup(), alertGroup(), setupGroup(), conditionNudgeGroup(), menopauseMessageGroup(), companionTipGroup()}
+	out := []Group{weekTipGroup(), alertGroup(), setupGroup(), companionTipGroup()}
 	out = append(out, postpartumGroups()...)
 	defaults, _ := phpval.Decode(content.DefaultsJSON())
 	for _, name := range content.Groups() {
-		if slices.ContainsFunc(out, func(g Group) bool { return g.Name == name }) {
+		if slices.ContainsFunc(out, func(g Group) bool { return g.Name == name }) || slices.Contains(Retired, name) {
 			continue
 		}
 		g := Group{Name: name}
@@ -202,62 +216,6 @@ func setupGroup() Group {
 }
 
 // ---------------------------------------------------------------------------
-// Menopause (roadmap E02)
-
-// MenopauseMessageGroup is the copy of the menopause reminders and alerts (CB-MENO-12,
-// internal/messages/menomessages: Group, TextRules, TextKeys — kept equal by registry_test). Unseeded: the engine
-// falls back to its embedded copy, per field, until an admin writes a row. The bleeding alert and the stage tips are
-// catalog items (meno_alerts / meno_tips), edited in the catalog, not here.
-const MenopauseMessageGroup = "menopause_message"
-
-// MenopauseMessageRule is one rule (= item key) of MenopauseMessageGroup and its `{name}` placeholders.
-type MenopauseMessageRule struct {
-	Key          string
-	Placeholders []string
-}
-
-// MenopauseMessageRules are the rules in display order.
-var MenopauseMessageRules = []MenopauseMessageRule{
-	{"checkup_overdue", []string{"checkup", "count"}},
-	{"score_worsened", []string{"total", "previous", "delta"}},
-	{"hrt_review", []string{"name", "date", "when", "days"}},
-	{"checkup_due", []string{"checkup", "count"}},
-}
-
-func menopauseMessageGroup() Group {
-	fields := []Field{text("title", 255), text("body", 1000), text("action", 120)}
-	g := Group{Name: MenopauseMessageGroup}
-	for _, r := range MenopauseMessageRules {
-		g.Items = append(g.Items, Item{
-			Group: MenopauseMessageGroup, Key: r.Key, Fields: fields, Placeholders: r.Placeholders, Typed: true,
-		})
-	}
-	return g
-}
-
-// ---------------------------------------------------------------------------
-// Condition programs (roadmap E05)
-
-// ConditionNudgeGroup is the copy of the heavy pain / heavy bleeding nudges (CB-COND-06,
-// internal/messages/conditionnudges: Group, Rules, TextKeys — kept equal by registry_test). Unseeded: the engine
-// falls back to its embedded copy, per field, until an admin writes a row. `{days}` is the qualifying day count.
-const ConditionNudgeGroup = "condition_nudge"
-
-// ConditionNudgeRules are the nudge rule keys (= item keys) in display order.
-var ConditionNudgeRules = []string{"heavy_pain", "heavy_bleeding"}
-
-func conditionNudgeGroup() Group {
-	fields := []Field{text("title", 255), text("body", 1000), text("action", 120), text("doctor_action", 120)}
-	g := Group{Name: ConditionNudgeGroup}
-	for _, k := range ConditionNudgeRules {
-		g.Items = append(g.Items, Item{
-			Group: ConditionNudgeGroup, Key: k, Fields: fields, Placeholders: []string{"days"}, Typed: true,
-		})
-	}
-	return g
-}
-
-// ---------------------------------------------------------------------------
 // Companion «همدم» (bloom N4)
 
 // CompanionTipGroup is the copy of the companion panel home (B-N4-03, internal/companion/home: TipGroup, TipKeys —
@@ -294,8 +252,8 @@ func companionTipGroup() Group {
 // Postpartum (bloom N5)
 
 // postpartumGroups are the postpartum copy groups (B-N5-01, internal/postpartum/guide: TipGroup — the tip of each week
-// since the birth, "1".."12" then "late" —, AlertGroup — «کی فوراً تماس بگیرم؟», the bleeding alerts and the mood
-// check-in prompts — and SafetyGroup — the EPDS result messages; the urgent one's call numbers 115 / 123 / 1480 are
+// since the birth, "1".."12" then "late" —, AlertGroup — «کی فوراً تماس بگیرم؟» and the visit notice (the recovery alerts and
+// check-in prompts are pp.* message rules, D-216) — and SafetyGroup — the EPDS result messages; the urgent one's call numbers 115 / 123 / 1480 are
 // fixed, its labels are copy). Unseeded: the API and the postpartum message engine fall back to the embedded fa/en copy
 // until an admin writes a row of that language (or the default language); a written row is used as is.
 // SuperOnlyGroups are the clinical copy groups whose rows only super admins may create or change (B-N5-09): the

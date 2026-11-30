@@ -23,8 +23,10 @@ import (
 	"github.com/ritme/backend-go/internal/i18n"
 	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
 	"github.com/ritme/backend-go/internal/messages/conditionnudges"
+	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
+	"github.com/ritme/backend-go/internal/platform/configcache"
 	"github.com/ritme/backend-go/internal/platform/db/testdb"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 )
@@ -178,7 +180,7 @@ func TestNudges_HeavyPainAndBleeding(t *testing.T) {
 	assert.EqualValues(t, 2, pain["days"])
 	assert.Equal(t, []any{"2026-09-09", "2026-09-11"}, pain["dates"])
 	assert.Contains(t, pain["body"], "2 days")
-	assert.Equal(t, true, pain["needs_review"])
+	assert.Equal(t, false, pain["needs_review"], "the text is the approved cond.heavy_pain rule's (D-216)")
 
 	bleed := r.nudges()[1]
 	assert.Equal(t, "heavy_bleeding", bleed["program"])
@@ -240,25 +242,29 @@ func TestNudges_UserIsolation(t *testing.T) {
 	assert.Equal(t, []string{"heavy_bleeding"}, e.get(t, tokB, "en").keys())
 }
 
-func TestNudges_AdminEditedTexts(t *testing.T) {
+// D-216: the card's texts are the rule's content — an edit of the cond.heavy_pain rule (its English translation here)
+// is what the home card shows, with the hit's day count; the doctor label stays the card's own copy.
+func TestNudges_TextsAreTheRules(t *testing.T) {
 	e := setup(t)
 	uid, tok := e.user(t, "09120000006")
 	e.period(t, uid, "2026-09-08")
 	e.painDay(t, uid, "2026-09-09", "8")
 	e.painDay(t, uid, "2026-09-10", "8")
-	e.exec(t, `INSERT INTO message_contents (`+"`group`"+`, item_key, locale, payload, is_active, is_approved, created_at, updated_at)
-		VALUES ('condition_nudge', 'heavy_pain', 'en', '{"title":"Edited title","body":"Pain on {days} days"}', 1, 1, NOW(), NOW())`)
 
 	n := e.get(t, tok, "en").nudges()
 	require.Len(t, n, 1)
+	assert.Equal(t, "Strong pain on several days", n[0]["title"])
+	assert.Equal(t, "Open the pain diary", n[0]["action"])
+
+	e.exec(t, `UPDATE message_rules SET content = JSON_SET(content, '$.translations.en.a.title', 'Edited title',
+		'$.translations.en.a.body', 'Pain on {cond_pain_days} days') WHERE rule_key = 'cond.heavy_pain'`)
+	configcache.Changed(context.Background(), rules.Table)
+	n = e.get(t, tok, "en").nudges()
+	require.Len(t, n, 1)
 	assert.Equal(t, "Edited title", n[0]["title"])
 	assert.Equal(t, "Pain on 2 days", n[0]["body"])
-	assert.Equal(t, "Open the pain diary", n[0]["action"], "a missing text falls back to the embedded copy")
-	assert.Equal(t, true, n[0]["needs_review"])
-
-	// An unapproved row is not live.
-	e.exec(t, `UPDATE message_contents SET is_approved = 0 WHERE `+"`group`"+` = 'condition_nudge'`)
-	assert.Equal(t, "Strong pain on several days", e.get(t, tok, "en").nudges()[0]["title"])
+	assert.Equal(t, "Open the pain diary", n[0]["action"], "the button label of the rule")
+	assert.Equal(t, false, n[0]["needs_review"])
 }
 
 func TestEngine_NoPeriodUsesProfileCycleLength(t *testing.T) {

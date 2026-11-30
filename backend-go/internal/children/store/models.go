@@ -91,6 +91,23 @@ type AdminAuditLog struct {
 	RowHash    sql.NullString
 }
 
+type AdminBroadcast struct {
+	ID           uint64
+	Title        json.RawMessage
+	Body         db.NullRawJSON
+	ActionUrl    sql.NullString
+	Audience     string
+	AudienceMeta json.RawMessage
+	Status       string
+	CursorUserID uint64
+	Recipients   uint32
+	CreatedBy    sql.NullInt64
+	StartedAt    sql.NullTime
+	FinishedAt   sql.NullTime
+	CreatedAt    sql.NullTime
+	UpdatedAt    sql.NullTime
+}
+
 type AdminHealthAccessRequest struct {
 	ID        uint64
 	AdminID   uint64
@@ -471,6 +488,7 @@ type Challenge struct {
 	SortOrder    int32
 	CreatedAt    sql.NullTime
 	UpdatedAt    sql.NullTime
+	Conditions   db.NullRawJSON
 }
 
 type ChallengeEnrollment struct {

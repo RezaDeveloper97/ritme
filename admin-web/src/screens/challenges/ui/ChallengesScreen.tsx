@@ -15,59 +15,50 @@ import {
   Panel,
   SearchInput,
   Select,
-  TextInput,
   useRowCommands,
   type Column,
 } from '@/shared/ui';
 
 import { challengesApi, type Challenge } from '../api/challenges';
-import { useDayLabel } from './day-label';
+import { CONDITION_GROUPS, specificity } from '../lib/conditions';
+import { useConditionLabel } from './condition-labels';
 
-/** /challenges — search, status and cycle-day filters (Blade challenges.index). */
+const TONE = { modes: 'brand', phases: 'data', symptoms: 'neutral' } as const;
+
+/** /challenges — «پیشنهادهای امروز»: search and status filters, conditions as chips. */
 export function ChallengesScreen() {
   const t = useTranslations('challenges');
   const tc = useTranslations('crud');
   const locale = useLocale();
   const router = useRouter();
   const localize = useLocalized();
-  const dayLabel = useDayLabel();
-  const list = useListParams({ status: 'all', cycle_day: '' });
+  const label = useConditionLabel();
+  const list = useListParams({ status: 'all' });
   const query = challengesApi.useList(list.query);
-  const maxDay = challengesApi.useOptions().data?.max_cycle_day ?? 35;
   const commands = useRowCommands({ toggle: challengesApi.useAction('toggle'), remove: challengesApi.useRemove() });
-  const filtered = Boolean(list.params.q || list.params.filters.cycle_day || list.params.filters.status !== 'all');
+  const filtered = Boolean(list.params.q || list.params.filters.status !== 'all');
 
   const columns: Column<Challenge>[] = [
     { key: 'id', header: '#', cell: (c) => formatNumber(c.id, locale), className: 'cell-num w-14 text-muted' },
     { key: 'title', header: t('titleField'), cell: (c) => localize(c.title) || '—', className: 'cell-wrap font-semibold' },
     {
-      key: 'days',
-      header: t('cycleDays'),
-      cell: (c) => (
-        <Badge tone={c.cycle_day_from !== null || c.cycle_day_to !== null ? 'brand' : 'neutral'}>
-          {dayLabel(c.cycle_day_from, c.cycle_day_to)}
-        </Badge>
-      ),
-    },
-    {
-      key: 'run',
-      header: t('program.run'),
+      key: 'conditions',
+      header: t('conditions.title'),
       cell: (c) =>
-        c.program ? (
-          <span className="whitespace-nowrap">
-            {t('program.durationDays', { count: formatNumber(c.program.duration_days, locale) })}
-            {c.stats ? (
-              <span className="text-muted">
-                {' · '}
-                {t('program.participantsShort', { count: formatNumber(c.stats.participants, locale) })}
-                {' · '}
-                {t('program.completionShort', { rate: formatNumber(c.stats.completion_rate, locale) })}
-              </span>
-            ) : null}
+        c.conditions && specificity(c.conditions) > 0 ? (
+          <span className="flex flex-wrap gap-1">
+            {CONDITION_GROUPS.flatMap((g) =>
+              (c.conditions?.[g] ?? []).map((code) => (
+                <Badge key={`${g}:${code}`} tone={TONE[g]}>
+                  {label(g, code)}
+                </Badge>
+              )),
+            )}
           </span>
         ) : (
-          '—'
+          <span className="text-muted">{t('conditions.everyone')}</span>
         ),
+      className: 'cell-wrap',
     },
     { key: 'category', header: tc('category'), cell: (c) => c.category || '—' },
     { key: 'sort', header: tc('sortOrder'), cell: (c) => formatNumber(c.sort_order, locale), className: 'cell-num' },
@@ -89,28 +80,14 @@ export function ChallengesScreen() {
       title={t('title')}
       bodyClassName=""
       actions={
-        <>
-          <Link href="/challenge-completions" className="btn btn-sm">
-            {t('completionsReport')}
-          </Link>
-          <Link href="/challenges/new" className="btn btn-primary btn-sm">
-            <Icon name="plus" size={15} />
-            {t('new')}
-          </Link>
-        </>
+        <Link href="/challenges/new" className="btn btn-primary btn-sm">
+          <Icon name="plus" size={15} />
+          {t('new')}
+        </Link>
       }
     >
       <div className="filter-bar">
         <SearchInput value={list.params.q} onChange={list.setSearch} placeholder={t('searchPlaceholder')} />
-        <TextInput
-          label={t('cycleDayFilter')}
-          className="w-32"
-          type="number"
-          min={1}
-          max={maxDay}
-          value={list.params.filters.cycle_day}
-          onChange={(e) => list.setFilter('cycle_day', e.target.value)}
-        />
         <Select
           label={tc('status')}
           className="w-36"
@@ -123,7 +100,7 @@ export function ChallengesScreen() {
           ]}
         />
       </div>
-      {list.params.filters.cycle_day ? <p className="panel-note">{t('cycleDayFilterHint')}</p> : null}
+      <p className="panel-note">{t('intro')}</p>
       <DataTable
         columns={columns}
         items={query.data?.items}

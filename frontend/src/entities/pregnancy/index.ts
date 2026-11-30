@@ -81,6 +81,7 @@ export {
   useMarkAllAlertsRead,
   // mode & onboarding
   useActivatePregnancy,
+  useConfirmPregnancy,
   useDeactivatePregnancy,
   useCompleteOnboarding,
 } from './api/queries';

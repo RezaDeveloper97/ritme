@@ -11,6 +11,7 @@ import (
 	"github.com/ritme/backend-go/internal/enums"
 	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/messages/content"
+	"github.com/ritme/backend-go/internal/messages/ppmessages"
 	mstore "github.com/ritme/backend-go/internal/messages/store"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
@@ -26,13 +27,14 @@ const ErrorCodeNotActive = "postpartum_not_active"
 // Handlers are the /api/v1/postpartum actions. Mount them behind the locale middleware and auth RequireUser.
 type Handlers struct {
 	svc   *Service
-	mq    *mstore.Queries // message_contents (the guide copy)
+	mq    *mstore.Queries    // message_contents (the guide copy)
+	pp    *ppmessages.Engine // the pp.* alert rules (D-216)
 	clock clock.Clock
 }
 
 // NewHandlers wires the handlers on db; base is the fallback clock (tests pin it per request).
 func NewHandlers(db mstore.DBTX, svc *Service, base clock.Clock) *Handlers {
-	return &Handlers{svc: svc, mq: mstore.New(db), clock: base}
+	return &Handlers{svc: svc, mq: mstore.New(db), pp: ppmessages.NewEngine(db), clock: base}
 }
 
 func (h *Handlers) user(c fiber.Ctx) (uint64, error) {
@@ -130,17 +132,12 @@ func (h *Handlers) overview(c fiber.Ctx, userID uint64, st State, now time.Time)
 	if err != nil {
 		return nil, err
 	}
-	alerts, err := RecoveryAlerts(ctx, cp, rec, today)
+	alerts, err := h.pp.Evaluate(ctx, userID, now, AlertInputOf(rec, today, sch), locale)
 	if err != nil {
 		return nil, err
 	}
-	out.Set("today", RecoveryJSON(today, rec, alerts))
-	if a, err := CheckinAlert(ctx, cp, sch); err != nil {
-		return nil, err
-	} else if a != nil {
-		alerts = append(alerts, a)
-	}
-	out.Set("alerts", alerts)
+	out.Set("today", RecoveryJSON(today, rec, AlertsJSON(RecoveryOnly(alerts))))
+	out.Set("alerts", AlertsJSON(alerts))
 
 	tipKey := guide.TipKey(status.Week)
 	tip, err := cp.Text(ctx, guide.TipGroup, tipKey)
@@ -270,11 +267,11 @@ func (h *Handlers) ShowRecovery(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	alerts, err := RecoveryAlerts(c, h.copyFor(c), rec, day)
+	alerts, err := h.pp.Render(c, AlertInputOf(rec, day, Schedule{}), i18n.Locale(c))
 	if err != nil {
 		return err
 	}
-	return httpx.OK(c, RecoveryJSON(day, rec, alerts))
+	return httpx.OK(c, RecoveryJSON(day, rec, AlertsJSON(alerts)))
 }
 
 // SaveRecovery is PUT /postpartum/recovery {date?, …}: a partial save of the day's recovery log.
@@ -304,11 +301,30 @@ func (h *Handlers) SaveRecovery(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	alerts, err := RecoveryAlerts(c, h.copyFor(c), rec, day)
+	alerts, err := h.recoveryAlerts(c, userID, now, rec, day, locale)
 	if err != nil {
 		return err
 	}
-	return httpx.OK(c, RecoveryJSON(day, rec, alerts), T("messages.recovery_saved", locale))
+	return httpx.OK(c, RecoveryJSON(day, rec, AlertsJSON(alerts)), T("messages.recovery_saved", locale))
+}
+
+// recoveryAlerts are the alerts of a saved recovery log: today's go through her alerts inbox with the whole input
+// (the check-in schedule included, so a due check-in's row stays open), another day's are only rendered.
+func (h *Handlers) recoveryAlerts(ctx context.Context, userID uint64, now time.Time, rec Recovery, day civildate.Date,
+	locale string) ([]ppmessages.Alert, error) {
+	if day != civildate.InTehran(now) {
+		return h.pp.Render(ctx, AlertInputOf(rec, day, Schedule{}), locale)
+	}
+	in, err := h.svc.AlertInput(ctx, userID, day)
+	if err != nil {
+		return nil, err
+	}
+	in.Flags = rec.AlertsOn(day)
+	alerts, err := h.pp.Evaluate(ctx, userID, now, in, locale)
+	if err != nil {
+		return nil, err
+	}
+	return RecoveryOnly(alerts), nil
 }
 
 // Questions is GET /postpartum/epds/questions?kind=short|full: the questionnaire with the option scores.

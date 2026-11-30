@@ -30,6 +30,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/ratelimit"
 	"github.com/ritme/backend-go/internal/platform/usertz"
+	"github.com/ritme/backend-go/internal/postpartum"
 	profilestore "github.com/ritme/backend-go/internal/profile/store"
 )
 
@@ -79,8 +80,8 @@ func init() {
 				return f, local, err
 			})
 		feed.InstallInbox(box)
-		// T-M10-10 (D-167): today's challenge through the daily_challenge slot (catalogue snapshot, runs off the fact
-		// profile row: no query on a warm feed).
+		// D-219: «پیشنهاد امروز» in the daily_challenge slot — the same picker as the home section (pool snapshot, the
+		// feed's facts: no query on a warm feed).
 		feed.InstallChallenges(challenges.NewService(d.DB).WithEngine(engineStates(r, d)))
 		inbox.Install(box)
 		mustJobs(box.RegisterJobs(auth.Jobs(r, d.Cache, d.Logger), tehranNow))
@@ -110,7 +111,9 @@ func init() {
 		// Menopause alerts and stage tips (CB-MENO-12): Go-only, D-43. Facts from the menopause API's rules, texts
 		// from its catalog and message_contents group menopause_message.
 		cat := catalog.NewReader(catalogstore.New(d.DB), d.Cache, 0, d.Logger)
-		messages.InstallModuleReads(messages.NewModuleReads(d.DB, menopause.NewService(d.DB, cat))) // T-M10-09b: meno.*/cond.* facts in the feed and the inbox jobs
+		// T-M10-09b: meno.*/cond.* facts in the feed and the inbox jobs; D-216: pp.* (the postpartum alerts) too.
+		messages.InstallModuleReads(messages.NewModuleReads(d.DB, menopause.NewService(d.DB, cat)).
+			WithPostpartum(postpartum.NewService(d.DB)))
 		meno := menomessages.NewHandlers(d.DB, menopause.NewService(d.DB, cat), clock.Real{})
 		r.Get(p+"/menopause", locale, guard, meno.Index)
 	})

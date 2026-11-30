@@ -59,7 +59,7 @@ type Input struct {
 
 // Fields are the editor fields Validate reports on, in the order the 422 lists them.
 var Fields = []string{"title", "rule_key", "level", "kind", "priority", "placement", "content.a", "content.b",
-	"content.variants", "content.seen", "content.confidence", "content.contact", "variants", "ab_split", "caps",
+	"content.variants", "content.seen", "content.confidence", "content.contact", "content.contact_phone", "variants", "ab_split", "caps",
 	"cap_count", "cap_period", "cooldown_days", "hours_from", "hours_to", "hour_windows", "starts_on", "ends_on",
 	"starts_at", "ends_at", "audience_percent", "goal", "goal_event", "topics", "conditions", "exceptions"}
 
@@ -241,7 +241,7 @@ func (in *Input) Check() (map[string]string, string) {
 		checkCond("exceptions", c)
 	}
 	for _, p := range Placeholders(in.Content.Texts()...) {
-		if !slices.Contains(Variables, p) {
+		if !KnownVariable(p) {
 			add("content.a", "Unknown variable {"+p+"}.")
 		}
 	}
@@ -250,6 +250,17 @@ func (in *Input) Check() (map[string]string, string) {
 		add("topics", "A message that reads fertile-window facts needs the «fertile_window» topic.")
 	}
 	return errs, code
+}
+
+// KnownVariable reports whether {name} may appear in a text: one of Variables, or a text variable of the fact registry
+// (the evidence variables an alert's producer supplies — preg_*, meno_*, cond_*), so a text edit of a seeded alert
+// rule passes the same checks its seed did.
+func KnownVariable(name string) bool {
+	if slices.Contains(Variables, name) {
+		return true
+	}
+	def, ok := facts.Lookup(name)
+	return ok && def.Variable
 }
 
 // CheckFact checks one condition against the fact registry (D-161): the fact exists (a text variable such as name is
@@ -384,6 +395,20 @@ func (in *Input) validateContent(add func(f, m string)) {
 			add("content.contact", "A call button (115 or the doctor) is required for «follow up soon».")
 		}
 	}
+	if p := in.Content.ContactPhone; p != "" && !ValidContactPhone(p) {
+		add("content.contact_phone", "The phone is digits with an optional leading +, spaces or dashes (3–20 characters).")
+	}
+}
+
+// MaxContactPhoneLen bounds Content.ContactPhone.
+const MaxContactPhoneLen = 20
+
+var contactPhoneRe = regexp.MustCompile(`^\+?[0-9][0-9 \-]*[0-9]$`)
+
+// ValidContactPhone reports whether s is a dialable number: ASCII digits, an optional leading +, inner spaces or
+// dashes, 3–20 characters.
+func ValidContactPhone(s string) bool {
+	return len(s) >= 3 && len(s) <= MaxContactPhoneLen && contactPhoneRe.MatchString(s)
 }
 
 // validateVariants checks the weighted variants (keys unique, weights > 0, at most MaxVariants, a text per key).

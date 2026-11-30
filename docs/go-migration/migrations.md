@@ -81,7 +81,7 @@ migrations (local `php` + `backend/vendor`, env vars only; `backend/.env` is not
 
 - `mariadb-dump --no-data` of both, ignoring `migrations` / `goose_db_version` and `AUTO_INCREMENT` counters;
 - seed rows: `languages` (minus timestamps) and every other table's row count, except the Go-only seeded tables
-  in `go_only_seeds` (`message_rules`, goose 00112–00115: the v6 message engine is Go-only, Laravel never reads
+  in `go_only_seeds` (`challenges`, goose 00141: the «پیشنهاد امروز» starter content, D-219; `message_rules`, goose 00112–00115: the v6 message engine is Go-only, Laravel never reads
   it). Their structure is still diffed. A new Go-only data seed adds its table there (T-M10-37).
 
 Exit 0 = identical. `--against dump.sql` compares a schema-only dump (e.g. staging) with goose instead.

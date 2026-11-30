@@ -4,5 +4,4 @@
 export { FertilityTiles } from './ui/FertilityTiles';
 export { chanceFraction, ttcPhase, type TtcPhase } from './model/ttc';
 export { FertilityChanceCard, type FertilityChanceCardProps } from './ui/FertilityChanceCard';
-export { LhTipCard } from './ui/LhTipCard';
 export { TtcPhasePills } from './ui/TtcPhasePills';

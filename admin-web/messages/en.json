@@ -61,7 +61,8 @@
     "ai_provider_unavailable": "The provider's gateway did not list its models. Add them by hand.",
     "ai_model_lacks_capability": "The selected model cannot do what this feature needs.",
     "ai_model_inactive": "The selected model is switched off.",
-    "ai_fallback_same_as_model": "The fallback model must differ from the main model."
+    "ai_fallback_same_as_model": "The fallback model must differ from the main model.",
+    "rules_fixed": "Message rules are defined by the engine; they cannot be created or deleted from the panel — only their texts are edited."
   },
   "auth": {
     "title": "Sign in to the admin",
@@ -101,34 +102,31 @@
     "searchPlaceholder": "Search sections…",
     "noResults": "No match",
     "palette": "Command palette",
-    "sections": "Sections"
+    "sections": "Sections",
+    "menuFilter": "Filter the menu…",
+    "menuFilterEmpty": "No section matches."
   },
   "nav": {
-    "groupOther": "Other modules",
-    "groupMain": "Main",
-    "groupGeneral": "General",
-    "groupContent": "Content",
-    "groupMessages": "Smart messages",
+    "groupContent": "Content & articles",
+    "groupMessages": "Messages & notifications",
     "groupSettings": "Settings",
-    "groupAccount": "Account",
+    "groupAccount": "My account",
     "dashboard": "Dashboard",
     "users": "Users",
     "supportReports": "Problem reports",
     "articles": "Articles",
-    "affirmations": "Affirmations",
-    "challenges": "Challenges",
-    "challengeCompletions": "Challenge completions",
-    "taskTemplates": "Daily tasks",
+    "challenges": "Today's suggestions",
     "pregnancyWeeks": "Pregnancy weeks",
     "phaseContents": "Cycle phase content",
     "recommendations": "Today's tips",
     "banners": "Banners",
-    "shop": "Shop",
-    "cityServices": "City services",
+    "shop": "Products",
+    "cityServices": "City service places",
     "cityServiceBookings": "City service requests",
     "infoSections": "Help & text pages",
     "insuranceCenters": "Insurance centres",
-    "messages": "Messages",
+    "messageAtlas": "Message map",
+    "messages": "App message copy",
     "languages": "Languages",
     "password": "Change password",
     "admins": "Admins",
@@ -157,7 +155,7 @@
     "learningInstructors": "Instructors",
     "learningCourses": "Courses",
     "learningReviews": "Content review",
-    "groupTelemed": "Doctors & telemedicine",
+    "groupTelemed": "Doctors & online consults",
     "telemedDoctors": "Doctors & midwives",
     "telemedBookings": "Bookings & payments",
     "telemedReviews": "Patient reviews",
@@ -167,13 +165,13 @@
     "kpi": "KPIs",
     "auditLog": "Audit log",
     "healthAccess": "Temporary health access",
-    "clinicalConfig": "Thresholds & config",
-    "safety": "Safety & clinical",
-    "okr": "OKR",
+    "clinicalConfig": "Clinical thresholds",
+    "safety": "Safety & clinical review",
+    "okr": "OKRs",
     "labRequests": "Home lab requests",
     "labServices": "Home lab services",
-    "shopOrders": "Shop orders",
-    "shopReturns": "Shop returns",
+    "shopOrders": "Orders",
+    "shopReturns": "Returns",
     "shopLayette": "Layette checklist",
     "cityServiceApplications": "Directory applications",
     "cityServiceReviews": "Place reviews",
@@ -183,7 +181,26 @@
     "aiFeatures": "AI features",
     "aiModels": "AI models",
     "aiCreditPacks": "Credit packs",
-    "aiUsage": "AI usage"
+    "aiUsage": "AI usage",
+    "groupOverview": "Overview & reports",
+    "groupUsers": "Users & support",
+    "groupClinical": "Safety & clinical",
+    "groupLab": "Home lab tests",
+    "groupShop": "Shop",
+    "groupDirectory": "City services & insurance",
+    "groupSystem": "System",
+    "messageRules": "Engine messages (edit text)",
+    "messageEngine": "Message engine & simulator",
+    "broadcasts": "Broadcasts",
+    "shopCategories": "Shop categories",
+    "shopSellers": "Sellers",
+    "shopStock": "Stock",
+    "shopSlots": "Delivery slots",
+    "shopReviews": "Product reviews",
+    "shopDiscounts": "Shop discount codes",
+    "cityServiceCities": "Cities",
+    "cityServiceCategories": "Place categories",
+    "insurers": "Insurers"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -193,12 +210,8 @@
     "usersSub": "{blocked, plural, =0 {none blocked} other {# blocked}}",
     "articles": "Articles",
     "articlesSub": "educational content",
-    "challenges": "Challenges",
+    "challenges": "Today's suggestions",
     "challengesSub": "defined",
-    "affirmations": "Affirmations",
-    "affirmationsSub": "daily lines",
-    "taskTemplates": "Daily tasks",
-    "taskTemplatesSub": "templates",
     "messages": "Smart messages",
     "messagesSub": "{pending, plural, =0 {all approved} other {# awaiting approval}}",
     "recentUsers": "Recent users",
@@ -497,7 +510,7 @@
       "summary": "Summary",
       "engine": "Engine",
       "events": "Events",
-      "messages": "Messages & challenges",
+      "messages": "Messages",
       "subscription": "Subscription",
       "consents": "Consents",
       "support": "Support",
@@ -507,7 +520,6 @@
     "companions": "Connected companions",
     "courses": "Courses",
     "messagesShown": "Messages shown",
-    "challengesJoined": "Challenges",
     "consentGranted": "Granted",
     "consentRevoked": "Revoked",
     "supportNote": "Report text is not shown here; open the support inbox for it.",
@@ -693,60 +705,71 @@
     "publishHint": "Unpublished articles are hidden in the app.",
     "unpublish": "Unpublish"
   },
-  "affirmations": {
-    "title": "Affirmations",
-    "new": "New affirmation",
-    "edit": "Edit affirmation",
-    "backToList": "Back to affirmations",
-    "empty": "No affirmations yet.",
-    "text": "Affirmation text"
+  "broadcasts": {
+    "title": "Broadcasts",
+    "new": "New broadcast",
+    "backToList": "Back to broadcasts",
+    "empty": "No broadcast has been sent yet.",
+    "titleField": "Title",
+    "bodyField": "Text",
+    "actionUrl": "Target page",
+    "actionUrlHint": "A path inside the app that a tap opens, like /home. Empty opens the home page.",
+    "audience": "Audience",
+    "audienceAll": "All users",
+    "audienceSegment": "A segment of users",
+    "audienceMobiles": "Mobile numbers",
+    "segment": "Segment",
+    "segmentPick": "Pick a segment",
+    "segmentHint": "Segments are created on the Users page.",
+    "mobiles": "Mobile numbers",
+    "mobilesHint": "One number per line (or separated by commas). A single number is fine; 1,000 at most.",
+    "allHint": "The notification goes to every active account.",
+    "deliveryNote": "The notification lands in the user's inbox and also reaches the phone of everyone who turned device notifications on. Each user's quiet hours and neutral-text setting are respected.",
+    "review": "Review and send",
+    "send": "Send",
+    "confirmTitle": "Send notification",
+    "confirmRecipients": "This notification reaches {countText} {count, plural, one {user} other {users}}.",
+    "confirmSmallSegment": "This segment has fewer than 10 users, so its size is not shown.",
+    "confirmPushReach": "{countText} of them have device notifications on; the others see it in their inbox.",
+    "confirmUnmatched": "{countText} of the numbers have no active account and get nothing.",
+    "nobody": "No user matches this audience.",
+    "queued": "The broadcast is queued.",
+    "recipients": "Recipients",
+    "statusField": "Status",
+    "sentBy": "Sent by",
+    "sentAt": "Sent at",
+    "toSegment": "Segment “{name}”",
+    "toMobiles": "{count, plural, one {# number} other {# numbers}}",
+    "status": {
+      "queued": "Queued",
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Failed"
+    }
   },
   "challenges": {
-    "title": "Challenges",
-    "new": "New challenge",
-    "edit": "Edit challenge",
-    "backToList": "Back to challenges",
-    "empty": "No challenges yet.",
-    "emptyFiltered": "No challenges match this search or filter.",
-    "completionsReport": "Completions report",
+    "title": "Today's suggestions",
+    "new": "New suggestion",
+    "edit": "Edit suggestion",
+    "backToList": "Back to today's suggestions",
+    "empty": "No suggestions yet.",
+    "emptyFiltered": "No suggestions match this search or filter.",
+    "intro": "Each day one active suggestion that fits the user's situation shows on the home «Today's suggestion» card, with only a «Done» tick (kept on her device only). A suggestion matching more of her conditions wins over a general one.",
+    "formHint": "One matching suggestion is shown to the user each day on home with a «Done» tick. Use the conditions below to say who this one is for; an empty group means everyone.",
     "searchPlaceholder": "Search title, description or category",
-    "cycleDayFilter": "Cycle day",
-    "cycleDayFilterHint": "Shows challenges targeting this day plus untargeted ones: what a user on that day sees.",
     "statusAll": "All statuses",
     "titleField": "Title",
     "description": "Description",
-    "cycleDays": "Cycle days",
-    "cycleDaysHint": "The cycle days (1–{max}) on which the challenge can show. Leave both empty for every day. On a given day, challenges targeting it win over untargeted ones.",
-    "dayFrom": "From day",
-    "dayFromPlaceholder": "From the start",
-    "dayTo": "To day",
-    "dayToPlaceholder": "To the end",
-    "program": {
-      "title": "Multi-day run",
-      "enable": "This is a multi-day challenge",
-      "enableHint": "Off keeps the classic one-day daily challenge. On, users join a run with per-day tasks, eligibility rules and a reward.",
-      "run": "Run",
-      "durationDays": "{count, plural, one {# day} other {# days}}",
-      "participantsShort": "{count} joined",
-      "completionShort": "{rate}% completed",
-      "duration": "Duration (days)",
-      "startRule": "Start",
-      "startRules": {
-        "on_join": "On joining",
-        "on_phase_start": "When a cycle phase starts",
-        "fixed_date": "From a fixed date",
-        "anytime": "On joining",
-        "menstrual": "Only in the menstrual phase"
+    "conditions": {
+      "title": "Who it's for",
+      "hint": "Every filled group must match the user; within a group any one option is enough. Empty means everyone.",
+      "emptyMeansAll": "Empty means everyone",
+      "everyone": "Everyone",
+      "groups": {
+        "modes": "User mode",
+        "phases": "Cycle phase / period close",
+        "symptoms": "Symptoms logged today"
       },
-      "startsOn": "Opens on",
-      "reminder": "Reminder time",
-      "reminderHint": "Local time of the user (HH:MM). Leave empty for no reminder.",
-      "eligibility": "Eligibility",
-      "eligibilityHint": "Who may join. «All of» must all hold, «any of» needs one condition per group, «exclude» refuses anyone it matches. An empty rule allows everyone.",
-      "modesInclude": "Modes allowed",
-      "modesExclude": "Modes refused",
-      "phasesInclude": "Phases allowed",
-      "phasesExclude": "Phases refused",
       "modes": {
         "cycle": "Cycle",
         "ttc": "Trying to conceive",
@@ -756,93 +779,29 @@
         "teen": "Teen"
       },
       "phases": {
-        "menstrual": "Menstrual",
+        "menstrual": "Period",
         "follicular": "Follicular",
-        "fertile": "Fertile",
+        "fertile": "Ovulation (fertile)",
         "luteal": "Luteal",
-        "period_expected": "Period expected",
-        "unknown": "Unknown"
+        "period_expected": "Period is close",
+        "pms": "PMS / a few days before the period"
       },
-      "tasks": "Daily tasks",
-      "tasksHint": "A task applies to days from–to of the run. A day is done when all of its tasks are.",
-      "addTask": "Add a task",
-      "removeTask": "Remove this task",
-      "dayFrom": "From day",
-      "dayTo": "To day",
-      "taskTitle": "Task",
-      "perDay": "Tasks per day",
-      "dayTasks": "Day {day}: {count, plural, one {# task} other {# tasks}}",
-      "reward": "Reward",
-      "badgeCode": "Badge code",
-      "badgeCodeHint": "A short identifier, e.g. calm-rhythm.",
-      "badgeTitle": "Badge name",
-      "plusDays": "Free Plus days",
-      "completion": "Completion rule",
-      "minDays": "Minimum finished days",
-      "minDaysHint": "Empty means every day with tasks.",
-      "stats": "Participants & completion",
-      "participants": "Participants",
-      "activeRuns": "In progress",
-      "completedRuns": "Completed",
-      "completionRate": "Completion",
-      "rewardsGranted": "Rewards granted",
-      "plusDaysShort": "{count} Plus days",
-      "usersPerDay": "Active users per day",
-      "day": "Day {day}",
-      "startPhase": "Phase it starts on",
-      "contraindications": "Contraindications",
-      "contraindicationsHint": "Users matching these are never offered the challenge (pregnancy, conditions, medical flags). They win over eligibility.",
-      "ruleInvalid": "The stored eligibility could not be read. Saving replaces it.",
-      "contraInvalid": "The stored contraindications could not be read, so nobody is offered this challenge. Saving without changes keeps them.",
-      "dropOff": "Drop-off by day",
-      "dropOffHint": "Share of the runs that reached each day and stopped there.",
-      "dropOffTitle": "Day {day}: {dropped} of {reached} stopped ({rate})"
-    },
-    "days": {
-      "all": "Every day",
-      "single": "Day {day}",
-      "range": "Days {from}–{to}",
-      "from": "From day {from}",
-      "to": "Up to day {to}"
+      "symptoms": {
+        "cramps": "Cramps / pelvic pain",
+        "headache": "Headache",
+        "backache": "Backache",
+        "mood_sad": "Sadness",
+        "mood_anxious": "Anxiety",
+        "mood_angry": "Anger / irritability",
+        "bloating": "Bloating",
+        "nausea": "Nausea",
+        "fatigue": "Fatigue",
+        "acne": "Acne",
+        "heavy_flow": "Heavy flow",
+        "low_energy": "Low energy",
+        "poor_sleep": "Poor sleep"
+      }
     }
-  },
-  "completions": {
-    "title": "Challenge completions",
-    "manageChallenges": "Manage challenges",
-    "challenge": "Challenge",
-    "allChallenges": "All challenges",
-    "searchPlaceholder": "Search user name or mobile",
-    "from": "From",
-    "to": "To",
-    "clearFilters": "Clear filters",
-    "stats": {
-      "total": "Total completions",
-      "users": "Unique users",
-      "today": "Completed today"
-    },
-    "perChallenge": "By challenge",
-    "latest": "Latest completions",
-    "completions": "Completions",
-    "uniqueUsers": "Unique users",
-    "user": "User",
-    "userFallback": "User #{id}",
-    "mobile": "Mobile",
-    "date": "Date",
-    "empty": "No challenge has been completed yet.",
-    "emptyFiltered": "No completions match these filters."
-  },
-  "taskTemplates": {
-    "title": "Daily tasks",
-    "new": "New task",
-    "edit": "Edit task",
-    "backToList": "Back to daily tasks",
-    "empty": "No tasks defined yet.",
-    "key": "Unique key",
-    "keyHint": "Latin letters, digits and underscores; the app identifies the task by it.",
-    "titleField": "Title",
-    "description": "Description",
-    "icon": "Icon",
-    "iconHint": "Icon name in the app; empty uses the category's icon."
   },
   "recommendations": {
     "title": "Today's recommendations",
@@ -1418,7 +1377,7 @@
     }
   },
   "smartMessages": {
-    "title": "Smart messages",
+    "title": "App message copy",
     "edit": "Edit message",
     "backToList": "Back to messages",
     "empty": "No messages. They are created by the backend seeder.",
@@ -1442,32 +1401,14 @@
     "listHint": "List: one item per line",
     "emptyPayload": "This message has no editable fields.",
     "groups": {
-      "cycle_base_non_ttc": "Cycle base (not trying to conceive)",
-      "cycle_base_ttc": "Cycle base (trying to conceive)",
-      "cycle_override": "Cycle symptoms",
-      "pregnancy_base": "Pregnancy base",
-      "pregnancy_trimester": "Pregnancy trimester",
-      "pregnancy_week": "Pregnancy week",
-      "pregnancy_override": "Pregnancy symptoms",
-      "nutrition_cycle": "Nutrition (cycle)",
-      "nutrition_ttc": "Nutrition (trying to conceive)",
-      "nutrition_symptom": "Nutrition (by symptom)",
-      "nutrition_trimester": "Nutrition (trimester)",
-      "sleep_cycle": "Sleep (cycle)",
-      "sleep_trimester": "Sleep (trimester)",
-      "exercise_cycle": "Exercise (cycle)",
-      "exercise_trimester": "Exercise (trimester)",
-      "exercise_symptom": "Exercise (by symptom)",
-      "correlation_cycle": "Correlations (cycle)",
-      "correlation_pregnancy": "Correlations (pregnancy)",
-      "correlation_common": "General correlations",
-      "pattern": "Patterns",
-      "pregnancy_week_tip": "Pregnancy week tips",
+      "pregnancy_week_tip": "Pregnancy smart tip · each week",
       "pregnancy_alert": "Pregnancy alerts",
       "pregnancy_setup": "Pregnancy setup",
       "postpartum_week_tip": "Postpartum weekly tips",
       "postpartum_alert": "Postpartum alerts",
-      "postpartum_safety": "EPDS safety messages"
+      "postpartum_safety": "EPDS safety messages",
+      "bmi_message": "BMI message",
+      "companion_tip": "Companion tips"
     },
     "optional": "optional",
     "urlHint": "http(s) URL or an in-app /path",
@@ -1490,7 +1431,71 @@
     "weekFilled": "Week {week}: complete",
     "view": "View",
     "superOnlyNotice": "This is clinical content: only a super admin can change it. You can view it.",
-    "rulesLink": "Message rules (v2)"
+    "rulesLink": "Message display rules",
+    "where": {
+      "pregnancy_week_tip": "Pregnancy home › smart-tip card — the card's main text each week (1–42); on a day the user logs a symptom, that symptom's message replaces it",
+      "pregnancy_alert": "Fetal-movement screen › alert card, and the bell › alerts & messages (each alert's text and the level legend)",
+      "pregnancy_setup": "Pregnancy setup › history step and the pregnancy calendar › dating note. The other items (welcome, dating, sources, result, due-date note) are not read by any screen yet — the app shows its fixed copy; the calm exit was replaced by the full pregnancy-loss path and is no longer used",
+      "postpartum_week_tip": "Postpartum home › “this week's tip” card (weeks 1–12 and after)",
+      "postpartum_alert": "Postpartum home › the «When should I call right away?» card, and the visit-due notice",
+      "postpartum_safety": "Mood screen › EPDS result and the urgent “please talk to someone now” screen",
+      "companion_tip": "Companion home › note under the cycle card and the “what can you do today?” list (up to 3 tips per phase)",
+      "bmi_message": "Analysis › body & weight › the line under the BMI, from the profile's height and weight"
+    },
+    "whereTitle": "Where do these messages show?",
+    "guideTitle": "Where each message shows",
+    "guideHint": "Every message group appears in one place of the app. Pick a group to list only its messages.",
+    "rulesNote": "Home cards (status banner, smart tip, today's tips, today's suggestion) come first from the message display rules; the copy on this page is for the places named under each group.",
+    "itemWeek": "Week {n}",
+    "itemTrimester": "Trimester {n}",
+    "itemPhaseTip": "{phase} · tip {n}",
+    "itemPhaseNote": "{phase} · note",
+    "item": "Item",
+    "areas": {
+      "cycleHome": "Cycle home",
+      "conditions": "Pain & bleeding programs",
+      "pregnancy": "Pregnancy",
+      "postpartum": "Postpartum",
+      "menopause": "Menopause",
+      "companion": "Companion",
+      "analysis": "Analysis",
+      "notShown": "Not shown in the app",
+      "other": "Other"
+    },
+    "itemKeys": {
+      "follicular": "Follicular",
+      "luteal": "Luteal",
+      "menstrual": "Menstrual",
+      "fertile": "Fertile",
+      "pregnancy": "Pregnancy",
+      "general": "General",
+      "underweight": "Underweight",
+      "normal": "Normal",
+      "overweight": "Overweight",
+      "obese": "Obese",
+      "welcome": "Welcome",
+      "dating": "Dating",
+      "source_lmp": "Basis: last period",
+      "source_ultrasound": "Source ultrasound",
+      "source_manual": "Source manual",
+      "history": "History",
+      "result": "Result",
+      "due_disclaimer": "Due disclaimer",
+      "calendar_note": "Calendar note",
+      "loss_exit": "Calm pregnancy exit (legacy, unused)",
+      "legend": "Legend",
+      "call_when": "When to call",
+      "visit_due": "Visit due",
+      "late": "After week 12",
+      "urgent": "Urgent",
+      "advice": "Advice",
+      "likely": "Likely",
+      "short_elevated": "Short elevated",
+      "disclaimer": "Disclaimer"
+    },
+    "whereLabel": "Where it shows",
+    "notShown": "Not shown in the app",
+    "createdPending": "Created; it shows in the app once approved."
   },
   "languages": {
     "title": "Languages",
@@ -1736,89 +1741,6 @@
   },
   "pregnancyAlertRules": {
     "title": "Pregnancy alert rules",
-    "intro": "When each alert fires, how serious it is and what it says. Behaviour is shared by all languages; texts are per language.",
-    "edit": "Edit alert rule",
-    "backToList": "Back to alert rules",
-    "rule": "Rule",
-    "level": "Level",
-    "windowDays": "Window (days)",
-    "windowDaysHint": "How many recent days the rule looks at.",
-    "languages": "Languages",
-    "notConfigured": "Not configured",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
-    "missingLocale": "Missing: {locale}",
-    "allLocales": "All languages",
-    "legend": "Level legend",
-    "legendHint": "The legend is a smart message; edit it per language.",
-    "editLegend": "Edit legend ({locale})",
-    "behaviour": "Behaviour",
-    "behaviourHint": "Written to every language's row.",
-    "range": "{min}–{max}",
-    "texts": "Texts",
-    "textsHint": "Placeholders are replaced by the app.",
-    "placeholders": "Placeholders",
-    "missingHint": "This language has no row yet; saving its texts creates it.",
-    "actionKey": "Action",
-    "actionLabel": "Button label",
-    "addAction": "Add action",
-    "remove": "Remove",
-    "countOf": "{count} of {max}",
-    "preview": "Sample card",
-    "previewHint": "Placeholders are filled with sample values.",
-    "previewUntitled": "Untitled alert",
-    "fields": {
-      "title": "Title",
-      "what_we_saw": "What we saw",
-      "how_sure": "How sure we are",
-      "advice": "Advice",
-      "contact": "Contact (urgent only)",
-      "actions": "Actions"
-    },
-    "levels": {
-      "info": "Info",
-      "suggestion": "Suggestion",
-      "follow_up": "Follow up",
-      "urgent": "Urgent"
-    },
-    "actions": {
-      "ack": "Got it",
-      "log_weight": "Log weight",
-      "open_week": "Open week",
-      "call": "Call"
-    },
-    "rules": {
-      "vomiting_streak": "Vomiting streak",
-      "severe_symptom_count": "Severe symptoms count",
-      "critical_symptom": "Critical symptom",
-      "weight_missing_week": "Weight not logged",
-      "week_entered": "New week",
-      "bp_high": "High blood pressure",
-      "sugar_high": "High blood sugar",
-      "fetal_movement": "Fetal movement",
-      "contractions_511": "Contractions (5-1-1 rule)"
-    },
-    "params": {
-      "min_streak_days": "Minimum streak (days)",
-      "severe_min_count": "Minimum severe days",
-      "min_count": "Minimum count",
-      "symptoms": "Symptoms",
-      "spotting_until_week": "Spotting counts until week",
-      "from_week": "From week",
-      "from_weekday": "From day of week (0 = first day)",
-      "systolic_min": "Systolic ≥",
-      "diastolic_min": "Diastolic ≥",
-      "fasting_max": "Fasting >",
-      "post_meal_max": "After meal >",
-      "statuses": "Statuses",
-      "interval_max_minutes": "Max interval (minutes)",
-      "duration_min_seconds": "Min duration (seconds)",
-      "run_minutes": "Sustained for (minutes)",
-      "contact_phone": "Contact phone"
-    },
-    "paramHints": {
-      "contact_phone": "The number the alert’s “Call” button dials (maternity unit or emergency, e.g. 115). ASCII digits, optional leading +, spaces or dashes. Empty = no number."
-    },
     "movedToInbox": "The alert rules moved to the inbox rules. Opening them; click here if nothing happens."
   },
   "catalog": {
@@ -1854,10 +1776,10 @@
     "audiencesInvalid": "Invalid audience codes: {codes}",
     "everyone": "Everyone",
     "review": "Clinical review",
-    "needsReview": "Needs clinical review",
-    "reviewed": "Reviewed",
-    "needsReviewField": "Needs clinical review",
-    "needsReviewHint": "Clear it once the copy has been clinically reviewed; the app may show a badge until then.",
+    "needsReview": "Awaiting approval",
+    "reviewed": "Approved",
+    "needsReviewField": "Awaiting approval",
+    "needsReviewHint": "On means not approved yet; approve it with «Approve» in the list, or by switching this off.",
     "activeHint": "Inactive items are hidden from the app.",
     "code": "Code",
     "codeHint": "Stable id inside the group: lowercase English letters, digits and _. It can't be changed after creation.",
@@ -1894,7 +1816,9 @@
     },
     "confirmDelete": "Delete this item for good? Clients that reference its code will lose it — deactivating is safer.",
     "sortOrderNewHint": "Leave empty to add it to the end.",
-    "orderN": "Order {n}"
+    "orderN": "Order {n}",
+    "approve": "Approve",
+    "approvedToast": "Approved."
   },
   "plus": {
     "toman": "{amount} toman",
@@ -2388,7 +2312,7 @@
       },
       "postpartum_alert": {
         "title": "Alerts",
-        "body": "“When to call right away”, the bleeding alerts and the mood check-in prompts."
+        "body": "«When should I call right away?» and the visit notice. The recovery alerts and check-in prompts are message-engine rules (pp.*); their words are edited under Messages › Rules."
       },
       "postpartum_safety": {
         "title": "Safety messages",
@@ -2847,7 +2771,7 @@
       "health": "User health data (temporary, with reason)",
       "messages": "Create & edit messages",
       "clinical": "Clinical content & thresholds",
-      "challenges": "Challenges",
+      "challenges": "Today's suggestions",
       "config": "Thresholds & configuration",
       "export": "Data export",
       "content": "General content",
@@ -3066,7 +2990,7 @@
     },
     "hoursTitle": "Hour windows",
     "locked": "Locked",
-    "lockedCopyOnly": "This rule is locked; only the clinical capability can edit its text.",
+    "lockedCopyOnly": "Rules (timing, slot, conditions, priority) come from the engine and are shown read-only. Only the message text (title, body, button label, translations) can be edited here; new text goes live after approval.",
     "lockedReadOnly": "This rule is locked and read-only.",
     "reasonClinicalOnly": "Needs the clinical capability",
     "reasonKindLevel": "Not allowed for this kind at this level",
@@ -3095,14 +3019,14 @@
     "weight": "Weight",
     "weightShare": "{p}% of views",
     "weightSum": "Total weight: {n}",
-    "title": "Message rules (v2)",
-    "subtitle": "Levels, priority, A/B, conditions, medical approval and events",
+    "title": "Message display rules",
+    "subtitle": "Engine message texts; each message's conditions and slot are read-only",
     "backToContent": "Back to message texts",
     "engineLink": "Engine and simulator",
     "backToList": "Back to rules",
     "new": "New message",
     "newTitle": "New message",
-    "editTitle": "Edit message",
+    "editTitle": "Edit message text",
     "listTitle": "Messages and display rules",
     "empty": "No rules yet.",
     "all": "All",
@@ -3141,16 +3065,16 @@
       "marketing": "Marketing"
     },
     "bandHints": {
-      "safety": "Always first; no repeat cap; only with the medical advisor's approval.",
+      "safety": "Always first; no repeat cap; only once approved.",
       "engine": "Status banners from engine warnings; at most one.",
-      "clinical": "Needs the medical advisor's approval before publishing.",
+      "clinical": "Must be approved before publishing.",
       "product": "Daily and weekly caps; never on urgent paths."
     },
     "placements": {
       "status_banner": "Status banner",
       "smart_tip": "Smart tip",
       "daily_advice": "Today's advice",
-      "daily_challenge": "Today's challenge",
+      "daily_challenge": "Today's suggestion",
       "push": "Push",
       "modal": "In-app (modal)",
       "sms": "SMS",
@@ -3160,7 +3084,7 @@
     },
     "statuses": {
       "draft": "Draft",
-      "pending_approval": "Waiting for the medical advisor",
+      "pending_approval": "Awaiting approval",
       "approved": "Approved"
     },
     "sectionContent": "1. Content",
@@ -3181,7 +3105,9 @@
     "seen": "What we saw",
     "confidence": "How sure we are",
     "contact": "Contact button",
-    "contactHint": "A number or link, e.g. tel:115",
+    "contactHint": "The urgent alert's call text",
+    "contactPhone": "Contact phone",
+    "contactPhoneHint": "The number the urgent alert's «Call» dials, e.g. the maternity unit; empty = the contact text only",
     "fact": "Fact",
     "operator": "Operator",
     "value": "Value",
@@ -3207,7 +3133,7 @@
       "between": "between",
       "contains": "contains"
     },
-    "levelMedicalNote": "This message needs the medical advisor's approval before it is published.",
+    "levelMedicalNote": "This message must be approved before publishing.",
     "priorityBand": "Band for this kind: {min} to {max}",
     "capCount": "Frequency cap",
     "capHint": "Empty = no cap (product messages require one)",
@@ -3229,9 +3155,9 @@
     "goal": "Goal",
     "goalHint": "e.g. symptom analysis opened within 24 hours",
     "approvalTitle": "Approval",
-    "approvalHint": "This is a clinical message; it is published after the medical advisor approves it. Any edit withdraws the approval.",
+    "approvalHint": "Clinical message: it is published after «Approve»; one approval is enough. Any change withdraws the approval.",
     "approvalNotNeeded": "This message does not need medical approval.",
-    "waitingForAdvisor": "Waiting for the medical advisor",
+    "waitingForAdvisor": "Awaiting approval",
     "submit": "Submit for approval",
     "approve": "Approve",
     "reject": "Return to draft",
@@ -3251,7 +3177,7 @@
     "deleted": "Message deleted.",
     "delete": "Delete",
     "confirmDelete": "Delete this message and its rule?",
-    "editWithdraws": "Saving any change withdraws the current medical approval.",
+    "editWithdraws": "Saving any change withdraws the current approval.",
     "previewTitle": "Preview",
     "previewUser": "User id",
     "previewUserHint": "Leave empty to run on manual facts only; the user's values are never shown.",
@@ -3303,11 +3229,23 @@
       "deleted": "Deleted segment (#{id})",
       "unknown": "Segment #{id}",
       "clear": "Remove segment"
+    },
+    "placementWhere": {
+      "status_banner": "Home › status banner at the top (under “today's log”)",
+      "smart_tip": "Home › smart-tip card",
+      "daily_advice": "Home › today's tips (up to 3)",
+      "daily_challenge": "Home › today's suggestion card",
+      "push": "In-app notifications inbox (once a day, 9–10 am user time)",
+      "modal": "Home › in-app modal (when no urgent modal is open)",
+      "sms": "SMS (no sender is active for it yet)",
+      "alerts": "Bell › alerts & messages (legacy alerts slot)",
+      "urgent_modal": "Home › urgent modal with a call button (stays until acknowledged)",
+      "alerts_inbox": "Bell › alerts & messages; open items also show as status banner or urgent modal"
     }
   },
   "clinicalConfig": {
     "title": "Thresholds & config",
-    "subtitle": "Every change = a new version · 2 approvals · applies from a set date",
+    "subtitle": "Every change = a new version · one approval · applies from a set date",
     "groupsLabel": "Groups",
     "groups": {
       "all": "All",
@@ -3337,18 +3275,17 @@
     "approve": "Approve",
     "reject": "Reject",
     "withdraw": "Withdraw",
-    "selfHint": "The proposer cannot approve",
     "approved": "Approval recorded.",
     "rejected": "Proposal rejected.",
-    "proposed": "Proposal saved; it needs 2 approvals.",
+    "proposed": "Proposal saved and awaiting approval.",
     "proposeTitle": "Propose a threshold change",
     "close": "Close",
     "range": "Allowed {min}–{max} · default {def}",
     "noteLabel": "Note",
-    "twoApprovals": "After two different medical advisors approve, it applies from the effective date on; outputs before that date do not change.",
+    "twoApprovals": "Once approved it applies from the effective date; outputs before that date do not change.",
     "submit": "Submit proposal",
     "cancel": "Cancel",
-    "note": "The server reads the version valid on target_date; past outputs stay reproducible with their own thresholds. A clinical threshold change cannot go live without 2 medical-advisor approvals.",
+    "note": "The server reads the version valid on target_date; past outputs can be rebuilt with their own old threshold. A clinical threshold change cannot go live without approval.",
     "units": {
       "day": "days",
       "score": "score",
@@ -3451,7 +3388,8 @@
     "ctrRule": "Rule",
     "ctrVersion": "Version",
     "ctrShown": "Shown",
-    "ctrClicked": "Clicked"
+    "ctrClicked": "Clicked",
+    "ctrRate": "CTR"
   },
   "safety": {
     "title": "Safety & clinical content",
@@ -4097,11 +4035,28 @@
       "home_articles": {
         "title": "Home blog",
         "hint": "The “Based on your current cycle” articles strip on home."
+      },
+      "services": {
+        "title": "Services",
+        "hint": "The «Services» hub and its row under «Me». The sections inside it (doctors, insurance, courses…) have their own switches; their back button goes to «Me»."
+      },
+      "vitals": {
+        "title": "Vitals",
+        "hint": "Blood pressure, glucose and heart-rate screens, the row under «Me», the Services tile and the log sheet's «add» buttons. Values logged in the daily log stay."
+      },
+      "backup": {
+        "title": "Backup & export",
+        "hint": "The «Backup» row under «Me» and its screen."
+      },
+      "support": {
+        "title": "Help & support",
+        "hint": "The «Help» and «Chat with support» rows under «Me» and the support screen."
       }
     },
     "groups": {
       "stages": "Life stages & family",
-      "services": "Services & the Me hub",
+      "services": "Services",
+      "profile": "Rows of «Me»",
       "today": "Today screen sections"
     }
   },
@@ -4378,5 +4333,137 @@
     "confirmDeduct": "Take up to {n} credits from this user's extra credits (now {extra})?",
     "grantedToast": "{n} credits gifted.",
     "takenToast": "{n} credits taken."
+  },
+  "messageAtlas": {
+    "title": "Message map",
+    "intro": "Every message or call to action the app shows: for whom (mode), where (surface) and when (condition). Read-only; each item is edited on its own screen.",
+    "scopeNote": "Engine rules (read-only; the text is changed with “Edit text”) and the message copy groups still outside the engine. The cycle smart tip, the menopause messages and the pain / bleeding nudges are fully in the engine. Cards whose copy and trigger live in the app code join in later steps.",
+    "modeLabel": "User mode",
+    "modes": {
+      "all": "All",
+      "cycle": "Cycle",
+      "ttc": "Trying to conceive",
+      "pregnancy": "Pregnancy",
+      "postpartum": "Postpartum",
+      "menopause": "Menopause",
+      "teen": "Teen",
+      "companion": "Companion",
+      "everyone": "Every mode"
+    },
+    "search": "Search titles, copy or conditions…",
+    "source": "Source",
+    "sources": {
+      "all": "All sources",
+      "rule": "Engine rule",
+      "group": "Message copy"
+    },
+    "shows": "Shows:",
+    "place": "Where:",
+    "always": "Always (no condition)",
+    "except": "unless",
+    "whenInCode": "This group's trigger lives in server code.",
+    "openRule": "Edit text",
+    "openGroup": "Copy",
+    "empty": "No message matches these filters.",
+    "listJoin": ", ",
+    "and": " and ",
+    "or": " or ",
+    "between": "between {a} and {b}",
+    "ops": {
+      "eq": "is",
+      "ne": "is not",
+      "gt": "more than",
+      "gte": "at least",
+      "lt": "less than",
+      "lte": "at most",
+      "in": "one of",
+      "nin": "none of",
+      "contains": "contains"
+    },
+    "surfaces": {
+      "urgentModal": {
+        "title": "Urgent modal",
+        "where": "Home › modal that stays until acknowledged, with a call button"
+      },
+      "homeBanner": {
+        "title": "Home status banner",
+        "where": "Home › banner at the top, under “today's log”"
+      },
+      "smartTip": {
+        "title": "Home smart tip",
+        "where": "Cycle home › smart-tip card: engine rules only (phase message, today's symptom, symptom combinations)"
+      },
+      "dailyAdvice": {
+        "title": "Today's tips",
+        "where": "Home › today's tips (up to 3)"
+      },
+      "dailyChallenge": {
+        "title": "Today's suggestion",
+        "where": "Home › today's suggestion card"
+      },
+      "homeCard": {
+        "title": "Home cards",
+        "where": "Home › suggestion cards"
+      },
+      "modal": {
+        "title": "In-app modal",
+        "where": "Home › in-app modal (when no urgent modal is open)"
+      },
+      "inbox": {
+        "title": "Alerts & messages",
+        "where": "Bell › alerts & messages; open items also show as banner or urgent modal"
+      },
+      "push": {
+        "title": "Notification (push)",
+        "where": "In-app notifications inbox, once a day"
+      },
+      "sms": {
+        "title": "SMS",
+        "where": "SMS (no sender is active yet)"
+      },
+      "pregnancyHome": {
+        "title": "Pregnancy home",
+        "where": "Pregnancy home › smart-tip card: the engine's message when a symptom was logged today, else the week tip; three trimester advice lines under it"
+      },
+      "pregnancySetup": {
+        "title": "Pregnancy setup",
+        "where": "Pregnancy setup and the pregnancy calendar"
+      },
+      "postpartumHome": {
+        "title": "Postpartum home",
+        "where": "Postpartum home › week tip, alert list and the “when to call” card"
+      },
+      "postpartumMood": {
+        "title": "Postpartum mood",
+        "where": "Mood screen › test result and the urgent screen"
+      },
+      "menopauseHome": {
+        "title": "Menopause home",
+        "where": "Menopause home › message cards (the same meno.* rules shown under alerts & messages)"
+      },
+      "companionHome": {
+        "title": "Companion home",
+        "where": "Companion home › note under the cycle card and “what can you do today?”"
+      },
+      "analysis": {
+        "title": "Analysis",
+        "where": "Analysis screens"
+      },
+      "other": {
+        "title": "Other surfaces",
+        "where": "A surface this map does not know yet"
+      }
+    },
+    "whenLabel": "When:",
+    "when": {
+      "pregnancy_week_tip": "See the Persian description (trigger lives in backend code).",
+      "pregnancy_alert": "See the Persian description (trigger lives in backend code).",
+      "pregnancy_setup": "See the Persian description (trigger lives in backend code).",
+      "postpartum_week_tip": "See the Persian description (trigger lives in backend code).",
+      "postpartum_alert": "The «When should I call right away?» card, always; the notice when a postpartum visit is due (recovery alerts and mood check-ins: the message engine's pp.* rules)",
+      "postpartum_safety": "See the Persian description (trigger lives in backend code).",
+      "companion_tip": "See the Persian description (trigger lives in backend code).",
+      "bmi_message": "See the Persian description (trigger lives in backend code)."
+    }
   }
 }

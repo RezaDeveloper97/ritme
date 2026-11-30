@@ -28,6 +28,7 @@ import (
 	"github.com/ritme/backend-go/internal/auth"
 	"github.com/ritme/backend-go/internal/auth/passport"
 	authstore "github.com/ritme/backend-go/internal/auth/store"
+	"github.com/ritme/backend-go/internal/challenges"
 	cycleservice "github.com/ritme/backend-go/internal/cycle/service"
 	"github.com/ritme/backend-go/internal/cycle/state"
 	cyclestore "github.com/ritme/backend-go/internal/cycle/store"
@@ -90,6 +91,7 @@ func newHomeEnv(t *testing.T) *homeEnv {
 	h := home.NewHandlers(home.Deps{
 		Queries: homestore.New(db), Messages: msgstore.New(db), Pregnancy: pstore.New(db),
 		AppURL: "https://api.ritme.app", Logger: sectionLog,
+		Challenges: challenges.NewService(db).WithEngine(state.Source{P: p, Revs: cq}), // D-219, as routes_home.go
 	}, cycleservice.New(db, nil), clock.Real{}).WithEngine(state.Source{P: p, Revs: cq}, cq)
 
 	cfg := &config.Config{
@@ -208,7 +210,8 @@ func TestHomeV6_EveryPersonaBuilds(t *testing.T) {
 // If-None-Match on the overview answers 304 without a body.
 //
 // /home warm is 11 (v1: 13): auth, pregnancy profile, engine profile, histories, logs (90 d: the message system's too),
-// unread notifications, task completions, challenge completions (14 d + today), doctor and medication reminders.
+// unread notifications, task completions, challenge completions (14 d + today), doctor and medication reminders
+// (D-218 / D-219 removed the task and challenge completion reads since).
 // The task's target of 8 needs merged sqlc queries in db/queries/home (outside T-M9-34's touches; open item).
 // Cycle-overview warm is auth + the 90-day logs (the production route adds the companion check and the Plus banner).
 const (

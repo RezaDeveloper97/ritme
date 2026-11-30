@@ -36,8 +36,6 @@ import (
 
 // Model class names of the route-model-binding 404s (kept as Laravel prints them).
 const (
-	modelTaskTemplate     = `App\Models\TaskTemplate`
-	modelChallenge        = `App\Models\Challenge`
 	modelUserNotification = `App\Models\UserNotification`
 )
 
@@ -228,99 +226,6 @@ func (h *Handlers) Section(c fiber.Ctx) error {
 		return err
 	}
 	return httpx.OK(c, jsonx.Obj("section", h.page.BuildSection(key, hc)))
-}
-
-// ToggleTask is POST /home/tasks/{task}/toggle.
-func (h *Handlers) ToggleTask(c fiber.Ctx) error {
-	user, err := currentUser(c)
-	if err != nil {
-		return err
-	}
-	ctx := c.Context()
-	q := h.deps.Queries
-	raw := param(c, "task")
-	taskID, err := bindModel(raw, func(id uint64) (uint64, error) { return q.GetTaskTemplateID(ctx, id) })
-	if err != nil {
-		if errors.Is(err, errModelMissing) {
-			return httpx.ModelNotFound(modelTaskTemplate, raw)
-		}
-		return fmt.Errorf("home: bind task: %w", err)
-	}
-
-	now := h.now(c)
-	today := civildate.InTehran(now)
-	isCompleted := false
-	existing, err := q.GetTaskCompletionOn(ctx, store.GetTaskCompletionOnParams{UserID: user.ID, TaskTemplateID: taskID, CompletionDate: today})
-	switch {
-	case err == nil:
-		if err := q.DeleteTaskCompletion(ctx, existing); err != nil {
-			return fmt.Errorf("home: delete task completion: %w", err)
-		}
-	case errors.Is(err, sql.ErrNoRows):
-		ts := sql.NullTime{Time: dbNow(now), Valid: true}
-		if err := q.InsertTaskCompletion(ctx, store.InsertTaskCompletionParams{
-			UserID: user.ID, TaskTemplateID: taskID, CompletionDate: today, CompletedAt: ts, CreatedAt: ts, UpdatedAt: ts,
-		}); err != nil {
-			return fmt.Errorf("home: insert task completion: %w", err)
-		}
-		isCompleted = true
-	default:
-		return fmt.Errorf("home: task completion: %w", err)
-	}
-
-	// taskProgress(): a fresh context (its phase), completions counted on today.
-	hc, err := h.buildContext(c)
-	if err != nil {
-		return err
-	}
-	phase, err := hc.Phase()
-	if err != nil {
-		return err
-	}
-	templates, err := taskTemplates(hc, phase)
-	if err != nil {
-		return err
-	}
-	done, err := completedTaskIDs(hc, today)
-	if err != nil {
-		return err
-	}
-	completed := 0
-	for _, t := range templates {
-		if done[t.ID] {
-			completed++
-		}
-	}
-	total := len(templates)
-	return httpx.OK(c, jsonx.Obj(
-		"task_id", taskID,
-		"is_completed", isCompleted,
-		"progress", jsonx.Obj("completed", completed, "total", total, "percent", percentOf(completed, total)),
-	))
-}
-
-// ToggleChallenge is POST /home/challenges/{challenge}/toggle.
-func (h *Handlers) ToggleChallenge(c fiber.Ctx) error {
-	user, err := currentUser(c)
-	if err != nil {
-		return err
-	}
-	ctx := c.Context()
-	q := h.deps.Queries
-	raw := param(c, "challenge")
-	id, err := bindModel(raw, func(id uint64) (uint64, error) { return q.GetChallengeID(ctx, id) })
-	if err != nil {
-		if errors.Is(err, errModelMissing) {
-			return httpx.ModelNotFound(modelChallenge, raw)
-		}
-		return fmt.Errorf("home: bind challenge: %w", err)
-	}
-	now := h.now(c)
-	done, err := ToggleChallenge(ctx, q, user.ID, id, civildate.InTehran(now), now)
-	if err != nil {
-		return err
-	}
-	return httpx.OK(c, jsonx.Obj("challenge_id", id, "is_completed", done))
 }
 
 // Notifications is GET /home/notifications: per_page (int) cast clamped to 1..100 (default 20).

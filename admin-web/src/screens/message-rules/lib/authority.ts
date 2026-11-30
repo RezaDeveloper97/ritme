@@ -2,7 +2,10 @@
 export interface Authority {
   /** Nothing is editable (clinical kind without the clinical capability, or a locked rule for a non-clinical admin). */
   readOnly: boolean;
-  /** A locked rule: only its copy is editable, and only with the clinical capability. */
+  /**
+   * Only the texts are editable. Since D-217 that is every rule: when and where a message shows is the engine's
+   * (the API keeps the stored structure whatever is sent); a locked rule also needs the clinical capability.
+   */
   copyOnly: boolean;
   canDelete: boolean;
   canSwitchOff: boolean;
@@ -24,8 +27,8 @@ export function authorityFor(
   const readOnly = rule ? (medicalKind && !canClinical) || (locked && !canClinical) : false;
   return {
     readOnly,
-    copyOnly: locked && canClinical,
-    canDelete: !!rule && !locked && !readOnly && (rule.kind !== 'safety' || canClinical),
+    copyOnly: !!rule && !readOnly,
+    canDelete: false, // D-217: the API answers 409 rules_fixed
     canSwitchOff: !!rule && !locked && !readOnly && (rule.kind !== 'safety' || canClinical),
     canPublish: !!rule && !readOnly && (rule.kind !== 'safety' || canClinical),
     canAuthorKind: authorKind,

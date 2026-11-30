@@ -89,7 +89,7 @@
     "percent": "{n}%"
   },
   "challenge": {
-    "title": "Today's challenge",
+    "title": "Today's suggestion",
     "item": "Log body temperature",
     "desc": "Great week so far! Keep it up."
   },

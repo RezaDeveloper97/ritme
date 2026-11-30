@@ -21,13 +21,13 @@ func (r *Result) JSON(locale string) *jsonx.OrderedMap {
 	}
 	out := jsonx.Obj("slots", slots, "alerts", jsonx.Obj("open", r.Alerts.Open, "urgent", r.Alerts.Urgent),
 		"rules_rev", r.Rev)
-	if r.Challenge != nil { // T-M10-10: only when the request computed the pick
+	if r.Challenge != nil { // D-219: only when the request computed the suggestion
 		out.Set("daily_challenge", challengeJSON(r.Challenge, locale))
 	}
 	return out
 }
 
-// challengeJSON is the daily_challenge pick: null, or {id, title, description, category, duration_days, day, reason}.
+// challengeJSON is the daily_challenge suggestion: null, or {id, title, description, category}.
 func challengeJSON(c *ChallengeResult, locale string) any {
 	if c.Card == nil {
 		return nil
@@ -42,15 +42,12 @@ func challengeJSON(c *ChallengeResult, locale string) any {
 		}
 		return v
 	}
-	var category, day any
+	var category any
 	if c.Card.Category != "" {
 		category = c.Card.Category
 	}
-	if c.Card.Day > 0 {
-		day = c.Card.Day
-	}
 	return jsonx.Obj("id", c.Card.ID, "title", pick(c.Card.Title), "description", pick(c.Card.Description),
-		"category", category, "duration_days", c.Card.DurationDays, "day", day, "reason", c.Reason)
+		"category", category)
 }
 
 // itemJSON is one feed item. evidence («what we saw», «how sure we are», the contact of an urgent message) is present

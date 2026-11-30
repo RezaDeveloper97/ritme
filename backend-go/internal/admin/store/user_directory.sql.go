@@ -637,55 +637,6 @@ func (q *Queries) ListAdminUserActivityByIDs(ctx context.Context, userIds []uint
 	return items, nil
 }
 
-const listOverviewChallenges = `-- name: ListOverviewChallenges :many
-SELECT e.challenge_id, ch.title, e.status, e.started_on
-FROM ` + "`" + `challenge_enrollments` + "`" + ` e
-JOIN ` + "`" + `challenges` + "`" + ` ch ON ch.id = e.challenge_id
-WHERE e.user_id = ?
-ORDER BY e.id DESC
-LIMIT ?
-`
-
-type ListOverviewChallengesParams struct {
-	UserID uint64
-	Limit  int32
-}
-
-type ListOverviewChallengesRow struct {
-	ChallengeID uint64
-	Title       json.RawMessage
-	Status      string
-	StartedOn   civildate.Date
-}
-
-func (q *Queries) ListOverviewChallenges(ctx context.Context, arg ListOverviewChallengesParams) ([]ListOverviewChallengesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listOverviewChallenges, arg.UserID, arg.Limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListOverviewChallengesRow{}
-	for rows.Next() {
-		var i ListOverviewChallengesRow
-		if err := rows.Scan(
-			&i.ChallengeID,
-			&i.Title,
-			&i.Status,
-			&i.StartedOn,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listOverviewConsents = `-- name: ListOverviewConsents :many
 SELECT consent, granted, version, granted_at, revoked_at FROM ` + "`" + `user_consents` + "`" + `
 WHERE user_id = ?

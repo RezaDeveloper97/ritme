@@ -72,8 +72,7 @@ func clone(m map[string]any, kv ...any) map[string]any {
 
 func TestGuards(t *testing.T) {
 	e := newEnv(t)
-	for _, p := range []string{"/pregnancy-week-details", "/pregnancy-weeks/8/details", "/pregnancy-care-items",
-		"/pregnancy-alert-rules", "/pregnancy-alert-rules/bp_high"} {
+	for _, p := range []string{"/pregnancy-week-details", "/pregnancy-weeks/8/details", "/pregnancy-care-items"} {
 		r := e.Anonymous().Get(p)
 		assert.Equal(t, 401, r.Status, p)
 		assert.Equal(t, "unauthenticated", r.Code(), p)
@@ -87,7 +86,6 @@ func TestGuards(t *testing.T) {
 		{fiber.MethodPost, "/pregnancy-care-items"},
 		{fiber.MethodPost, "/pregnancy-care-items/reorder"},
 		{fiber.MethodDelete, "/pregnancy-care-items/1"},
-		{fiber.MethodPut, "/pregnancy-alert-rules/bp_high"},
 	} {
 		r := noToken.JSON(req.m, req.p, map[string]any{})
 		assert.Equal(t, 419, r.Status, req.p)
@@ -317,147 +315,8 @@ func TestCareItemsReorder(t *testing.T) {
 // ---------------------------------------------------------------------------
 // Alert rules
 
-func payload(e *admintest.Env, key, locale string) map[string]any {
-	e.T.Helper()
-	var p map[string]any
-	require.NoError(e.T, json.Unmarshal([]byte(e.String(
-		"SELECT payload FROM message_contents WHERE `group` = 'pregnancy_alert' AND item_key = ? AND locale = ?",
-		key, locale)), &p))
-	return p
-}
-
-func TestAlertRulesRead(t *testing.T) {
+// The alert rules are preg.* message rules: the old routes are gone with their rows (goose 00136).
+func TestAlertRulesRoutesGone(t *testing.T) {
 	e := newEnv(t)
-	c := e.As(admintest.EditorID)
-
-	r := c.Get("/pregnancy-alert-rules")
-	require.Equal(t, 200, r.Status, r.Body)
-	require.Len(t, r.Items(), 9)
-	vs := r.Items()[0].(map[string]any)
-	assert.Equal(t, "vomiting_streak", vs["key"])
-	assert.Equal(t, true, vs["configured"])
-	assert.Equal(t, "follow_up", vs["level"])
-	assert.Equal(t, map[string]any{"min_streak_days": float64(3), "severe_min_count": float64(2)}, vs["params"])
-	assert.Equal(t, []any{}, vs["missing_locales"])
-	we := r.Items()[4].(map[string]any)
-	assert.Equal(t, "week_entered", we["key"])
-	assert.Equal(t, map[string]any{}, we["params"], "param-less rule answers {}")
-	assert.Len(t, r.Data()["legend"].(map[string]any)["rows"], 2)
-
-	r = c.Get("/pregnancy-alert-rules/bp_high")
-	require.Equal(t, 200, r.Status, r.Body)
-	rule := r.Obj("rule")
-	assert.Equal(t, "urgent", rule["level"])
-	texts := rule["texts"].(map[string]any)
-	assert.Contains(t, texts, "fa")
-	assert.Contains(t, texts, "en")
-	assert.Len(t, rule["params_schema"], 2)
-	assert.Equal(t, []any{"systolic", "diastolic"}, rule["placeholders"])
-
-	r = c.Get("/pregnancy-alert-rules/options")
-	require.Equal(t, 200, r.Status)
-	assert.Equal(t, []any{"info", "suggestion", "follow_up", "urgent"}, r.Data()["levels"])
-	assert.Len(t, r.Data()["rules"], 9)
-
-	assert.Equal(t, 404, c.Get("/pregnancy-alert-rules/legend").Status, "the legend is not a rule")
-	assert.Equal(t, 404, c.Get("/pregnancy-alert-rules/nope").Status)
-}
-
-func TestAlertRulesUpdate(t *testing.T) {
-	e := newEnv(t)
-	c := e.As(admintest.EditorID)
-	enBefore := payload(e, "bp_high", "en")
-
-	r := c.JSON(fiber.MethodPut, "/pregnancy-alert-rules/bp_high", map[string]any{
-		"enabled": false, "level": "follow_up", "window_days": 14,
-		"params": map[string]any{"systolic_min": 135, "diastolic_min": 85, "junk": 1},
-		"texts": map[string]any{"fa": map[string]any{
-			"title": "فشار بالا", "what_we_saw": "{systolic}/{diastolic}", "how_sure": "یک عدد", "advice": "استراحت",
-			"actions": []any{map[string]any{"key": "call", "label": "تماس"}}, "contact": "",
-		}},
-	})
-	require.Equal(t, 200, r.Status, r.Body)
-	rule := r.Obj("rule")
-	assert.Equal(t, false, rule["enabled"])
-	assert.Equal(t, float64(14), rule["window_days"])
-
-	fa, en := payload(e, "bp_high", "fa"), payload(e, "bp_high", "en")
-	for _, p := range []map[string]any{fa, en} {
-		assert.Equal(t, false, p["enabled"], "behaviour written to every locale")
-		assert.Equal(t, "follow_up", p["level"])
-		assert.Equal(t, map[string]any{"systolic_min": float64(135), "diastolic_min": float64(85)}, p["params"])
-	}
-	assert.Equal(t, "فشار بالا", fa["title"])
-	assert.Nil(t, fa["contact"])
-	assert.Equal(t, enBefore["title"], en["title"], "texts of an unsent locale are kept")
-	assert.Equal(t, enBefore["actions"], en["actions"])
-
-	// Validation.
-	r = c.JSON(fiber.MethodPut, "/pregnancy-alert-rules/fetal_movement", map[string]any{
-		"enabled": "maybe", "level": "loud", "window_days": 0,
-		"params": map[string]any{"from_week": 50, "statuses": []any{"reduced", "reduced", "gone"}},
-		"texts": map[string]any{"en": map[string]any{"title": "", "actions": []any{
-			map[string]any{"key": "ack", "label": "a"}, map[string]any{"key": "ack", "label": "b"},
-		}}},
-	})
-	require.Equal(t, 422, r.Status)
-	for _, f := range []string{"enabled", "level", "window_days", "params.from_week", "params.statuses.1",
-		"params.statuses.2", "texts.en.title", "texts.en.advice", "texts.en.actions.1.key"} {
-		assert.Contains(t, r.Errors(), f)
-	}
-
-	// A language without a row gets one when its texts are sent; the default language's
-	// texts are required while its row is missing.
-	e.Exec("DELETE FROM message_contents WHERE `group` = 'pregnancy_alert' AND item_key = 'week_entered'")
-	body := map[string]any{"enabled": true, "level": "info", "window_days": 7, "params": map[string]any{}}
-	r = c.JSON(fiber.MethodPut, "/pregnancy-alert-rules/week_entered", body)
-	require.Equal(t, 422, r.Status)
-	assert.Contains(t, r.Errors(), "texts.fa")
-	body["texts"] = map[string]any{"fa": map[string]any{
-		"title": "هفته {week}", "what_we_saw": "w", "how_sure": "h", "advice": "a", "actions": []any{},
-	}}
-	r = c.JSON(fiber.MethodPut, "/pregnancy-alert-rules/week_entered", body)
-	require.Equal(t, 200, r.Status, r.Body)
-	assert.Equal(t, []any{"en"}, r.Obj("rule")["missing_locales"])
-	assert.Equal(t, 1, e.Int("SELECT COUNT(*) FROM message_contents WHERE `group` = 'pregnancy_alert' AND item_key = 'week_entered' AND is_active = 1 AND is_approved = 1"))
-	assert.Equal(t, map[string]any{}, payload(e, "week_entered", "fa")["params"])
-}
-
-// B-N5-09: the 5-1-1 rule's optional contact_phone (the number «تماس» dials), validated as a dialable number.
-func TestAlertRulesContactPhone(t *testing.T) {
-	e := newEnv(t)
-	c := e.As(admintest.EditorID)
-
-	r := c.Get("/pregnancy-alert-rules/contractions_511")
-	require.Equal(t, 200, r.Status, r.Body)
-	rule := r.Obj("rule")
-	assert.Nil(t, rule["params"].(map[string]any)["contact_phone"], "seeded without a number")
-	schema := rule["params_schema"].([]any)
-	last := schema[len(schema)-1].(map[string]any)
-	assert.Equal(t, "contact_phone", last["key"])
-	assert.Equal(t, "text", last["kind"])
-	assert.Equal(t, true, last["nullable"])
-
-	body := func(phone any) map[string]any {
-		return map[string]any{"enabled": true, "level": "urgent", "window_days": 1, "params": map[string]any{
-			"interval_max_minutes": 5, "duration_min_seconds": 45, "run_minutes": 60, "contact_phone": phone,
-		}}
-	}
-	for _, bad := range []any{"call me", "۰۲۱۶۶۱۲", "12", "+98 21 6612 3456 7890 1", "021--", 42} {
-		r = c.JSON(fiber.MethodPut, "/pregnancy-alert-rules/contractions_511", body(bad))
-		require.Equal(t, 422, r.Status, "%v", bad)
-		assert.Contains(t, r.Errors(), "params.contact_phone", "%v", bad)
-	}
-
-	r = c.JSON(fiber.MethodPut, "/pregnancy-alert-rules/contractions_511", body("+98 21-6612 3456"))
-	require.Equal(t, 200, r.Status, r.Body)
-	for _, loc := range []string{"fa", "en"} {
-		p := payload(e, "contractions_511", loc)["params"].(map[string]any)
-		assert.Equal(t, "+98 21-6612 3456", p["contact_phone"], loc)
-		assert.InDelta(t, 5, p["interval_max_minutes"], 0)
-	}
-
-	r = c.JSON(fiber.MethodPut, "/pregnancy-alert-rules/contractions_511", body(""))
-	require.Equal(t, 200, r.Status, r.Body)
-	assert.Nil(t, payload(e, "contractions_511", "fa")["params"].(map[string]any)["contact_phone"], "empty clears it")
+	assert.Equal(t, 404, e.As(admintest.EditorID).Get("/pregnancy-alert-rules").Status)
 }

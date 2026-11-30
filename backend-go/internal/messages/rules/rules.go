@@ -107,15 +107,17 @@ type Variant struct {
 }
 
 // Content is a rule's message content. Seen and Confidence are the «what we saw» / «how sure we are» fields of the
-// worth-follow-up and follow-soon levels; Contact is the call button of follow-soon. Variants holds the texts of the
+// worth-follow-up and follow-soon levels; Contact is the call button of follow-soon and ContactPhone the number it dials
+// (B-N5-09: the maternity unit's; empty = the app shows the contact text only). Variants holds the texts of the
 // variant keys beyond a and b (N weighted variants, T-M10-02).
 type Content struct {
-	A          Variant            `json:"a"`
-	B          *Variant           `json:"b,omitempty"`
-	Variants   map[string]Variant `json:"variants,omitempty"`
-	Seen       string             `json:"seen,omitempty"`
-	Confidence string             `json:"confidence,omitempty"`
-	Contact    string             `json:"contact,omitempty"`
+	A            Variant            `json:"a"`
+	B            *Variant           `json:"b,omitempty"`
+	Variants     map[string]Variant `json:"variants,omitempty"`
+	Seen         string             `json:"seen,omitempty"`
+	Confidence   string             `json:"confidence,omitempty"`
+	Contact      string             `json:"contact,omitempty"`
+	ContactPhone string             `json:"contact_phone,omitempty"`
 }
 
 // Rule is the engine's view of a message_rules row.

@@ -80,7 +80,8 @@ dump_schema() {
 }
 # Tables seeded only by Go data migrations (no Laravel twin on purpose): their row counts are skipped,
 # their structure is still diffed. message_rules: v6 message engine rules, goose 00112–00115 (T-M10-37).
-go_only_seeds="'message_rules'"
+# challenges: the «پیشنهاد امروز» starter content, goose 00141 (D-219) — Laravel ignores `conditions`, so prod gets none.
+go_only_seeds="'message_rules','challenges'"
 seed_rows() {
   sql -N "$1" -e "SELECT code, name, english_name, direction, is_active, is_default, sort_order FROM languages ORDER BY id"
   local tables
