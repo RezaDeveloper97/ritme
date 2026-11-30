@@ -118,43 +118,44 @@ export function WeekSections({ data }: { data: PregnancyWeek }) {
         </section>
       )}
 
-      <InfoNote
-        icon="doctor"
-        source={
-          d.sources.length > 0 ? (
-            <details className="pgn-sources">
-              <summary>{t('sources')}</summary>
-              <ul>
-                {d.sources.map((s, i) => (
-                  <li key={`${s.title}-${i}`}>
-                    {s.url ? (
-                      <a href={s.url} target="_blank" rel="noopener noreferrer">
-                        {s.title}
-                      </a>
-                    ) : (
-                      s.title
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : undefined
-        }
-      >
-        {d.reviewerName ? (
-          <>
-            {t('reviewedBy', { name: d.reviewerName })}
-            {d.reviewedAt && (
-              <>
-                {tv('common.separator')}
-                {formatLongDate(fromApiDate(d.reviewedAt.slice(0, 10)), locale)}
-              </>
-            )}
-          </>
-        ) : (
-          t('notReviewed')
-        )}
-      </InfoNote>
+      {/* No note for unreviewed content: the review status is an editorial matter, not the user's. */}
+      {(d.reviewerName || d.sources.length > 0) && (
+        <InfoNote
+          icon="doctor"
+          source={
+            d.sources.length > 0 ? (
+              <details className="pgn-sources">
+                <summary>{t('sources')}</summary>
+                <ul>
+                  {d.sources.map((s, i) => (
+                    <li key={`${s.title}-${i}`}>
+                      {s.url ? (
+                        <a href={s.url} target="_blank" rel="noopener noreferrer">
+                          {s.title}
+                        </a>
+                      ) : (
+                        s.title
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : undefined
+          }
+        >
+          {d.reviewerName ? (
+            <>
+              {t('reviewedBy', { name: d.reviewerName })}
+              {d.reviewedAt && (
+                <>
+                  {tv('common.separator')}
+                  {formatLongDate(fromApiDate(d.reviewedAt.slice(0, 10)), locale)}
+                </>
+              )}
+            </>
+          ) : null}
+        </InfoNote>
+      )}
     </>
   );
 }
