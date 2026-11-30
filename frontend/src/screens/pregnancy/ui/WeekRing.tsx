@@ -23,12 +23,10 @@ interface Props {
   /** Accessible summary, e.g. «هفتهٔ ۸ از ۴۰، ۲۲۱ روز تا زایمان». */
   label: string;
   children: React.ReactNode;
-  /** Interactive control under the centre copy (kept out of the decorative, hidden centre). */
-  action?: React.ReactNode;
 }
 
 /** «حلقه هفته‌های بارداری» — 40 dots with the centre copy laid over it. */
-export function WeekRing({ week, label, children, action }: Props) {
+export function WeekRing({ week, label, children }: Props) {
   const current = Math.min(V2_TERM_WEEKS, Math.max(1, week)) - 1;
   return (
     <div className="pgn-ring">
@@ -43,11 +41,8 @@ export function WeekRing({ week, label, children, action }: Props) {
           />
         ))}
       </svg>
-      <div className="pgn-ring-center">
-        <div className="pgn-ring-copy" aria-hidden>
-          {children}
-        </div>
-        {action}
+      <div className="pgn-ring-center" aria-hidden>
+        {children}
       </div>
     </div>
   );

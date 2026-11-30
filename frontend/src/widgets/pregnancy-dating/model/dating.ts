@@ -1,5 +1,5 @@
-import type { OnboardingInput } from '@/entities/pregnancy';
-import { addDays, diffInDays, toApiDate } from '@/shared/lib/date';
+import type { OnboardingInput, PregnancyProfile } from '@/entities/pregnancy';
+import { addDays, diffInDays, fromApiDate, toApiDate } from '@/shared/lib/date';
 
 /**
  * Dating basis of nbl_Onb_Preg: last period, ultrasound, due date or the
@@ -87,4 +87,47 @@ export function pregnancyOnboardingBody(a: PregnancyAnswers, today: Date): Onboa
     case 'week':
       return { age_source: 'manual', manual_weeks: Math.max(1, a.weeks!), manual_days: a.days };
   }
+}
+
+/** The profile's dates are Laravel date-times; only the calendar day matters here. */
+function day(value: string | null): Date | null {
+  return value ? fromApiDate(value.slice(0, 10)) : null;
+}
+
+type DatingFields = Pick<
+  PregnancyProfile,
+  'ageSource' | 'lmpDate' | 'ultrasoundDate' | 'ultrasoundWeeks' | 'ultrasoundDays' | 'estimatedDueDate'
+>;
+
+/**
+ * The form as the running pregnancy is dated now, for the «edit dates» screen: the stored basis with its own
+ * inputs. A manual week was entered on some earlier day, so it is shown as today's week (from the due date).
+ */
+export function answersFromProfile(p: DatingFields, today: Date): PregnancyAnswers {
+  const due = day(p.estimatedDueDate);
+  switch (p.ageSource) {
+    case 'lmp':
+      if (p.lmpDate) return { ...EMPTY_PREGNANCY_ANSWERS, basis: 'lmp', lmp: day(p.lmpDate) };
+      break;
+    case 'ultrasound':
+      if (p.ultrasoundDate && p.ultrasoundWeeks != null) {
+        return {
+          ...EMPTY_PREGNANCY_ANSWERS,
+          basis: 'ultrasound',
+          scanDate: day(p.ultrasoundDate),
+          scanWeeks: p.ultrasoundWeeks,
+          scanDays: p.ultrasoundDays ?? 0,
+        };
+      }
+      break;
+    case 'manual':
+      if (due) {
+        const ga = TERM_DAYS - diffInDays(due, today);
+        if (ga >= 0 && ga <= MAX_GA_DAYS) {
+          return { ...EMPTY_PREGNANCY_ANSWERS, basis: 'week', weeks: Math.floor(ga / 7), days: ga % 7 };
+        }
+      }
+      break;
+  }
+  return due ? { ...EMPTY_PREGNANCY_ANSWERS, basis: 'due', dueDate: due } : EMPTY_PREGNANCY_ANSWERS;
 }

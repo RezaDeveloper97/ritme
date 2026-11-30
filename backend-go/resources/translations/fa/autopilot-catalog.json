@@ -128,7 +128,8 @@
     "shop": "فروشگاه",
     "shop_cart": "سبد خرید",
     "shop_checklist": "چک‌لیست خرید",
-    "profile_orders": "سفارش‌های من"
+    "profile_orders": "سفارش‌های من",
+    "pregnancy_dates": "ویرایش تاریخ بارداری"
   },
   "sheets": {
     "log": "ثبت روزانه",
@@ -1209,7 +1210,8 @@
     "cycle_settings_edit_weight": "ویرایش وزن",
     "cycle_settings_edit_height": "ویرایش قد",
     "notif_days_before": "چند روز قبل از پریود یادآوری شود",
-    "notif_reminder_pill": "یادآور قرص پیشگیری"
+    "notif_reminder_pill": "یادآور قرص پیشگیری",
+    "preg_dates_save": "ذخیره‌ی تاریخ بارداری"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

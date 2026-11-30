@@ -69,7 +69,8 @@
         "doses_time_distinct": "Each dose needs a different time.",
         "frequency_hour_interval": "The hourly interval must be 1, 2, 3, 4, 6, 8 or 12 hours.",
         "push_endpoint": "This browser's push endpoint is not supported.",
-        "push_keys": "This browser's push keys are invalid."
+        "push_keys": "This browser's push keys are invalid.",
+        "device_token": "This device code is not valid."
     },
     "attributes": {
         "title": "medication name",

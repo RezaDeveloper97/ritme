@@ -249,6 +249,9 @@ type Push struct {
 	VAPIDPrivateKey string
 	// Subject is the VAPID `sub` claim: a mailto: or https: contact of the sender.
 	Subject string
+	// NativePollSeconds (NATIVE_POLL_SECONDS, default 1800) is how often the Android app asks for new notifications
+	// on its own channel (POST /push/native/poll answers it as next_poll_seconds). Android allows no less than 900.
+	NativePollSeconds int
 }
 
 // Enabled reports whether both VAPID keys are set.
@@ -806,9 +809,10 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 			DailyCap:            e.integer("REMINDER_SMS_DAILY_CAP", 8),
 		},
 		Push: Push{
-			VAPIDPublicKey:  e.str("VAPID_PUBLIC_KEY", ""),
-			VAPIDPrivateKey: e.str("VAPID_PRIVATE_KEY", ""),
-			Subject:         e.str("VAPID_SUBJECT", "mailto:support@ritme.app"),
+			VAPIDPublicKey:    e.str("VAPID_PUBLIC_KEY", ""),
+			VAPIDPrivateKey:   e.str("VAPID_PRIVATE_KEY", ""),
+			Subject:           e.str("VAPID_SUBJECT", "mailto:support@ritme.app"),
+			NativePollSeconds: min(max(e.integer("NATIVE_POLL_SECONDS", 1800), 900), 86400),
 		},
 		Learning: Learning{
 			SMSProvider:    strings.ToLower(e.str("LEARNING_SMS_PROVIDER", "")),

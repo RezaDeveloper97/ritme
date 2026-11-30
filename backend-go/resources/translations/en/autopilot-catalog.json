@@ -128,7 +128,8 @@
     "shop": "Shop",
     "shop_cart": "Cart",
     "shop_checklist": "Shopping checklist",
-    "profile_orders": "My orders"
+    "profile_orders": "My orders",
+    "pregnancy_dates": "Edit pregnancy dates"
   },
   "sheets": {
     "log": "Daily log",
@@ -1209,7 +1210,8 @@
     "cycle_settings_edit_weight": "Edit weight",
     "cycle_settings_edit_height": "Edit height",
     "notif_days_before": "Days before period to remind",
-    "notif_reminder_pill": "Birth control pill reminder"
+    "notif_reminder_pill": "Birth control pill reminder",
+    "preg_dates_save": "Save pregnancy dates"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
