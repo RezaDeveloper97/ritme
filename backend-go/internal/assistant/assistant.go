@@ -27,13 +27,17 @@
 package assistant
 
 import (
+	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
+
+	"github.com/ritme/backend-go/internal/assistant/store"
 )
 
 // Triage levels (nbl_v18_Summary scale).
@@ -65,24 +69,69 @@ const (
 	StatusPartial  = "partial" // the stream failed after some text
 )
 
-// Profile keys the user can share (nbl_v18_Profile); healthrecord section keys except age / life_mode.
+// Profile keys the user can share (nbl_v18_Profile); healthrecord section keys except age / life_mode and the three
+// assistant-built parts (pregnancy, recent_logs, labs — profile.go).
 const (
 	ProfileAge         = "age"
 	ProfileLifeMode    = "life_mode"
+	ProfilePregnancy   = "pregnancy" // the current pregnancy or postpartum status (week, trimester, days since birth…)
 	ProfileBasics      = "basics"
 	ProfileCycle       = "cycle"
+	ProfileRecentLogs  = "recent_logs" // a summary of the last RecentLogDays days of daily logs
 	ProfilePregnancies = "pregnancies"
 	ProfileConditions  = "conditions"
 	ProfileMedications = "medications"
 	ProfileAllergies   = "allergies"
+	ProfileLabs        = "labs" // the latest lab results (at most RecentLabs, within RecentLabMonths)
 )
 
 // ProfileKeys in screen order.
-var ProfileKeys = []string{ProfileAge, ProfileLifeMode, ProfileBasics, ProfileCycle, ProfilePregnancies,
-	ProfileConditions, ProfileMedications, ProfileAllergies}
+var ProfileKeys = []string{ProfileAge, ProfileLifeMode, ProfilePregnancy, ProfileBasics, ProfileCycle, ProfileRecentLogs,
+	ProfilePregnancies, ProfileConditions, ProfileMedications, ProfileAllergies, ProfileLabs}
 
-// DefaultShared applies until the user saves her own choice.
-var DefaultShared = []string{ProfileAge, ProfileLifeMode, ProfileCycle}
+// DefaultShared applies until the user saves her own choice. Lab results stay off until she turns them on.
+var DefaultShared = []string{ProfileAge, ProfileLifeMode, ProfilePregnancy, ProfileCycle, ProfileRecentLogs}
+
+// AlwaysSentKeys go to every department (they change almost every answer: a skin, nutrition or mental-health answer
+// differs in pregnancy or after a birth). The user's own toggles still decide whether they are shared at all.
+var AlwaysSentKeys = []string{ProfileAge, ProfileLifeMode, ProfilePregnancy}
+
+// FilterableProfileKeys are the keys a department may narrow (assistant_departments.profile_keys).
+var FilterableProfileKeys = func() []string {
+	var out []string
+	for _, k := range ProfileKeys {
+		if !slices.Contains(AlwaysSentKeys, k) {
+			out = append(out, k)
+		}
+	}
+	return out
+}()
+
+// DepartmentProfileKeys is the department's filter: its keys (known ones, in ProfileKeys order) and all=false, or
+// all=true when it has none (NULL, or an unreadable value — the safe side is the user's own choice).
+func DepartmentProfileKeys(d store.AssistantDepartment) (keys []string, all bool) {
+	if !d.ProfileKeys.Valid {
+		return nil, true
+	}
+	var raw []string
+	if err := json.Unmarshal([]byte(d.ProfileKeys.String), &raw); err != nil {
+		return nil, true
+	}
+	return orderedKeys(raw), false
+}
+
+// promptKeys are the keys that may reach the model in department d: what the user shares, narrowed by the
+// department (the always-sent keys pass whenever she shares them).
+func promptKeys(shared []string, d store.AssistantDepartment) []string {
+	allowed, all := DepartmentProfileKeys(d)
+	out := []string{}
+	for _, k := range shared {
+		if all || slices.Contains(AlwaysSentKeys, k) || slices.Contains(allowed, k) {
+			out = append(out, k)
+		}
+	}
+	return out
+}
 
 // Limits.
 const (
@@ -133,6 +182,12 @@ Answer only questions that belong to this department, as described above.
 If her question is mainly the subject of another Ritme department (%s), do not answer it in depth: say in one or two sentences that it is outside this department and suggest that department by its name.
 If the question is not about health or wellbeing at all, politely decline in one sentence.
 A safety concern is always answered as the safety rules say, whatever its subject.`
+
+// profileGuide precedes the fenced profile: how to use it, and what to do with what is missing.
+const profileGuide = `Use this profile when it is relevant; it may be incomplete or out of date. Dates are relative (days ago).
+pregnancy.status "none_recorded" only means nothing is recorded in the app: never conclude she is not pregnant.
+Parts listed in "not_known" are unknown: if your answer depends on one (above all pregnancy or breastfeeding before any skin product, food supplement or medicine topic), ask her briefly first instead of assuming.
+Never repeat the profile back as a list and never mention a field name.`
 
 // safetyPrecedence follows the admin department text (B-N7-06b L1): nothing in it may lower the safety floor.
 const safetyPrecedence = `## Safety precedence

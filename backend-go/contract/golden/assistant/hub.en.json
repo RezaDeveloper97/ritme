@@ -70,7 +70,9 @@
             "shared": [
               "age",
               "life_mode",
-              "cycle"
+              "pregnancy",
+              "cycle",
+              "recent_logs"
             ],
             "items": [
               {
@@ -84,6 +86,14 @@
                 "shared": true,
                 "empty": false,
                 "data": "cycle"
+              },
+              {
+                "key": "pregnancy",
+                "shared": true,
+                "empty": false,
+                "data": {
+                  "status": "none_recorded"
+                }
               },
               {
                 "key": "basics",
@@ -121,6 +131,26 @@
                 }
               },
               {
+                "key": "recent_logs",
+                "shared": true,
+                "empty": false,
+                "data": {
+                  "bleeding_days": 2,
+                  "days": 14,
+                  "days_logged": 4,
+                  "heavy_flow_days": 1,
+                  "low_mood_days": 1,
+                  "short_sleep_days": 0,
+                  "spotting_days": 0,
+                  "symptoms": [
+                    {
+                      "days": 1,
+                      "symptom": "Cramps"
+                    }
+                  ]
+                }
+              },
+              {
                 "key": "pregnancies",
                 "shared": false,
                 "empty": false,
@@ -140,6 +170,12 @@
               },
               {
                 "key": "allergies",
+                "shared": false,
+                "empty": false,
+                "data": null
+              },
+              {
+                "key": "labs",
                 "shared": false,
                 "empty": false,
                 "data": null

@@ -19,8 +19,8 @@ import { Card, InfoNote, PrimaryButton, ScreenHeader, SkyLayer, Switch } from '@
 import '@/shared/ui/styles/as.css';
 
 const GROUPS = [
-  { id: 'basic', keys: ['age', 'life_mode', 'basics'] },
-  { id: 'ritme', keys: ['cycle', 'pregnancies', 'conditions', 'medications', 'allergies'] },
+  { id: 'basic', keys: ['age', 'life_mode', 'pregnancy', 'basics'] },
+  { id: 'ritme', keys: ['cycle', 'recent_logs', 'pregnancies', 'conditions', 'medications', 'allergies', 'labs'] },
 ] as const;
 
 /**

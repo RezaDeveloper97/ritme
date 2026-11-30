@@ -125,7 +125,7 @@ func (q *Queries) FirstUserMessages(ctx context.Context, arg FirstUserMessagesPa
 }
 
 const getActiveDepartmentByCode = `-- name: GetActiveDepartmentByCode :one
-SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at FROM ` + "`" + `assistant_departments` + "`" + ` WHERE code = ? AND is_active = 1 LIMIT 1
+SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at, profile_keys FROM ` + "`" + `assistant_departments` + "`" + ` WHERE code = ? AND is_active = 1 LIMIT 1
 `
 
 func (q *Queries) GetActiveDepartmentByCode(ctx context.Context, code string) (AssistantDepartment, error) {
@@ -147,6 +147,7 @@ func (q *Queries) GetActiveDepartmentByCode(ctx context.Context, code string) (A
 		&i.NeedsReview,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProfileKeys,
 	)
 	return i, err
 }
@@ -182,7 +183,7 @@ func (q *Queries) GetConversation(ctx context.Context, arg GetConversationParams
 }
 
 const getDepartment = `-- name: GetDepartment :one
-SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at FROM ` + "`" + `assistant_departments` + "`" + ` WHERE id = ? LIMIT 1
+SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at, profile_keys FROM ` + "`" + `assistant_departments` + "`" + ` WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetDepartment(ctx context.Context, id uint64) (AssistantDepartment, error) {
@@ -204,6 +205,7 @@ func (q *Queries) GetDepartment(ctx context.Context, id uint64) (AssistantDepart
 		&i.NeedsReview,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProfileKeys,
 	)
 	return i, err
 }
@@ -284,7 +286,7 @@ func (q *Queries) InsertMessage(ctx context.Context, arg InsertMessageParams) (i
 
 const listActiveDepartments = `-- name: ListActiveDepartments :many
 
-SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at FROM ` + "`" + `assistant_departments` + "`" + ` WHERE is_active = 1 ORDER BY sort_order, id
+SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at, profile_keys FROM ` + "`" + `assistant_departments` + "`" + ` WHERE is_active = 1 ORDER BY sort_order, id
 `
 
 // AI assistant clinic (bloom B-N7-06, goose 00052). Every user-facing read and write is scoped by user_id in the query.
@@ -313,6 +315,7 @@ func (q *Queries) ListActiveDepartments(ctx context.Context) ([]AssistantDepartm
 			&i.NeedsReview,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ProfileKeys,
 		); err != nil {
 			return nil, err
 		}

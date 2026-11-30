@@ -9,14 +9,18 @@ import (
 	"github.com/ritme/backend-go/internal/ai/access"
 	"github.com/ritme/backend-go/internal/assistant"
 	"github.com/ritme/backend-go/internal/auth"
+	"github.com/ritme/backend-go/internal/catalog"
+	catalogstore "github.com/ritme/backend-go/internal/catalog/store"
 	"github.com/ritme/backend-go/internal/consent"
 	"github.com/ritme/backend-go/internal/healthrecord"
 	"github.com/ritme/backend-go/internal/i18n"
 	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
+	"github.com/ritme/backend-go/internal/labs"
 	"github.com/ritme/backend-go/internal/loss"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/ratelimit"
 	"github.com/ritme/backend-go/internal/telemed"
+	"github.com/ritme/backend-go/resources/translations"
 )
 
 // AI assistant clinic «کلینیک دستیار ریتمی» (bloom B-N7-06, internal/assistant, D-83), Go only — no Laravel route.
@@ -36,11 +40,20 @@ func init() {
 		locale := i18n.Middleware(i18n.NewRegistry(i18nstore.New(d.DB), d.Cache, d.Logger))
 		writes := writeThrottle(d)
 		platform := newAIPlatform(d, nil)
+		// The health profile shared with the model: record sections + the current pregnancy / postpartum status, the
+		// last two weeks of logs and the latest lab results (internal/assistant/sources.go), symptom and marker labels
+		// from the translation bundles.
+		labsSvc := labs.NewService(labs.Options{
+			DB: d.DB, Catalog: catalog.NewReader(catalogstore.New(d.DB), d.Cache, 0, d.Logger), Logger: d.Logger,
+		})
+		bundles := i18n.NewTranslationStore(translations.FS, d.Config.StoragePath)
+		profile := assistant.RecordProfile(healthrecord.NewService(d.DB, nil).WithEngine(engineStates(r, d)),
+			assistant.NewSources(d.DB, labsSvc, bundles))
 		svc := assistant.NewService(assistant.Options{
 			DB:              d.DB,
 			AI:              platform.client,
 			Consents:        consent.NewService(d.DB),
-			Profile:         assistant.RecordProfile(healthrecord.NewService(d.DB, nil).WithEngine(engineStates(r, d))), // T-M9-35
+			Profile:         profile, // T-M9-35
 			Photos:          recordShareFiles(d),
 			Bookings:        telemedBookings(d, false),
 			Box:             box,

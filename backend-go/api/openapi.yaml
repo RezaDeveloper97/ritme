@@ -24446,7 +24446,7 @@ paths:
     get:
       tags: [Assistant]
       summary: Health profile shared with the assistant
-      description: "Keys age, life_mode, basics, cycle, pregnancies, conditions, medications, allergies (default age, life_mode, cycle). `data` is what the model may see for a shared key (health record, share audience; pregnancy losses are never included). Nothing reaches the model without the `assistant_profile` consent (`consent.granted`)."
+      description: "Keys age, life_mode, pregnancy, basics, cycle, recent_logs, pregnancies, conditions, medications, allergies, labs (default age, life_mode, pregnancy, cycle, recent_logs; labs is opt-in). `data` is what the model may see for a shared key: health record sections (share audience), the current pregnancy / postpartum status (`pregnancy`: status pregnant | postpartum | none_recorded), a 14-day log summary (`recent_logs`, never notes or custom items) and the latest two lab reports of six months (`labs`, relative dates, no lab name, no hCG, no unconfirmed reads). Pregnancy losses are never included. A department may narrow the keys it sends (age, life_mode and pregnancy always pass). Nothing reaches the model without the `assistant_profile` consent (`consent.granted`)."
       operationId: assistantProfile
       security:
         - {bearerAuth: []}
@@ -24475,7 +24475,7 @@ paths:
               type: object
               required: [shared]
               properties:
-                shared: {type: array, items: {type: string, enum: [age, life_mode, basics, cycle, pregnancies, conditions, medications, allergies]}}
+                shared: {type: array, items: {type: string, enum: [age, life_mode, pregnancy, basics, cycle, recent_logs, pregnancies, conditions, medications, allergies, labs]}}
       responses:
         '200':
           description: OK

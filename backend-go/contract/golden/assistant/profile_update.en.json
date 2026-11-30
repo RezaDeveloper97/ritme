@@ -48,6 +48,12 @@
                 "data": null
               },
               {
+                "key": "pregnancy",
+                "shared": false,
+                "empty": false,
+                "data": null
+              },
+              {
                 "key": "basics",
                 "shared": false,
                 "empty": false,
@@ -83,6 +89,12 @@
                 }
               },
               {
+                "key": "recent_logs",
+                "shared": false,
+                "empty": false,
+                "data": null
+              },
+              {
                 "key": "pregnancies",
                 "shared": false,
                 "empty": false,
@@ -102,6 +114,12 @@
               },
               {
                 "key": "allergies",
+                "shared": false,
+                "empty": false,
+                "data": null
+              },
+              {
+                "key": "labs",
                 "shared": false,
                 "empty": false,
                 "data": null

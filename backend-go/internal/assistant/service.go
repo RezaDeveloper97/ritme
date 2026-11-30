@@ -198,16 +198,25 @@ func (s *Service) Profile(ctx context.Context, userID uint64, keys []string, now
 	return out, nil
 }
 
-// promptProfile is what goes to the model: the shared keys, only with the consent, cleaned.
-func (s *Service) promptProfile(ctx context.Context, userID uint64, now time.Time, locale string) (map[string]any, error) {
+// MissingKey lists, inside the fenced profile, the parts department d could use but does not have: not shared, or
+// shared but empty. The model asks about them when its answer depends on them instead of guessing.
+const MissingKey = "not_known"
+
+// promptProfile is what goes to the model in department d: the keys she shares narrowed by the department, only with
+// the consent, cleaned, plus the list of the department's parts it does not know (MissingKey). Without the consent
+// nothing is sent at all (not even the missing list).
+func (s *Service) promptProfile(ctx context.Context, userID uint64, d store.AssistantDepartment, now time.Time,
+	locale string,
+) (map[string]any, error) {
 	ok, err := s.ProfileConsent(ctx, userID)
 	if err != nil || !ok {
 		return nil, err
 	}
-	keys, err := s.Shared(ctx, userID)
+	shared, err := s.Shared(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
+	keys := promptKeys(shared, d)
 	data, err := s.Profile(ctx, userID, keys, now, locale)
 	if err != nil {
 		return nil, err
@@ -219,7 +228,22 @@ func (s *Service) promptProfile(ctx context.Context, userID uint64, now time.Tim
 		}
 		data[k] = cleanTree(v)
 	}
+	if missing := missingKeys(data, d); len(missing) > 0 {
+		data[MissingKey] = missing
+	}
 	return data, nil
+}
+
+// missingKeys are the keys department d may use that data lacks, in ProfileKeys order.
+func missingKeys(data map[string]any, d store.AssistantDepartment) []string {
+	allowed := promptKeys(ProfileKeys, d)
+	var out []string
+	for _, k := range allowed {
+		if _, ok := data[k]; !ok {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // Create starts a conversation of the user in the department code.
@@ -571,6 +595,8 @@ func systemPrompt(d store.AssistantDepartment, others []string, locale string, d
 	}
 	if len(profile) > 0 {
 		b.WriteString("\n\n## Her profile\n")
+		b.WriteString(profileGuide)
+		b.WriteString("\n")
 		b.WriteString(fence("Profile she chose to share", profile))
 	}
 	return b.String()
@@ -585,7 +611,7 @@ func (s *Service) Prepare(ctx context.Context, c store.AssistantConversation, te
 	if err != nil {
 		return Prepared{}, err
 	}
-	profile, err := s.promptProfile(ctx, c.UserID, now, locale)
+	profile, err := s.promptProfile(ctx, c.UserID, d, now, locale)
 	if err != nil {
 		return Prepared{}, err
 	}

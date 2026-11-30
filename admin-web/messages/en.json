@@ -2749,7 +2749,25 @@
     "save": "Save",
     "create": "Create",
     "close": "Close",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "profileAll": "Send every profile part",
+    "profileAllHint": "Everything the user shares with the assistant reaches this department's model. Turn it off to send only the parts this specialty needs.",
+    "profileParts": "Profile parts this department sends to the model",
+    "profilePartsHint": "These are always sent, as they change almost every answer: {always}. The user's own choice always comes first; this only narrows it.",
+    "profileKey": {
+      "age": "Age",
+      "life_mode": "Life stage",
+      "pregnancy": "Current pregnancy or postpartum",
+      "basics": "Height, weight and blood type",
+      "cycle": "Cycle summary",
+      "recent_logs": "Last 14 days of logs",
+      "pregnancies": "Pregnancy and birth history",
+      "conditions": "Conditions",
+      "medications": "Medications",
+      "allergies": "Allergies",
+      "labs": "Recent lab results",
+      "other": "Other part"
+    }
   },
   "assistantPlayground": {
     "title": "Assistant playground",

@@ -9,7 +9,19 @@ export const TRIAGE_LEVELS = ['self_care', 'non_urgent', 'soon', 'emergency'] as
 export type TriageLevel = (typeof TRIAGE_LEVELS)[number];
 const triage = z.enum(TRIAGE_LEVELS).nullable().catch(null);
 
-export const PROFILE_KEYS = ['age', 'life_mode', 'basics', 'cycle', 'pregnancies', 'conditions', 'medications', 'allergies'] as const;
+export const PROFILE_KEYS = [
+  'age',
+  'life_mode',
+  'pregnancy',
+  'basics',
+  'cycle',
+  'recent_logs',
+  'pregnancies',
+  'conditions',
+  'medications',
+  'allergies',
+  'labs',
+] as const;
 export type ProfileKey = (typeof PROFILE_KEYS)[number];
 
 const text = z.string().nullable().catch(null);
