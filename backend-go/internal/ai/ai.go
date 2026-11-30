@@ -38,6 +38,9 @@ const (
 	// FeatureVoiceSTT is the speech-to-text model slot of voice logging: an internal slot (no route, no credit
 	// cost of its own, hidden from users). A use is charged once, on FeatureVoiceLog, by the route's gate.
 	FeatureVoiceSTT Feature = "voice_stt"
+	// FeatureAssistantPlayground labels the admin assistant playground's calls in the usage log (cost report, daily
+	// cap). It is not a slot: never registered, never charged; the playground pins its routes (WithRoutes).
+	FeatureAssistantPlayground Feature = "assistant_playground"
 )
 
 // Errors every provider maps its failures to.

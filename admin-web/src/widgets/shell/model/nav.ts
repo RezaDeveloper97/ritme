@@ -200,6 +200,8 @@ export const NAV: readonly NavGroup[] = [
       { key: 'aiCreditPacks', href: '/ai/credit-packs', icon: 'tag', cap: 'billing', ready: true },
       { key: 'aiUsage', href: '/ai/usage', icon: 'listOrdered', cap: 'config', ready: true },
       { key: 'assistantDepartments', href: '/assistant/departments', icon: 'idea', role: 'super', ready: true },
+      // The assistant playground: chat with a department, see each answer's cost, check it stays in scope (super only).
+      { key: 'assistantPlayground', href: '/assistant/playground', icon: 'message', role: 'super', ready: true },
     ],
   },
   {

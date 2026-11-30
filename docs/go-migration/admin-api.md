@@ -756,6 +756,31 @@ reasons or message text is exposed; the patient mobile is masked (`0912•••
 The emergency floor (keywords → 115 card, diagnosis guard, base system guard) is code-held and not editable here. Updates
 are audited as `assistant_department.update` with the changed-field flags, never the prompt text.
 
+### 19d. Assistant playground — «آزمایشگاه دستیار»
+
+`internal/assistant/playground.go`, registered in `routes_admin_ai.go`. Super only. A super admin chats with any
+department (inactive or unreviewed ones too), optionally with an unsaved draft of its prompt, on the assistant slot's
+model or any chat model of the catalogue, and sees each answer's control lines and cost. Nothing is stored: the browser
+keeps the transcript. Calls go through `*ai.Client` with the model pinned (`ai.WithRoutes`), are logged in
+`ai_usage_logs` as feature `assistant_playground` (priced, counted against the global daily cap, never charged in
+credits) and audited as `assistant_playground.chat` with the department, model and cost — never the text.
+
+| Method | Path | Role | Body / query | `data` |
+|---|---|---|---|---|
+| GET | `/assistant/playground` | S | — | `{departments:[{id, code, name{}, is_active, needs_review, quick_replies{lang:[]}, system_prompt, guardrails}], models:[{id, code, title, provider, upstream_model, capabilities[], is_active, configured, input_price_milli, output_price_milli}] (chat-capable only), default{model_ids[], usable, credit_cost}, provider, fake, fx_rate (IRR per USD or null), limits{turns, turn, message, system_prompt, guardrails}}` |
+| POST | `/assistant/playground/chat` | S | `department_id`, `model_id?` (null = the assistant slot's primary + fallback), `locale` (reply language code), `draft?` + `system_prompt` (required with draft, ≤ 4000) + `guardrails?` (≤ 2000), `messages:[{role: user\|assistant, text}]` (1–40, each ≤ 8000; the last is a user turn ≤ 2000) | `{reply{kind: assistant\|emergency, text, triage, chips[], scope: in\|out\|null, guardrail, finish, emergency, partial, raw}, usage{attempts:[{provider, model, input_tokens, output_tokens, cost_micros, cost_usd, latency_ms, ok, estimated}], input_tokens, output_tokens, cost_micros, cost_usd, latency_ms}, prompt{system, messages} \| null}` |
+
+The answer is built exactly like the user chat (`Service.Prepare`): base guard, department text, the scope rule, the
+diagnosis note and the emergency floor — an emergency message returns the 115 card (`kind: emergency`, no model call,
+`prompt: null`). Errors: 422 on a field (`messages` when the last turn is not the user's, `model_id` for an unknown /
+non-chat model or a provider without a key, `system_prompt` for an empty draft), 422 `ai_feature_disabled` when the slot
+has no usable model and none was picked, 503 `ai_unavailable` / `ai_budget_exhausted` / `ai_failed`.
+
+The scope rule (every department, user chat included): a department answers only its own subject; a question that is
+mainly another active department's gets a one- or two-sentence redirect naming it, a non-health question a one-sentence
+decline, and a safety concern is always answered. Every answer ends with `[[scope:in]]` or `[[scope:out]]`, which the
+server strips like the other control lines; the playground's scope check reads it.
+
 ## 20. Instructors & courses moderation — «مدرسین و دوره‌ها» (B-N8-08)
 
 Package `internal/admin/learning`, routes `routes_admin_learning.go`, queries `db/queries/admin/learning.sql`, over the
