@@ -37,16 +37,18 @@ p.write_text(s)
 
 p = project / 'app/src/main/AndroidManifest.xml'
 s = p.read_text()
+# ACCESS_NETWORK_STATE: a job that asks for a network cannot be scheduled without it (SecurityException at launch).
+perms = ''.join(f'    <uses-permission android:name="android.permission.{n}"/>\n' for n in
+                ('INTERNET', 'ACCESS_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'SCHEDULE_EXACT_ALARM')
+                if f'permission.{n}"' not in s)
+s = s.replace('    <application\n', perms + '    <application\n', 1)
 if 'PollJobService' not in s:
-    perms = ''.join(f'    <uses-permission android:name="android.permission.{n}"/>\n' for n in
-                    ('INTERNET', 'RECEIVE_BOOT_COMPLETED', 'SCHEDULE_EXACT_ALARM') if f'permission.{n}"' not in s)
-    s = s.replace('    <application\n', perms + '    <application\n', 1)
     s = s.replace('    </application>',
                   '        <service android:name=".PollJobService"\n'
                   '            android:permission="android.permission.BIND_JOB_SERVICE"\n'
                   '            android:exported="false" />\n'
                   '        <receiver android:name=".ReminderReceiver" android:exported="false" />\n'
                   '    </application>', 1)
-    p.write_text(s)
+p.write_text(s)
 print(f'native channel applied: {project.name} host={host} api={api}')
 PY

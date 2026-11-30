@@ -79,14 +79,18 @@ final class NativeChannel {
 
     /** Called on every launch: keep the timer armed and ask once now (the user may have just signed in). */
     static void start(Context ctx) {
-        schedule(ctx, prefs(ctx).getInt(KEY_PERIOD, DEFAULT_PERIOD_S), false);
-        JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-        if (js == null) return;
-        js.schedule(new JobInfo.Builder(JOB_NOW, new ComponentName(ctx, PollJobService.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setMinimumLatency(15000) // after the web app had time to bind the secret
-                .setOverrideDeadline(60000)
-                .build());
+        try {
+            schedule(ctx, prefs(ctx).getInt(KEY_PERIOD, DEFAULT_PERIOD_S), false);
+            JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js == null) return;
+            js.schedule(new JobInfo.Builder(JOB_NOW, new ComponentName(ctx, PollJobService.class))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setMinimumLatency(15000) // after the web app had time to bind the secret
+                    .setOverrideDeadline(60000)
+                    .build());
+        } catch (RuntimeException ignored) {
+            // The channel is an extra: a phone that refuses the job must still open the app.
+        }
     }
 
     /** Arm the periodic poll. An already armed timer with the same period is left alone: re-arming restarts it. */
