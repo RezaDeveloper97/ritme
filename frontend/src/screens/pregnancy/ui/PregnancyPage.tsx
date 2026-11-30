@@ -17,7 +17,6 @@ import { Link, type Locale, useDirection } from '@/shared/i18n';
 import { pilot } from '@/shared/pilot';
 import { openSheet } from '@/shared/sheet';
 import {
-  formatDayMonth,
   formatLongDate,
   formatNumber,
   formatWeekday,
@@ -78,59 +77,42 @@ function Header({ t }: { t: T }) {
 }
 
 // ── Ring + status pills ────────────────────────────────────────
-/** The week leads (that is how a pregnancy is counted); days to birth and the due date sit under it, and the
- *  date chip is the way to edit the calculation basis — no separate due-date card. */
+/** The week leads (that is how a pregnancy is counted) and days to birth sit under it. Under the ring, next to the
+ *  trimester, the estimated due date is a pill that opens «ویرایش تاریخ بارداری» — no separate due-date card. */
 function RingHero({ data, t }: { data: PregnancyToday; t: T }) {
   const locale = useLocale() as Locale;
   const week = data.progress.week;
   const due = data.due;
   const days = due?.daysLeft ?? null;
   const dueText = due ? due.dateLabel ?? formatLongDate(fromApiDate(due.date), locale) : null;
-  const dueShort = due ? formatDayMonth(fromApiDate(due.date), locale) : null;
   const trimester = data.trimester as 1 | 2 | 3 | null;
-  const level = data.confidence.level;
-  const levelText = level ? t(`common.confidence.levels.${level}`) : null;
-  const weekText = t('common.weekOf', { week, total: V2_TERM_WEEKS });
+  const age = t('common.age', { weeks: data.age.weeks, days: data.age.days });
   const label = [
-    days != null ? t('today.ringLabel', { week, total: V2_TERM_WEEKS, days }) : weekText,
-    t('common.age', { weeks: data.age.weeks, days: data.age.days }),
+    days != null ? t('today.ringLabel', { week, total: V2_TERM_WEEKS, days }) : t('common.weekOf', { week, total: V2_TERM_WEEKS }),
+    age,
   ].join(t('common.separator'));
   return (
     <>
-      <WeekRing
-        week={week}
-        label={label}
-        action={
-          <Link
-            href="/pregnancy/setup"
-            className="pgn-ring-due"
-            aria-label={dueText ? t('today.ring.editDue', { date: dueText }) : t('setup.editBasis')}
-            {...pilot('preg.setup-edit')}
-          >
-            <span className="pgn-ring-due-pill">
-              {dueShort ?? t('setup.editBasis')}
-              <Icon name="pen" size={13} strokeWidth={2} />
-            </span>
-          </Link>
-        }
-      >
+      <WeekRing week={week} label={label}>
         <span className="pgn-ring-week">{t('today.ring.eyebrow')}</span>
         <span className="pgn-ring-num">{formatNumber(week, locale)}</span>
-        <span className="pgn-ring-cap">{t('common.age', { weeks: data.age.weeks, days: data.age.days })}</span>
+        <span className="pgn-ring-cap">{age}</span>
         {days != null && <span className="pgn-ring-sub">{t('today.ring.daysLeft', { days })}</span>}
       </WeekRing>
-      {(trimester || levelText) && (
-        <div className="pgn-pills">
-          {trimester && <span className="pgn-opill nb-tone-bloom">{t(`common.trimester.${trimester}`)}</span>}
-          {levelText && (
-            <span className="pgn-opill nb-tone-warm">
-              {data.uncertaintyDays != null
-                ? t('common.confidence.withRange', { level: levelText, days: data.uncertaintyDays })
-                : t('common.confidence.label', { level: levelText })}
-            </span>
-          )}
-        </div>
-      )}
+      <div className="pgn-pills">
+        {trimester && <span className="pgn-opill nb-tone-bloom">{t(`common.trimester.${trimester}`)}</span>}
+        <Link
+          href="/pregnancy/dates"
+          className="pgn-due-pill"
+          aria-label={dueText ? t('today.ring.editDue', { date: dueText }) : t('setup.editBasis')}
+          {...pilot('preg.setup-edit')}
+        >
+          <span className="pgn-opill nb-tone-warm">
+            {dueText ? t('today.ring.dueDate', { date: dueText }) : t('setup.editBasis')}
+            <Icon name="pen" size={12} strokeWidth={2.2} />
+          </span>
+        </Link>
+      </div>
     </>
   );
 }

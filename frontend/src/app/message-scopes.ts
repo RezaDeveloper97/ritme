@@ -137,6 +137,7 @@ export const ROUTE_NAMESPACES = {
   pregnancyCalendar: ['care', 'common', 'nav', 'pregnancyV2'],
   pregnancyOnboarding: ['common', 'onboarding', 'pregnancy', 'pregnancyV2'],
   pregnancySetup: ['common', 'onboarding', 'pregnancy', 'pregnancyV2'],
+  pregnancyDates: ['common', 'onboarding.flow', 'pregnancyV2.dates'], // /pregnancy/dates: re-date a running pregnancy (the dating form of widgets/pregnancy-dating)
   reminders: ['care', 'common'],
   reminderMedForm: ['care', 'common', 'companions', 'pwa'], // pwa: features/push-notifications explainer sheet (medication form only)
   reminderForm: ['care', 'common', 'companions'], // B-N4-06 medication / appointment forms: «ثبت برای چه کسی؟» (entities/companion barrel)

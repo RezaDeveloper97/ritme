@@ -64,9 +64,14 @@ function marksInSource(): Marks {
     const whole = [
       ...source.matchAll(/\bpilot\(\s*'([^']+)'/g),
       ...source.matchAll(/data-pilot="([^"]+)"/g),
-      ...source.matchAll(/\bpilot[A-Za-z]*=\{?\s*["']([^"']+)["']/g),
+      ...source.matchAll(/\bpilot(?!Area\b)[A-Za-z]*=\{?\s*["']([^"']+)["']/g),
     ].map((m) => m[1]);
-    const starts = [...source.matchAll(/\bpilot\(\s*`([^`$]+)\$\{/g), ...source.matchAll(/\bpilot[A-Za-z]*=\{\s*`([^`$]+)\$\{/g)].map((m) => m[1]);
+    const starts = [
+      ...source.matchAll(/\bpilot\(\s*`([^`$]+)\$\{/g),
+      ...source.matchAll(/\bpilot[A-Za-z]*=\{\s*`([^`$]+)\$\{/g),
+      // A form that names its controls `<area>-<id>` (widgets/pregnancy-dating) takes the area, not an id.
+      ...[...source.matchAll(/\bpilotArea=\{?\s*["']([^"']+)["']/g)].map((m) => [m[0], `${m[1]}-`]),
+    ].map((m) => m[1]);
     if (/(^|\/)pilot-targets\.ts$/.test(rel)) {
       whole.push(...[...source.matchAll(/'([a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+)'/g)].map((m) => m[1]));
       starts.push(...[...source.matchAll(/`([a-z][a-z0-9.-]*:)\$\{/g)].map((m) => m[1]));

@@ -413,6 +413,23 @@ export function useDeactivatePregnancy() {
 }
 
 /**
+ * PUT /pregnancy/profile — re-date a running pregnancy (the «edit dates» screen). The server recomputes the
+ * confidence, the due date and the engine revision; every pregnancy read and the daily messages depend on them.
+ */
+export function useUpdatePregnancyProfile() {
+  const queryClient = useQueryClient();
+  return useMutation<void, unknown, Partial<OnboardingInput>>({
+    mutationFn: async (input) => {
+      await apiClient.put('/pregnancy/profile', compact(input));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ['message'] });
+    },
+  });
+}
+
+/**
  * POST /pregnancy/onboarding — supply dating + history; returns the profile and
  * the server's `dating` decision (the ACOG re-dating comparison when the profile
  * holds both an LMP and a scan, D-169).

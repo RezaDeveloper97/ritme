@@ -45,6 +45,7 @@
 | `/analysis/fertility` | تحلیل باروری | ttc |
 | `/pregnancy/calendar` | تقویم بارداری | — |
 | `/pregnancy/setup` | تنظیم بارداری | — |
+| `/pregnancy/dates` | ویرایش تاریخ بارداری | — |
 | `/pregnancy/kicks` | شمارش ضربه | — |
 | `/pregnancy/contractions` | زمان‌سنج انقباض | — |
 | `/postpartum` | بعد از زایمان | postpartum |
@@ -347,6 +348,18 @@
 | `preg.setup-review` | action | رفتن به مرور اطلاعات | route `/pregnancy/setup` | yes | — |
 | `preg.setup-finish` | action | ثبت و پایان تنظیم | route `/pregnancy/setup` | yes | — |
 | `preg.setup-change-basis` | action | تغییر مبنای محاسبه | route `/pregnancy/setup` | yes | — |
+| `preg.dates-basis` | single | مبنای محاسبه‌ی بارداری | route `/pregnancy/dates` | — | `lmp` `ultrasound` `due` `week` |
+| `preg.dates-date-open:lmp` | action | باز کردن تاریخ آخرین پریود | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date:lmp` | date | اولین روز آخرین پریود | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date-open:scan` | action | باز کردن تاریخ سونوگرافی | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date:scan` | date | تاریخ سونوگرافی | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date-open:due` | action | باز کردن تاریخ زایمان | route `/pregnancy/dates` | yes | — |
+| `preg.dates-date:due` | date | تاریخ احتمالی زایمان | route `/pregnancy/dates` | yes | — |
+| `preg.dates-weeks:ultrasound` | integer | هفته در سونوگرافی | route `/pregnancy/dates` | yes | — |
+| `preg.dates-days:ultrasound` | integer | روز در سونوگرافی | route `/pregnancy/dates` | yes | — |
+| `preg.dates-weeks:week` | integer | هفته‌ی فعلی بارداری | route `/pregnancy/dates` | yes | — |
+| `preg.dates-days:week` | integer | روز فعلی بارداری | route `/pregnancy/dates` | yes | — |
+| `preg.dates-save` | action | ذخیره‌ی تاریخ بارداری | route `/pregnancy/dates` | — | — |
 | `baby.feed-child` | single | انتخاب بچه | — | — | — |
 | `baby.feed-type:*` | action | — | — | — | — |
 | `baby.feed-side:*` | action | — | — | — | — |

@@ -84,6 +84,7 @@ export {
   useConfirmPregnancy,
   useDeactivatePregnancy,
   useCompleteOnboarding,
+  useUpdatePregnancyProfile,
 } from './api/queries';
 
 // ── v2 (M7, `/pregnancy/v2/*`) — alongside v1 until the screens switch ──

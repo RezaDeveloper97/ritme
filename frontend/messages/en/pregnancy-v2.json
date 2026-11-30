@@ -169,7 +169,8 @@
     "ring": {
       "eyebrow": "Week",
       "daysLeft": "{days, number} days to go",
-      "editDue": "Estimated due date {date}, edit the calculation basis"
+      "dueDate": "Estimated due date {date}",
+      "editDue": "Estimated due date {date}, edit"
     }
   },
   "week": {
@@ -369,5 +370,11 @@
       "urgent": "Something not to ignore; comes with a way to get in touch."
     },
     "disclaimer": "None of these messages is a medical diagnosis. You can reduce or turn off reminders in settings."
+  },
+  "dates": {
+    "title": "Edit pregnancy dates",
+    "subtitle": "Change the calculation basis; your week and estimated due date are worked out again.",
+    "save": "Save",
+    "saveError": "Couldn't save. Please try again."
   }
 }
