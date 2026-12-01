@@ -40,7 +40,6 @@
   "loading": "Loading",
   "retry": "Try again",
   "history": {
-    "title": "My cycles",
     "subtitle": "{n, plural, =0 {No complete cycle yet} one {Last # cycle} other {Last # cycles}}",
     "stats": {
       "cycle": "Cycle length",
@@ -62,20 +61,30 @@
     "range": "{from} – {to}",
     "days": "days",
     "barLabel": "{length, plural, one {# day} other {# days}}, period {period, plural, one {# day} other {# days}}",
-    "outOfRange": "Outside your usual range",
     "listLabel": "Recent cycles",
     "symptomPattern": "Symptom patterns across cycles",
     "legend": {
       "period": "Period",
-      "cycle": "Cycle length",
-      "outOfRange": "Outside usual range"
+      "cycle": "Whole cycle",
+      "band": "Your usual range ({min, number}–{max, number} days)"
     },
     "addPrevious": "Add previous cycles",
     "empty": {
       "title": "No cycles logged yet",
       "body": "Log your past periods to see cycle lengths, variation and regularity here."
     },
-    "error": "Your cycles couldn't be loaded right now."
+    "error": "Your cycles couldn't be loaded right now.",
+    "listTitle": "Cycles",
+    "currentDay": "Day <b>{n, number}</b>",
+    "predicted": "forecast: about {n, number} days",
+    "periodDays": "Period {n, plural, one {# day} other {# days}}",
+    "periodOngoing": "Period still going",
+    "side": {
+      "shorter": "Shorter than usual",
+      "longer": "Longer than usual",
+      "out": "Outside your usual range"
+    },
+    "symptomPatternSub": "See which days of your cycle each symptom tends to return on."
   },
   "symptoms": {
     "title": "Symptom patterns",

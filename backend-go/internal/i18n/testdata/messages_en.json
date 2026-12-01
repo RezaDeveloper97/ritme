@@ -223,20 +223,6 @@
      "6m": "6 months",
      "1y": "1 year"
     },
-    "filterLabel": "Analysis categories",
-    "categories": {
-     "all": "All",
-     "cycle": "Cycle",
-     "symptoms": "Symptoms",
-     "moodSleep": "Mood & sleep",
-     "body": "Body",
-     "labs": "Labs"
-    },
-    "groups": {
-     "cycle": "Cycle",
-     "symptomsMood": "Symptoms & mood",
-     "bodyLabs": "Body & labs"
-    },
     "topFinding": "Top finding · {range}",
     "loading": "Loading your analysis",
     "updating": "Updating",
@@ -250,16 +236,16 @@
      "body": "Log your period, symptoms and mood each day and your body’s patterns will show up here.",
      "cta": "Log today"
     },
-    "noFilterMatch": "No cards in this category.",
     "cycle": {
      "title": "Cycle & period length",
-     "median": "day median",
-     "medianPeriod": "day median · period {days} days",
      "regular": "Regular",
      "irregular": "Irregular",
      "notReady": "At least 2 complete cycles are needed to show your median cycle length.",
      "monthAbbrLength": "3",
-     "chart": "Length of the last {count} cycles, oldest first: {list} days"
+     "chart": "Length of the last {count} cycles, oldest first: {list} days",
+     "unit": "days",
+     "statCycle": "Cycle length · median",
+     "statPeriod": "Period length · median"
     },
     "period": {
      "title": "Periods & cycle history",
@@ -341,13 +327,20 @@
     },
     "unlock": "Unlock with Plus",
     "trends": {
-     "title": "Patterns & trends",
-     "sub": "Built from your daily logs over the range you pick."
+     "title": "Patterns & trends"
+    },
+    "pending": {
+     "title": "Opens as you log more",
+     "sub": "These analyses don't have enough data yet."
+    },
+    "plus": {
+     "title": "More analyses",
+     "sub": "Ritme Plus opens these too."
     }
    },
    "tabs": {
-    "label": "Analysis or history",
-    "analysis": "Analysis",
+    "label": "Overview or history",
+    "analysis": "Overview",
     "history": "History"
    },
    "detail": {
@@ -1483,7 +1476,8 @@
     "shop": "Shop",
     "shop_cart": "Cart",
     "shop_checklist": "Shopping checklist",
-    "profile_orders": "My orders"
+    "profile_orders": "My orders",
+    "pregnancy_dates": "Edit pregnancy dates"
    },
    "sheets": {
     "log": "Daily log",
@@ -1502,7 +1496,6 @@
    },
    "targets": {
     "logSave": "Save the daily log",
-    "navLog": "Log button",
     "sheetClose": "Close the panel",
     "navTab": "Bottom bar tab",
     "log_panel_pain": "Pain details",
@@ -1568,9 +1561,7 @@
     "home_period_not_yet": "Not yet",
     "home_period_ended": "My period ended",
     "home_period_still_going": "Still going",
-    "home_edit_period": "Edit period",
     "analysis_report": "Monthly report",
-    "analysis_filter": "Analysis category filter",
     "analysis_log": "Log a day (from analysis)",
     "analysis_month_prev": "Previous month report",
     "analysis_month_next": "Next month report",
@@ -2324,7 +2315,6 @@
     "lesson_seek": "Seek in lesson",
     "lesson_notes": "Lesson notes",
     "search_query": "Search the app",
-    "services_search": "Search services",
     "articles_search": "Search articles",
     "articles_more": "More articles",
     "companion_mute": "Mute suggestions",
@@ -2564,7 +2554,8 @@
     "cycle_settings_edit_weight": "Edit weight",
     "cycle_settings_edit_height": "Edit height",
     "notif_days_before": "Days before period to remind",
-    "notif_reminder_pill": "Birth control pill reminder"
+    "notif_reminder_pill": "Birth control pill reminder",
+    "preg_dates_save": "Save pregnancy dates"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -6176,7 +6167,6 @@
    "loading": "Loading",
    "retry": "Try again",
    "history": {
-    "title": "My cycles",
     "subtitle": "{n, plural, =0 {No complete cycle yet} one {Last # cycle} other {Last # cycles}}",
     "stats": {
      "cycle": "Cycle length",
@@ -6198,20 +6188,30 @@
     "range": "{from} – {to}",
     "days": "days",
     "barLabel": "{length, plural, one {# day} other {# days}}, period {period, plural, one {# day} other {# days}}",
-    "outOfRange": "Outside your usual range",
     "listLabel": "Recent cycles",
     "symptomPattern": "Symptom patterns across cycles",
     "legend": {
      "period": "Period",
-     "cycle": "Cycle length",
-     "outOfRange": "Outside usual range"
+     "cycle": "Whole cycle",
+     "band": "Your usual range ({min, number}–{max, number} days)"
     },
     "addPrevious": "Add previous cycles",
     "empty": {
      "title": "No cycles logged yet",
      "body": "Log your past periods to see cycle lengths, variation and regularity here."
     },
-    "error": "Your cycles couldn't be loaded right now."
+    "error": "Your cycles couldn't be loaded right now.",
+    "listTitle": "Cycles",
+    "currentDay": "Day <b>{n, number}</b>",
+    "predicted": "forecast: about {n, number} days",
+    "periodDays": "Period {n, plural, one {# day} other {# days}}",
+    "periodOngoing": "Period still going",
+    "side": {
+     "shorter": "Shorter than usual",
+     "longer": "Longer than usual",
+     "out": "Outside your usual range"
+    },
+    "symptomPatternSub": "See which days of your cycle each symptom tends to return on."
    },
    "symptoms": {
     "title": "Symptom patterns",
@@ -7102,9 +7102,7 @@
     "periodDay": "Day {n, number}",
     "usually": "Usually {n, plural, one{# day} other{# days}}",
     "cycleDay": "Cycle day {n, number}",
-    "editPeriod": "Edit period",
     "noData": "No period yet",
-    "logPeriod": "Log period",
     "noPrediction": "Forecast",
     "noPredictionValue": "Not yet",
     "thisDay": "This day",
@@ -12499,7 +12497,8 @@
     "ring": {
      "eyebrow": "Week",
      "daysLeft": "{days, number} days to go",
-     "editDue": "Estimated due date {date}, edit the calculation basis"
+     "dueDate": "Estimated due date {date}",
+     "editDue": "Estimated due date {date}, edit"
     }
    },
    "week": {
@@ -12534,9 +12533,6 @@
     },
     "bodyTitle": "You might feel these this week",
     "logToday": "Log today's symptoms",
-    "reviewedBy": "Reviewed by {name}",
-    "sources": "Sources",
-    "notReviewed": "Awaiting specialist review",
     "empty": "This week's content isn't ready yet.",
     "illustration": "Approximate size of your baby",
     "headerTitle": "Pregnancy — week {week}",
@@ -12699,6 +12695,12 @@
      "urgent": "Something not to ignore; comes with a way to get in touch."
     },
     "disclaimer": "None of these messages is a medical diagnosis. You can reduce or turn off reminders in settings."
+   },
+   "dates": {
+    "title": "Edit pregnancy dates",
+    "subtitle": "Change the calculation basis; your week and estimated due date are worked out again.",
+    "save": "Save",
+    "saveError": "Couldn't save. Please try again."
    }
   },
   "profile": {
@@ -13707,7 +13709,11 @@
     "docCount": "{count, plural, =1 {# document} other {# documents}}"
    },
    "checkups": {
-    "title": "Routine checkups & medication reminders"
+    "title": "Routine checkups & medication reminders",
+    "heading": "Checkups & reminders",
+    "checkup": "Periodic checkups",
+    "medication": "Medication reminders",
+    "doctor": "Doctor reminders"
    },
    "programs": {
     "title": "Care programs",

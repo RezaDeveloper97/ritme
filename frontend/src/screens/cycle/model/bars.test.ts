@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { barGeometry, barScale, heatLevel, heatRuns, typicalBands } from './bars';
+import { barGeometry, barScale, heatLevel, heatRuns, rangeBand, rangeSide, typicalBands } from './bars';
 import type { CycleHistoryRow } from './schema';
 
 const row = (length: number, periodDays = 5, isCurrent = false): CycleHistoryRow => ({
@@ -59,5 +59,26 @@ describe('typicalBands', () => {
     expect(b.fertile).toEqual(fertile);
     expect(b.pms).toEqual(pms);
     expect(b.ovulation).toBe(O);
+  });
+});
+
+describe('rangeBand', () => {
+  it('spans the usual range with half a day of room on each side', () => {
+    const band = rangeBand({ min: 27, max: 31 }, 35);
+    expect(band.start).toBeCloseTo((26.5 / 35) * 100);
+    expect(band.size).toBeCloseTo((5 / 35) * 100);
+  });
+  it('stays on the track', () => {
+    const band = rangeBand({ min: 30, max: 40 }, 35);
+    expect(band.start + band.size).toBe(100);
+  });
+});
+
+describe('rangeSide', () => {
+  it('says which way a cycle misses the usual range', () => {
+    expect(rangeSide(26, { min: 27, max: 31 })).toBe('shorter');
+    expect(rangeSide(33, { min: 27, max: 31 })).toBe('longer');
+    expect(rangeSide(29, { min: 27, max: 31 })).toBe('out');
+    expect(rangeSide(33, null)).toBe('out');
   });
 });

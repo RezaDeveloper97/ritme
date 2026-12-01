@@ -1,38 +1,8 @@
 import type { AnalysisSummary } from '@/entities/analysis';
 
-/** Hub cards, in An_Hub order. */
+/** Hub cards, in reading order. */
 export const HUB_CARDS = ['cycle', 'recentCycles', 'symptoms', 'moodByPhase', 'sleepMood', 'weight', 'vitals', 'labs'] as const;
 export type HubCard = (typeof HUB_CARDS)[number];
-
-/** The filter chips «همه · سیکل · علائم · حال و خواب · بدن · آزمایش». */
-export const HUB_CATEGORIES = ['all', 'cycle', 'symptoms', 'moodSleep', 'body', 'labs'] as const;
-export type HubCategory = (typeof HUB_CATEGORIES)[number];
-
-/** The headed groups the cards sit in («سیکل», «علائم و حال», «بدن و آزمایش»). */
-export const HUB_GROUPS = ['cycle', 'symptomsMood', 'bodyLabs'] as const;
-export type HubGroup = (typeof HUB_GROUPS)[number];
-
-const CARD_CATEGORY: Record<HubCard, Exclude<HubCategory, 'all'>> = {
-  cycle: 'cycle',
-  recentCycles: 'cycle',
-  symptoms: 'symptoms',
-  moodByPhase: 'moodSleep',
-  sleepMood: 'moodSleep',
-  weight: 'body',
-  vitals: 'body',
-  labs: 'labs',
-};
-
-const CARD_GROUP: Record<HubCard, HubGroup> = {
-  cycle: 'cycle',
-  recentCycles: 'cycle',
-  symptoms: 'symptomsMood',
-  moodByPhase: 'symptomsMood',
-  sleepMood: 'symptomsMood',
-  weight: 'bodyLabs',
-  vitals: 'bodyLabs',
-  labs: 'bodyLabs',
-};
 
 /**
  * Which life-stage hub `/analysis` shows. cycle / teen / menopause use this
@@ -70,18 +40,45 @@ export function asksForCycles(variant: HubVariant): boolean {
   return variant !== 'menopause';
 }
 
-/** Chips worth offering: «همه» plus every category that has a visible card. */
-export function availableCategories(cards: readonly HubCard[]): HubCategory[] {
-  const present = new Set(cards.map((c) => CARD_CATEGORY[c]));
-  return HUB_CATEGORIES.filter((c) => c === 'all' || present.has(c));
+/**
+ * What a card has to show: `ready` = a real result (drawn in full), `pending` = not enough logged yet (one
+ * line saying what is missing), `locked` = a Plus analysis the user isn't entitled to.
+ */
+export type CardState = 'ready' | 'pending' | 'locked';
+
+export function cardState(card: HubCard, summary: AnalysisSummary): CardState {
+  const s = summary.sections;
+  if (s[card].locked) return 'locked';
+  switch (card) {
+    case 'cycle':
+      // The bars are worth showing even before a median exists.
+      return (s.cycle.ready && s.cycle.data?.medianCycle != null) || (s.cycle.data?.bars.length ?? 0) > 0 ? 'ready' : 'pending';
+    case 'recentCycles':
+      return s.recentCycles.ready && (s.recentCycles.data?.length ?? 0) > 0 ? 'ready' : 'pending';
+    case 'symptoms':
+      return (s.symptoms.data?.top.length ?? 0) > 0 || s.symptoms.data?.highlight ? 'ready' : 'pending';
+    case 'moodByPhase':
+      return s.moodByPhase.ready && (s.moodByPhase.data?.phases.length ?? 0) > 0 ? 'ready' : 'pending';
+    case 'sleepMood':
+      return s.sleepMood.ready && s.sleepMood.data ? 'ready' : 'pending';
+    case 'weight':
+      return s.weight.ready && s.weight.data?.current != null ? 'ready' : 'pending';
+    case 'vitals':
+      return s.vitals.ready && s.vitals.data ? 'ready' : 'pending';
+    case 'labs':
+      // Lab trends have no hub body yet (B-N6-06): the card only points at the labs screen.
+      return 'pending';
+  }
 }
 
-/** The visible cards grouped under their headings for `category`, empty groups dropped. */
-export function groupCards(cards: readonly HubCard[], category: HubCategory): Array<{ group: HubGroup; cards: HubCard[] }> {
-  const shown = cards.filter((c) => category === 'all' || CARD_CATEGORY[c] === category);
-  return HUB_GROUPS.map((group) => ({ group, cards: shown.filter((c) => CARD_GROUP[c] === group) })).filter(
-    (g) => g.cards.length > 0,
-  );
+/**
+ * The hub's three shelves, each in card order: results first, then what more logging would open, then what
+ * Plus would — so a screen is never mostly empty cards.
+ */
+export function shelveCards(cards: readonly HubCard[], summary: AnalysisSummary): Record<CardState, HubCard[]> {
+  const shelves: Record<CardState, HubCard[]> = { ready: [], pending: [], locked: [] };
+  for (const card of cards) shelves[cardState(card, summary)].push(card);
+  return shelves;
 }
 
 /** «−۰٫۶» style signed delta, one decimal (U+2212 minus, as the artboards print it). */

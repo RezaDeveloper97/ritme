@@ -29,7 +29,7 @@ export default async function AnalysisRoute({ params, searchParams }: Props) {
         pregnancyHub={<AnalysisPregnancyHub />}
         postpartumHub={<AnalysisPostpartumHub />}
         historyPanel={<CycleHistoryPanel />}
-        predictions={<CyclePredictions />}
+        predictions={<CyclePredictions hideLength />}
         initialTab={analysisTabOf(tab)}
       />
     </RouteMessages>
