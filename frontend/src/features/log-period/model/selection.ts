@@ -78,6 +78,16 @@ export function toggleDay(prev: PeriodSelection, iso: string, periodDuration: nu
   return { selected, suggested };
 }
 
+/**
+ * «ثبت پریود» from Today (user request, 2026-12-01): the editor opens as if the user had already tapped `iso` —
+ * today selected plus the rest of her usual length suggested — so she only confirms. A day that is already part
+ * of a period (logged or suggested) is left as it is: a tap there would clear or trim it.
+ */
+export function preselectDay(prev: PeriodSelection, iso: string, periodDuration: number): PeriodSelection {
+  if (prev.selected.has(iso) || prev.suggested.has(iso)) return prev;
+  return toggleDay(prev, iso, periodDuration);
+}
+
 /** Contiguous runs of the given days, chronological. */
 export function toSegments(days: Iterable<string>): PeriodSegment[] {
   const segments: PeriodSegment[] = [];

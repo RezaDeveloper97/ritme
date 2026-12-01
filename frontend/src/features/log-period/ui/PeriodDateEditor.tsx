@@ -29,6 +29,7 @@ import { usePeriodHistory, useReconcilePeriods } from '../api/mutations';
 import {
   focusRun,
   isoRange,
+  preselectDay,
   runStarts,
   seedSelection,
   toggleDay,
@@ -64,6 +65,11 @@ interface PeriodDateEditorProps {
    * was requested, otherwise `edit`.
    */
   intent?: 'start' | 'edit';
+  /**
+   * Open with today already tapped (today + the usual length suggested), so a quick «ثبت پریود» is one confirm.
+   * Ignored when today is already part of a period.
+   */
+  preselectToday?: boolean;
 }
 
 /**
@@ -79,7 +85,7 @@ interface PeriodDateEditorProps {
  * Health data never leaves this component's calls (CLAUDE.md §11); all copy is
  * i18n'd and every offset is logical (§6, §12).
  */
-export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent }: PeriodDateEditorProps) {
+export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent, preselectToday }: PeriodDateEditorProps) {
   const t = useTranslations('logPeriod');
   const locale = useLocale() as Locale;
   const rtl = useDirection() === 'rtl';
@@ -112,7 +118,7 @@ export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent }
   // Re-seed whenever the editor opens (dropping unsaved edits) or the logged
   // data changes; nothing renders while closed, so seeding then is free.
   useEffect(() => {
-    setSel(seeded);
+    setSel(open && preselectToday ? preselectDay(seeded, todayIso, periodDuration) : seeded);
     if (open) {
       reconcile.reset();
       spotting.reset();
@@ -120,7 +126,7 @@ export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent }
     }
     // Mutations are stable from react-query; only re-seed on open/data change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, seeded]);
+  }, [open, seeded, preselectToday]);
 
   const mode = intent ?? (initialView || seeded.selected.has(todayIso) ? 'edit' : 'start');
   const union = useMemo(() => new Set([...sel.selected, ...sel.suggested]), [sel]);

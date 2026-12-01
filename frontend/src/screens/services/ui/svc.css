@@ -14,18 +14,6 @@
 
 .svc-sec-sub { margin: 0; font-size: 11.5px; font-weight: 600; color: var(--text-2); }
 
-.svc-search {
-  display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px;
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
-  color: var(--text-2); font-size: 13.5px; font-weight: 600; text-decoration: none;
-}
-
-.svc-search-icon { flex-shrink: 0; color: var(--text-2); }
-
-.svc-search-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.svc-search:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-
 .svc-booking {
   display: flex; align-items: center; gap: 12px; padding: 14px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
@@ -90,15 +78,6 @@
 .svc-program { width: 150px; flex-shrink: 0; padding: 14px; border-radius: 22px; scroll-snap-align: start; }
 
 .svc-program .svc-tile-sub { font-weight: 600; line-height: 1.6; }
-
-.svc-inline-link {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0 0; padding: 0 4px;
-  font-size: 12.5px; font-weight: 800; color: var(--brand); text-decoration: none; align-self: flex-start;
-}
-
-.svc-inline-link.is-soon { color: var(--text-2); }
-
-.svc-inline-link:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
 
 .svc-map { position: relative; height: 150px; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); }
 
@@ -194,7 +173,6 @@ a.svc-map-pill:focus-visible { outline: 3px solid var(--brand); outline-offset: 
 
 .svc-skel { display: flex; flex-direction: column; gap: 18px; padding: 0 var(--gutter-form); }
 
-.svc-skel-search { height: 50px; border-radius: 18px; }
 
 .svc-skel-tile { height: 112px; }
 

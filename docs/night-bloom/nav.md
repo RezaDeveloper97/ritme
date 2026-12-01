@@ -4,7 +4,7 @@ Implemented by **B-N1-04** (`frontend/src/widgets/bottom-nav`). Source artboards
 `Me_Hub`, `v17_Main`, `PregFull_Main/Week`, `v15_Main`, `v16_ChildHome`, `v19_Main`, `v19_TTC_Calendar`.
 
 > **Update 2026-11-30 (user request):** the centre FAB (+) is removed. The nav is now
-> **امروز · mode tab · تحلیل · خدمات · من**; the log sheet (`?sheet=log`) opens from home «ثبت امروز» → «علائم»
+> **امروز · mode tab · خدمات · تحلیل · من**; the log sheet (`?sheet=log`) opens from home «ثبت امروز» → «علائم»
 > (plus the calendar and analysis log buttons). Services hubs light «خدمات». The FAB rows and the «FAB opens»
 > column below are history.
 

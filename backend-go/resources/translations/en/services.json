@@ -32,7 +32,11 @@
     "docCount": "{count, plural, =1 {# document} other {# documents}}"
   },
   "checkups": {
-    "title": "Routine checkups & medication reminders"
+    "title": "Routine checkups & medication reminders",
+    "heading": "Checkups & reminders",
+    "checkup": "Periodic checkups",
+    "medication": "Medication reminders",
+    "doctor": "Doctor reminders"
   },
   "programs": {
     "title": "Care programs",

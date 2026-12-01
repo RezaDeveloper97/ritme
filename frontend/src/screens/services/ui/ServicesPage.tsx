@@ -20,11 +20,10 @@ import { NotificationBell } from '@/widgets/notification-bell';
 import {
   BookingCard,
   CareGrid,
-  CheckupsLink,
+  CheckupsGrid,
   LearningCard,
   MotherChildCard,
   ProgramsRow,
-  SearchLink,
   ShopCard,
   SosCard,
 } from './sections';
@@ -53,7 +52,6 @@ export function ServicesPage() {
         {hub.isPending ? (
           <>
             <SkeletonGroup label={t('loading')} className="svc-skel">
-              <Skeleton shape="block" className="svc-skel-search" />
               <div className="svc-grid">
                 {Array.from({ length: 6 }, (_, i) => (
                   <Skeleton key={i} shape="card" className="svc-skel-tile" />
@@ -83,7 +81,7 @@ export function ServicesPage() {
   );
 }
 
-/** Sections that carry content (search and the emergency card alone count as an empty hub). */
+/** Sections that carry content (search — never shown — and the emergency card alone count as an empty hub). */
 function hasContent(section: ServiceSection, hub: ServicesHub): boolean {
   switch (section.code) {
     case 'booking':
@@ -136,7 +134,7 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
       {iaOrderedSections(hub.sections).map((section) => {
         switch (section.code) {
           case 'search':
-            return <SearchLink key={section.code} section={section} />;
+            return null; // the search bar was removed from «خدمات» (user request, 2026-12-01)
           case 'booking':
             return hub.upcomingBooking ? (
               <BookingCard key={section.code} booking={hub.upcomingBooking} locale={locale} />
@@ -144,7 +142,7 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
           case 'care':
             return hub.care.length ? <CareGrid key={section.code} section={section} tiles={hub.care} /> : null;
           case 'checkups':
-            return <CheckupsLink key={section.code} section={section} />;
+            return <CheckupsGrid key={section.code} section={section} remindersOn={modules.reminders} />;
           case 'programs':
             return hub.programs.length ? (
               <ProgramsRow key={section.code} section={section} tiles={hub.programs} />

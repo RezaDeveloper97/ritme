@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AnalysisSection, AnalysisSummary } from '@/entities/analysis';
 
-import { asksForCycles, availableCategories, groupCards, hasNoData, hubVariant, signedDecimal, visibleCards } from './hub';
+import { asksForCycles, cardState, hasNoData, hubVariant, shelveCards, signedDecimal, visibleCards } from './hub';
 
 const open = <T,>(data: T, ready = true): AnalysisSection<T> => ({ plus: false, locked: false, ready, data });
 const locked: AnalysisSection<never> = { plus: true, locked: true, ready: false, data: null };
@@ -38,7 +38,6 @@ describe('analysis hub model', () => {
       'cycle', 'symptoms', 'moodByPhase', 'sleepMood', 'weight', 'vitals', 'labs',
     ]);
     expect(visibleCards(summary(), 'teen')).toEqual(['cycle', 'symptoms', 'weight', 'vitals']);
-    expect(availableCategories(visibleCards(summary(), 'teen'))).toEqual(['all', 'cycle', 'symptoms', 'body']);
   });
 
   it('never asks a menopause user for cycles (B-N3-14b)', () => {
@@ -48,11 +47,26 @@ describe('analysis hub model', () => {
     expect(asksForCycles('teen')).toBe(true);
   });
 
-  it('groups cards under their headings for a category', () => {
-    const cards = visibleCards(summary(), 'cycle');
-    expect(groupCards(cards, 'all').map((g) => g.group)).toEqual(['cycle', 'symptomsMood', 'bodyLabs']);
-    expect(groupCards(cards, 'moodSleep')).toEqual([{ group: 'symptomsMood', cards: ['moodByPhase', 'sleepMood'] }]);
-    expect(groupCards(cards, 'labs')).toEqual([{ group: 'bodyLabs', cards: ['labs'] }]);
+  it('shelves cards by what they have to show: results, then missing data, then Plus', () => {
+    const empty = summary();
+    expect(shelveCards(visibleCards(empty, 'cycle'), empty)).toEqual({
+      ready: [],
+      pending: ['cycle', 'symptoms', 'weight', 'vitals'],
+      locked: ['moodByPhase', 'sleepMood', 'labs'],
+    });
+    const some = summary({
+      cycle: open({ medianCycle: null, bars: [{ start: '2026-08-01', length: 28, inFigoRange: true }] } as never, false),
+      symptoms: open({ top: [{ key: 'a', label: 'a', days: 3, cycles: 1 }], highlight: null } as never, false),
+      weight: open({ current: 61.2, points: [] } as never),
+      labs: open(null as never, false),
+    });
+    expect(shelveCards(visibleCards(some, 'cycle'), some)).toEqual({
+      ready: ['cycle', 'symptoms', 'weight'],
+      pending: ['vitals', 'labs'],
+      locked: ['moodByPhase', 'sleepMood'],
+    });
+    // A section the server calls ready but sent empty is still nothing to draw.
+    expect(cardState('weight', summary({ weight: open({ current: null, points: [] } as never) }))).toBe('pending');
   });
 
   it('shows the empty hub only when the days nudge has nothing behind it (§4.1)', () => {

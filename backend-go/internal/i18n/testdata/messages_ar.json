@@ -223,20 +223,6 @@
      "6m": "۶ ماه",
      "1y": "۱ سال"
     },
-    "filterLabel": "دسته‌های تحلیل",
-    "categories": {
-     "all": "همه",
-     "cycle": "چرخه",
-     "symptoms": "علائم",
-     "moodSleep": "حال و خواب",
-     "body": "بدن",
-     "labs": "آزمایش"
-    },
-    "groups": {
-     "cycle": "چرخه",
-     "symptomsMood": "علائم و حال",
-     "bodyLabs": "بدن و آزمایش"
-    },
     "topFinding": "مهم‌ترین یافتهٔ {range}",
     "loading": "در حال بارگذاری تحلیل",
     "updating": "در حال به‌روزرسانی",
@@ -250,16 +236,16 @@
      "body": "با ثبت روزانهٔ پریود، علائم و حال، الگوهای بدنت این‌جا می‌آید.",
      "cta": "ثبت امروز"
     },
-    "noFilterMatch": "در این دسته کارتی نیست.",
     "cycle": {
      "title": "طول چرخه و پریود",
-     "median": "روز میانه",
-     "medianPeriod": "روز میانه · پریود {days} روز",
      "regular": "منظم",
      "irregular": "نامنظم",
      "notReady": "برای دیدن میانهٔ طول چرخه، دست‌کم ۲ چرخهٔ کامل لازم است.",
      "monthAbbrLength": "2",
-     "chart": "طول {count} چرخهٔ اخیر، از قدیمی به جدید: {list} روز"
+     "chart": "طول {count} چرخهٔ اخیر، از قدیمی به جدید: {list} روز",
+     "unit": "روز",
+     "statCycle": "طول چرخه · میانه",
+     "statPeriod": "طول پریود · میانه"
     },
     "period": {
      "title": "پریود و تاریخچهٔ چرخه‌ها",
@@ -341,13 +327,20 @@
     },
     "unlock": "باز کردن با پلاس",
     "trends": {
-     "title": "الگوها و روندها",
-     "sub": "از روی ثبت‌های روزانه‌ات در بازه‌ای که انتخاب می‌کنی."
+     "title": "الگوها و روندها"
+    },
+    "pending": {
+     "title": "با ثبت بیشتر باز می‌شود",
+     "sub": "این تحلیل‌ها هنوز دادهٔ کافی ندارند."
+    },
+    "plus": {
+     "title": "تحلیل‌های بیشتر",
+     "sub": "با ریتمی پلاس این‌ها هم باز می‌شوند."
     }
    },
    "tabs": {
-    "label": "تحلیل یا تاریخچه",
-    "analysis": "تحلیل",
+    "label": "نمای کلی یا تاریخچه",
+    "analysis": "نمای کلی",
     "history": "تاریخچه"
    },
    "detail": {
@@ -1483,7 +1476,8 @@
     "shop": "فروشگاه",
     "shop_cart": "سبد خرید",
     "shop_checklist": "چک‌لیست خرید",
-    "profile_orders": "سفارش‌های من"
+    "profile_orders": "سفارش‌های من",
+    "pregnancy_dates": "ویرایش تاریخ بارداری"
    },
    "sheets": {
     "log": "ثبت روزانه",
@@ -1502,7 +1496,6 @@
    },
    "targets": {
     "logSave": "ذخیره‌ی ثبت روزانه",
-    "navLog": "دکمه‌ی ثبت",
     "sheetClose": "بستن پنجره",
     "navTab": "تب نوار پایین",
     "log_panel_pain": "جزئیات درد",
@@ -1568,9 +1561,7 @@
     "home_period_not_yet": "هنوز نه",
     "home_period_ended": "پریودم تموم شد",
     "home_period_still_going": "هنوز ادامه داره",
-    "home_edit_period": "ویرایش پریود",
     "analysis_report": "گزارش ماهانه",
-    "analysis_filter": "فیلتر دسته‌بندی تحلیل",
     "analysis_log": "ثبت روزانه (از تحلیل)",
     "analysis_month_prev": "گزارش ماه قبل",
     "analysis_month_next": "گزارش ماه بعد",
@@ -2324,7 +2315,6 @@
     "lesson_seek": "جابه‌جایی در درس",
     "lesson_notes": "یادداشت درس",
     "search_query": "جست‌وجو در اپ",
-    "services_search": "جست‌وجو در خدمات",
     "articles_search": "جست‌وجو در مقاله‌ها",
     "articles_more": "مقاله‌های بیشتر",
     "companion_mute": "بی‌صدا کردن پیشنهادها",
@@ -2564,7 +2554,8 @@
     "cycle_settings_edit_weight": "ویرایش وزن",
     "cycle_settings_edit_height": "ویرایش قد",
     "notif_days_before": "چند روز قبل از پریود یادآوری شود",
-    "notif_reminder_pill": "یادآور قرص پیشگیری"
+    "notif_reminder_pill": "یادآور قرص پیشگیری",
+    "preg_dates_save": "ذخیره‌ی تاریخ بارداری"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -6176,7 +6167,6 @@
    "loading": "در حال بارگذاری…",
    "retry": "دوباره امتحان کن",
    "history": {
-    "title": "چرخه‌های من",
     "subtitle": "{n, plural, =0 {هنوز چرخهٔ کاملی ثبت نشده} other {# چرخهٔ اخیر}}",
     "stats": {
      "cycle": "طول چرخه",
@@ -6198,20 +6188,30 @@
     "range": "{from} تا {to}",
     "days": "روز",
     "barLabel": "{length, plural, other {# روز}}، پریود {period, plural, other {# روز}}",
-    "outOfRange": "خارج از بازهٔ معمول",
     "listLabel": "چرخه‌های اخیر",
     "symptomPattern": "الگوی علائم",
     "legend": {
      "period": "پریود",
-     "cycle": "طول چرخه",
-     "outOfRange": "خارج از بازهٔ معمول"
+     "cycle": "کل چرخه",
+     "band": "بازهٔ معمول تو ({min, number} تا {max, number} روز)"
     },
     "addPrevious": "افزودن چرخه‌های قبلی",
     "empty": {
      "title": "هنوز چرخه‌ای ثبت نکردی",
      "body": "پریودهای گذشته‌ات را ثبت کن تا طول، نوسان و نظم چرخه‌هایت را ببینی."
     },
-    "error": "چرخه‌هایت بارگذاری نشد."
+    "error": "چرخه‌هایت بارگذاری نشد.",
+    "listTitle": "چرخه‌ها",
+    "currentDay": "روز <b>{n, number}</b>",
+    "predicted": "پیش‌بینی: حدود {n, number} روز",
+    "periodDays": "پریود {n, plural, other {# روز}}",
+    "periodOngoing": "پریود ادامه دارد",
+    "side": {
+     "shorter": "کوتاه‌تر از معمول",
+     "longer": "طولانی‌تر از معمول",
+     "out": "خارج از بازهٔ معمول"
+    },
+    "symptomPatternSub": "ببین هر علامت در کدام روزهای چرخه تکرار می‌شود."
    },
    "symptoms": {
     "title": "الگوی علائم",
@@ -7102,9 +7102,7 @@
     "periodDay": "روز {n, number}",
     "usually": "معمولاً {n, number} روز",
     "cycleDay": "روز {n, number} چرخه",
-    "editPeriod": "ویرایش پریود",
     "noData": "پریود ثبت نشده",
-    "logPeriod": "ثبت پریود",
     "noPrediction": "پیش‌بینی پریود",
     "noPredictionValue": "فعلاً نیست",
     "thisDay": "همین روز",
@@ -12499,7 +12497,8 @@
     "ring": {
      "eyebrow": "هفتهٔ",
      "daysLeft": "{days, number} روز تا زایمان",
-     "editDue": "تاریخ تقریبی زایمان {date}، ویرایش مبنای محاسبه"
+     "dueDate": "تاریخ تخمینی زایمان {date}",
+     "editDue": "تاریخ تخمینی زایمان {date}، ویرایش"
     }
    },
    "week": {
@@ -12534,9 +12533,6 @@
     },
     "bodyTitle": "ممکن است این هفته این‌ها را حس کنی",
     "logToday": "علائم امروزت را ثبت کن",
-    "reviewedBy": "بازبینی‌شده توسط {name}",
-    "sources": "منابع",
-    "notReviewed": "در انتظار بازبینی متخصص",
     "empty": "محتوای این هفته هنوز آماده نشده.",
     "illustration": "تصویر اندازهٔ تقریبی جنین",
     "headerTitle": "بارداری · هفتهٔ {week}",
@@ -12699,6 +12695,12 @@
      "urgent": "چیزی که نباید نادیده‌اش بگیری؛ همراه با راه تماس."
     },
     "disclaimer": "هیچ‌کدام از این پیام‌ها تشخیص پزشکی نیست. یادآورها را می‌توانی از تنظیمات کم یا خاموش کنی."
+   },
+   "dates": {
+    "title": "ویرایش تاریخ بارداری",
+    "subtitle": "مبنای محاسبه را عوض کن؛ هفتهٔ بارداری و تاریخ تخمینی زایمان دوباره حساب می‌شود.",
+    "save": "ذخیره",
+    "saveError": "ذخیره نشد. دوباره امتحان کن."
    }
   },
   "profile": {
@@ -13707,7 +13709,11 @@
     "docCount": "{count, plural, other {# سند}}"
    },
    "checkups": {
-    "title": "چکاپ‌های دوره‌ای و یادآور دارو"
+    "title": "چکاپ‌های دوره‌ای و یادآور دارو",
+    "heading": "چکاپ و یادآورها",
+    "checkup": "چکاپ دوره‌ای",
+    "medication": "یادآور دارو",
+    "doctor": "یادآور پزشک"
    },
    "programs": {
     "title": "برنامه‌های مراقبتی",

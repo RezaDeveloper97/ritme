@@ -8,7 +8,7 @@ import { useCycleToday } from '@/entities/cycle';
 import { PeriodDateEditor } from '@/features/log-period';
 import { Link, useDirection, type Locale } from '@/shared/i18n';
 import { pilot } from '@/shared/pilot';
-import { formatDayMonth, fromApiDate, monthName, shiftMonth, toParts, today } from '@/shared/lib/date';
+import { formatDayMonth, fromApiDate, shiftMonth, toParts, today } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
 import {
   Card,
@@ -19,22 +19,20 @@ import {
   SecondaryButton,
   Skeleton,
   SkeletonGroup,
+  StatusPill,
 } from '@/shared/ui';
 
 import { useCycleHistory } from '../api/queries';
-import { barGeometry, barScale } from '../model/bars';
+import { barGeometry, barScale, rangeBand, rangeSide } from '../model/bars';
 import { flagHintKind } from '../model/flag-hint';
 import type { CycleHistory, CycleHistoryRow } from '../model/schema';
 import './cyh.css';
-import '@/shared/ui/styles/an.css';
 
 /**
- * «سیکل‌های من» (B-N1-08, `nbl_/nbd_Cycle_History`): the median cycle and
- * period length, the spread, a regularity verdict and one bar per recent
- * cycle, with the out-of-range ones marked. Every number comes from
- * `GET /cycle/history`; nothing is estimated here (§11: descriptive, never
- * diagnostic). Rendered as the «تاریخچه» tab of `/analysis` (the route
- * composes it in); `/cycle` redirects there.
+ * «تاریخچه» — the cycle history tab of `/analysis` (B-N1-08; the route composes it in, `/cycle` redirects there).
+ * One summary card (the regularity verdict over the three medians), then the cycles themselves: every bar on one
+ * day scale with the user's usual range drawn as a band behind them, so a short or long cycle is seen at once.
+ * Every number comes from `GET /cycle/history`; nothing is estimated here (§11: descriptive, never diagnostic).
  */
 export function CycleHistoryPanel() {
   const t = useTranslations('cycle');
@@ -53,11 +51,6 @@ export function CycleHistoryPanel() {
 
   return (
     <div className="cyh-panel">
-      <header className="cyh-panel-head">
-        <h1 className="an-title">{t('history.title')}</h1>
-        {data ? <p className="cyh-panel-sub">{t('history.subtitle', { n: data.basedOn })}</p> : null}
-      </header>
-
       {loading ? (
         <HistorySkeleton label={t('loading')} />
       ) : query.isError || !data ? (
@@ -80,7 +73,9 @@ export function CycleHistoryPanel() {
         />
       ) : (
         <>
-          <HistoryBody data={data} onAdd={() => setEditorOpen(true)} />
+          <Summary data={data} />
+          <CycleList data={data} onAdd={() => setEditorOpen(true)} />
+          <SymptomsLink />
           {hint ? (
             <InfoNote>
               <strong>{t('flagHint.title')}</strong> {t(`flagHint.${hint}`)}
@@ -94,31 +89,26 @@ export function CycleHistoryPanel() {
   );
 }
 
-function HistoryBody({ data, onAdd }: { data: CycleHistory; onAdd: () => void }) {
+/** The verdict («چرخه‌هایت منظم‌اند») over the three numbers it is drawn from. */
+function Summary({ data }: { data: CycleHistory }) {
   const t = useTranslations('cycle');
   const format = useFormatter();
-  const rtl = useDirection() === 'rtl';
-  const scale = barScale(data.cycles, data.predicted);
   const num = (v: number | null) => (v === null ? '—' : format.number(v));
+  const settled = data.regularity !== 'not_enough_data';
+  const tone = data.regularity === 'regular' ? 'is-data' : data.regularity === 'irregular' ? 'is-warm' : 'is-quiet';
 
   return (
-    <>
-      <div className="cyh-stats">
-        <Stat label={t('history.stats.cycle')} value={num(data.medianCycle)} unit={t('history.stats.median')} tone="brand" />
-        <Stat label={t('history.stats.period')} value={num(data.medianPeriod)} unit={t('history.stats.days')} tone="period" />
-        <Stat
-          label={t('history.stats.spread')}
-          value={data.spread === null ? '—' : t('history.stats.spreadValue', { n: data.spread })}
-          unit={t('history.stats.days')}
-          tone="data"
-        />
-      </div>
-
-      <Card className="cyh-verdict">
+    <Card as="section" padding="none" className="cyh-sum" aria-labelledby="cyh-sum-title">
+      <div className="cyh-verdict">
+        <span className={clsx('cyh-verdict-i', tone)} aria-hidden>
+          <Icon name={data.regularity === 'regular' ? 'check' : 'info'} size={20} strokeWidth={2.2} />
+        </span>
         <div className="cyh-verdict-b">
-          <p className="cyh-verdict-t">{t(`history.verdict.${data.regularity}`)}</p>
+          <h2 id="cyh-sum-title" className="cyh-verdict-t">
+            {t(`history.verdict.${data.regularity}`)}
+          </h2>
           <p className="cyh-verdict-s">
-            {data.range && data.regularity !== 'not_enough_data'
+            {data.range && settled
               ? t('history.verdict.range', {
                   inRange: data.inRange,
                   total: data.total,
@@ -128,59 +118,94 @@ function HistoryBody({ data, onAdd }: { data: CycleHistory; onAdd: () => void })
               : t('history.verdict.notEnough')}
           </p>
         </div>
-        <Icon
-          name={data.regularity === 'irregular' ? 'info' : 'check'}
-          size={22}
-          className={clsx('cyh-verdict-i', data.regularity === 'irregular' && 'is-warm')}
+      </div>
+      <dl className="cyh-stats">
+        <Stat label={t('history.stats.cycle')} value={num(data.medianCycle)} unit={t('history.stats.median')} tone="brand" />
+        <Stat label={t('history.stats.period')} value={num(data.medianPeriod)} unit={t('history.stats.days')} tone="period" />
+        <Stat
+          label={t('history.stats.spread')}
+          value={data.spread === null ? '—' : t('history.stats.spreadValue', { n: data.spread })}
+          unit={t('history.stats.days')}
+          tone="data"
         />
-      </Card>
-
-      <Card padding="none" className="cyh-list" as="section" aria-label={t('history.listLabel')}>
-        <ul className="cyh-rows">
-          {data.cycles.map((row) => (
-            <CycleRow key={row.start} row={row} scale={scale} predicted={data.predicted} />
-          ))}
-        </ul>
-      </Card>
-
-      <Link href="/cycle/symptoms" className="cyh-link" {...pilot('cycle.symptoms')}>
-        <span className="cyh-link-t">{t('history.symptomPattern')}</span>
-        <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} />
-      </Link>
-
-      <ul className="cyh-legend" aria-hidden>
-        <li>
-          <span className="cyh-dot is-period" />
-          {t('history.legend.period')}
-        </li>
-        <li>
-          <span className="cyh-dot is-cycle" />
-          {t('history.legend.cycle')}
-        </li>
-        <li>
-          <span className="cyh-dot is-out" />
-          {t('history.legend.outOfRange')}
-        </li>
-      </ul>
-
-      <SecondaryButton icon="plus" onClick={onAdd} className="cyh-add" {...pilot('cycle.add-previous')}>
-        {t('history.addPrevious')}
-      </SecondaryButton>
-    </>
+      </dl>
+    </Card>
   );
 }
 
 function Stat({ label, value, unit, tone }: { label: string; value: string; unit: string; tone: 'brand' | 'period' | 'data' }) {
   return (
     <div className="cyh-stat">
-      <span className="cyh-stat-l">{label}</span>
-      <b className={clsx('cyh-stat-v', `is-${tone}`)}>{value}</b>
-      <span className="cyh-stat-u">{unit}</span>
+      <dt className="cyh-stat-l">{label}</dt>
+      <dd className="cyh-stat-d">
+        <b className={clsx('cyh-stat-v', `is-${tone}`)}>{value}</b>
+        <span className="cyh-stat-u">{unit}</span>
+      </dd>
     </div>
   );
 }
 
-function CycleRow({ row, scale, predicted }: { row: CycleHistoryRow; scale: number; predicted: number }) {
+/** «چرخه‌ها»: the add button in the heading, the legend above the bars it explains, one row per cycle. */
+function CycleList({ data, onAdd }: { data: CycleHistory; onAdd: () => void }) {
+  const t = useTranslations('cycle');
+  const scale = barScale(data.cycles, data.predicted);
+  const band = data.range ? rangeBand(data.range, scale) : null;
+
+  return (
+    <section className="cyh-cycles" aria-labelledby="cyh-list-title">
+      <header className="cyh-sect">
+        <div className="cyh-sect-b">
+          <h2 id="cyh-list-title" className="cyh-sect-t">
+            {t('history.listTitle')}
+          </h2>
+          <p className="cyh-sect-s">{t('history.subtitle', { n: data.basedOn })}</p>
+        </div>
+        <button type="button" className="cyh-add" onClick={onAdd} {...pilot('cycle.add-previous')}>
+          <Icon name="plus" size={16} strokeWidth={2.4} />
+          {t('history.addPrevious')}
+        </button>
+      </header>
+
+      <Card padding="none" className="cyh-list">
+        <ul className="cyh-legend" aria-hidden>
+          <li>
+            <span className="cyh-key is-period" />
+            {t('history.legend.period')}
+          </li>
+          <li>
+            <span className="cyh-key is-cycle" />
+            {t('history.legend.cycle')}
+          </li>
+          {data.range ? (
+            <li>
+              <span className="cyh-key is-band" />
+              {t('history.legend.band', { min: data.range.min, max: data.range.max })}
+            </li>
+          ) : null}
+        </ul>
+        <ul className="cyh-rows" aria-label={t('history.listLabel')}>
+          {data.cycles.map((row) => (
+            <CycleRow key={row.start} row={row} scale={scale} band={band} range={data.range} predicted={data.predicted} />
+          ))}
+        </ul>
+      </Card>
+    </section>
+  );
+}
+
+function CycleRow({
+  row,
+  scale,
+  band,
+  range,
+  predicted,
+}: {
+  row: CycleHistoryRow;
+  scale: number;
+  band: { start: number; size: number } | null;
+  range: CycleHistory['range'];
+  predicted: number;
+}) {
   const t = useTranslations('cycle');
   const format = useFormatter();
   const loc = useLocale() as Locale;
@@ -188,50 +213,73 @@ function CycleRow({ row, scale, predicted }: { row: CycleHistoryRow; scale: numb
   const geo = barGeometry(row, scale);
   // The current cycle also shows how far the prediction reaches, as the faint track tail.
   const predictedPct = row.isCurrent ? Math.min(100, (predicted / scale) * 100) : 0;
-  const out = row.inRange === false;
+  const side = row.inRange === false ? rangeSide(row.length, range) : null;
 
-  const title = row.isCurrent
-    ? t('history.current')
-    : monthName(toParts(fromApiDate(row.end ?? row.start), loc).month, loc);
   const dates = row.isCurrent
     ? t('history.toToday', { from: start })
     : t('history.range', { from: start, to: formatDayMonth(fromApiDate(row.end ?? row.start), loc) });
+  const period = row.periodOngoing ? t('history.periodOngoing') : t('history.periodDays', { n: row.periodDays });
 
   return (
-    <li className="cyh-row">
+    <li className={clsx('cyh-row', row.isCurrent && 'is-current')}>
       <div className="cyh-row-head">
-        <div className="cyh-row-b">
-          <p className="cyh-row-t">{title}</p>
-          <p className="cyh-row-s">{dates}</p>
-        </div>
+        <p className="cyh-row-t">
+          {dates}
+          {row.isCurrent ? <StatusPill tone="brand">{t('history.current')}</StatusPill> : null}
+        </p>
         <p className="cyh-row-n">
-          <b className="cyh-row-num">{format.number(row.length)}</b>
-          <span className="cyh-row-u">{t('history.days')}</span>
+          {row.isCurrent ? (
+            t.rich('history.currentDay', { n: row.length, b: (chunks) => <b className="cyh-row-num">{chunks}</b> })
+          ) : (
+            <>
+              <b className="cyh-row-num">{format.number(row.length)}</b>
+              <span className="cyh-row-u">{t('history.days')}</span>
+            </>
+          )}
         </p>
       </div>
       <div
         className={clsx('cyh-bar', row.isCurrent && 'is-current')}
         role="img"
-        aria-label={`${t('history.barLabel', { length: row.length, period: row.periodDays })}${out ? ` — ${t('history.outOfRange')}` : ''}`}
+        aria-label={`${t('history.barLabel', { length: row.length, period: row.periodDays })}${side ? ` — ${t(`history.side.${side}`)}` : ''}`}
       >
         {row.isCurrent ? <span className="cyh-bar-pred" style={{ inlineSize: `${predictedPct}%` }} /> : null}
         <span className="cyh-bar-cycle" style={{ inlineSize: `${geo.cycle}%` }} />
         <span className="cyh-bar-period" style={{ inlineSize: `${geo.period}%` }} />
-        {out ? <span className="cyh-bar-out" style={{ insetInlineStart: `${geo.cycle}%` }} /> : null}
+        {band ? <span className="cyh-bar-band" style={{ insetInlineStart: `${band.start}%`, inlineSize: `${band.size}%` }} /> : null}
+      </div>
+      <div className="cyh-row-foot">
+        <span className="cyh-row-s">
+          {row.isCurrent ? `${period} · ${t('history.predicted', { n: predicted })}` : period}
+        </span>
+        {side ? <StatusPill tone="warm">{t(`history.side.${side}`)}</StatusPill> : null}
       </div>
     </li>
+  );
+}
+
+/** The way from the cycles to what repeats inside them. */
+function SymptomsLink() {
+  const t = useTranslations('cycle');
+  const rtl = useDirection() === 'rtl';
+  return (
+    <Link href="/cycle/symptoms" className="cyh-link" {...pilot('cycle.symptoms')}>
+      <span className="cyh-link-i" aria-hidden>
+        <Icon name="symptom" size={18} strokeWidth={2} />
+      </span>
+      <span className="cyh-link-b">
+        <b className="cyh-link-t">{t('history.symptomPattern')}</b>
+        <span className="cyh-link-s">{t('history.symptomPatternSub')}</span>
+      </span>
+      <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} className="cyh-link-go" />
+    </Link>
   );
 }
 
 function HistorySkeleton({ label }: { label: string }) {
   return (
     <SkeletonGroup label={label} className="cyh-skel">
-      <div className="cyh-stats">
-        <Skeleton shape="block" className="cyh-skel-stat" />
-        <Skeleton shape="block" className="cyh-skel-stat" />
-        <Skeleton shape="block" className="cyh-skel-stat" />
-      </div>
-      <Skeleton shape="card" />
+      <Skeleton shape="block" className="cyh-skel-sum" />
       <Skeleton shape="block" className="cyh-skel-list" />
     </SkeletonGroup>
   );
