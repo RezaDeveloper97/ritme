@@ -1130,7 +1130,6 @@
 | `lesson.notes` | text | یادداشت درس | — | — | — |
 | `lesson.tab:*` | action | — | — | — | — |
 | `search.query` | text | جست‌وجو در اپ | route `/search` | — | — |
-| `services.search` | action | جست‌وجو در خدمات | route `/services` | — | — |
 | `services.tile:*` | action | — | route `/services` | — | — |
 | `articles.search` | text | جست‌وجو در مقاله‌ها | sheet `articles` | — | — |
 | `articles.more` | action | مقاله‌های بیشتر | sheet `articles` | — | — |
