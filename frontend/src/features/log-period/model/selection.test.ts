@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { focusRun, runStarts, seedSelection, toggleDay, toSegments, type PeriodSelection } from './selection';
+import { focusRun, preselectDay, runStarts, seedSelection, toggleDay, toSegments, type PeriodSelection } from './selection';
 
 const sorted = (s: Set<string>) => [...s].sort();
 const empty = (): PeriodSelection => ({ selected: new Set(), suggested: new Set() });
@@ -60,5 +60,20 @@ describe('runs', () => {
     expect(focusRun(days, '2026-10-13')).toEqual({ start: '2026-10-12', end: '2026-10-13' });
     expect(focusRun(days, '2026-10-16')).toEqual({ start: '2026-10-12', end: '2026-10-13' });
     expect(focusRun([], '2026-10-16')).toBeNull();
+  });
+});
+
+describe('preselectDay', () => {
+  it('taps an empty today: today solid, the rest of the usual length suggested', () => {
+    const s = preselectDay(empty(), '2026-12-01', 5);
+    expect(sorted(s.selected)).toEqual(['2026-12-01']);
+    expect(sorted(s.suggested)).toEqual(['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']);
+  });
+
+  it('leaves a today that is already part of a period alone (a tap would clear or trim it)', () => {
+    const logged: PeriodSelection = { selected: new Set(['2026-11-30', '2026-12-01']), suggested: new Set(['2026-12-02']) };
+    expect(preselectDay(logged, '2026-12-01', 5)).toBe(logged);
+    const suggested: PeriodSelection = { selected: new Set(['2026-11-30']), suggested: new Set(['2026-12-01']) };
+    expect(preselectDay(suggested, '2026-12-01', 5)).toBe(suggested);
   });
 });
