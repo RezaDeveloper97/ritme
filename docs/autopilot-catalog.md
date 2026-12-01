@@ -252,7 +252,6 @@
 | `analysis.card:*` | action | — | route `/analysis` | — | — |
 | `analysis.report` | action | گزارش ماهانه | route `/analysis` | — | — |
 | `analysis.range:*` | action | — | route `/analysis` | — | — |
-| `analysis.filter` | single | فیلتر دسته‌بندی تحلیل | route `/analysis` | — | — |
 | `analysis.tab:*` | action | — | route `/analysis` | — | — |
 | `analysis.log` | action | ثبت روزانه (از تحلیل) | — | — | — |
 | `analysis.month-prev` | action | گزارش ماه قبل | — | — | — |

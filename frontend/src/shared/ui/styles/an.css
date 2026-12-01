@@ -21,17 +21,6 @@
 .an-report:focus-visible,
 .an-card.is-link:focus-visible { outline: none; box-shadow: var(--ring); }
 
-.an-chips {
-  display: flex; gap: 6px; overflow-x: auto; padding-block: 4px; margin-inline: calc(-1 * var(--gutter-form));
-  padding-inline: var(--gutter-form); scrollbar-width: none;
-}
-
-.an-chips::-webkit-scrollbar { display: none; }
-
-.nb-chip.an-chip { position: relative; flex-shrink: 0; height: 36px; font-size: 12.5px; font-weight: 800; border-width: 1px; }
-
-.nb-chip.an-chip::after { content: ''; position: absolute; inset: -4px 0; }
-
 .an-content { display: flex; flex-direction: column; gap: 16px; transition: opacity .2s ease; }
 
 .an-content.is-updating { opacity: .6; }
@@ -46,15 +35,6 @@
 .an-finding-title { margin: 0; font-size: 14px; font-weight: 800; color: var(--text-1); }
 
 .an-finding-text { margin: 4px 0 0; font-size: 12.5px; line-height: 1.9; font-weight: 600; color: var(--text-2); }
-
-.an-group { display: flex; flex-direction: column; gap: 12px; }
-
-/* «چرخه ────» — the group name followed by a hairline, so groups read as chapters, not as one more card. */
-.an-group-title {
-  display: flex; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 13px; font-weight: 800; color: var(--text-2);
-}
-
-.an-group-title::after { content: ''; flex: 1; block-size: 1px; background: var(--line); }
 
 .nb-card.an-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; color: var(--text-1); text-decoration: none; }
 
@@ -95,7 +75,7 @@
   padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--line-strong); background: var(--surface-2);
 }
 
-/* A locked Plus card: one line on what the analysis shows + the unlock button (no fake blurred chart). */
+/* The hub's Plus shelf button: opens the paywall for every locked analysis at once. */
 .an-unlock {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 0 16px;
   border-radius: 20px; border: 0; background: var(--warm-soft); color: var(--warm-deep);
@@ -104,30 +84,7 @@
 
 .an-unlock:focus-visible { outline: none; box-shadow: var(--ring); }
 
-/* «الگوها و روندها»: the backward-looking half of the hub, under the forward-looking predictions. */
-.an-trends { display: flex; flex-direction: column; gap: 12px; margin-block-start: 8px; }
-
-.an-section-head { display: flex; flex-direction: column; gap: 2px; }
-
 .an-section-title { margin: 0; font-size: 18px; font-weight: 800; color: var(--text-1); }
-
-.an-section-sub { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.7; color: var(--text-2); }
-
-.an-toolbar {
-  position: sticky; inset-block-start: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px;
-  margin-inline: calc(-1 * var(--gutter-form)); padding: 8px var(--gutter-form);
-  background: color-mix(in srgb, var(--page) 90%, transparent);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-}
-
-.nb-seg.an-range .nb-seg-tab { height: 36px; font-size: 12.5px; }
-
-.an-toolbar .an-chips { padding-block: 0; }
-
-.an-finding-badge {
-  flex-shrink: 0; display: inline-grid; place-items: center; inline-size: 38px; block-size: 38px; border-radius: 12px;
-  background: var(--brand-fill); color: var(--on-brand);
-}
 
 .an-stat { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
 

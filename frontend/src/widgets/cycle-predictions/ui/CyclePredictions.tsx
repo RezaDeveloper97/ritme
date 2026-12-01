@@ -18,9 +18,10 @@ const QuickEditSheet = dynamic(() => import('@/features/edit-profile').then((m) 
 /**
  * The «پیش‌بینی‌ها» card on its own (moved off «امروز» to `/analysis`): it reads the same cached
  * queries as the home, so the dates match the ring. Nothing while today's cycle is loading,
- * failed, or has no period on record. `hideFertility` is teen mode (B-N2-03).
+ * failed, or has no period on record. `hideFertility` is teen mode (B-N2-03). `hideLength` drops the
+ * cycle-length row where the screen already shows the cycle length itself (the analysis hub's cycle card).
  */
-export function CyclePredictions({ hideFertility = false }: { hideFertility?: boolean }) {
+export function CyclePredictions({ hideFertility = false, hideLength = false }: { hideFertility?: boolean; hideLength?: boolean }) {
   const t = useTranslations('home');
   const [cycleSheetOpen, setCycleSheetOpen] = useState(false);
   // Mounted from the first open on, so it keeps its close animation.
@@ -87,7 +88,7 @@ export function CyclePredictions({ hideFertility = false }: { hideFertility?: bo
         hideFertility={hideFertility || limits.hideFertility}
         withdrawalBleed={limits.withdrawalBleed}
         note={limits.note}
-        length={cycleLengthSummary}
+        length={hideLength ? null : cycleLengthSummary}
         footer={syncNudge}
       />
       {/* Seeded with what recent cycles measured, so the wheel opens on the

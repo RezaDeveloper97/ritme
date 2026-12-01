@@ -106,7 +106,6 @@ export const CYCLE_TARGETS: readonly CatalogTarget[] = [
   { id: 'analysis.card:*', value: 'action', surface: { route: '/analysis' } },
   { id: 'analysis.report', value: 'action', titleKey: 'targets.analysis_report', surface: { route: '/analysis' } },
   { id: 'analysis.range:*', value: 'action', surface: { route: '/analysis' } },
-  { id: 'analysis.filter', value: 'single', titleKey: 'targets.analysis_filter', surface: { route: '/analysis' } },
   { id: 'analysis.tab:*', value: 'action', surface: { route: '/analysis' } },
   { id: 'analysis.log', value: 'action', titleKey: 'targets.analysis_log' },
   { id: 'analysis.month-prev', value: 'action', titleKey: 'targets.analysis_month_prev' },

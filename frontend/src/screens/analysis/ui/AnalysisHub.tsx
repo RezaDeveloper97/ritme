@@ -1,14 +1,12 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { DEFAULT_RANGE, HUB_RANGES, useAnalysisSummary, type AnalysisSummary, type HubRangeKey } from '@/entities/analysis';
 import { isRangeDenial, PlusRangePaywall, usePlusRangeLocked } from '@/entities/plus';
-import { Link, type Locale } from '@/shared/i18n';
-import { pilot, pilotOption } from '@/shared/pilot';
-import { calendarSystem, monthName, todayParts } from '@/shared/lib/date';
+import { pilot } from '@/shared/pilot';
 import { useMounted } from '@/shared/lib/use-mounted';
 import { openSheet } from '@/shared/sheet';
 import { plusDenialOf } from '@/shared/ui/plus-gate';
@@ -16,7 +14,6 @@ import {
   EmptyState,
   Icon,
   InfoNote,
-  PillChip,
   PrimaryButton,
   SecondaryButton,
   SegmentedTabs,
@@ -24,11 +21,12 @@ import {
   SkeletonGroup,
 } from '@/shared/ui';
 
-import { asksForCycles, availableCategories, groupCards, hasNoData, visibleCards, type HubCard, type HubCategory, type HubVariant } from '../model/hub';
+import { asksForCycles, hasNoData, shelveCards, visibleCards, type HubCard, type HubVariant } from '../model/hub';
 import {
   CycleCard,
-  LabsCard,
+  LockedShelf,
   MoodPhaseCard,
+  PendingShelf,
   RecentCyclesCard,
   SleepMoodCard,
   SymptomsCard,
@@ -36,28 +34,7 @@ import {
   WeightCard,
 } from './HubCards';
 import '@/shared/ui/styles/an.css';
-
-/** `/analysis/monthly/<ym>` for this month in the reader's calendar («گزارش مهر»). */
-function useReportLink(): { href: string; month: string } {
-  const loc = useLocale() as Locale;
-  const { year, month } = todayParts(loc);
-  const ym = `${year}-${String(month).padStart(2, '0')}`;
-  return { href: `/analysis/monthly/${ym}?calendar=${calendarSystem(loc)}`, month: monthName(month, loc) };
-}
-
-function HubHead() {
-  const t = useTranslations('analysis.hub');
-  const report = useReportLink();
-  return (
-    <header className="an-head">
-      <h1 className="an-title">{t('title')}</h1>
-      <Link href={report.href} className="an-report" {...pilot('analysis.report')}>
-        <Icon name="note" size={15} strokeWidth={1.8} />
-        {t('report', { month: report.month })}
-      </Link>
-    </header>
-  );
-}
+import './anh.css';
 
 function HubSkeleton({ label }: { label: string }) {
   return (
@@ -88,37 +65,34 @@ function renderCard(card: HubCard, summary: AnalysisSummary, variant: HubVariant
     case 'vitals':
       return <VitalsCard key={card} section={s.vitals} />;
     case 'labs':
-      return <LabsCard key={card} section={s.labs} />;
+      return null;
   }
 }
 
 /**
- * The analysis hub (An_Hub, B-N3-08) for cycle / teen / menopause: range tabs,
- * category chips, «مهم‌ترین یافته» and one card per section, each linking to
- * its detail screen (B-N3-09/10). Plus sections arrive locked (no data) for a
- * free user and render as a blurred teaser behind the paywall button.
+ * The analysis hub for cycle / teen / menopause, under the page's title and tabs: the forecast, then
+ * «الگوها و روندها» — one row with the range, the top finding, the analyses that have a result as full cards
+ * (each links to its detail screen, B-N3-09/10), and two short shelves for the rest: what more logging would
+ * open, and what Plus would. No empty or paywall card ever takes a full card's room.
  */
 export function AnalysisHub({ variant, predictions }: { variant: HubVariant; predictions?: ReactNode }) {
   const t = useTranslations('analysis.hub');
   const tCorr = useTranslations('analysis.correlations');
   const mounted = useMounted();
   const [range, setRange] = useState<HubRangeKey>(DEFAULT_RANGE);
-  const [category, setCategory] = useState<HubCategory>('all');
   const rangeIsLocked = usePlusRangeLocked(range);
   const query = useAnalysisSummary(range, { enabled: !rangeIsLocked });
   const denial = plusDenialOf(query.error);
   const paywalled = rangeIsLocked || isRangeDenial(denial);
   const summary = query.data;
 
-  const cards = useMemo(() => (summary ? visibleCards(summary, variant) : []), [summary, variant]);
-  const categories = availableCategories(cards);
-  const active = categories.includes(category) ? category : 'all';
-  const groups = groupCards(cards, active);
+  const shelves = useMemo(
+    () => (summary ? shelveCards(visibleCards(summary, variant), summary) : { ready: [], pending: [], locked: [] }),
+    [summary, variant],
+  );
   const noData = summary ? hasNoData(summary) : false;
   const updating = query.isPlaceholderData && query.isFetching;
-  const corrShown =
-    summary &&
-    groups.some((g) => g.cards.some((c) => (c === 'moodByPhase' || c === 'sleepMood') && summary.sections[c].ready));
+  const corrShown = shelves.ready.includes('moodByPhase') || shelves.ready.includes('sleepMood');
 
   let body;
   if (mounted && paywalled) {
@@ -141,15 +115,15 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
   } else {
     body = (
       <div className={clsx('an-content', updating && 'is-updating')} aria-busy={updating || undefined}>
-        <section className="an-finding-card" aria-labelledby="an-finding-title">
-          <span className="an-finding-badge" aria-hidden>
-            <Icon name="sparkle" size={20} />
+        <section className="anh-insight" aria-labelledby="an-finding-title">
+          <span className="anh-insight-badge" aria-hidden>
+            <Icon name="sparkle" size={18} />
           </span>
-          <div>
-            <h2 id="an-finding-title" className="an-finding-title">
+          <div className="anh-insight-body">
+            <h3 id="an-finding-title" className="anh-insight-over">
               {t('topFinding', { range: t(`ranges.${range}`) })}
-            </h2>
-            <p className="an-finding-text">{summary.topFinding.text}</p>
+            </h3>
+            <p className="anh-insight-text">{summary.topFinding.text}</p>
           </div>
         </section>
 
@@ -164,18 +138,13 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
               </PrimaryButton>
             }
           />
-        ) : groups.length ? (
-          groups.map((g) => (
-            <section key={g.group} className="an-group" aria-labelledby={`an-g-${g.group}`}>
-              <h3 id={`an-g-${g.group}`} className="an-group-title">
-                {t(`groups.${g.group}`)}
-              </h3>
-              {g.cards.map((card) => renderCard(card, summary, variant))}
-            </section>
-          ))
         ) : (
-          <p className="an-card-note">{t('noFilterMatch')}</p>
+          <>
+            {shelves.ready.map((card) => renderCard(card, summary, variant))}
+            <PendingShelf cards={shelves.pending} summary={summary} variant={variant} />
+          </>
         )}
+        <LockedShelf cards={shelves.locked} />
         {corrShown ? <InfoNote>{tCorr('not_causal')}</InfoNote> : null}
       </div>
     );
@@ -183,34 +152,21 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
 
   return (
     <div className="an-hub">
-      <HubHead />
       {predictions}
-      <section className="an-trends" aria-labelledby="an-trends-title">
-        <header className="an-section-head">
+      <section className="anh-trends" aria-labelledby="an-trends-title">
+        {/* Sticky: while the cards scroll by, the range they answer to stays in view. */}
+        <div className="anh-bar">
           <h2 id="an-trends-title" className="an-section-title">
             {t('trends.title')}
           </h2>
-          <p className="an-section-sub">{t('trends.sub')}</p>
-        </header>
-        {/* Sticky: while the cards scroll by, the range and filter they answer to stay in view. */}
-        <div className="an-toolbar">
           <SegmentedTabs
             label={t('rangeLabel')}
             value={range}
             tabs={HUB_RANGES.map((r) => ({ value: r, label: t(`ranges.${r}`) }))}
             onChange={setRange}
             pilot={(v) => pilot(`analysis.range:${v}`)}
-            className="an-range"
+            className="anh-range"
           />
-          {summary && !noData && !paywalled && categories.length > 2 ? (
-            <div className="an-chips" role="group" aria-label={t('filterLabel')} {...pilot('analysis.filter', 'choice')}>
-              {categories.map((c) => (
-                <PillChip key={c} pressed={active === c} onPressedChange={() => setCategory(c)} className="an-chip" {...pilotOption(c)}>
-                  {t(`categories.${c}`)}
-                </PillChip>
-              ))}
-            </div>
-          ) : null}
         </div>
         {body}
       </section>

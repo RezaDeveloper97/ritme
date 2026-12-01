@@ -40,7 +40,6 @@
   "loading": "در حال بارگذاری…",
   "retry": "دوباره امتحان کن",
   "history": {
-    "title": "چرخه‌های من",
     "subtitle": "{n, plural, =0 {هنوز چرخهٔ کاملی ثبت نشده} other {# چرخهٔ اخیر}}",
     "stats": {
       "cycle": "طول چرخه",
@@ -62,20 +61,30 @@
     "range": "{from} تا {to}",
     "days": "روز",
     "barLabel": "{length, plural, other {# روز}}، پریود {period, plural, other {# روز}}",
-    "outOfRange": "خارج از بازهٔ معمول",
     "listLabel": "چرخه‌های اخیر",
     "symptomPattern": "الگوی علائم",
     "legend": {
       "period": "پریود",
-      "cycle": "طول چرخه",
-      "outOfRange": "خارج از بازهٔ معمول"
+      "cycle": "کل چرخه",
+      "band": "بازهٔ معمول تو ({min, number} تا {max, number} روز)"
     },
     "addPrevious": "افزودن چرخه‌های قبلی",
     "empty": {
       "title": "هنوز چرخه‌ای ثبت نکردی",
       "body": "پریودهای گذشته‌ات را ثبت کن تا طول، نوسان و نظم چرخه‌هایت را ببینی."
     },
-    "error": "چرخه‌هایت بارگذاری نشد."
+    "error": "چرخه‌هایت بارگذاری نشد.",
+    "listTitle": "چرخه‌ها",
+    "currentDay": "روز <b>{n, number}</b>",
+    "predicted": "پیش‌بینی: حدود {n, number} روز",
+    "periodDays": "پریود {n, plural, other {# روز}}",
+    "periodOngoing": "پریود ادامه دارد",
+    "side": {
+      "shorter": "کوتاه‌تر از معمول",
+      "longer": "طولانی‌تر از معمول",
+      "out": "خارج از بازهٔ معمول"
+    },
+    "symptomPatternSub": "ببین هر علامت در کدام روزهای چرخه تکرار می‌شود."
   },
   "symptoms": {
     "title": "الگوی علائم",

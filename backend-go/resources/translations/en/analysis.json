@@ -98,20 +98,6 @@
       "6m": "6 months",
       "1y": "1 year"
     },
-    "filterLabel": "Analysis categories",
-    "categories": {
-      "all": "All",
-      "cycle": "Cycle",
-      "symptoms": "Symptoms",
-      "moodSleep": "Mood & sleep",
-      "body": "Body",
-      "labs": "Labs"
-    },
-    "groups": {
-      "cycle": "Cycle",
-      "symptomsMood": "Symptoms & mood",
-      "bodyLabs": "Body & labs"
-    },
     "topFinding": "Top finding · {range}",
     "loading": "Loading your analysis",
     "updating": "Updating",
@@ -125,16 +111,16 @@
       "body": "Log your period, symptoms and mood each day and your body’s patterns will show up here.",
       "cta": "Log today"
     },
-    "noFilterMatch": "No cards in this category.",
     "cycle": {
       "title": "Cycle & period length",
-      "median": "day median",
-      "medianPeriod": "day median · period {days} days",
       "regular": "Regular",
       "irregular": "Irregular",
       "notReady": "At least 2 complete cycles are needed to show your median cycle length.",
       "monthAbbrLength": "3",
-      "chart": "Length of the last {count} cycles, oldest first: {list} days"
+      "chart": "Length of the last {count} cycles, oldest first: {list} days",
+      "unit": "days",
+      "statCycle": "Cycle length · median",
+      "statPeriod": "Period length · median"
     },
     "period": {
       "title": "Periods & cycle history",
@@ -216,13 +202,20 @@
     },
     "unlock": "Unlock with Plus",
     "trends": {
-      "title": "Patterns & trends",
-      "sub": "Built from your daily logs over the range you pick."
+      "title": "Patterns & trends"
+    },
+    "pending": {
+      "title": "Opens as you log more",
+      "sub": "These analyses don't have enough data yet."
+    },
+    "plus": {
+      "title": "More analyses",
+      "sub": "Ritme Plus opens these too."
     }
   },
   "tabs": {
-    "label": "Analysis or history",
-    "analysis": "Analysis",
+    "label": "Overview or history",
+    "analysis": "Overview",
     "history": "History"
   },
   "detail": {

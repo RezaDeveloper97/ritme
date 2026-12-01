@@ -358,7 +358,6 @@ export function AnalysisTtcHub({ predictions }: { predictions?: ReactNode } = {}
   return (
     <div className="an-hub">
       <header className="an-head">
-        <h1 className="an-title">{tHub('title')}</h1>
         <StatusPill tone="warm" className="ttc-an-mode">
           {t('modeChip')}
         </StatusPill>

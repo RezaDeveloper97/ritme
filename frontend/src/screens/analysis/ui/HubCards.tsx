@@ -9,6 +9,7 @@ import {
   shareOfMax,
   stripCells,
   type AnalysisSection,
+  type AnalysisSummary,
   type Correlation,
   type HubCycle,
   type HubRecentCycle,
@@ -17,13 +18,15 @@ import {
   type HubWeight,
   type MoodByPhase,
 } from '@/entities/analysis';
-import type { Locale } from '@/shared/i18n';
+import { useRouter, type Locale } from '@/shared/i18n';
 import { formatDecimal, formatNumber, fromApiDate, monthName, toParts } from '@/shared/lib/date';
-import { BarChart, LineChart, StatusPill, type Tone } from '@/shared/ui';
+import { BarChart, Icon, LineChart, StatusPill, type IconName, type Tone } from '@/shared/ui';
+import { PlusBadge } from '@/shared/ui/plus-gate';
 
-import { signedDecimal } from '../model/hub';
-import { HubCard, NotReady } from './HubCard';
+import { asksForCycles, signedDecimal, type HubCard as HubCardKey, type HubVariant } from '../model/hub';
+import { HubCard, NotReady, ShelfRow, type HubTone } from './HubCard';
 import '@/shared/ui/styles/an.css';
+import './anh.css';
 
 type T = ReturnType<typeof useTranslations<'analysis.hub'>>;
 
@@ -40,7 +43,28 @@ function useHub(): { t: T; loc: Locale; num: (n: number) => string; dec: (n: num
 
 const startMonth = (iso: string, loc: Locale): string => monthName(toParts(fromApiDate(iso), loc).month, loc);
 
-/** «طول سیکل و پریود»: median cycle (Lalezar), period median, regularity pill, last 6 cycle bars. */
+/** Title key, icon, accent and detail screen of every card — shared by the full cards and the shelf rows. */
+const CARD_META: Record<HubCardKey, { ns: 'cycle' | 'period' | 'symptoms' | 'mood' | 'sleep' | 'weight' | 'vitals' | 'labs'; icon: IconName; tone: HubTone; href: string; pilotKey?: string }> = {
+  cycle: { ns: 'cycle', icon: 'chart', tone: 'brand', href: '/analysis/cycle' },
+  recentCycles: { ns: 'period', icon: 'drop', tone: 'period', href: '/analysis/period' },
+  symptoms: { ns: 'symptoms', icon: 'symptom', tone: 'bloom', href: '/analysis/symptoms' },
+  moodByPhase: { ns: 'mood', icon: 'smile', tone: 'data', href: '/analysis/correlations', pilotKey: 'mood' },
+  sleepMood: { ns: 'sleep', icon: 'sleep', tone: 'brand', href: '/analysis/correlations', pilotKey: 'sleep' },
+  weight: { ns: 'weight', icon: 'scale', tone: 'data', href: '/analysis/body' },
+  vitals: { ns: 'vitals', icon: 'heartLine', tone: 'warm', href: '/vitals' },
+  labs: { ns: 'labs', icon: 'flask', tone: 'warm', href: '/analysis/labs' },
+};
+
+/** Head props of a full card. */
+function head(card: HubCardKey, t: T) {
+  const m = CARD_META[card];
+  return { title: t(`${m.ns}.title`), icon: m.icon, tone: m.tone, href: m.href, pilotKey: m.pilotKey };
+}
+
+/**
+ * «طول چرخه و پریود»: the two medians side by side (Lalezar), the regularity verdict beside the title and one
+ * bar per recent cycle with its length on top.
+ */
 export function CycleCard({ section }: { section: AnalysisSection<HubCycle> }) {
   const { t, loc, num } = useHub();
   const c = section.data;
@@ -52,18 +76,35 @@ export function CycleCard({ section }: { section: AnalysisSection<HubCycle> }) {
       : c?.regularity === 'irregular'
         ? { tone: 'warm' as Tone, icon: undefined, label: t('cycle.irregular') }
         : null;
+  const ready = section.ready && c?.medianCycle != null;
   return (
-    <HubCard title={t('cycle.title')} icon="chart" tone="brand" href="/analysis/cycle">
-      {section.ready && c?.medianCycle != null ? (
-        <span className="an-stat">
-          <span className="an-num">{num(c.medianCycle)}</span>
-          <span className="an-stat-unit">
-            {c.medianPeriod != null ? t('cycle.medianPeriod', { days: num(c.medianPeriod) }) : t('cycle.median')}
+    <HubCard
+      {...head('cycle', t)}
+      badge={
+        ready && pill ? (
+          <StatusPill tone={pill.tone} icon={pill.icon}>
+            {pill.label}
+          </StatusPill>
+        ) : null
+      }
+    >
+      {ready && c ? (
+        <span className="anh-stats">
+          <span className="anh-stat">
+            <span className="anh-stat-value">
+              <span className="an-num">{num(c.medianCycle ?? 0)}</span>
+              <span className="an-stat-unit">{t('cycle.unit')}</span>
+            </span>
+            <span className="anh-stat-label">{t('cycle.statCycle')}</span>
           </span>
-          {pill ? (
-            <StatusPill tone={pill.tone} icon={pill.icon} className="an-stat-pill">
-              {pill.label}
-            </StatusPill>
+          {c.medianPeriod != null ? (
+            <span className="anh-stat">
+              <span className="anh-stat-value">
+                <span className="an-num is-period">{num(c.medianPeriod)}</span>
+                <span className="an-stat-unit">{t('cycle.unit')}</span>
+              </span>
+              <span className="anh-stat-label">{t('cycle.statPeriod')}</span>
+            </span>
           ) : null}
         </span>
       ) : (
@@ -106,7 +147,7 @@ export function RecentCyclesCard({
   const { t, loc, num } = useHub();
   const cycles = section.data ?? [];
   return (
-    <HubCard title={t('period.title')} icon="drop" tone="period" href="/analysis/period">
+    <HubCard {...head('recentCycles', t)}>
       <ul className="an-strips">
         {cycles.map((c) => {
           const month = startMonth(c.start, loc);
@@ -149,8 +190,6 @@ export function RecentCyclesCard({
   );
 }
 
-const SYMPTOM_TONES = ['bloom', 'brand', 'warm'] as const;
-
 /** «الگوی علائم»: the strongest pattern sentence + the top 3 symptoms as bars. */
 export function SymptomsCard({ section, cycleNudge = true }: { section: AnalysisSection<HubSymptoms>; cycleNudge?: boolean }) {
   const { t, num } = useHub();
@@ -167,13 +206,7 @@ export function SymptomsCard({ section, cycleNudge = true }: { section: Analysis
         : 'mid'
     : null;
   return (
-    <HubCard
-      title={t('symptoms.title')}
-      icon="symptom"
-      tone="bloom"
-      sub={s && s.cyclesCounted > 0 ? t('symptoms.sub', { n: num(s.cyclesCounted) }) : undefined}
-      href="/analysis/symptoms"
-    >
+    <HubCard {...head('symptoms', t)} sub={s && s.cyclesCounted > 0 ? t('symptoms.sub', { n: num(s.cyclesCounted) }) : undefined}>
       {h && highlightKey ? (
         <p className="an-highlight">
           {t.rich(`symptoms.highlight.${highlightKey}`, {
@@ -190,7 +223,7 @@ export function SymptomsCard({ section, cycleNudge = true }: { section: Analysis
       {top.length ? (
         <ul className="an-hbars">
           {top.map((x, i) => (
-            <li key={x.key} className={clsx('an-hbar', `nb-tone-${SYMPTOM_TONES[i % SYMPTOM_TONES.length]}`)}>
+            <li key={x.key} className="an-hbar nb-tone-bloom">
               <span className="an-hbar-label">{x.label}</span>
               <span className="an-hbar-track" aria-hidden>
                 <span className="an-hbar-fill" style={{ inlineSize: `${shares[i]}%` }} />
@@ -219,17 +252,8 @@ export function MoodPhaseCard({ section }: { section: AnalysisSection<MoodByPhas
   const low = lowestIndex(phases.map((p) => p.goodPct));
   const label = (p: (typeof phases)[number]) => t(`mood.phases.${p.phase}`);
   return (
-    <HubCard
-      title={t('mood.title')}
-      icon="smile"
-      tone="data"
-      pilotKey="mood"
-      plus
-      locked={section.locked}
-      lockedBody={t('mood.locked')}
-      href="/analysis/correlations"
-    >
-      {section.locked ? null : section.ready && phases.length ? (
+    <HubCard {...head('moodByPhase', t)} plus>
+      {section.ready && phases.length ? (
         <>
           <BarChart
             label={t('mood.chart', {
@@ -255,9 +279,7 @@ export function MoodPhaseCard({ section }: { section: AnalysisSection<MoodByPhas
           ) : null}
           {m?.finding ? <p className="an-finding">{m.finding.text}</p> : null}
         </>
-      ) : (
-        <NotReady>{m && m.daysNeeded > 0 ? t('mood.notReadyDays', { n: num(m.daysNeeded) }) : t('mood.notReady')}</NotReady>
-      )}
+      ) : null}
     </HubCard>
   );
 }
@@ -267,17 +289,8 @@ export function SleepMoodCard({ section }: { section: AnalysisSection<Correlatio
   const { t, num } = useHub();
   const c = section.data;
   return (
-    <HubCard
-      title={t('sleep.title')}
-      icon="sleep"
-      tone="brand"
-      pilotKey="sleep"
-      plus
-      locked={section.locked}
-      lockedBody={t('sleep.locked')}
-      href="/analysis/correlations"
-    >
-      {section.locked ? null : section.ready && c ? (
+    <HubCard {...head('sleepMood', t)} plus>
+      {section.ready && c ? (
         <>
           <ul className="an-hbars">
             {c.groups.map((g) => (
@@ -292,9 +305,7 @@ export function SleepMoodCard({ section }: { section: AnalysisSection<Correlatio
           </ul>
           {c.finding ? <p className="an-finding">{c.finding.text}</p> : null}
         </>
-      ) : (
-        <NotReady>{t('sleep.notReady', { n: num(c?.minDays ?? 20) })}</NotReady>
-      )}
+      ) : null}
     </HubCard>
   );
 }
@@ -305,12 +316,12 @@ export function SleepMoodCard({ section }: { section: AnalysisSection<Correlatio
  * says how many more.
  */
 export function WeightCard({ section }: { section: AnalysisSection<HubWeight> }) {
-  const { t, loc, dec, num } = useHub();
+  const { t, loc, dec } = useHub();
   const w = section.data;
   const points = w?.points ?? [];
   const delta = w?.delta30d != null ? signedDecimal(w.delta30d) : null;
   return (
-    <HubCard title={t('weight.title')} icon="scale" tone="data" href="/analysis/body">
+    <HubCard {...head('weight', t)}>
       {section.ready && w?.current != null ? (
         <>
           <span className="an-stat">
@@ -333,11 +344,7 @@ export function WeightCard({ section }: { section: AnalysisSection<HubWeight> })
             />
           ) : null}
         </>
-      ) : (
-        <NotReady>
-          {w && w.daysNeeded > 0 ? t('weight.notReadyLogs', { n: num(w.daysNeeded) }) : t('weight.notReady')}
-        </NotReady>
-      )}
+      ) : null}
     </HubCard>
   );
 }
@@ -355,7 +362,7 @@ export function VitalsCard({ section }: { section: AnalysisSection<HubVitals> })
   // LTR-isolated «۱۲۰/۸۰» inside the RTL sentence (U+2066 … U+2069).
   const pair = (p: { systolic: number; diastolic: number }) => `\u2066${num(p.systolic)}/${num(p.diastolic)}\u2069`;
   return (
-    <HubCard title={t('vitals.title')} icon="heartLine" tone="warm" href="/vitals">
+    <HubCard {...head('vitals', t)}>
       {section.ready && v ? (
         <dl className="an-vitals">
           <div>
@@ -386,29 +393,114 @@ export function VitalsCard({ section }: { section: AnalysisSection<HubVitals> })
             ) : null}
           </div>
         </dl>
-      ) : (
-        <NotReady>
-          {v ? t('vitals.notReadyMin', { readings: num(v.minReadings), days: num(v.minDays) }) : t('vitals.notReady')}
-        </NotReady>
-      )}
+      ) : null}
     </HubCard>
   );
 }
 
-/** «روند آزمایش‌ها» (Plus): empty until lab results exist (B-N6-06). */
-export function LabsCard({ section }: { section: AnalysisSection<unknown> }) {
-  const { t } = useHub();
+/** What a card still needs before it has a result («۳ بار دیگر وزنت را ثبت کن»). */
+function pendingText(card: HubCardKey, summary: AnalysisSummary, variant: HubVariant, t: T, num: (n: number) => string): string {
+  const s = summary.sections;
+  switch (card) {
+    case 'cycle':
+    case 'recentCycles':
+      return t('cycle.notReady');
+    case 'symptoms': {
+      const d = s.symptoms.data;
+      const missing = d ? Math.max(0, d.cyclesNeeded - d.cyclesCounted) : 0;
+      if (missing === 0) return t('symptoms.none');
+      return asksForCycles(variant) ? t('symptoms.notReady', { n: num(missing) }) : t('symptoms.notReadyNoCycle');
+    }
+    case 'moodByPhase': {
+      const d = s.moodByPhase.data;
+      return d && d.daysNeeded > 0 ? t('mood.notReadyDays', { n: num(d.daysNeeded) }) : t('mood.notReady');
+    }
+    case 'sleepMood':
+      return t('sleep.notReady', { n: num(s.sleepMood.data?.minDays ?? 20) });
+    case 'weight': {
+      const d = s.weight.data;
+      return d && d.daysNeeded > 0 ? t('weight.notReadyLogs', { n: num(d.daysNeeded) }) : t('weight.notReady');
+    }
+    case 'vitals': {
+      const d = s.vitals.data;
+      return d ? t('vitals.notReadyMin', { readings: num(d.minReadings), days: num(d.minDays) }) : t('vitals.notReady');
+    }
+    case 'labs':
+      return t('labs.empty');
+  }
+}
+
+/** What Plus would show for a locked card. */
+function lockedText(card: HubCardKey, t: T): string {
+  if (card === 'moodByPhase') return t('mood.locked');
+  if (card === 'sleepMood') return t('sleep.locked');
+  return t('labs.locked');
+}
+
+/**
+ * «با ثبت بیشتر باز می‌شود»: every analysis without a result yet, one row each, saying what is still missing.
+ * Each row opens its detail screen, like the full card would.
+ */
+export function PendingShelf({ cards, summary, variant }: { cards: readonly HubCardKey[]; summary: AnalysisSummary; variant: HubVariant }) {
+  const { t, num } = useHub();
+  if (!cards.length) return null;
   return (
-    <HubCard
-      title={t('labs.title')}
-      icon="flask"
-      tone="warm"
-      plus
-      locked={section.locked}
-      lockedBody={t('labs.locked')}
-      href="/analysis/labs"
-    >
-      {section.locked ? null : <NotReady>{t('labs.empty')}</NotReady>}
-    </HubCard>
+    <section className="nb-card anh-shelf" aria-labelledby="anh-pending-title">
+      <header className="anh-shelf-head">
+        <h3 id="anh-pending-title" className="anh-shelf-title">
+          {t('pending.title')}
+        </h3>
+        <p className="anh-shelf-sub">{t('pending.sub')}</p>
+      </header>
+      <ul className="anh-rows">
+        {cards.map((card) => {
+          const m = CARD_META[card];
+          return (
+            <ShelfRow
+              key={card}
+              title={t(`${m.ns}.title`)}
+              icon={m.icon}
+              tone={m.tone}
+              body={pendingText(card, summary, variant, t, num)}
+              href={m.href}
+              pilotKey={m.pilotKey}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * «با پلاس»: the Plus analyses a free user doesn't have, one row each, and ONE unlock button for the lot —
+ * not a paywall card per analysis.
+ */
+export function LockedShelf({ cards }: { cards: readonly HubCardKey[] }) {
+  const { t } = useHub();
+  const tPlus = useTranslations('plus.gate');
+  const router = useRouter();
+  if (!cards.length) return null;
+  return (
+    <section className="nb-card anh-shelf is-plus" aria-labelledby="anh-plus-title">
+      <header className="anh-shelf-head">
+        <h3 id="anh-plus-title" className="anh-shelf-title">
+          {t('plus.title')}
+          <PlusBadge label={tPlus('label')} />
+        </h3>
+        <p className="anh-shelf-sub">{t('plus.sub')}</p>
+      </header>
+      <ul className="anh-rows">
+        {cards.map((card) => {
+          const m = CARD_META[card];
+          return <ShelfRow key={card} title={t(`${m.ns}.title`)} icon={m.icon} tone={m.tone} body={lockedText(card, t)} />;
+        })}
+      </ul>
+      <button type="button" className="an-unlock anh-unlock" onClick={() => router.push('/plus')}>
+        <Icon name="lock" size={15} strokeWidth={2} />
+        {t('unlock')}
+        <span className="sr-only">{tPlus('lockedText')}</span>
+      </button>
+    </section>
   );
 }

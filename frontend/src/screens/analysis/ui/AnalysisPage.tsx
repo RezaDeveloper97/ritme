@@ -1,24 +1,34 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { useRouter } from '@/shared/i18n';
+import { Link, useRouter, type Locale } from '@/shared/i18n';
+import { calendarSystem, monthName, todayParts } from '@/shared/lib/date';
 import { pilot } from '@/shared/pilot';
 import { useMounted } from '@/shared/lib/use-mounted';
-import { EmptyState, PrimaryButton, SegmentedTabs, Skeleton, SkeletonGroup, SkyLayer } from '@/shared/ui';
+import { EmptyState, Icon, PrimaryButton, SegmentedTabs, Skeleton, SkeletonGroup, SkyLayer } from '@/shared/ui';
 import { BottomNav, useNavMode } from '@/widgets/bottom-nav';
 
 import { hubVariant } from '../model/hub';
 import type { AnalysisTab } from '../model/tab';
 import { AnalysisHub } from './AnalysisHub';
 import '@/shared/ui/styles/an.css';
+import './anh.css';
 
+/** `/analysis/monthly/<ym>` for this month in the reader's calendar («گزارش مهر»). */
+function useReportLink(): { href: string; month: string } {
+  const loc = useLocale() as Locale;
+  const { year, month } = todayParts(loc);
+  const ym = `${year}-${String(month).padStart(2, '0')}`;
+  return { href: `/analysis/monthly/${ym}?calendar=${calendarSystem(loc)}`, month: monthName(month, loc) };
+}
 
 /**
- * `/analysis` (B-N3-08): the «تحلیل» bottom-nav tab. Two tabs on top —
- * «تحلیل» (the hub) and «تاریخچه» (`historyPanel`, the cycle history from
- * screens/cycle, composed in by the route; `/cycle` redirects here). The life-stage
+ * `/analysis` (B-N3-08): the «تحلیل» bottom-nav tab. One header for the whole page — the title, with the
+ * monthly-report link beside it in the modes that have one — then two tabs: «نمای کلی» (the hub) and
+ * «تاریخچه» (`historyPanel`, the cycle history from screens/cycle, composed in by the route; `/cycle`
+ * redirects here). The header never changes with the tab, so switching doesn't move it. The life-stage
  * mode picks the hub — see {@link hubVariant}. `ttcHub` is the TTC hub
  * (screens/analysis-ttc, B-N3-11), composed in by the route so the two screen
  * slices never import each other. `pregnancyHub` is the pregnancy hub
@@ -63,6 +73,9 @@ export function AnalysisPage({
   const mounted = useMounted();
   const { mode, pending } = useNavMode();
   const variant = hubVariant(mode);
+  const report = useReportLink();
+  // The monthly report is the cycle report: the modes with a hub of their own have none.
+  const hasReport = mounted && !pending && mode !== 'ttc' && mode !== 'postpartum' && variant !== 'pregnancy';
 
   let content;
   if (tab === 'history' && historyPanel) {
@@ -84,7 +97,6 @@ export function AnalysisPage({
     // Fallback when the route composes no pregnancy hub.
     content = (
       <div className="an-hub">
-        <h1 className="an-title">{t('title')}</h1>
         <EmptyState
           icon="heart"
           title={t('pregnancy.title')}
@@ -106,6 +118,15 @@ export function AnalysisPage({
     <div className="view an-page">
       <SkyLayer />
       <div className="scroll an-scroll">
+        <header className="anh-top">
+          <h1 className="an-title">{t('title')}</h1>
+          {hasReport ? (
+            <Link href={report.href} className="an-report" {...pilot('analysis.report')}>
+              <Icon name="note" size={15} strokeWidth={1.8} />
+              {t('report', { month: report.month })}
+            </Link>
+          ) : null}
+        </header>
         {historyPanel ? (
           <SegmentedTabs
             label={tTabs('label')}
