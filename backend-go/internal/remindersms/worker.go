@@ -90,7 +90,8 @@ type due struct {
 	sms                SMS
 }
 
-// Tick texts the reminders that came due in the last Lookback and returns how many SMS went out. Each occurrence
+// Tick texts the reminders that came due in the last Lookback and returns how many SMS went out. Only a medication
+// or an appointment whose own «یادآور پیامکی» tick is on (meta.sms) is texted. Each occurrence
 // is claimed in reminder_sms first, so several processes never text it twice; one that is switched off, ticked,
 // inside quiet hours or over the day's cap stays claimed and silent. The day of the cap starts at the user's local
 // midnight.
@@ -148,6 +149,9 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 	}
 	var list []due
 	for _, o := range doses {
+		if !o.Med.Meta.SMS { // the medication's own «یادآور پیامکی» tick
+			continue
+		}
 		list = append(list, due{
 			userID: o.Med.Row.UserID, reminderID: o.Med.Row.ID, key: o.Key(), at: o.At,
 			category: notifications.Medications, dose: &o,
@@ -155,6 +159,9 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 		})
 	}
 	for _, d := range care.AppointmentsDue(appts, from, to) {
+		if !d.A.Meta.SMS { // the appointment's own «یادآور پیامکی» tick
+			continue
+		}
 		list = append(list, due{
 			userID: d.A.Row.UserID, reminderID: d.A.Row.ID, key: d.Key(), at: d.At,
 			category: notifications.Appointments,

@@ -1,5 +1,5 @@
-// Package remindersms is «یادآور پیامکی» (Ritme Plus): the medication doses and doctor-appointment reminders of
-// Plus subscribers also go out by SMS, automatically. It sits outside internal/care on purpose — care is a
+// Package remindersms is «یادآور پیامکی» (Ritme Plus): the medication doses and doctor-appointment reminders a
+// Plus subscriber ticked «یادآور پیامکی» on (meta.sms of the reminder) also go out by SMS. It sits outside internal/care on purpose — care is a
 // no-paywall package (internal/http/paywall_guard_int_test.go) and never learns about Plus; the reminder itself
 // (in-app, notification) stays free for everyone, only the SMS copy is the Plus extra.
 //

@@ -139,8 +139,8 @@ export const ROUTE_NAMESPACES = {
   pregnancySetup: ['common', 'onboarding', 'pregnancy', 'pregnancyV2'],
   pregnancyDates: ['common', 'onboarding.flow', 'pregnancyV2.dates'], // /pregnancy/dates: re-date a running pregnancy (the dating form of widgets/pregnancy-dating)
   reminders: ['care', 'common'],
-  reminderMedForm: ['care', 'common', 'companions', 'pwa'], // pwa: features/push-notifications explainer sheet (medication form only)
-  reminderForm: ['care', 'common', 'companions'], // B-N4-06 medication / appointment forms: «ثبت برای چه کسی؟» (entities/companion barrel)
+  reminderMedForm: ['care', 'common', 'companions', 'plus', 'pwa'], // plus: entities/plus barrel (features/sms-reminder «یادآور پیامکی» row); pwa: features/push-notifications explainer sheet (medication form only)
+  reminderForm: ['care', 'common', 'companions', 'plus'], // plus: entities/plus barrel (features/sms-reminder «یادآور پیامکی» row); B-N4-06 medication / appointment forms: «ثبت برای چه کسی؟» (entities/companion barrel)
   checkups: ['checkups', 'common'],
   contraception: ['common', 'contraception'], // CB-CONTRA-02 /contraception (pill pack)
   contraceptionSetup: ['common', 'contraception'], // CB-CONTRA-02 /contraception/setup

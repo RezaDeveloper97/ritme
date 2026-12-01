@@ -508,6 +508,7 @@
 | `med.dose-add` | action | دوز دیگر | route `/reminders/medication/new` | — | — |
 | `med.duration` | action | مدت مصرف | route `/reminders/medication/new` | — | — |
 | `med.notify` | bool | یادآوری با اعلان | route `/reminders/medication/new` | — | — |
+| `med.sms` | bool | پیامک یادآور دارو (پلاس) | route `/reminders/medication/new` | — | — |
 | `med.notes` | text | یادداشت دارو | route `/reminders/medication/new` | — | — |
 | `med.save` | action | ذخیره‌ی یادآور دارو | route `/reminders/medication/new` | — | — |
 | `med.date` | date | تاریخ شروع | route `/reminders/medication/new` | yes | — |
@@ -532,6 +533,7 @@
 | `appt.time` | action | ساعت نوبت | route `/reminders/appointment/new` | — | — |
 | `appt.location` | text | محل یا لینک | route `/reminders/appointment/new` | — | — |
 | `appt.remind` | single | یادآوری قبل از نوبت | route `/reminders/appointment/new` | — | `1h` `3h` `1d` `2d` |
+| `appt.sms` | bool | پیامک یادآور نوبت (پلاس) | route `/reminders/appointment/new` | — | — |
 | `appt.prep` | text | چیزهایی که باید ببرم | route `/reminders/appointment/new` | — | — |
 | `appt.save` | action | ذخیره‌ی نوبت | route `/reminders/appointment/new` | — | — |
 | `appt.date-pick` | date | روز نوبت | route `/reminders/appointment/new` | yes | — |

@@ -128,6 +128,9 @@ func (h *Handlers) StoreMedication(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if userID != actorID {
+		in.Meta.SMS = false // «یادآور پیامکی» texts the owner's phone: hers alone to switch on
+	}
 	if err := h.checkMedicationCap(c, userID, locale); err != nil {
 		return err
 	}
@@ -188,6 +191,9 @@ func (h *Handlers) UpdateMedication(c fiber.Ctx) error {
 	in, err := validateMedication(locale, data, now)
 	if err != nil {
 		return err
+	}
+	if userID != actorID {
+		in.Meta.SMS = m.Meta.SMS // owner-only, a companion's edit keeps it
 	}
 	p, err := h.columns(c, userID, in, i18n.LanguagesOf(c).DefaultCode())
 	if err != nil {

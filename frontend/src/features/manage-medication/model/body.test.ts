@@ -49,4 +49,11 @@ describe('withForUser (B-N4-06)', () => {
     expect(withForUser(body, null)).toEqual({ title: 'آهن' });
     expect(withForUser(body, undefined)).toBe(body);
   });
+
+  it('keeps the SMS reminder the owner\'s own', () => {
+    const body = toMedicationBody({ sms: true });
+    expect(body).toEqual({ sms: true });
+    expect(withForUser(body, 42)).toEqual({ for_user_id: 42 });
+    expect(toMedicationBody({ notify: true })).not.toHaveProperty('sms');
+  });
 });

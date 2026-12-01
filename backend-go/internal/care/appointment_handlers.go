@@ -104,6 +104,9 @@ func (h *Handlers) StoreAppointment(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if userID != actorID {
+		in.Meta.SMS = false // «یادآور پیامکی» texts the owner's phone: hers alone to switch on
+	}
 	if err := h.checkAppointmentCap(c, userID, in.ScheduledAt, now, locale); err != nil {
 		return err
 	}
@@ -165,6 +168,9 @@ func (h *Handlers) UpdateAppointment(c fiber.Ctx) error {
 	}
 	in.Meta.Private = a.Meta.Private     // never changed by a request (CB-LOSS-01)
 	in.Meta.BookingID = a.Meta.BookingID // set by a telemed booking only (B-N7-03)
+	if userID != actorID {
+		in.Meta.SMS = a.Meta.SMS // owner-only, a companion's edit keeps it
+	}
 	// A cancelled visit keeps its reminder off (D-29); the other fields stay editable.
 	if on, sent := body.Get("is_active"); sent && a.Meta.Status == StatusCancelled && phpval.Truthy(on) {
 		return fieldError(locale, "is_active", CancelledReminderMessage(locale))

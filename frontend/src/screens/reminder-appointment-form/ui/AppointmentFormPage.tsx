@@ -18,6 +18,7 @@ import {
 import { pregnancyKeys } from '@/entities/pregnancy';
 import { useCurrentUser } from '@/entities/user';
 import { useAppointmentFor, useCreateAppointment, useUpdateAppointment } from '@/features/manage-appointment';
+import { SmsReminderRow, useSmsReminderAllowed } from '@/features/sms-reminder';
 import { getApiErrorStatus, getApiSaveErrorMessage } from '@/shared/api';
 import { type Locale, useRouter } from '@/shared/i18n';
 import { pilot, pilotOption } from '@/shared/pilot';
@@ -182,6 +183,7 @@ function AppointmentForm({
   const [recordSheet, setRecordSheet] = useState(false);
   const [savedFor, setSavedFor] = useState<{ name: string | null } | null>(null);
   const forOwner = delegatedEdit || (!existing && recordFor.target !== null);
+  const smsAllowed = useSmsReminderAllowed();
 
   const [form, setForm] = useState<AppointmentFormState>(() =>
     existing ? formFromAppointment(existing) : formFromPrefill(prefill ?? {}, isoDay(new Date())),
@@ -250,6 +252,8 @@ function AppointmentForm({
       location: form.location,
       remindBefore: form.remindBefore,
       addToCalendar: form.addToCalendar,
+      // Sent only by a Plus subscriber for her own record; otherwise the stored value stays (new: off).
+      sms: smsAllowed && !target ? form.sms : undefined,
       prep: prepFromText(form.prepText, existing?.prep ?? []),
       // Links a pregnancy care-plan item (→ `booked`); edit keeps the stored key.
       careItemKey: form.careItemKey || null,
@@ -489,6 +493,8 @@ function AppointmentForm({
                 ))}
               </div>
             </div>
+            {/* «یادآور پیامکی» texts her own phone: not offered while recording for someone else. */}
+            {!forOwner && <SmsReminderRow checked={form.sms} onCheckedChange={(next) => set('sms', next)} pilotId="appt.sms" />}
             {/* The prep checklist stays the owner's own (B-N4-02). */}
             {!forOwner && (
               <label className="cfm-group">

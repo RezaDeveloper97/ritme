@@ -37,6 +37,10 @@ type MedicationMeta struct {
 	// Weekdays is every day and Amount is the first dose's, so readers of the older fields keep working.
 	Frequency *Frequency `json:"frequency,omitempty"`
 	Doses     []DoseSpec `json:"doses,omitempty"`
+	// SMS is the medication's own «یادآور پیامکی» tick: its doses are also texted (internal/remindersms, which
+	// sends only to Ritme Plus subscribers — care itself never asks about Plus). Omitted when false, so other
+	// rows stay byte-identical.
+	SMS bool `json:"sms,omitempty"`
 }
 
 // Frequency is the repeat interval of a medication: every N days or every N hours.
@@ -365,6 +369,7 @@ func (m Medication) JSON(locale string) *jsonx.OrderedMap {
 		"amount", m.Meta.Amount,
 		"duration", m.Meta.Duration,
 		"notify", m.Meta.Notify,
+		"sms", m.Meta.SMS,
 		"frequency", m.Meta.frequencyJSON(),
 		"doses", m.Meta.dosesJSON(locale),
 		"starts_on", nullDate(r.StartsOn),

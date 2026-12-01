@@ -15,6 +15,7 @@ import {
 } from '@/entities/companion';
 import { useUserMode } from '@/entities/message';
 import { canAsk, NotificationExplainerSheet } from '@/features/push-notifications';
+import { SmsReminderRow, useSmsReminderAllowed } from '@/features/sms-reminder';
 import { useCurrentUser } from '@/entities/user';
 import {
   useCreateMedication,
@@ -259,6 +260,9 @@ function MedicationForm({
   const update = useUpdateMedication();
   const remove = useDeleteMedication();
   const saving = create.isPending || update.isPending;
+  const smsAllowed = useSmsReminderAllowed();
+  // «یادآور پیامکی» texts her own phone: not offered while recording for someone else.
+  const forOwner = delegatedEdit || (!edit && recordFor.target !== null);
 
   const set = <K extends keyof MedicationFormState>(key: K, value: MedicationFormState[K]) => {
     setState((s) => ({ ...s, [key]: value }));
@@ -345,10 +349,12 @@ function MedicationForm({
       }
       setFormError(t('saveError'));
     };
+    // Sent only by a Plus subscriber for her own record; otherwise the stored value stays (new: off).
+    const input = { ...result.input, sms: smsAllowed && !target ? state.sms : undefined };
     if (medication) {
-      update.mutate({ id: medication.id, patch: result.input, forUserId: target }, { onSuccess: onSaved, onError });
+      update.mutate({ id: medication.id, patch: input, forUserId: target }, { onSuccess: onSaved, onError });
     } else {
-      create.mutate({ ...result.input, forUserId: target }, { onSuccess: onSaved, onError });
+      create.mutate({ ...input, forUserId: target }, { onSuccess: onSaved, onError });
     }
   };
 
@@ -556,6 +562,8 @@ function MedicationForm({
           </span>
           <Switch on={state.notify} label={tf('notify')} onClick={() => set('notify', !state.notify)} pilotId="med.notify" />
         </div>
+
+        {!forOwner && <SmsReminderRow checked={state.sms} onCheckedChange={(next) => set('sms', next)} pilotId="med.sms" />}
 
         <label className="cfm-group">
           <span className="cfm-label">{tf('notes')}</span>

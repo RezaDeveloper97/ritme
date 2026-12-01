@@ -23,6 +23,7 @@ const appt: Appointment = {
   location: 'تهران، ولیعصر',
   remindBefore: '1d',
   addToCalendar: true,
+  sms: false,
   prep: [],
   status: 'scheduled',
   scheduledAt: '2026-10-05 10:30:00',
