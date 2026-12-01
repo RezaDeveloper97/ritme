@@ -10,14 +10,12 @@ import {
   calcToPhase,
   cycleDayMarker,
   cycleMarkerStyle,
-  fertileLevelAt,
   normalizePhase,
   useCycleMonth,
   useCycleStatus,
   type CycleCalculation,
   type CycleDayMarker,
   type CyclePhase,
-  type FertileLevel,
 } from '@/entities/cycle';
 import { useUserProfile } from '@/entities/user';
 import {
@@ -264,15 +262,13 @@ interface DayCellProps {
   onSelect: (date: Date) => void;
   dayNumber: string;
   marker: CycleDayMarker | null;
-  /** Chance step of a fertile-window day — the turquoise deepens toward ovulation. */
-  level: FertileLevel | null;
   /** Whether the day is inside a real logged period (vs an engine prediction). */
   isLogged: boolean;
   /** Full spoken label (date + cycle state) for screen readers — the visible digit is aria-hidden. */
   ariaLabel: string;
 }
 
-function DayCell({ cell, selectedDate, onSelect, dayNumber, marker, level, isLogged, ariaLabel }: DayCellProps) {
+function DayCell({ cell, selectedDate, onSelect, dayNumber, marker, isLogged, ariaLabel }: DayCellProps) {
   if (!cell) return <span />;
 
   const selected = isSameDay(cell.date, selectedDate);
@@ -291,7 +287,6 @@ function DayCell({ cell, selectedDate, onSelect, dayNumber, marker, level, isLog
       className={clsx(
         'cal-cell',
         tone && `is-${tone}`,
-        level && `is-lv${level}`,
         selected && 'is-selected',
       )}
     >
@@ -495,11 +490,6 @@ export function CalendarPage() {
     const c = calcMap.get(iso);
     return c ? cycleDayMarker(c) : null;
   };
-
-  // Fertile-window turquoise step per day, from its distance to ovulation — the
-  // same grading the home ring uses.
-  const levelFor = (date: Date): FertileLevel | null =>
-    fertileLevelAt((offset) => markerFor(addDays(date, offset)));
 
   // Spoken label for a day cell (§ a11y): the localized date plus its cycle state and
   // today/selected context, so screen-reader users get more than a bare digit.
@@ -920,7 +910,6 @@ export function CalendarPage() {
                         onSelect={onDaySelect}
                         dayNumber={cell ? format.number(cell.day) : ''}
                         marker={cell ? markerFor(cell.date) : null}
-                        level={cell ? levelFor(cell.date) : null}
                         isLogged={cell ? isActualPeriodDay(cell.date) : false}
                         ariaLabel={cell ? dayAriaLabel(cell.date) : ''}
                       />
