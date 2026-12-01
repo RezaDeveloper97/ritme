@@ -1758,6 +1758,7 @@
     "med_dose_add": "Add another dose",
     "med_duration": "Duration",
     "med_notify": "Notify me",
+    "med_sms": "Text me the medication reminder (Plus)",
     "med_notes": "Medication note",
     "med_save": "Save medication reminder",
     "med_date": "Start date picker",
@@ -1782,6 +1783,7 @@
     "appt_time": "Visit time",
     "appt_location": "Place or link",
     "appt_remind": "Remind me before",
+    "appt_sms": "Text me the appointment reminder (Plus)",
     "appt_prep": "Things to prepare",
     "appt_save": "Save appointment",
     "appt_date_pick": "Visit day",
@@ -3450,7 +3452,8 @@
     "period": "Period",
     "fertile": "Fertile window",
     "ovulation": "Ovulation",
-    "pms": "PMS"
+    "pms": "PMS",
+    "predicted": "Predicted"
    },
    "startPeriodHere": "Start period on this day",
    "phase": {
@@ -3632,6 +3635,12 @@
      "description": "Phone call or online consultation"
     },
     "disclaimer": "Reminders only help you stay organised — they don't replace your doctor's instructions."
+   },
+   "smsReminder": {
+    "title": "SMS reminder",
+    "hint": "We text you as well as notify you",
+    "lockedHint": "With Ritme Plus, get this reminder by SMS too",
+    "plus": "Plus"
    },
    "medicationForm": {
     "title": "Add medication",
