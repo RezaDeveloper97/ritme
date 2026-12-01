@@ -1138,13 +1138,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
                     {t('nb.hero.stillGoing')}
                   </button>
                 </>
-              ) : (
-                // The date editor rises over the home screen itself (§4.1).
-                <button type="button" className="home-ring-edit" onClick={() => setDateEditorOpen(true)} {...pilot('home.edit-period')}>
-                  <Icon name="pen" size={16} strokeWidth={2.2} />
-                  {noPeriodData ? t('ring.logPeriod') : t('ring.editPeriod')}
-                </button>
-              )}
+              ) : null /* no «ویرایش پریود» button on the ring (user request, 2026-12-01) */}
             </CycleRing>
           </section>
           {/* «ثبت امروز» + streak (nbl_Cycle_Home), right under the cycle ring: three cards — «ثبت پریود»
