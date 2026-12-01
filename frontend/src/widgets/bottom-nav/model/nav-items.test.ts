@@ -49,8 +49,8 @@ describe('navConfig (nav.md per-mode table)', () => {
     expect(keys('postpartum', ['7'], { postpartum: false, children: false })).toEqual([
       'today:/home',
       'calendar:/calendar',
-      'analysis',
       'services',
+      'analysis',
       'me',
     ]);
     // B-N5-05: /children is live — «کودک» opens the only child, else the list.
@@ -66,8 +66,8 @@ describe('navConfig (nav.md per-mode table)', () => {
     expect(ivf.tabs.map((t) => `${t.key}:${t.href}`)).toEqual([
       'today:/ivf',
       'treatment:/ivf/meds', // CB-IVF-03 flipped NAV_READY.ivfMeds
-      'analysis:/analysis',
       'services:/services',
+      'analysis:/analysis',
       'me:/profile',
     ]);
     expect(ivf.tabs[1]?.icon).toBe('treatment');
