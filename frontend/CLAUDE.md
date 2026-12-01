@@ -155,7 +155,7 @@ sign-up + onboarding flow (`/splash`, `/welcome`, `/signup`, `/otp`,
 route in routes.md). Don't add a route for something that is a short decision.
 
 **Bottom nav** (`widgets/bottom-nav`, spec `docs/night-bloom/nav.md`):
-امروز · mode tab · تحلیل · خدمات · من, where the mode tab follows the life-stage
+امروز · mode tab · خدمات · تحلیل · من (خدمات in the middle, user request 2026-12-01), where the mode tab follows the life-stage
 (تقویم / باروری / بارداری / کودک / علائم). There is no FAB (+) any more: the log
 sheet `?sheet=log` opens from home «ثبت امروز» → «علائم». It
 renders only on the paths in `shared/config/app-nav.ts` (tab roots and
