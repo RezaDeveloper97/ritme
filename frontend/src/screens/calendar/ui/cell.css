@@ -1,6 +1,7 @@
-/* `cal-cell` — one day of the calendar grid. Period (logged or predicted) and the
-   high-chance fertile days are filled; PMS and the rest of the fertile window colour
-   just the digit. */
+/* `cal-cell` — one day of the calendar grid. A logged period and the high-chance fertile
+   days are filled; PMS and the rest of the fertile window colour just the digit. The
+   engine's predictions (`is-predicted`, `is-estimate`) are a dashed outline in the same
+   colour instead of a fill (user request, 2026-12-01). */
 
 .cal-cell {
   --cal-accent: var(--brand);
@@ -15,8 +16,11 @@
 
 .cal-cell.is-period { --cal-accent: var(--period); background: var(--period); color: var(--page); }
 
-/* The engine's prediction: still filled, in a lighter red than a logged period. */
-.cal-cell.is-predicted { --cal-accent: var(--period); background: color-mix(in srgb, var(--period) 42%, var(--surface)); color: var(--text-1); }
+/* The engine's predicted period: a dashed red ring, no fill. */
+.cal-cell.is-predicted {
+  --cal-accent: var(--period); background: transparent; color: var(--period-deep);
+  border: 2px dashed var(--period);
+}
 
 .cal-cell.is-pms { --cal-accent: var(--violet); color: var(--violet); }
 
@@ -27,12 +31,15 @@
 
 .cal-cell.is-ovulation { --cal-accent: var(--fertile); background: var(--fertile-4); color: var(--on-fertile); }
 
+/* High-chance days of a cycle with no logged period: predicted, so dashed like a predicted period. */
+.cal-cell.is-ovulation.is-estimate { background: transparent; color: var(--fertile-deep); border: 2px dashed var(--fertile); }
+
 .cal-cell.is-selected {
   box-shadow: 0 0 0 2px var(--cal-accent), 0 4px 12px color-mix(in srgb, var(--cal-accent) 35%, transparent);
 }
 
 /* On a filled day a thin canvas gap keeps the selection ring apart from the fill. */
-.cal-cell.is-selected:is(.is-period, .is-predicted, .is-ovulation) {
+.cal-cell.is-selected:is(.is-period, .is-ovulation:not(.is-estimate)) {
   box-shadow: inset 0 0 0 2px var(--page), 0 0 0 2px var(--cal-accent), 0 4px 12px color-mix(in srgb, var(--cal-accent) 35%, transparent);
 }
 

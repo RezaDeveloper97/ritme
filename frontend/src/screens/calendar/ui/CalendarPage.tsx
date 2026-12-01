@@ -262,20 +262,23 @@ interface DayCellProps {
   onSelect: (date: Date) => void;
   dayNumber: string;
   marker: CycleDayMarker | null;
-  /** Whether the day is inside a real logged period (vs an engine prediction). */
-  isLogged: boolean;
+  /**
+   * The engine's prediction rather than something the user logged: a period day outside every logged period, or
+   * any other marked day of a cycle whose period was never logged. Drawn as a dashed outline, not a fill.
+   */
+  isEstimate: boolean;
   /** Full spoken label (date + cycle state) for screen readers — the visible digit is aria-hidden. */
   ariaLabel: string;
 }
 
-function DayCell({ cell, selectedDate, onSelect, dayNumber, marker, isLogged, ariaLabel }: DayCellProps) {
+function DayCell({ cell, selectedDate, onSelect, dayNumber, marker, isEstimate, ariaLabel }: DayCellProps) {
   if (!cell) return <span />;
 
   const selected = isSameDay(cell.date, selectedDate);
   const isToday = isSameDay(cell.date, today());
-  // Every state day is a solid fill. A period the user hasn't logged is the
-  // engine's prediction: still filled, in a lighter red than a logged one.
-  const tone = marker === 'period' && !isLogged ? 'predicted' : marker;
+  // Logged days are filled; the engine's predictions are a dashed outline in the same colour (user request,
+  // 2026-12-01) — a predicted period, and the ovulation days of a cycle with no logged period.
+  const tone = marker === 'period' && isEstimate ? 'predicted' : marker;
 
   return (
     <button
@@ -287,6 +290,7 @@ function DayCell({ cell, selectedDate, onSelect, dayNumber, marker, isLogged, ar
       className={clsx(
         'cal-cell',
         tone && `is-${tone}`,
+        marker && isEstimate && 'is-estimate',
         selected && 'is-selected',
       )}
     >
@@ -331,6 +335,10 @@ function Legend({ t }: { t: T }) {
           <span className="legend-label">{t(`legend.${it.key}`)}</span>
         </span>
       ))}
+      <span className="legend-item">
+        <span className="legend-dot is-estimate" />
+        <span className="legend-label">{t('legend.predicted')}</span>
+      </span>
     </div>
   );
 }
@@ -497,6 +505,7 @@ export function CalendarPage() {
     const parts = [formatDayMonth(date, locale)];
     const marker = markerFor(date);
     if (marker) parts.push(t(`legend.${marker}`));
+    if (marker && isEstimateDay(date)) parts.push(t('legend.predicted'));
     if (isSameDay(date, today())) parts.push(t('today'));
     if (isSameDay(date, selectedDate)) parts.push(t('selectedDay'));
     return parts.join('، ');
@@ -524,6 +533,15 @@ export function CalendarPage() {
     if (overlay?.paint.has(iso)) return true;
     if (overlay?.clear.has(iso)) return false;
     return loggedPeriodFor(date) !== null;
+  };
+
+  // Whether a marked day is only the engine's prediction (drawn dashed). A period day is real when it is logged;
+  // any other day is real when its cycle starts on a logged period (calculation's cycle day → the cycle's day 1).
+  const isEstimateDay = (date: Date): boolean => {
+    if (markerFor(date) === 'period') return !isActualPeriodDay(date);
+    const c = calcMap.get(toApiDate(date));
+    if (!c || !(c.cycleDay > 0)) return false;
+    return loggedPeriodFor(addDays(date, -(c.cycleDay - 1))) === null;
   };
 
   // Last day a logged period visibly covers (open periods run for the profile's
@@ -910,7 +928,7 @@ export function CalendarPage() {
                         onSelect={onDaySelect}
                         dayNumber={cell ? format.number(cell.day) : ''}
                         marker={cell ? markerFor(cell.date) : null}
-                        isLogged={cell ? isActualPeriodDay(cell.date) : false}
+                        isEstimate={cell ? isEstimateDay(cell.date) : false}
                         ariaLabel={cell ? dayAriaLabel(cell.date) : ''}
                       />
                     ))}
