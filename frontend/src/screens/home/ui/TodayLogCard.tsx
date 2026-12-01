@@ -28,8 +28,8 @@ interface Tile {
  * «ثبت امروز» (nbl_Cycle_Home): three cards — «ثبت پریود», «علائم», «حال و روحیه» — with the logging
  * streak (user request, 2026-11-22). «ثبت پریود» opens the period date editor in place via `onEditPeriod`
  * (the same editor as the ring's edit button — the user stays on Today);
- * the other two open the log sheet (`?sheet=log`, B-N3-03) on their own section — «علائم» is the way
- * into that sheet since the nav FAB (+) was removed. Each card is one target.
+ * «علائم» (+) opens the whole log sheet (`?sheet=log`, B-N3-03) at its top, no section anchor — it is the way
+ * into that sheet since the nav FAB (+) was removed; «حال و روحیه» opens it on the mood section. Each card is one target.
  */
 export function TodayLogCard({ streakDays, onEditPeriod }: { streakDays: number | null; onEditPeriod: () => void }) {
   const t = useTranslations('home.nb.log');
@@ -59,7 +59,7 @@ export function TodayLogCard({ streakDays, onEditPeriod }: { streakDays: number 
     },
     {
       key: 'symptoms',
-      icon: 'symptom',
+      icon: 'plus',
       tone: 'brand',
       title: t('symptoms'),
       sub: summary.symptoms.length ? list(summary.symptoms) : t('empty'),
@@ -102,7 +102,11 @@ export function TodayLogCard({ streakDays, onEditPeriod }: { streakDays: number 
               key={tile.key}
               type="button"
               onClick={() =>
-                tile.key === 'period' ? onEditPeriod() : openSheet('log', `${toApiDate(today())}:${tile.key}`)
+                tile.key === 'period'
+                  ? onEditPeriod()
+                  : tile.key === 'symptoms'
+                    ? openSheet('log') // the whole «ثبت امروز» sheet, top of it — no section anchor
+                    : openSheet('log', `${toApiDate(today())}:${tile.key}`)
               }
               className="nb-card ch-log-tile"
               {...pilot(`home.log-card:${tile.key}`)}

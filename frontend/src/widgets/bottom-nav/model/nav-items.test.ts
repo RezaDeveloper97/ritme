@@ -32,11 +32,11 @@ describe('resolveNavMode', () => {
 
 describe('navConfig (nav.md per-mode table)', () => {
   it('orders امروز · mode tab · تحلیل · خدمات · من', () => {
-    expect(keys('cycle')).toEqual(['today:/home', 'calendar:/calendar', 'analysis', 'services', 'me']);
-    expect(keys('teen')).toEqual(['today:/home', 'calendar:/calendar', 'analysis', 'services', 'me']);
-    expect(keys('ttc')).toEqual(['today:/home', 'fertility:/calendar', 'analysis', 'services', 'me']);
-    expect(keys('pregnancy')).toEqual(['today:/pregnancy', 'pregnancy:/pregnancy/weeks', 'analysis', 'services', 'me']);
-    expect(keys('menopause')).toEqual(['today:/home', 'symptoms:/menopause/score', 'analysis', 'services', 'me']);
+    expect(keys('cycle')).toEqual(['today:/home', 'calendar:/calendar', 'services', 'analysis', 'me']);
+    expect(keys('teen')).toEqual(['today:/home', 'calendar:/calendar', 'services', 'analysis', 'me']);
+    expect(keys('ttc')).toEqual(['today:/home', 'fertility:/calendar', 'services', 'analysis', 'me']);
+    expect(keys('pregnancy')).toEqual(['today:/pregnancy', 'pregnancy:/pregnancy/weeks', 'services', 'analysis', 'me']);
+    expect(keys('menopause')).toEqual(['today:/home', 'symptoms:/menopause/score', 'services', 'analysis', 'me']);
   });
 
   it('postpartum «کودک» targets the only child, else the list (gaps.md #15)', () => {
@@ -54,7 +54,7 @@ describe('navConfig (nav.md per-mode table)', () => {
       'me',
     ]);
     // B-N5-05: /children is live — «کودک» opens the only child, else the list.
-    expect(keys('postpartum', ['7'], {})).toEqual(['today:/postpartum', 'child:/children/7', 'analysis', 'services', 'me']);
+    expect(keys('postpartum', ['7'], {})).toEqual(['today:/postpartum', 'child:/children/7', 'services', 'analysis', 'me']);
     // CB-MENO-08: «علائم» always opens the monthly score; the symptom report lives under «تحلیل».
     expect(keys('menopause', undefined, { analysis: false })[1]).toBe('symptoms:/menopause/score');
     expect(activeTabKey(navConfig('menopause'), '/menopause/score')).toBe('symptoms');
@@ -72,7 +72,7 @@ describe('navConfig (nav.md per-mode table)', () => {
     ]);
     expect(ivf.tabs[1]?.icon).toBe('treatment');
     expect(navConfig('ttc', { ivf: true, ready: { ivfMeds: false } }).tabs[1]?.href).toBe('/ivf#ivf-doses');
-    expect(keys('ttc')).toEqual(['today:/home', 'fertility:/calendar', 'analysis', 'services', 'me']);
+    expect(keys('ttc')).toEqual(['today:/home', 'fertility:/calendar', 'services', 'analysis', 'me']);
     // The flag only means something for ttc.
     expect(navConfig('cycle', { ivf: true }).tabs.slice(0, 2).map((t) => t.key)).toEqual(['today', 'calendar']);
     expect(activeTabKey(ivf, '/ivf')).toBe('today');
@@ -161,7 +161,7 @@ describe('CB-NAV-03 IA_Nav rules', () => {
 
   it('every owner mode ends with تحلیل · خدمات · من (no FAB — the log sheet opens from home «علائم»)', () => {
     for (const m of ['cycle', 'ttc', 'pregnancy', 'postpartum', 'menopause', 'teen'] as const) {
-      expect(navConfig(m).tabs.slice(-3).map((t) => t.key)).toEqual(['analysis', 'services', 'me']);
+      expect(navConfig(m).tabs.slice(-3).map((t) => t.key)).toEqual(['services', 'analysis', 'me']);
     }
   });
 });

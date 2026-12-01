@@ -33,36 +33,14 @@ const ART_BY_CODE: Partial<Record<string, Art3dName>> = {
   pelvic_floor: 'pelvic-floor',
   contraception: 'contraception',
   layette: 'layette',
+  checkups: 'checkups',
+  medication_reminders: 'medication',
   beauty: 'beauty',
 };
 
 function SoonPill() {
   const t = useTranslations('services');
   return <StatusPill tone="neutral">{t('soon')}</StatusPill>;
-}
-
-export function SearchLink({ section }: { section: ServiceSection }) {
-  const t = useTranslations('services');
-  const placeholder = section.title ?? t('search.placeholder');
-  const body = (
-    <>
-      <Icon name="search" size={18} className="svc-search-icon" />
-      <span className="svc-search-text">{placeholder}</span>
-    </>
-  );
-  return (
-    <div className="svc-sec">
-      {section.href ? (
-        <Link href={section.href} {...pilot('services.search')} className="svc-search" aria-label={`${t('search.label')}: ${placeholder}`}>
-          {body}
-        </Link>
-      ) : (
-        <div className="svc-search is-soon" aria-label={t('soonLabel', { title: t('search.label') })} role="note">
-          {body}
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function BookingCard({ booking, locale }: { booking: UpcomingBooking; locale: Locale }) {
@@ -137,24 +115,42 @@ export function CareGrid({ section, tiles }: { section: ServiceSection; tiles: S
   );
 }
 
-export function CheckupsLink({ section }: { section: ServiceSection }) {
+/**
+ * «چکاپ و یادآورها» (user request, 2026-12-01): three cards — periodic checkups, medication reminders, doctor
+ * (visit) reminders — in the same tile style as «مراقبت سلامت». The checkups destination comes from the catalog
+ * section; the two reminder cards open the reminders hub on their own tab and vanish when the admin switches the
+ * reminders module off.
+ */
+export function CheckupsGrid({ section, remindersOn }: { section: ServiceSection; remindersOn: boolean }) {
   const t = useTranslations('services');
-  const label = section.title ?? t('checkups.title');
+  const tile = (code: string, title: string, icon: ServiceTile['icon'], href: string | null): ServiceTile => ({
+    code,
+    title,
+    subtitle: null,
+    icon,
+    tone: 'brand',
+    href,
+    status: href ? 'live' : 'soon',
+    count: null,
+  });
+  const tiles: ServiceTile[] = [
+    tile('checkups', t('checkups.checkup'), 'stetho', section.href),
+    ...(remindersOn
+      ? [
+          tile('medication_reminders', t('checkups.medication'), 'pill', '/reminders?tab=medications'),
+          tile('doctor_reminders', t('checkups.doctor'), 'doctor', '/reminders?tab=appointments'),
+        ]
+      : []),
+  ];
   return (
-    <div className="svc-sec">
-      {section.href ? (
-        <Link href={section.href} className="svc-inline-link">
-          <Art3d name="checkups" size={30} />
-          <span>{label}</span>
-        </Link>
-      ) : (
-        <p className="svc-inline-link is-soon">
-          <Art3d name="checkups" size={30} />
-          <span>{label}</span>
-          <SoonPill />
-        </p>
-      )}
-    </div>
+    <section className="svc-sec" aria-labelledby="svc-checkups">
+      <SectionTitle id="svc-checkups" title={t('checkups.heading')} />
+      <ul className="svc-grid">
+        {tiles.map((x) => (
+          <Tile key={x.code} tile={x} className="svc-tile" />
+        ))}
+      </ul>
+    </section>
   );
 }
 

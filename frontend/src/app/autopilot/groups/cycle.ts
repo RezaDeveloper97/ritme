@@ -102,7 +102,6 @@ export const CYCLE_TARGETS: readonly CatalogTarget[] = [
   { id: 'home.period-not-yet', value: 'action', titleKey: 'targets.home_period_not_yet', surface: { route: '/home' } },
   { id: 'home.period-ended', value: 'action', titleKey: 'targets.home_period_ended', surface: { route: '/home' } },
   { id: 'home.period-still-going', value: 'action', titleKey: 'targets.home_period_still_going', surface: { route: '/home' } },
-  { id: 'home.edit-period', value: 'action', titleKey: 'targets.home_edit_period', surface: { route: '/home' } },
   { id: 'home.log-card:*', value: 'action', surface: { route: '/home' } },
   { id: 'analysis.card:*', value: 'action', surface: { route: '/analysis' } },
   { id: 'analysis.report', value: 'action', titleKey: 'targets.analysis_report', surface: { route: '/analysis' } },

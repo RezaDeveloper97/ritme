@@ -1,6 +1,6 @@
 /**
  * Night & Bloom bottom nav per life-stage mode (B-N1-04, docs/night-bloom/nav.md):
- * امروز · <mode tab> · تحلیل · خدمات · من. The centre FAB (+) is gone: the log
+ * امروز · <mode tab> · خدمات · تحلیل · من. The centre FAB (+) is gone: the log
  * sheet (`?sheet=log`) opens from home «ثبت امروز» → «علائم» (and the calendar /
  * analysis log buttons), and its slot went to the services hub (`/services`).
  *
@@ -223,7 +223,7 @@ export function navConfig(mode: NavMode, options: NavOptions = {}): NavConfig {
   if (mode === 'companion') return COMPANION_NAV;
   const today: NavTab = { key: 'today', href: todayHref(mode, options.ready, options.ivf), icon: 'home' };
   const second = modeTab(mode, options);
-  return { tabs: second ? [today, second, ANALYSIS, SERVICES, ME] : [today, ANALYSIS, SERVICES, ME] };
+  return { tabs: second ? [today, second, SERVICES, ANALYSIS, ME] : [today, SERVICES, ANALYSIS, ME] };
 }
 
 function stripSlash(path: string): string {
