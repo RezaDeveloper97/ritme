@@ -78,6 +78,7 @@ describe('withForUser (B-N4-06)', () => {
     addToCalendar: false,
     prep: [{ id: 'a', text: 'آزمایش', done: false }],
     careItemKey: 'nt_scan',
+    sms: true,
   });
 
   it('names the owner and drops the owner-only prep list and care-plan link', () => {
@@ -85,11 +86,18 @@ describe('withForUser (B-N4-06)', () => {
     expect(out.for_user_id).toBe(7);
     expect(out).not.toHaveProperty('prep');
     expect(out).not.toHaveProperty('care_item_key');
+    expect(out).not.toHaveProperty('sms');
     expect(out.with).toBe('دکتر');
   });
 
   it('leaves an own record untouched', () => {
     expect(withForUser(body, null)).toBe(body);
     expect(body).toHaveProperty('prep');
+    expect(body.sms).toBe(true);
+  });
+
+  it('sends the SMS reminder only when the form sets it', () => {
+    expect(toAppointmentBody({ sms: false })).toEqual({ sms: false });
+    expect(toAppointmentBody({ remindBefore: '1h' })).not.toHaveProperty('sms');
   });
 });

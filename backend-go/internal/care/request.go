@@ -20,7 +20,7 @@ import (
 // medicationFields are the request keys a medication accepts (anything else is ignored).
 var medicationFields = []string{
 	"title", "dose", "unit", "form", "times", "weekdays", "amount", "duration",
-	"starts_on", "ends_on", "notify", "notes", "is_active", "frequency", "doses",
+	"starts_on", "ends_on", "notify", "notes", "is_active", "frequency", "doses", "sms",
 }
 
 // medicationRules validate the full medication (a POST body, or a PUT body merged over
@@ -41,6 +41,7 @@ func medicationRules() validation.Rules {
 		F("starts_on", "required", "date_format:Y-m-d"),
 		F("ends_on", "nullable", "required_if:duration,"+DurationUntilDate, "date_format:Y-m-d", "after_or_equal:starts_on"),
 		F("notify", "sometimes", "boolean"),
+		F("sms", "sometimes", "boolean"),
 		F("notes", "nullable", "string", "max:2000"),
 		F("is_active", "sometimes", "boolean"),
 		// The interval schedule: with `doses` the server derives times / weekdays / amount (and form when not sent).
@@ -129,6 +130,7 @@ func storedMedication(m Medication) phpval.Map {
 		data.Set("ends_on", m.Row.EndsOn.Date.String())
 	}
 	data.Set("notify", m.Meta.Notify)
+	data.Set("sms", m.Meta.SMS)
 	data.Set("notes", nullString(m.Row.Notes))
 	data.Set("is_active", m.Row.IsActive)
 	if f := m.Meta.Frequency; f != nil {
@@ -269,6 +271,9 @@ func validateMedication(locale string, data phpval.Map, now time.Time) (medicati
 	}
 	if n, ok := get("notify"); ok {
 		in.Meta.Notify = phpval.Truthy(n)
+	}
+	if s, ok := get("sms"); ok {
+		in.Meta.SMS = phpval.Truthy(s)
 	}
 	if a, ok := get("is_active"); ok {
 		in.IsActive = phpval.Truthy(a)

@@ -4,4 +4,7 @@
 
 .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
 
+/* «پیش‌بینی»: the dashed outline the grid draws around predicted days. */
+.legend-dot.is-estimate { box-sizing: border-box; border: 1.5px dashed var(--text-2); background: transparent; }
+
 .legend-label { font-size: 11.5px; font-weight: 600; color: var(--muted); }

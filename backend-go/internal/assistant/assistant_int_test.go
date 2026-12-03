@@ -157,7 +157,7 @@ func setupWith(t *testing.T, maxConcurrent int, limiter *ratelimit.Limiter, opts
 	require.NoError(t, err)
 	bookings := telemed.NewBookings(db, catalog.NewReader(catalogstore.New(db), nil, 0, quiet), telemed.BookingOptions{Clock: clock.Real{}, Logger: quiet})
 	so := assistant.Options{DB: db, AI: client, Consents: consents,
-		Profile: assistant.RecordProfile(healthrecord.NewService(db, nil)), Photos: files.NewService(files.Options{DB: db, Vault: vault}),
+		Profile: assistant.RecordProfile(healthrecord.NewService(db, nil), assistant.Sources{}), Photos: files.NewService(files.Options{DB: db, Vault: vault}),
 		Bookings: bookings, BookingNotFound: telemed.ErrBookingNotFound, Logger: quiet, Box: box}
 	for _, o := range opts {
 		o(&so)
@@ -586,4 +586,43 @@ func TestAssistant_IDORPhotosSummaryHandoffDelete(t *testing.T) {
 	r = e.do(t, "DELETE", "/api/v1/assistant/conversations", other, nil)
 	require.Equal(t, 200, r.status)
 	assert.Equal(t, 0, e.count(t, `SELECT COUNT(*) FROM assistant_conversations WHERE user_id = ?`, oid))
+}
+
+func TestAssistant_ProfilePartsDepartmentFilterAndNotKnown(t *testing.T) {
+	e := setupWith(t, 0, nil, func(o *assistant.Options) {
+		o.Profile = assistant.RecordProfile(healthrecord.NewService(o.DB, nil), assistant.NewSources(o.DB, nil, nil))
+	})
+	uid, tok := e.user(t, "09120000001", false)
+	e.accept(t, uid, consent.AIAssistant)
+	e.accept(t, uid, consent.AssistantProfile)
+	_, err := e.db.Exec(`INSERT INTO pregnancy_profiles (user_id, pregnancy_mode, age_source, lmp_date, created_at, updated_at)
+		VALUES (?, 1, 'lmp', '2026-07-23', NOW(), NOW())`, uid) // 11w0d on testNow (2026-10-08)
+	require.NoError(t, err)
+
+	// The defaults share the pregnancy part; the profile screen lists the new keys.
+	r := e.do(t, "GET", "/api/v1/assistant/profile", tok, nil)
+	require.Equal(t, 200, r.status, r.raw)
+	prof := r.data()["profile"].(map[string]any)
+	assert.Equal(t, []any{"age", "life_mode", "pregnancy", "cycle", "recent_logs"}, prof["shared"])
+	keys := []any{}
+	for _, it := range prof["items"].([]any) {
+		keys = append(keys, it.(map[string]any)["key"])
+	}
+	assert.Equal(t, []any{"age", "life_mode", "pregnancy", "basics", "cycle", "recent_logs", "pregnancies", "conditions",
+		"medications", "allergies", "labs"}, keys)
+
+	// Skin & beauty narrows to its parts (seeded filter), keeps the always-sent pregnancy status.
+	r = e.do(t, "PUT", "/api/v1/assistant/profile", tok, map[string]any{"shared": []string{"age", "pregnancy", "medications", "pregnancies"}})
+	require.Equal(t, 200, r.status, r.raw)
+	conv := e.newConv(t, tok, "skin_beauty")
+	r = e.send(t, tok, conv, map[string]any{"text": "برای لک صورت چی خوبه؟"})
+	require.Equal(t, 200, r.status, r.raw)
+	sys := e.spy.last().System
+	assert.Contains(t, sys, `"status": "pregnant"`)
+	assert.Contains(t, sys, `"week": 12`)
+	assert.Contains(t, sys, `"gestational_age": "11w0d"`)
+	assert.Contains(t, sys, `"medications"`, "skin keeps medications")
+	assert.NotContains(t, sys, `"pregnancies":`, "skin does not get the pregnancy history")
+	assert.Contains(t, sys, `"not_known"`)
+	assert.Contains(t, sys, "never conclude she is not pregnant")
 }

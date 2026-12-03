@@ -16,7 +16,7 @@ import (
 var appointmentFields = []string{
 	"kind", "with", "specialty", "topic", "title", "scheduled_at", "location",
 	"remind_before", "add_to_calendar", "notes", "prep", "is_active",
-	"care_item_key", "stage", "result_note",
+	"care_item_key", "stage", "result_note", "sms",
 }
 
 // scheduledAtFormats are the accepted scheduled_at formats (Tehran wall-clock).
@@ -39,6 +39,7 @@ func appointmentRules() validation.Rules {
 		F("location", "nullable", "string", "max:255"),
 		F("remind_before", "sometimes", validation.In(RemindBefore...)),
 		F("add_to_calendar", "sometimes", "boolean"),
+		F("sms", "sometimes", "boolean"),
 		F("notes", "nullable", "string", "max:2000"),
 		F("prep", "nullable", "array", fmt.Sprintf("max:%d", maxPrepItems)),
 		F("prep.*", "array"),
@@ -97,6 +98,7 @@ func storedAppointment(a Appointment, locale string) phpval.Map {
 	data.Set("location", ptrValue(a.Meta.Location))
 	data.Set("remind_before", a.Meta.RemindBefore)
 	data.Set("add_to_calendar", a.Meta.AddToCalendar)
+	data.Set("sms", a.Meta.SMS)
 	data.Set("notes", nullString(a.Row.Notes))
 	data.Set("prep", prep)
 	data.Set("is_active", a.Row.IsActive)
@@ -139,6 +141,9 @@ func validateAppointment(locale string, data phpval.Map, now time.Time, known []
 	}
 	if x, ok := data.Get("add_to_calendar"); ok {
 		in.Meta.AddToCalendar = phpval.Truthy(x)
+	}
+	if x, ok := data.Get("sms"); ok {
+		in.Meta.SMS = phpval.Truthy(x)
 	}
 	if x, ok := data.Get("is_active"); ok {
 		in.IsActive = phpval.Truthy(x)

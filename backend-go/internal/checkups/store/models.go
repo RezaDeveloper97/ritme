@@ -318,6 +318,7 @@ type AssistantDepartment struct {
 	NeedsReview  bool
 	CreatedAt    sql.NullTime
 	UpdatedAt    sql.NullTime
+	ProfileKeys  sql.NullString
 }
 
 type AssistantHandoff struct {

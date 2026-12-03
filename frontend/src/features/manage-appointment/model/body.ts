@@ -20,6 +20,8 @@ export interface AppointmentInput {
   location?: string | null;
   remindBefore: RemindBefore;
   addToCalendar: boolean;
+  /** «یادآور پیامکی» (Plus). Left out = the stored value stays (new: off). */
+  sms?: boolean;
   /** «چیزهایی که باید آماده کنم» — free text. */
   notes?: string | null;
   prep?: PrepItem[];
@@ -52,6 +54,7 @@ export function toAppointmentBody(input: AppointmentPatch): Record<string, unkno
   if (input.location !== undefined) body.location = blankToNull(input.location);
   if (input.remindBefore !== undefined) body.remind_before = input.remindBefore;
   if (input.addToCalendar !== undefined) body.add_to_calendar = input.addToCalendar;
+  if (input.sms !== undefined) body.sms = input.sms;
   if (input.notes !== undefined) body.notes = blankToNull(input.notes);
   if (input.prep !== undefined) {
     body.prep = input.prep
@@ -72,14 +75,15 @@ export function setPrepItemDone(prep: PrepItem[], itemId: string, done: boolean)
 
 /**
  * «ثبت برای …» (B-N4-06): names the owner a companion with edit records for
- * (`for_user_id`, B-N4-02). The prep checklist and the care-plan link stay
- * owner-only, so a delegated body never carries them (the server drops `prep`
- * on a delegated update anyway). null/undefined = own record, body unchanged.
+ * (`for_user_id`, B-N4-02). The prep checklist, the care-plan link and the SMS
+ * reminder stay owner-only, so a delegated body never carries them (the server
+ * ignores `prep` and `sms` on a delegated write anyway). null/undefined = own record, body unchanged.
  */
 export function withForUser(body: Record<string, unknown>, forUserId: number | null | undefined): Record<string, unknown> {
   if (!forUserId) return body;
   const out: Record<string, unknown> = { ...body, for_user_id: forUserId };
   delete out.prep;
   delete out.care_item_key;
+  delete out.sms;
   return out;
 }

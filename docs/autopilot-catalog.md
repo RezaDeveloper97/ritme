@@ -166,7 +166,6 @@
 | `log.param:*` | single | — | sheet `log` | yes | — |
 | `log.level:*` | single | — | sheet `log` | yes | — |
 | `log.date:*` | action | — | sheet `log` | — | — |
-| `nav.log` | action | دکمه‌ی ثبت | — | — | — |
 | `nav.tab:*` | action | — | — | — | — |
 | `sheet.close` | action | بستن پنجره | — | — | — |
 | `log.panel:pain` | action | جزئیات درد | sheet `log` | yes | — |
@@ -248,12 +247,10 @@
 | `home.period-not-yet` | action | هنوز نه | route `/home` | — | — |
 | `home.period-ended` | action | پریودم تموم شد | route `/home` | — | — |
 | `home.period-still-going` | action | هنوز ادامه داره | route `/home` | — | — |
-| `home.edit-period` | action | ویرایش پریود | route `/home` | — | — |
 | `home.log-card:*` | action | — | route `/home` | — | — |
 | `analysis.card:*` | action | — | route `/analysis` | — | — |
 | `analysis.report` | action | گزارش ماهانه | route `/analysis` | — | — |
 | `analysis.range:*` | action | — | route `/analysis` | — | — |
-| `analysis.filter` | single | فیلتر دسته‌بندی تحلیل | route `/analysis` | — | — |
 | `analysis.tab:*` | action | — | route `/analysis` | — | — |
 | `analysis.log` | action | ثبت روزانه (از تحلیل) | — | — | — |
 | `analysis.month-prev` | action | گزارش ماه قبل | — | — | — |
@@ -507,6 +504,7 @@
 | `med.dose-add` | action | دوز دیگر | route `/reminders/medication/new` | — | — |
 | `med.duration` | action | مدت مصرف | route `/reminders/medication/new` | — | — |
 | `med.notify` | bool | یادآوری با اعلان | route `/reminders/medication/new` | — | — |
+| `med.sms` | bool | پیامک یادآور دارو (پلاس) | route `/reminders/medication/new` | — | — |
 | `med.notes` | text | یادداشت دارو | route `/reminders/medication/new` | — | — |
 | `med.save` | action | ذخیره‌ی یادآور دارو | route `/reminders/medication/new` | — | — |
 | `med.date` | date | تاریخ شروع | route `/reminders/medication/new` | yes | — |
@@ -531,6 +529,7 @@
 | `appt.time` | action | ساعت نوبت | route `/reminders/appointment/new` | — | — |
 | `appt.location` | text | محل یا لینک | route `/reminders/appointment/new` | — | — |
 | `appt.remind` | single | یادآوری قبل از نوبت | route `/reminders/appointment/new` | — | `1h` `3h` `1d` `2d` |
+| `appt.sms` | bool | پیامک یادآور نوبت (پلاس) | route `/reminders/appointment/new` | — | — |
 | `appt.prep` | text | چیزهایی که باید ببرم | route `/reminders/appointment/new` | — | — |
 | `appt.save` | action | ذخیره‌ی نوبت | route `/reminders/appointment/new` | — | — |
 | `appt.date-pick` | date | روز نوبت | route `/reminders/appointment/new` | yes | — |
@@ -1129,7 +1128,6 @@
 | `lesson.notes` | text | یادداشت درس | — | — | — |
 | `lesson.tab:*` | action | — | — | — | — |
 | `search.query` | text | جست‌وجو در اپ | route `/search` | — | — |
-| `services.search` | action | جست‌وجو در خدمات | route `/services` | — | — |
 | `services.tile:*` | action | — | route `/services` | — | — |
 | `articles.search` | text | جست‌وجو در مقاله‌ها | sheet `articles` | — | — |
 | `articles.more` | action | مقاله‌های بیشتر | sheet `articles` | — | — |

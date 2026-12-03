@@ -80,6 +80,8 @@ export interface Medication {
   amount: number;
   duration: MedicationDuration;
   notify: boolean;
+  /** «یادآور پیامکی»: doses are texted too (Ritme Plus). */
+  sms: boolean;
   /** null for an old medication saved with the weekday form. */
   frequency: MedicationFrequency | null;
   /** [] for an old medication. */
@@ -110,6 +112,8 @@ export interface Appointment {
   location: string | null;
   remindBefore: RemindBefore;
   addToCalendar: boolean;
+  /** «یادآور پیامکی»: the reminder is texted too (Ritme Plus). */
+  sms: boolean;
   prep: PrepItem[];
   status: AppointmentStatus;
   /** Tehran wall-clock `Y-m-d H:i:s`. */

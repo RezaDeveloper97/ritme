@@ -223,20 +223,6 @@
      "6m": "6 months",
      "1y": "1 year"
     },
-    "filterLabel": "Analysis categories",
-    "categories": {
-     "all": "All",
-     "cycle": "Cycle",
-     "symptoms": "Symptoms",
-     "moodSleep": "Mood & sleep",
-     "body": "Body",
-     "labs": "Labs"
-    },
-    "groups": {
-     "cycle": "Cycle",
-     "symptomsMood": "Symptoms & mood",
-     "bodyLabs": "Body & labs"
-    },
     "topFinding": "Top finding · {range}",
     "loading": "Loading your analysis",
     "updating": "Updating",
@@ -250,16 +236,16 @@
      "body": "Log your period, symptoms and mood each day and your body’s patterns will show up here.",
      "cta": "Log today"
     },
-    "noFilterMatch": "No cards in this category.",
     "cycle": {
      "title": "Cycle & period length",
-     "median": "day median",
-     "medianPeriod": "day median · period {days} days",
      "regular": "Regular",
      "irregular": "Irregular",
      "notReady": "At least 2 complete cycles are needed to show your median cycle length.",
      "monthAbbrLength": "3",
-     "chart": "Length of the last {count} cycles, oldest first: {list} days"
+     "chart": "Length of the last {count} cycles, oldest first: {list} days",
+     "unit": "days",
+     "statCycle": "Cycle length · median",
+     "statPeriod": "Period length · median"
     },
     "period": {
      "title": "Periods & cycle history",
@@ -341,13 +327,20 @@
     },
     "unlock": "Unlock with Plus",
     "trends": {
-     "title": "Patterns & trends",
-     "sub": "Built from your daily logs over the range you pick."
+     "title": "Patterns & trends"
+    },
+    "pending": {
+     "title": "Opens as you log more",
+     "sub": "These analyses don't have enough data yet."
+    },
+    "plus": {
+     "title": "More analyses",
+     "sub": "Ritme Plus opens these too."
     }
    },
    "tabs": {
-    "label": "Analysis or history",
-    "analysis": "Analysis",
+    "label": "Overview or history",
+    "analysis": "Overview",
     "history": "History"
    },
    "detail": {
@@ -1256,22 +1249,28 @@
     "keys": {
      "age": "Age",
      "life_mode": "Life mode",
+     "pregnancy": "Pregnancy or postpartum",
      "basics": "Basic details",
      "cycle": "Cycle mode and phase",
+     "recent_logs": "Last two weeks of logs",
      "pregnancies": "Pregnancy and birth history",
      "conditions": "Checkups and conditions",
      "medications": "Medications and supplements",
-     "allergies": "Allergies"
+     "allergies": "Allergies",
+     "labs": "Recent lab results"
     },
     "hint": {
      "age": "From your birth date",
      "life_mode": "Trying to conceive, pregnancy, …",
+     "pregnancy": "Pregnancy week, or days since birth and breastfeeding",
      "basics": "Height, weight and basic traits",
      "cycle": "Cycle length and symptoms of the last 6 cycles",
+     "recent_logs": "A summary of symptoms, bleeding, sleep and mood over 14 days; never your notes",
      "pregnancies": "Births only; no pregnancy ending is ever sent",
      "conditions": "Checkups and results",
      "medications": "From your reminders",
-     "allergies": "Recorded allergies"
+     "allergies": "Recorded allergies",
+     "labs": "Results of your last 2 labs in 6 months; never the lab’s name"
     },
     "note": "The data is used only to personalise guidance and is never sent to a doctor without your consent. You can erase your chat history at any time.",
     "save": "Save",
@@ -1487,7 +1486,6 @@
    },
    "targets": {
     "logSave": "Save the daily log",
-    "navLog": "Log button",
     "sheetClose": "Close the panel",
     "navTab": "Bottom bar tab",
     "log_panel_pain": "Pain details",
@@ -1552,9 +1550,7 @@
     "home_period_not_yet": "Not yet",
     "home_period_ended": "My period ended",
     "home_period_still_going": "Still going",
-    "home_edit_period": "Edit period",
     "analysis_report": "Monthly report",
-    "analysis_filter": "Analysis category filter",
     "analysis_log": "Log a day (from analysis)",
     "analysis_month_prev": "Previous month report",
     "analysis_month_next": "Next month report",
@@ -1751,6 +1747,7 @@
     "med_dose_add": "Add another dose",
     "med_duration": "Duration",
     "med_notify": "Notify me",
+    "med_sms": "Text me the medication reminder (Plus)",
     "med_notes": "Medication note",
     "med_save": "Save medication reminder",
     "med_date": "Start date picker",
@@ -1775,6 +1772,7 @@
     "appt_time": "Visit time",
     "appt_location": "Place or link",
     "appt_remind": "Remind me before",
+    "appt_sms": "Text me the appointment reminder (Plus)",
     "appt_prep": "Things to prepare",
     "appt_save": "Save appointment",
     "appt_date_pick": "Visit day",
@@ -2308,7 +2306,6 @@
     "lesson_seek": "Seek in lesson",
     "lesson_notes": "Lesson notes",
     "search_query": "Search the app",
-    "services_search": "Search services",
     "articles_search": "Search articles",
     "articles_more": "More articles",
     "companion_mute": "Mute suggestions",
@@ -3446,7 +3443,8 @@
     "period": "Period",
     "fertile": "Fertile window",
     "ovulation": "Ovulation",
-    "pms": "PMS"
+    "pms": "PMS",
+    "predicted": "Predicted"
    },
    "startPeriodHere": "Start period on this day",
    "phase": {
@@ -3620,6 +3618,12 @@
      "description": "Phone call or online consultation"
     },
     "disclaimer": "Reminders only help you stay organised — they don't replace your doctor's instructions."
+   },
+   "smsReminder": {
+    "title": "SMS reminder",
+    "hint": "We text you as well as notify you",
+    "lockedHint": "With Ritme Plus, get this reminder by SMS too",
+    "plus": "Plus"
    },
    "medicationForm": {
     "title": "Add medication",
@@ -6149,7 +6153,6 @@
    "loading": "Loading",
    "retry": "Try again",
    "history": {
-    "title": "My cycles",
     "subtitle": "{n, plural, =0 {No complete cycle yet} one {Last # cycle} other {Last # cycles}}",
     "stats": {
      "cycle": "Cycle length",
@@ -6171,20 +6174,30 @@
     "range": "{from} – {to}",
     "days": "days",
     "barLabel": "{length, plural, one {# day} other {# days}}, period {period, plural, one {# day} other {# days}}",
-    "outOfRange": "Outside your usual range",
     "listLabel": "Recent cycles",
     "symptomPattern": "Symptom patterns across cycles",
     "legend": {
      "period": "Period",
-     "cycle": "Cycle length",
-     "outOfRange": "Outside usual range"
+     "cycle": "Whole cycle",
+     "band": "Your usual range ({min, number}–{max, number} days)"
     },
     "addPrevious": "Add previous cycles",
     "empty": {
      "title": "No cycles logged yet",
      "body": "Log your past periods to see cycle lengths, variation and regularity here."
     },
-    "error": "Your cycles couldn't be loaded right now."
+    "error": "Your cycles couldn't be loaded right now.",
+    "listTitle": "Cycles",
+    "currentDay": "Day <b>{n, number}</b>",
+    "predicted": "forecast: about {n, number} days",
+    "periodDays": "Period {n, plural, one {# day} other {# days}}",
+    "periodOngoing": "Period still going",
+    "side": {
+     "shorter": "Shorter than usual",
+     "longer": "Longer than usual",
+     "out": "Outside your usual range"
+    },
+    "symptomPatternSub": "See which days of your cycle each symptom tends to return on."
    },
    "symptoms": {
     "title": "Symptom patterns",
@@ -7012,9 +7025,7 @@
     "periodDay": "Day {n, number}",
     "usually": "Usually {n, plural, one{# day} other{# days}}",
     "cycleDay": "Cycle day {n, number}",
-    "editPeriod": "Edit period",
     "noData": "No period yet",
-    "logPeriod": "Log period",
     "noPrediction": "Forecast",
     "noPredictionValue": "Not yet",
     "thisDay": "This day",
@@ -13602,7 +13613,11 @@
     "docCount": "{count, plural, =1 {# document} other {# documents}}"
    },
    "checkups": {
-    "title": "Routine checkups & medication reminders"
+    "title": "Routine checkups & medication reminders",
+    "heading": "Checkups & reminders",
+    "checkup": "Periodic checkups",
+    "medication": "Medication reminders",
+    "doctor": "Doctor reminders"
    },
    "programs": {
     "title": "Care programs",

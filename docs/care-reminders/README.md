@@ -225,13 +225,16 @@ skipped:
 
 ## Reminders by SMS for Ritme Plus (2026-11-11)
 
-Owner's decision: Plus subscribers (and running trials) also get their reminders by SMS, automatically. The reminder
+Owner's decision: Plus subscribers (and running trials) also get their reminders by SMS. Since 2026-12-01 it is a
+choice per reminder: the «یادآور پیامکی» tick of the medication / appointment form (`sms` in the request and the
+resource, `meta.sms`, default off; owner-only — a companion's write never changes it). The reminder
 itself stays free (in-app, Web Push, shell alarm) — SPEC §4.3 still holds; only the SMS copy is the Plus extra
 (entitlement `plus.sms_reminders`). `internal/care` still never imports `internal/plus`: the sender is
 `internal/remindersms`, wired in `routes_care.go` with `plus.Service.PlusUsers` as its audience.
 
-- What is texted: every due dose of an active medication with `notify` on (not yet ticked), and every active,
-  scheduled appointment at `scheduled_at − remind_before`.
+- What is texted, for reminders with `sms` on only: every due dose of an active medication with `notify` on (not yet
+  ticked), and every active, scheduled appointment at `scheduled_at − remind_before`. `internal/care` only stores the
+  tick; a free user's tick does nothing until she subscribes (the audience is `PlusUsers`).
 - Gate, per SMS: the user's `sms_reminders` switch (notification settings, default on) → the category switch
   («داروها» / «نوبت پزشک») and quiet hours (`notifications.Decide`; a reminder in quiet hours is dropped) → the
   per-day cap (`REMINDER_SMS_DAILY_CAP`, default 8, counted from the user's local midnight) plus a rolling 24 h ceiling
@@ -240,8 +243,9 @@ itself stays free (in-app, Web Push, shell alarm) — SPEC §4.3 still holds; on
 - Dedupe: `reminder_sms` (goose 00122 + Laravel twin), one row per reminder occurrence, claimed with INSERT IGNORE.
 - Off by default: `REMINDER_SMS_PROVIDER=none`. `gateway` uses Kavenegar verify/lookup with the OTP credentials and
   three templates (see `.env.example`); `fake` only logs.
-- Web: the «یادآور پیامکی» card on the notification-settings screen (switch for Plus, a Plus link for free users)
-  and a row in the paywall's feature table.
+- Web: the «یادآور پیامکی» tick in the medication and appointment forms (a Plus link for free users), the master
+  «یادآور پیامکی» card on the notification-settings screen (switch for Plus, a Plus link for free users) and a row in
+  the paywall's feature table.
 
 ## Web Push for the whole inbox + appointment alarms in the shell (2026-11-11)
 

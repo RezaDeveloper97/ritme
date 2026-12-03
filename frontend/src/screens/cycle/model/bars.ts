@@ -28,6 +28,23 @@ export function barGeometry(row: CycleHistoryRow, scale: number): BarGeometry {
   return { period: Math.min(cycle, pct(row.periodDays, scale)), cycle };
 }
 
+/**
+ * Where the user's usual range sits on the track, as percentages: from half a day before its shortest cycle to
+ * half a day after its longest, so a bar that ends on either edge still ends inside the band.
+ */
+export function rangeBand(range: { min: number; max: number }, scale: number): { start: number; size: number } {
+  const start = pct(range.min - 0.5, scale);
+  return { start, size: Math.max(0, pct(range.max + 0.5, scale) - start) };
+}
+
+/** Which way an out-of-range cycle misses the usual range; `out` when there is no range to compare with. */
+export function rangeSide(length: number, range: { min: number; max: number } | null): 'shorter' | 'longer' | 'out' {
+  if (!range) return 'out';
+  if (length < range.min) return 'shorter';
+  if (length > range.max) return 'longer';
+  return 'out';
+}
+
 /** Heat level of one strip value: 0 (nothing) … 3 (most cycles, strongest). */
 export function heatLevel(value: number): 0 | 1 | 2 | 3 {
   if (value <= 0.05) return 0;

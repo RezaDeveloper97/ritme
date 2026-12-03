@@ -55,6 +55,8 @@ export interface MedicationFormState {
   /** `Y-m-d` or null. */
   endsOn: string | null;
   notify: boolean;
+  /** «یادآور پیامکی» (Plus). */
+  sms: boolean;
   notes: string;
 }
 
@@ -97,6 +99,7 @@ export function emptyForm(todayApi: string, pregnancy = false): MedicationFormSt
     duration: defaultDuration(pregnancy),
     endsOn: null,
     notify: true,
+    sms: false,
     notes: '',
   };
 }
@@ -141,6 +144,7 @@ export function fromMedication(med: Medication, todayApi: string): MedicationFor
     duration: med.duration,
     endsOn: med.duration === 'until_date' ? med.endsOn : null,
     notify: med.notify,
+    sms: med.sms,
     notes: med.notes ?? '',
   };
 }

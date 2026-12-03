@@ -26,6 +26,8 @@ export interface MedicationInput {
   /** `Y-m-d`; required when `duration === 'until_date'`. */
   endsOn?: string | null;
   notify: boolean;
+  /** «یادآور پیامکی» (Plus). Left out = the stored value stays (new: off). */
+  sms?: boolean;
   notes?: string | null;
 }
 
@@ -59,6 +61,7 @@ export function toMedicationBody(input: MedicationPatch): Record<string, unknown
     body.ends_on = input.endsOn;
   }
   if (input.notify !== undefined) body.notify = input.notify;
+  if (input.sms !== undefined) body.sms = input.sms;
   if (input.notes !== undefined) body.notes = input.notes?.trim() || null;
   if (input.isActive !== undefined) body.is_active = input.isActive;
   return body;
@@ -66,8 +69,13 @@ export function toMedicationBody(input: MedicationPatch): Record<string, unknown
 
 /**
  * «ثبت برای …» (B-N4-06): names the owner a companion with edit records for
- * (`for_user_id`, B-N4-02). null/undefined = the viewer's own record, body unchanged.
+ * (`for_user_id`, B-N4-02). The SMS reminder texts the owner's phone, so it stays
+ * hers: a delegated body never carries `sms` (the server ignores it anyway).
+ * null/undefined = the viewer's own record, body unchanged.
  */
 export function withForUser(body: Record<string, unknown>, forUserId: number | null | undefined): Record<string, unknown> {
-  return forUserId ? { ...body, for_user_id: forUserId } : body;
+  if (!forUserId) return body;
+  const out: Record<string, unknown> = { ...body, for_user_id: forUserId };
+  delete out.sms;
+  return out;
 }

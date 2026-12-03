@@ -749,9 +749,15 @@ reasons or message text is exposed; the patient mobile is masked (`0912•••
 | GET | `/telemed/bookings/refunds` | A | as above | the `refund_pending` queue (newest first) |
 | POST | `/telemed/bookings/{id}/refunded` | S | `refund_ref?` (≤ 64) | `{id, payment_status:"refunded"}`; 409 `not_refund_pending` when not pending; audit `telemed_booking.mark_refunded` |
 | DELETE | `/telemed/doctors/{id}` | S | — | now 409 `doctor_has_bookings` when the doctor has held / confirmed / completed bookings or paid / refund_pending money; deactivate instead |
-| GET/POST | `/assistant/departments` | S | POST: `code` (a-z0-9_, ≤ 32, unique), `name{}`, `tagline{}?`, `intro{}?`, `does_not_do{lang:[]}?`, `quick_replies{lang:[]}?` (≤ 10 × 120), `icon?`, `sort_order?`, `system_prompt` (≤ 4000), `guardrails?` (≤ 2000) | list `{items, limits}`; create → 201 `{department}`, always inactive + `needs_review` |
-| GET/PUT | `/assistant/departments/{id}` | S | PUT = full form + `is_active?` | `{department}`; changing `system_prompt` / `guardrails` sets `needs_review`; switching an unreviewed department on is a 422 on `is_active` |
+| GET/POST | `/assistant/departments` | S | POST: `code` (a-z0-9_, ≤ 32, unique), `name{}`, `tagline{}?`, `intro{}?`, `does_not_do{lang:[]}?`, `quick_replies{lang:[]}?` (≤ 10 × 120), `icon?`, `sort_order?`, `system_prompt` (≤ 4000), `guardrails?` (≤ 2000), `profile_keys?` (null = every part; else ⊆ `profile_keys` of the list) | list `{items, profile_keys (the filterable keys), always_sent, limits}`; create → 201 `{department}`, always inactive + `needs_review` |
+| GET/PUT | `/assistant/departments/{id}` | S | PUT = full form + `is_active?`; `profile_keys` absent = unchanged, `null` = every part | `{department}`; changing `system_prompt` / `guardrails` sets `needs_review`; switching an unreviewed department on is a 422 on `is_active` |
 | POST | `/assistant/departments/{id}/approve` | S | — | `{department}` (needs_review → false); audit `assistant_department.approve` |
+
+`profile_keys` (goose 00143) narrows which parts of the user's shared health profile reach this department's model.
+Age, life stage and the current pregnancy / postpartum status (`always_sent`) are not filterable: they change almost
+every answer. The user's own toggles always come first; a department only narrows them. Seeds: sexual health, skin &
+beauty and mental health have a filter, the other departments send every part. The model also gets a `not_known` list
+(parts the department could use but does not have) and is told to ask instead of assuming.
 
 The emergency floor (keywords → 115 card, diagnosis guard, base system guard) is code-held and not editable here. Updates
 are audited as `assistant_department.update` with the changed-field flags, never the prompt text.

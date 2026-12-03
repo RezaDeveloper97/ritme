@@ -24446,7 +24446,7 @@ paths:
     get:
       tags: [Assistant]
       summary: Health profile shared with the assistant
-      description: "Keys age, life_mode, basics, cycle, pregnancies, conditions, medications, allergies (default age, life_mode, cycle). `data` is what the model may see for a shared key (health record, share audience; pregnancy losses are never included). Nothing reaches the model without the `assistant_profile` consent (`consent.granted`)."
+      description: "Keys age, life_mode, pregnancy, basics, cycle, recent_logs, pregnancies, conditions, medications, allergies, labs (default age, life_mode, pregnancy, cycle, recent_logs; labs is opt-in). `data` is what the model may see for a shared key: health record sections (share audience), the current pregnancy / postpartum status (`pregnancy`: status pregnant | postpartum | none_recorded), a 14-day log summary (`recent_logs`, never notes or custom items) and the latest two lab reports of six months (`labs`, relative dates, no lab name, no hCG, no unconfirmed reads). Pregnancy losses are never included. A department may narrow the keys it sends (age, life_mode and pregnancy always pass). Nothing reaches the model without the `assistant_profile` consent (`consent.granted`)."
       operationId: assistantProfile
       security:
         - {bearerAuth: []}
@@ -24475,7 +24475,7 @@ paths:
               type: object
               required: [shared]
               properties:
-                shared: {type: array, items: {type: string, enum: [age, life_mode, basics, cycle, pregnancies, conditions, medications, allergies]}}
+                shared: {type: array, items: {type: string, enum: [age, life_mode, pregnancy, basics, cycle, recent_logs, pregnancies, conditions, medications, allergies, labs]}}
       responses:
         '200':
           description: OK
@@ -34321,6 +34321,7 @@ components:
           description: "Required for `until_date` (≥ `starts_on`); ignored otherwise."
           anyOf: [{$ref: "#/components/schemas/Date"}, {type: "null"}]
         notify: {type: boolean, default: true}
+        sms: {type: boolean, default: false, description: "«یادآور پیامکی»: this reminder is also texted. Only Ritme Plus subscribers get the SMS (entitlement `plus.sms_reminders`, `internal/remindersms`); stored for anyone, owner-only (a companion's `for_user_id` write never changes it)."}
         notes: {type: [string, "null"], maxLength: 2000}
         is_active: {type: boolean, default: true}
         frequency:
@@ -34423,7 +34424,7 @@ components:
       additionalProperties: false
     Medication:
       type: object
-      required: [id, type, title, subtitle, notes, form, dose, unit, times, weekdays, amount, duration, notify, frequency, doses, starts_on, ends_on, is_active, recurrence, recurrence_time, created_at, updated_at]
+      required: [id, type, title, subtitle, notes, form, dose, unit, times, weekdays, amount, duration, notify, sms, frequency, doses, starts_on, ends_on, is_active, recurrence, recurrence_time, created_at, updated_at]
       properties:
         id: {type: integer}
         type: {type: string, const: medication}
@@ -34438,6 +34439,7 @@ components:
         amount: {type: integer}
         duration: {type: string, enum: [ongoing, until_date, pregnancy_end]}
         notify: {type: boolean}
+        sms: {type: boolean, description: "The medication's «یادآور پیامکی» tick."}
         frequency:
           description: "The interval schedule; null = a weekday-schedule medication (`weekdays` + `times`)."
           anyOf: [{$ref: "#/components/schemas/MedicationFrequency"}, {type: "null"}]
@@ -34467,6 +34469,7 @@ components:
         amount: 1
         duration: pregnancy_end
         notify: true
+        sms: false
         frequency: null
         doses: []
         starts_on: "2026-09-23"
@@ -34523,6 +34526,7 @@ components:
         location: {type: [string, "null"], maxLength: 255}
         remind_before: {type: string, enum: [1h, 3h, 1d, 2d]}
         add_to_calendar: {type: boolean}
+        sms: {type: boolean, default: false, description: "«یادآور پیامکی»: this reminder is also texted. Only Ritme Plus subscribers get the SMS (entitlement `plus.sms_reminders`); stored for anyone, owner-only (a companion's `for_user_id` write never changes it)."}
         notes: {type: [string, "null"], maxLength: 2000}
         prep:
           type: [array, "null"]
@@ -34556,7 +34560,7 @@ components:
       additionalProperties: false
     Appointment:
       type: object
-      required: [id, type, title, subtitle, notes, kind, with, specialty, topic, location, scheduled_at, remind_before, remind_at, days_until, add_to_calendar, prep, status, is_active, created_at, updated_at]
+      required: [id, type, title, subtitle, notes, kind, with, specialty, topic, location, scheduled_at, remind_before, remind_at, days_until, add_to_calendar, sms, prep, status, is_active, created_at, updated_at]
       properties:
         id: {type: integer}
         type: {type: string, const: appointment}
@@ -34573,6 +34577,7 @@ components:
         remind_at: {type: [string, "null"], description: "`scheduled_at − remind_before`, Tehran wall-clock `Y-m-d H:i:s`."}
         days_until: {type: [integer, "null"], description: "Civil days (Tehran) from today to the appointment day; negative when past."}
         add_to_calendar: {type: boolean}
+        sms: {type: boolean, description: "The appointment's «یادآور پیامکی» tick."}
         prep: {type: array, items: {$ref: "#/components/schemas/PrepItem"}}
         status: {type: string, enum: [scheduled, cancelled]}
         care_item_key: {type: [string, "null"]}
@@ -34599,6 +34604,7 @@ components:
         remind_at: "2026-09-29 10:30:00"
         days_until: 7
         add_to_calendar: true
+        sms: false
         prep: [{id: p1, text: دفترچه بیمه, done: false}]
         status: scheduled
         is_active: true

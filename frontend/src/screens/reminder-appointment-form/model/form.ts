@@ -26,6 +26,8 @@ export interface AppointmentFormState {
   location: string;
   remindBefore: RemindBefore;
   addToCalendar: boolean;
+  /** «یادآور پیامکی» (Plus). */
+  sms: boolean;
   /** One line = one checklist item. */
   prepText: string;
   /** Pregnancy care-plan item this visit books (from the prefill), '' when none. */
@@ -101,6 +103,7 @@ export function emptyForm(kind: AppointmentKind): AppointmentFormState {
     remindBefore: '1d',
     // The form no longer offers the switch; the detail page exports .ics on request.
     addToCalendar: false,
+    sms: false,
     prepText: '',
     careItemKey: '',
   };
@@ -119,6 +122,7 @@ export function formFromAppointment(appt: Appointment): AppointmentFormState {
     location: appt.location ?? '',
     remindBefore: appt.remindBefore,
     addToCalendar: appt.addToCalendar,
+    sms: appt.sms,
     prepText: appt.prep.map((item) => item.text).join('\n'),
     careItemKey: appt.careItemKey ?? '',
   };

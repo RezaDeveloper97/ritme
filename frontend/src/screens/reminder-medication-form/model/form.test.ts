@@ -111,6 +111,7 @@ describe('fromMedication', () => {
     amount: 2,
     duration: 'ongoing',
     notify: true,
+    sms: false,
     frequency: null,
     doses: [],
     startsOn: null,

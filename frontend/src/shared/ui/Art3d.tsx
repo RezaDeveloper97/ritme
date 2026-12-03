@@ -20,7 +20,7 @@ export const ART3D_NAMES = [
 export type Art3dName = (typeof ART3D_NAMES)[number];
 
 /** A file under `public/art3d/`: a feature illustration, or the 3D twin of a line glyph in `icons/` (200px). */
-export type Art3dPath = Art3dName | `icons/${IconName}` | 'icons/child' | 'icons/gift' | 'fab-plus';
+export type Art3dPath = Art3dName | `icons/${IconName}` | 'icons/child' | 'icons/gift';
 
 /**
  * The 3D twin of every line glyph: {@link Icon} draws the picture instead of the line whenever one is listed here

@@ -42,7 +42,7 @@ const OVULATION_SOURCE_KEY: Record<OvulationSource, 'sourceBbt' | 'sourceLh' | '
 
 /**
  * «پیش‌بینی‌ها» (nbl_Cycle_Home, now on `/analysis`): next period, PMS, fertile window and
- * ovulation as dot rows, then the cycle length (median ± spread) with its
+ * ovulation as a grid of tiles, then the cycle length (median ± spread) with its
  * regularity pill. The dates are the engine's (`cycle_view` + `/home/cycle-overview`);
  * this card only words the countdown.
  */
@@ -116,11 +116,14 @@ export function PredictionsCard({
       <div className="ch-card-head">
         <h2 id="ch-pred-title" className="ch-overline">{t('title')}</h2>
       </div>
-      <ul className="ch-pred-list">
+      {/* One tile per event — the date is the loud line, the countdown the quiet one under it. */}
+      <ul className="ch-pred-grid">
         {rows.map((row) => (
-          <li key={row.key} className="ch-pred-row">
-            <span className={clsx('ch-pred-dot', `is-${row.key}`)} aria-hidden />
-            <span className="ch-pred-label">{row.label}</span>
+          <li key={row.key} className={clsx('ch-pred-tile', `is-${row.key}`)}>
+            <span className="ch-pred-label">
+              <span className={clsx('ch-pred-dot', `is-${row.key}`)} aria-hidden />
+              {row.label}
+            </span>
             <b className="ch-pred-value">{row.value}</b>
             {row.rel && <span className="ch-pred-rel">{row.rel}</span>}
           </li>

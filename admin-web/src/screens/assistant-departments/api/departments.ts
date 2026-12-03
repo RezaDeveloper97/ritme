@@ -28,6 +28,8 @@ export const departmentSchema = z.object({
   quick_replies: listsSchema,
   system_prompt: z.string(),
   guardrails: z.string().nullable(),
+  /** The profile parts this department sends to the model; null = every part the user shares. */
+  profile_keys: z.array(z.string()).nullable().optional().default(null),
   needs_review: z.boolean(),
   updated_at: z.string().nullable().optional(),
 });
@@ -35,6 +37,8 @@ export type Department = z.infer<typeof departmentSchema>;
 
 const listSchema = z.object({
   items: z.array(departmentSchema),
+  profile_keys: z.array(z.string()).optional().default([]),
+  always_sent: z.array(z.string()).optional().default([]),
   limits: z.record(z.string(), z.number()),
 });
 

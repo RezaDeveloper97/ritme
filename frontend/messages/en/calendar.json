@@ -32,7 +32,8 @@
     "period": "Period",
     "fertile": "Fertile window",
     "ovulation": "Ovulation",
-    "pms": "PMS"
+    "pms": "PMS",
+    "predicted": "Predicted"
   },
   "startPeriodHere": "Start period on this day",
   "phase": {
@@ -111,5 +112,8 @@
     "analysis": "Analysis",
     "history": "History"
   },
-  "dayVitals": { "title": "This day's vital signs", "open": "All" }
+  "dayVitals": {
+    "title": "This day's vital signs",
+    "open": "All"
+  }
 }

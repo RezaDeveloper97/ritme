@@ -642,6 +642,8 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   const [dateEditorOpen, setDateEditorOpen] = useState(false);
   // The banner's «پایان پریود» opens the editor on the open period; every other entry uses its default.
   const [dateEditorIntent, setDateEditorIntent] = useState<'edit' | undefined>(undefined);
+  // «ثبت امروز» → «ثبت پریود» opens the editor with today already tapped: one confirm logs it.
+  const [dateEditorPreselect, setDateEditorPreselect] = useState(false);
   const dateEditorEver = useEverOpened(dateEditorOpen);
   // The day the user tapped in the week strip (defaults to today). Only the
   // ring and the phase card reflect it; the rest of the page stays on today.
@@ -1136,19 +1138,16 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
                     {t('nb.hero.stillGoing')}
                   </button>
                 </>
-              ) : (
-                // The date editor rises over the home screen itself (§4.1).
-                <button type="button" className="home-ring-edit" onClick={() => setDateEditorOpen(true)} {...pilot('home.edit-period')}>
-                  <Icon name="pen" size={16} strokeWidth={2.2} />
-                  {noPeriodData ? t('ring.logPeriod') : t('ring.editPeriod')}
-                </button>
-              )}
+              ) : null /* no «ویرایش پریود» button on the ring (user request, 2026-12-01) */}
             </CycleRing>
           </section>
           {/* «ثبت امروز» + streak (nbl_Cycle_Home), right under the cycle ring: three cards — «ثبت پریود»
               (→ calendar editor), «علائم», «حال و روحیه» (user request, 2026-11-22; «دسترسی سریع» removed).
               The TTC home logs through its tiles. */}
-          {!noPeriodData && !loadFailed && !isTtc && <TodayLogCard streakDays={overview?.streakDays ?? null} onEditPeriod={() => setDateEditorOpen(true)} />}
+          {!noPeriodData && !loadFailed && !isTtc && <TodayLogCard streakDays={overview?.streakDays ?? null} onEditPeriod={() => {
+            setDateEditorPreselect(true);
+            setDateEditorOpen(true);
+          }} />}
           {feedBanner ? (
             // M-14: the engine's `status_banner` copy and CTA win over the built-in banner below.
             <FeedBanner
@@ -1305,9 +1304,11 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
       {dateEditorEver && <PeriodDateEditor
         open={dateEditorOpen}
         intent={dateEditorIntent}
+        preselectToday={dateEditorPreselect}
         onClose={() => {
           setDateEditorOpen(false);
           setDateEditorIntent(undefined);
+          setDateEditorPreselect(false);
         }}
       />}
 

@@ -4,14 +4,19 @@ import { clsx } from 'clsx';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
-import { Link, useDirection, useRouter } from '@/shared/i18n';
+import { Link, useDirection } from '@/shared/i18n';
 import { pilot } from '@/shared/pilot';
 import { Icon, type IconName } from '@/shared/ui';
 import { PlusBadge } from '@/shared/ui/plus-gate';
 import '@/shared/ui/styles/an.css';
+import './anh.css';
 
 /** Accent of a card's icon tile — one of the Night & Bloom `.nb-tone-*` tones. */
 export type HubTone = 'brand' | 'data' | 'warm' | 'bloom' | 'period';
+
+/** `analysis.card:<key>` — the key is the detail route («cycle», «body») unless two cards share one. */
+const cardPilot = (href: string, pilotKey?: string) =>
+  pilot(`analysis.card:${pilotKey ?? href.split('?')[0].split('/').filter((s) => s && s !== 'analysis').join('.')}`);
 
 interface HubCardProps {
   title: string;
@@ -26,21 +31,16 @@ interface HubCardProps {
   pilotKey?: string;
   /** A Plus section: shows the «پلاس» badge. */
   plus?: boolean;
-  /**
-   * Plus and the user isn't entitled (the server sent no data): the card collapses to one line saying what the
-   * analysis shows, plus the unlock button — no blurred fake chart.
-   */
-  locked?: boolean;
-  /** The one-line pitch of a locked card («ببین حالت در هر فاز چطور فرق می‌کند»). */
-  lockedBody?: string;
+  /** A verdict beside the title («منظم»). */
+  badge?: ReactNode;
   className?: string;
   children?: ReactNode;
 }
 
 /**
- * One An_Hub card: flat surface, a tone icon tile + title 15/800 + a chevron chip, then the body. An open card
- * is one link to its detail screen; a locked Plus card is not a link (it holds the paywall button instead, and
- * nesting it in a link would be invalid).
+ * One hub result card: flat surface, a tone icon tile + title 15/800 + a chevron chip, then the body. The whole
+ * card is one link to its detail screen. Cards with nothing to draw yet (not enough data, or Plus) are rows of
+ * the hub's two shelves instead — see {@link ShelfRow}.
  */
 export function HubCard({
   title,
@@ -49,15 +49,12 @@ export function HubCard({
   sub,
   href,
   plus,
-  locked,
-  lockedBody,
+  badge,
   className,
   children,
   pilotKey,
 }: HubCardProps) {
   const tPlus = useTranslations('plus.gate');
-  const t = useTranslations('analysis.hub');
-  const router = useRouter();
   const rtl = useDirection() === 'rtl';
   const head = (
     <span className="an-card-head">
@@ -68,10 +65,11 @@ export function HubCard({
         <span className="an-card-title-row">
           <b className="an-card-title">{title}</b>
           {plus ? <PlusBadge label={tPlus('label')} /> : null}
+          {badge}
         </span>
         {sub ? <span className="an-card-sub">{sub}</span> : null}
       </span>
-      {href && !locked ? (
+      {href ? (
         <span className="an-card-go" aria-hidden>
           <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={16} strokeWidth={2.2} />
         </span>
@@ -79,25 +77,12 @@ export function HubCard({
     </span>
   );
 
-  if (locked) {
-    return (
-      <section className={clsx('nb-card an-card is-locked', className)} aria-label={title}>
-        {head}
-        {lockedBody ? <p className="an-card-note">{lockedBody}</p> : null}
-        <button type="button" className="an-unlock" onClick={() => router.push('/plus')}>
-          <Icon name="lock" size={15} strokeWidth={2} />
-          {t('unlock')}
-          <span className="sr-only">{tPlus('lockedText')}</span>
-        </button>
-      </section>
-    );
-  }
   if (href) {
     return (
       <Link
         href={href}
         className={clsx('nb-card an-card is-link', className)}
-        {...pilot(`analysis.card:${pilotKey ?? href.split('?')[0].split('/').filter((s) => s && s !== 'analysis').join('.')}`)}
+        {...cardPilot(href, pilotKey)}
       >
         {head}
         {children}
@@ -115,4 +100,52 @@ export function HubCard({
 /** The quiet «not enough data yet» line inside a card. */
 export function NotReady({ children }: { children: ReactNode }) {
   return <p className="an-card-note is-pending">{children}</p>;
+}
+
+interface ShelfRowProps {
+  title: string;
+  icon: IconName;
+  tone: HubTone;
+  /** What is missing («۳ بار دیگر وزنت را ثبت کن») or what Plus would show. */
+  body: string;
+  /** Detail screen of a pending analysis; a locked one has none (the shelf holds the one unlock button). */
+  href?: string;
+  pilotKey?: string;
+}
+
+/**
+ * One line of a shelf: a small tone tile, the analysis' name and one sentence. An analysis with no result yet
+ * takes a row, not a card, so the hub stays mostly results.
+ */
+export function ShelfRow({ title, icon, tone, body, href, pilotKey }: ShelfRowProps) {
+  const rtl = useDirection() === 'rtl';
+  const inner = (
+    <>
+      <span className={clsx('anh-row-icon', `nb-tone-${tone}`)} aria-hidden>
+        <Icon name={icon} size={16} strokeWidth={2} />
+      </span>
+      <span className="anh-row-text">
+        <b className="anh-row-title">{title}</b>
+        <span className="anh-row-body">{body}</span>
+      </span>
+      {href ? (
+        <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={16} strokeWidth={2.2} className="anh-row-go" />
+      ) : null}
+    </>
+  );
+  return (
+    <li>
+      {href ? (
+        <Link
+          href={href}
+          className="anh-row is-link"
+          {...cardPilot(href, pilotKey)}
+        >
+          {inner}
+        </Link>
+      ) : (
+        <span className="anh-row">{inner}</span>
+      )}
+    </li>
+  );
 }

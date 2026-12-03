@@ -39,7 +39,7 @@ func (q *Queries) CountDepartmentCode(ctx context.Context, code string) (int64, 
 }
 
 const getAdminDepartment = `-- name: GetAdminDepartment :one
-SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at FROM ` + "`" + `assistant_departments` + "`" + ` WHERE id = ?
+SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at, profile_keys FROM ` + "`" + `assistant_departments` + "`" + ` WHERE id = ?
 `
 
 func (q *Queries) GetAdminDepartment(ctx context.Context, id uint64) (AssistantDepartment, error) {
@@ -61,6 +61,7 @@ func (q *Queries) GetAdminDepartment(ctx context.Context, id uint64) (AssistantD
 		&i.NeedsReview,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProfileKeys,
 	)
 	return i, err
 }
@@ -68,10 +69,10 @@ func (q *Queries) GetAdminDepartment(ctx context.Context, id uint64) (AssistantD
 const insertDepartment = `-- name: InsertDepartment :execlastid
 INSERT INTO ` + "`" + `assistant_departments` + "`" + `
   (code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails,
-   needs_review, created_at, updated_at)
+   profile_keys, needs_review, created_at, updated_at)
 VALUES (?, ?, ?, 0, ?, ?, ?,
-        ?, ?, ?, ?, 1,
-        ?, ?)
+        ?, ?, ?, ?,
+        ?, 1, ?, ?)
 `
 
 type InsertDepartmentParams struct {
@@ -85,6 +86,7 @@ type InsertDepartmentParams struct {
 	QuickReplies sql.NullString
 	SystemPrompt string
 	Guardrails   sql.NullString
+	ProfileKeys  sql.NullString
 	Now          sql.NullTime
 }
 
@@ -100,6 +102,7 @@ func (q *Queries) InsertDepartment(ctx context.Context, arg InsertDepartmentPara
 		arg.QuickReplies,
 		arg.SystemPrompt,
 		arg.Guardrails,
+		arg.ProfileKeys,
 		arg.Now,
 		arg.Now,
 	)
@@ -111,7 +114,7 @@ func (q *Queries) InsertDepartment(ctx context.Context, arg InsertDepartmentPara
 
 const listAdminDepartments = `-- name: ListAdminDepartments :many
 
-SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at FROM ` + "`" + `assistant_departments` + "`" + ` ORDER BY sort_order, id
+SELECT id, code, icon, sort_order, is_active, name, tagline, intro, does_not_do, quick_replies, system_prompt, guardrails, needs_review, created_at, updated_at, profile_keys FROM ` + "`" + `assistant_departments` + "`" + ` ORDER BY sort_order, id
 `
 
 // B-N7-08 admin console: department editor (super only). Reads and writes never touch the code-held emergency floor.
@@ -140,6 +143,7 @@ func (q *Queries) ListAdminDepartments(ctx context.Context) ([]AssistantDepartme
 			&i.NeedsReview,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ProfileKeys,
 		); err != nil {
 			return nil, err
 		}
@@ -159,7 +163,7 @@ UPDATE ` + "`" + `assistant_departments` + "`" + `
 SET icon = ?, sort_order = ?, is_active = ?, name = ?,
     tagline = ?, intro = ?, does_not_do = ?,
     quick_replies = ?, system_prompt = ?, guardrails = ?,
-    needs_review = ?, updated_at = ?
+    profile_keys = ?, needs_review = ?, updated_at = ?
 WHERE id = ?
 `
 
@@ -174,6 +178,7 @@ type UpdateDepartmentParams struct {
 	QuickReplies sql.NullString
 	SystemPrompt string
 	Guardrails   sql.NullString
+	ProfileKeys  sql.NullString
 	NeedsReview  bool
 	Now          sql.NullTime
 	ID           uint64
@@ -191,6 +196,7 @@ func (q *Queries) UpdateDepartment(ctx context.Context, arg UpdateDepartmentPara
 		arg.QuickReplies,
 		arg.SystemPrompt,
 		arg.Guardrails,
+		arg.ProfileKeys,
 		arg.NeedsReview,
 		arg.Now,
 		arg.ID,

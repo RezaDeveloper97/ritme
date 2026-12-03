@@ -89,6 +89,12 @@
     },
     "disclaimer": "Reminders only help you stay organised — they don't replace your doctor's instructions."
   },
+  "smsReminder": {
+    "title": "SMS reminder",
+    "hint": "We text you as well as notify you",
+    "lockedHint": "With Ritme Plus, get this reminder by SMS too",
+    "plus": "Plus"
+  },
   "medicationForm": {
     "title": "Add medication",
     "editTitle": "Edit medication",

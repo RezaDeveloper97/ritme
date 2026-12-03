@@ -57,12 +57,18 @@ func (e *env) user(t *testing.T, mobile, zone string, quietOn bool) uint64 {
 	return uid
 }
 
-// med is a daily medication with the given wall-clock slots, from 2026-01-01.
+// med is a daily medication with the given wall-clock slots, from 2026-01-01, its «یادآور پیامکی» tick on.
 func (e *env) med(t *testing.T, userID uint64, times string) {
 	t.Helper()
-	_, err := e.db.Exec(`INSERT INTO reminders (user_id, type, title, recurrence, starts_on, is_active, meta, created_at, updated_at)
-		VALUES (?, 'medication', 'آهن', 'daily', '2026-01-01', 1, ?, '2026-01-01 09:00:00', '2026-01-01 09:00:00')`,
-		userID, `{"v":1,"form":"tablet","times":`+times+`,"notify":true}`)
+	e.reminder(t, userID, "medication", "آهن", nil, `{"v":1,"form":"tablet","times":`+times+`,"notify":true,"sms":true}`)
+}
+
+// reminder is an active reminders row; scheduledAt is nil for a medication.
+func (e *env) reminder(t *testing.T, userID uint64, kind, title string, scheduledAt any, meta string) {
+	t.Helper()
+	_, err := e.db.Exec(`INSERT INTO reminders (user_id, type, title, recurrence, starts_on, scheduled_at, is_active, meta, created_at, updated_at)
+		VALUES (?, ?, ?, 'daily', '2026-01-01', ?, 1, ?, '2026-01-01 09:00:00', '2026-01-01 09:00:00')`,
+		userID, kind, title, scheduledAt, meta)
 	require.NoError(t, err)
 }
 
@@ -224,4 +230,26 @@ func TestTick_QuietHoursOnTheUsersZone(t *testing.T) {
 	if s := f.Drain(); assert.Len(t, s, 1) {
 		assert.Equal(t, "22:30", s[0].SMS.Clock)
 	}
+}
+
+// Only a reminder whose own «یادآور پیامکی» tick is on (meta.sms) is texted: of two medications and two appointments
+// due in the same tick, the unticked ones stay push-only, even for a Plus user with the SMS switch on.
+func TestTick_OnlyTickedRemindersAreTexted(t *testing.T) {
+	e := setup(t)
+	uid := e.user(t, "09120000207", "", false)
+	e.reminder(t, uid, "medication", "آهن", nil, `{"v":1,"form":"tablet","times":["08:00"],"notify":true,"sms":true}`)
+	e.reminder(t, uid, "medication", "فولیک", nil, `{"v":1,"form":"tablet","times":["08:00"],"notify":true}`)
+	visit := time.Date(2026, 9, 24, 9, 0, 0, 0, civildate.Tehran) // remind_before 1h → due at 08:00
+	e.reminder(t, uid, "appointment", "سونوگرافی", visit, `{"v":1,"kind":"in_person","topic":"ultrasound","remind_before":"1h","status":"scheduled","sms":true}`)
+	e.reminder(t, uid, "appointment", "آزمایش", visit, `{"v":1,"kind":"in_person","topic":"lab","remind_before":"1h","status":"scheduled"}`)
+
+	f := remindersms.NewFake(quiet)
+	sent, err := e.worker(f, 10).Tick(context.Background(), time.Date(2026, 9, 24, 8, 0, 30, 0, civildate.Tehran))
+	require.NoError(t, err)
+	assert.Equal(t, 2, sent)
+	names := []string{}
+	for _, s := range f.Drain() {
+		names = append(names, s.SMS.Kind+" "+s.SMS.Name)
+	}
+	assert.ElementsMatch(t, []string{"medication آهن", "appointment سونوگرافی"}, names)
 }

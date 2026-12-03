@@ -1,6 +1,5 @@
 'use client';
 
-import { Art3d } from '@/shared/ui';
 import { clsx } from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
 import type { MouseEvent } from 'react';
@@ -10,7 +9,6 @@ import { isNavRootPath } from '@/shared/config';
 import { Link, usePathname, type Locale } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
-import { openSheet } from '@/shared/sheet';
 
 import {
   activeTabKey,
@@ -52,10 +50,10 @@ function scrollToTop(event: MouseEvent<HTMLAnchorElement>) {
 
 /**
  * Night & Bloom floating glass nav (B-N1-04, docs/night-bloom/nav.md):
- * امروز · <mode tab> · solid FAB (+) · تحلیل · من. Rendered only on tab roots
+ * امروز · <mode tab> · تحلیل · خدمات · من. Rendered only on tab roots
  * and first-level hubs (`shared/config/app-nav`) — every other screen may keep
- * mounting it and it simply stays out. The FAB opens the mode's log sheet
- * (`?sheet=log`) over the current screen instead of navigating.
+ * mounting it and it simply stays out. There is no FAB: the log sheet
+ * (`?sheet=log`) opens from home «ثبت امروز» → «علائم».
  */
 export function BottomNav({ badges, mode: forcedMode, ivf: forcedIvf, childIds }: BottomNavProps) {
   const t = useTranslations('nav');
@@ -81,7 +79,7 @@ export function BottomNav({ badges, mode: forcedMode, ivf: forcedIvf, childIds }
   const placeholderMode = pending && !hinted;
 
   const renderTab = (tab: NavTab, index: number) => {
-    if (placeholderMode && index === 1 && config.before.length > 1) {
+    if (placeholderMode && index === 1) {
       return (
         <span key="mode-placeholder" className="nbnav-tab is-placeholder" aria-hidden>
           <span className="nbnav-ph-ic" />
@@ -122,14 +120,7 @@ export function BottomNav({ badges, mode: forcedMode, ivf: forcedIvf, childIds }
 
   return (
     <nav className="nbnav" aria-label={t('label')}>
-      {config.before.map((tab, i) => renderTab(tab, i))}
-      {config.fab ? (
-        <button type="button" className="nbnav-fab" aria-label={t('log')} onClick={() => openSheet('log')} {...pilot('nav.log')}>
-          {/* the whole orb (violet glass, iridescent rim, white plus) is one Canva render — no CSS disc behind it */}
-          <Art3d name="fab-plus" size={64} className="nbnav-fab-art" />
-        </button>
-      ) : null}
-      {config.after.map((tab, i) => renderTab(tab, config.before.length + i))}
+      {config.tabs.map((tab, i) => renderTab(tab, i))}
     </nav>
   );
 }

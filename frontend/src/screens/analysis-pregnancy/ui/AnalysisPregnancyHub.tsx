@@ -361,7 +361,6 @@ export function AnalysisPregnancyHub() {
   return (
     <div className="an-hub">
       <header className="apg-head">
-        <h1 className="an-title">{t('title')}</h1>
         {r ? <span className="apg-week">{t('week', { n: num(r.pregnancy.week) })}</span> : null}
       </header>
       {body}

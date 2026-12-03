@@ -68,6 +68,9 @@ type AppointmentMeta struct {
 	// BookingID links a visit booked and paid through the telemedicine domain (bloom B-N7-03, care.ScheduleVisit).
 	// Set by internal/telemed, never by a request; kept across the owner's edits. Omitted when unset.
 	BookingID *uint64 `json:"booking_id,omitempty"`
+	// SMS is the appointment's own «یادآور پیامکی» tick: its reminder is also texted (internal/remindersms, which
+	// sends only to Ritme Plus subscribers — care itself never asks about Plus). Omitted when false.
+	SMS bool `json:"sms,omitempty"`
 }
 
 // Subtitle is the legacy reminders.subtitle "with · specialty" (the parts that are set);
@@ -225,6 +228,7 @@ func (a Appointment) JSON(now time.Time) *jsonx.OrderedMap {
 		"remind_at", remindAt,
 		"days_until", daysUntil,
 		"add_to_calendar", a.Meta.AddToCalendar,
+		"sms", a.Meta.SMS,
 		"prep", a.Meta.Prep,
 		"status", a.Meta.Status,
 		"care_item_key", a.Meta.CareItemKey,

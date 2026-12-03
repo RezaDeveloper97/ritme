@@ -90,7 +90,6 @@ export const PILOT_CATALOG: PilotCatalog = {
     { id: 'log.date:*', value: 'action', surface: LOG_SHEET },
 
     // ── Shell ──
-    { id: 'nav.log', value: 'action', titleKey: 'targets.navLog' },
     { id: 'nav.tab:*', value: 'action' },
     { id: 'sheet.close', value: 'action', titleKey: 'targets.sheetClose' },
 

@@ -1,0 +1,102 @@
+/* `anh-` — the `/analysis` page header and the cycle hub's own layout (the shared `an-` card pieces stay in
+   shared/ui/styles/an.css, which the other hubs and the detail screens load too). Every rule is scoped with two
+   classes or more where it has to beat a `globals.css` rule: slice CSS loads before it (frontend/CLAUDE.md §10.1). */
+
+/* One header for both tabs: the title on the start side, the monthly report on the end side. */
+.anh-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-block-size: 44px; padding: 12px var(--gutter-form) 0;
+}
+
+/* «الگوها و روندها»: the backward-looking half of the hub, under the forward-looking predictions. */
+.anh-trends { display: flex; flex-direction: column; gap: 12px; margin-block-start: 4px; }
+
+/* The section title and the range it is read in, on one row — sticky, so the range stays in view. */
+.anh-bar {
+  position: sticky; inset-block-start: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-inline: calc(-1 * var(--gutter-form)); padding: 8px var(--gutter-form);
+  background: color-mix(in srgb, var(--page) 90%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+
+.nb-seg.anh-range { flex: none; padding: 3px; border-radius: 14px; }
+
+.nb-seg.anh-range .nb-seg-tab {
+  position: relative; flex: none; height: 32px; padding-inline: 10px; border-radius: 11px; font-size: 12px;
+}
+
+/* The 32px tab keeps a 44px touch target. */
+.nb-seg.anh-range .nb-seg-tab::after { content: ''; position: absolute; inset: -6px 0; }
+
+/* «مهم‌ترین یافته»: the label is the small line, the finding itself is the loud one. */
+.anh-insight {
+  display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: var(--r-card);
+  border: 1px solid var(--line); background: var(--hero-tint);
+}
+
+.anh-insight-badge {
+  flex-shrink: 0; display: inline-grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 12px;
+  background: var(--brand-fill); color: var(--on-brand);
+}
+
+.anh-insight-body { min-width: 0; }
+
+.anh-insight-over { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--brand-ink); }
+
+.anh-insight-text { margin: 4px 0 0; font-size: var(--fs-lg); line-height: 1.8; font-weight: 700; color: var(--text-1); }
+
+/* The cycle card's two medians, side by side. */
+.anh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.anh-stat {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--surface-3);
+}
+
+.anh-stat-value { display: flex; align-items: baseline; gap: 5px; }
+
+.anh-stat-label { font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); }
+
+.an-num.is-period { color: var(--period-deep); }
+
+/* A shelf: the analyses with nothing to draw yet, one row each. */
+.nb-card.anh-shelf { display: flex; flex-direction: column; gap: 4px; padding: 16px; }
+
+.anh-shelf-head { display: flex; flex-direction: column; gap: 2px; padding-block-end: 6px; }
+
+.anh-shelf-title {
+  margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-lg); font-weight: 800; color: var(--text-1);
+}
+
+.anh-shelf-sub { margin: 0; font-size: var(--fs-sm); line-height: 1.7; font-weight: 600; color: var(--text-2); }
+
+.anh-rows { list-style: none; margin: 0; padding: 0; }
+
+.anh-rows > li + li { border-block-start: 1px solid var(--line); }
+
+.anh-row {
+  display: flex; align-items: center; gap: 12px; min-block-size: 56px; padding-block: 10px;
+  color: var(--text-1); text-decoration: none;
+}
+
+.anh-row.is-link { border-radius: 12px; }
+
+.anh-row.is-link:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.anh-row-icon {
+  flex-shrink: 0; display: inline-grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 11px;
+  background: color-mix(in srgb, var(--nb-tone) 14%, transparent); color: var(--nb-tone-ink);
+}
+
+.anh-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.anh-row-title { font-size: var(--fs-base); font-weight: 800; color: var(--text-1); }
+
+.anh-row-body { font-size: var(--fs-sm); line-height: 1.7; font-weight: 600; color: var(--text-2); }
+
+.anh-row-go { flex-shrink: 0; color: var(--text-3); }
+
+/* The Plus shelf: an amber edge and one unlock button for every row in it. */
+.nb-card.anh-shelf.is-plus { border-color: color-mix(in srgb, var(--warm) 45%, var(--line)); }
+
+.an-unlock.anh-unlock { align-self: stretch; justify-content: center; min-block-size: 44px; margin-block-start: 8px; border-radius: 22px; font-size: var(--fs-base); }

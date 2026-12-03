@@ -10,12 +10,26 @@ import (
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
-// RecordProfile builds the shared profile from the health record (share audience: no free-text notes, no name):
-// age and life_mode from the record's person, the other keys from the sections of the same name.
-func RecordProfile(svc *healthrecord.Service) ProfileBuilder {
+// RecordProfile builds the shared profile: age and life_mode from the health record's person, the record sections of
+// the same name (share audience: no free-text notes, no name), and the assistant-built parts from src.
+func RecordProfile(svc *healthrecord.Service, src Sources) ProfileBuilder {
 	return func(ctx context.Context, userID uint64, keys []string, today civildate.Date, locale string) (map[string]any, error) {
+		out := map[string]any{}
+		built := map[string]func() (any, error){
+			ProfilePregnancy:  func() (any, error) { return call(src.Pregnancy, ctx, userID, today) },
+			ProfileRecentLogs: func() (any, error) { return callL(src.RecentLogs, ctx, userID, today, locale) },
+			ProfileLabs:       func() (any, error) { return callL(src.Labs, ctx, userID, today, locale) },
+		}
 		sections := []string{} // non-nil: Build builds only these
 		for _, k := range keys {
+			if f, ok := built[k]; ok {
+				v, err := f()
+				if err != nil {
+					return nil, err
+				}
+				out[k] = v
+				continue
+			}
 			if k != ProfileAge && k != ProfileLifeMode {
 				sections = append(sections, k)
 			}
@@ -25,7 +39,6 @@ func RecordProfile(svc *healthrecord.Service) ProfileBuilder {
 		if err != nil {
 			return nil, fmt.Errorf("assistant: health record: %w", err)
 		}
-		out := map[string]any{}
 		var person map[string]any
 		if raw, err := json.Marshal(rec.Person); err == nil {
 			_ = json.Unmarshal(raw, &person)
@@ -84,4 +97,22 @@ func withoutLosses(v any) any {
 		return nil
 	}
 	return map[string]any{"pregnancies_count": len(kept), "births_count": births, "items": kept}
+}
+
+func call(f func(context.Context, uint64, civildate.Date) (any, error), ctx context.Context, userID uint64,
+	today civildate.Date,
+) (any, error) {
+	if f == nil {
+		return nil, nil
+	}
+	return f(ctx, userID, today)
+}
+
+func callL(f func(context.Context, uint64, civildate.Date, string) (any, error), ctx context.Context, userID uint64,
+	today civildate.Date, locale string,
+) (any, error) {
+	if f == nil {
+		return nil, nil
+	}
+	return f(ctx, userID, today, locale)
 }

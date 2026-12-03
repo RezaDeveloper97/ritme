@@ -9,7 +9,7 @@ import { LogSheet as CompanionLogSheet, LogSheetTitle as CompanionLogSheetTitle,
 import { LogLater } from '@/widgets/log-later';
 
 /**
- * `?sheet=log` — the nav FAB, home «ثبت امروز» and calendar «ثبت جزئیات» (B-N3-03). `arg` is the day to
+ * `?sheet=log` — home «ثبت امروز» (the «علائم» card) and calendar «ثبت جزئیات» (B-N3-03). `arg` is the day to
  * log (`YYYY-MM-DD`, optionally `:pregnancy_test` or `:<category>` to open on that field / section). Companions log nothing of their own, so they keep the
  * interim reminder / checkup shortcuts.
  */
