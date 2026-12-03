@@ -53,10 +53,11 @@ SELECT * FROM `telemed_bookings` WHERE reference = ? AND user_id = ? LIMIT 1 FOR
 SELECT * FROM `telemed_bookings` WHERE id = ? LIMIT 1;
 
 -- name: ListUserBookings :many
--- The user's bookings that matter to her (no lapsed holds or failed payments), soonest first.
+-- The user's bookings that matter to her (no lapsed holds or failed payments), latest first: the 500 cap keeps her
+-- upcoming and newest past bookings (audit 2026-12 BE11-12); Bookings.List puts them back in soonest-first order.
 SELECT * FROM `telemed_bookings`
 WHERE user_id = ? AND status IN ('held', 'confirmed', 'completed', 'cancelled')
-ORDER BY starts_at ASC, id ASC
+ORDER BY starts_at DESC, id DESC
 LIMIT 500;
 
 -- name: NextUserBooking :one
@@ -211,12 +212,6 @@ UPDATE `telemed_bookings`
 SET payment_status = 'refunded', refund_id = sqlc.narg(refund_id), refunded_rials = sqlc.arg(refunded_rials),
     refunded_at = sqlc.arg(now), updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id) AND payment_status = 'refund_pending';
-
--- name: ListRefundPendingBookings :many
--- Paid bookings whose refund an admin still has to make (newest first; the admin list of B-N7-08).
-SELECT * FROM `telemed_bookings` WHERE payment_status = 'refund_pending'
-ORDER BY id DESC
-LIMIT ? OFFSET ?;
 
 -- name: DeclinePendingPayment :exec
 -- A declined payment of a booking that is no longer a hold (cancelled meanwhile): the payment ends as declined.

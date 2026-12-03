@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -313,6 +314,44 @@ func TestHotFlashFlow(t *testing.T) {
 	r = e.do(t, http.MethodPost, "/api/v1/menopause/hot-flashes/999999/stop", tok, "en", `{}`)
 	assert.Equal(t, http.StatusNotFound, r.status, r.raw)
 	assert.Equal(t, "Hot flash not found", r.body["message"])
+}
+
+// Starts at the same moment (a double tap, a retry) create one running timer, not one each (BE12-19).
+func TestConcurrentStartsCreateOneTimer(t *testing.T) {
+	e := setup(t)
+	uid, _ := e.user(t, "09120000019")
+	svc := menopause.NewService(e.db, nil)
+	at := time.Date(2026, 10, 1, 10, 0, 0, 0, civildate.Tehran)
+
+	const n = 12
+	var wg sync.WaitGroup
+	errs := make([]error, n)
+	created := make([]bool, n)
+	ids := make([]uint64, n)
+	ready := make(chan struct{})
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-ready
+			f, c, err := svc.StartFlash(context.Background(), uid, menopause.FlashInput{}, at)
+			errs[i], created[i], ids[i] = err, c, f.ID
+		}()
+	}
+	close(ready)
+	wg.Wait()
+	nCreated := 0
+	for i := range n {
+		require.NoError(t, errs[i])
+		assert.Equal(t, ids[0], ids[i], "every start returns the same timer")
+		if created[i] {
+			nCreated++
+		}
+	}
+	assert.Equal(t, 1, nCreated)
+	var running int
+	require.NoError(t, e.db.QueryRow(`SELECT COUNT(*) FROM hot_flashes WHERE user_id = ? AND duration_s IS NULL`, uid).Scan(&running))
+	assert.Equal(t, 1, running)
 }
 
 func TestForgottenTimerIsClosed(t *testing.T) {

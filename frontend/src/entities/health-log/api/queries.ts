@@ -1,12 +1,12 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { isAuthenticated } from '@/shared/session';
 
-import type { HealthLogEnums, HealthLogInput } from '../model/types';
-import { dailyHealthLogSchema, healthLogEnumsSchema, pickDayLog } from './schema';
+import type { HealthLogInput } from '../model/types';
+import { dailyHealthLogSchema, pickDayLog } from './schema';
 
 /**
  * Query-key factory for daily health logs (CLAUDE.md §8). Each day is keyed by
@@ -15,30 +15,8 @@ import { dailyHealthLogSchema, healthLogEnumsSchema, pickDayLog } from './schema
  */
 export const healthLogKeys = {
   all: ['health-log'] as const,
-  enums: () => [...healthLogKeys.all, 'enums'] as const,
   date: (date: string) => [...healthLogKeys.all, 'date', date] as const,
 };
-
-/** GET /health-logs/enums — option lists that drive the log form. */
-export async function fetchHealthLogEnums(): Promise<HealthLogEnums> {
-  const { data } = await apiClient.get<ApiEnvelope<unknown>>('/health-logs/enums');
-  return healthLogEnumsSchema.parse(data.data);
-}
-
-/**
- * Reads the form enums (§8 — server state stays in TanStack Query). Enums rarely
- * change, so we cache them for the session and never refetch on focus.
- */
-export function useHealthLogEnums() {
-  return useQuery({
-    queryKey: healthLogKeys.enums(),
-    queryFn: fetchHealthLogEnums,
-    enabled: isAuthenticated(),
-    staleTime: Infinity,
-    gcTime: Infinity,
-    retry: false,
-  });
-}
 
 /**
  * The saved log for a day, or `null` when nothing has been recorded yet. Read
@@ -85,6 +63,20 @@ function mergeLogPatch(
 }
 
 /**
+ * A failed auto-save patch: put back the day's snapshot taken before it, then refetch the day. Patches overlap (each
+ * tap saves), so the snapshot can predate a later patch that already succeeded; the refetch restores the server's
+ * state instead of leaving that change hidden.
+ */
+export function rollbackHealthLogDay(
+  queryClient: QueryClient,
+  key: readonly unknown[],
+  previous: HealthLogInput | null | undefined,
+): void {
+  queryClient.setQueryData(key, previous);
+  void queryClient.invalidateQueries({ queryKey: key });
+}
+
+/**
  * POST /health-logs — create or update a day's log (the endpoint upserts by
  * `log_date` and merges only the fields present in the body, so we send small
  * per-field patches for instant auto-save). Optimistic: the cache updates the
@@ -112,7 +104,7 @@ export function useSaveHealthLog() {
       return { key, previous };
     },
     onError: (_error, _input, context) => {
-      if (context) queryClient.setQueryData(context.key, context.previous);
+      if (context) rollbackHealthLogDay(queryClient, context.key, context.previous);
     },
     onSuccess: (result, input) => {
       // Adopt the server's canonical saved state (nulls already stripped). Key on

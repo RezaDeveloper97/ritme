@@ -129,6 +129,7 @@ type Resp struct {
 	Status int
 	Body   map[string]any
 	Raw    []byte
+	Header http.Header
 }
 
 // Data is body.data as an object.
@@ -160,7 +161,7 @@ func (c *Client) send(req *http.Request) Resp {
 	require.NoError(c.e.T, err)
 	defer func() { _ = res.Body.Close() }()
 	raw, _ := io.ReadAll(res.Body)
-	out := Resp{Status: res.StatusCode, Raw: raw}
+	out := Resp{Status: res.StatusCode, Raw: raw, Header: res.Header}
 	_ = json.Unmarshal(raw, &out.Body)
 	return out
 }

@@ -48,6 +48,3 @@ INSERT INTO `message_contents` (`group`, item_key, locale, label, payload, is_ac
                                 created_at, updated_at)
 VALUES (sqlc.arg(msg_group), sqlc.arg(item_key), sqlc.arg(locale), sqlc.narg(label), sqlc.arg(payload),
         sqlc.arg(is_active), sqlc.arg(is_approved), sqlc.arg(sort_order), sqlc.arg(now), sqlc.arg(now));
-
--- name: SetMessageContentPayload :exec
-UPDATE `message_contents` SET payload = sqlc.arg(payload), updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);

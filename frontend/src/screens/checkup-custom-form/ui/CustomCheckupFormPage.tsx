@@ -83,7 +83,7 @@ export function CustomCheckupFormPage({ id }: { id?: number }) {
     );
   }
   const notFound = getApiErrorStatus(query.error) === 404 || (query.data && !query.data.isCustom);
-  if (query.isError || !query.data || notFound) {
+  if (!query.data || notFound) {
     return (
       <Shell edit>
         <div className="rmd-state" role="alert">

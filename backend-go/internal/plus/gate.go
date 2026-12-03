@@ -14,8 +14,9 @@ import (
 )
 
 // Plus gating (B-N2-06). A Plus feature's route adds Gate.Require(key) after the locale and auth middleware; it
-// checks the entitlement without counting a use. The handler counts the use with Service.Consume once the work
-// succeeded and maps a Consume error through GateError (a quota can run out between the check and the use).
+// checks the entitlement without counting a use. Every production key is unlimited on Plus and locked for free
+// users (entitlements.go), so today nothing counts uses: no handler calls Service.Consume, and the quota responses
+// below are kept only for a future limited key (BE04-3 / BE04-9: whether to count uses again is an open decision).
 //
 // Responses (httpx envelope, never 401 — clients wipe the session only on auth 401s):
 //

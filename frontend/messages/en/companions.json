@@ -29,10 +29,6 @@
     "view": "View only",
     "edit": "View & edit"
   },
-  "chipLevels": {
-    "view": "view only",
-    "edit": "edit"
-  },
   "chip": "{section}: {level}",
   "listSeparator": ", ",
   "nothingShared": "Nothing shared yet",

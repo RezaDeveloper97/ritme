@@ -110,12 +110,6 @@ func TestNightlyCron_0300Tehran(t *testing.T) {
 	assert.True(t, at(3, 0).Equal(next(at(1, 0).UTC())), "the schedule is Tehran wall clock whatever the input zone")
 }
 
-func TestReducedKicks(t *testing.T) {
-	assert.True(t, ReducedKicks(6, 2*time.Hour))
-	assert.False(t, ReducedKicks(6, time.Hour))
-	assert.False(t, ReducedKicks(10, 3*time.Hour))
-}
-
 func TestWindows(t *testing.T) {
 	cur, prev := windows(time.Date(2026, 10, 11, 15, 0, 0, 0, civildate.Tehran))
 	assert.Equal(t, "2026-10-05", cur.fromDay.String())

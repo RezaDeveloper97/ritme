@@ -25,15 +25,14 @@ type Querier interface {
 	// messages.prune (M-13): one batch of raw rows older than the cutoff, oldest first.
 	DeleteMessageEventsBefore(ctx context.Context, arg DeleteMessageEventsBeforeParams) (int64, error)
 	DeleteMessageRule(ctx context.Context, id uint64) error
-	// Close a row now (open or resolved) → archived. The urgent ack rule is checked by the caller.
+	// Close a row now (open or resolved) → archived. The urgent ack rule is checked by the caller and again here: an
+	// urgent row a merge turned back to active between the caller's read and this write is never archived (audit 2026-12
+	// BE02-6).
 	DismissInboxItem(ctx context.Context, arg DismissInboxItemParams) (int64, error)
 	// T-M9-49b: the daily's account reads in one row — the companion check (GetUserGender), the stored life mode
-	// (GetMessageLifeMode), $user->profile (GetMessageProfile's columns; profile_id NULL = no row) and whether any
+	// (life_mode), $user->profile (GetMessageProfile's columns; profile_id NULL = no row) and whether any
 	// pregnancy profile exists (the pregnancy profile is read only then).
 	GetMessageAccount(ctx context.Context, userID uint64) (GetMessageAccountRow, error)
-	// HealthDataEngine::dailyLogFor(): $user->dailyHealthLogs()->whereDate('log_date', $date)->first().
-	// Only the columns MessageManager::extractSymptoms can read exist here (see messages/manager).
-	GetMessageDailyLog(ctx context.Context, arg GetMessageDailyLogParams) (GetMessageDailyLogRow, error)
 	// logs: the newest log day up to today and the number of distinct log days in [since, today] (logs_30d) — the
 	// profile row carries the same numbers for the request's own today; this is the fallback for another window.
 	GetMessageFactLogStats(ctx context.Context, arg GetMessageFactLogStatsParams) (GetMessageFactLogStatsRow, error)
@@ -49,8 +48,6 @@ type Querier interface {
 	// the companion check of companion.Accounts) and the open inbox counts (CountUserOpenInbox) off this row, so a warm
 	// feed stays at three queries plus auth.
 	GetMessageFactProfile(ctx context.Context, arg GetMessageFactProfileParams) (GetMessageFactProfileRow, error)
-	// B-N2-01: the stored life-stage mode (user_life_profiles.life_mode; no row / NULL = legacy detection).
-	GetMessageLifeMode(ctx context.Context, userID uint64) (sql.NullString, error)
 	// $user->profile (hasOne: the first row in index order) — the columns the message system and
 	// the legacy HealthDataEngine read.
 	GetMessageProfile(ctx context.Context, userID uint64) (GetMessageProfileRow, error)
@@ -62,7 +59,6 @@ type Querier interface {
 	// A new match: an active row. INSERT IGNORE: a concurrent request that already opened the row for the same rule wins
 	// (the unique open key), and this one changes nothing.
 	InsertInboxItem(ctx context.Context, arg InsertInboxItemParams) (sql.Result, error)
-	InsertMessageEvent(ctx context.Context, arg InsertMessageEventParams) error
 	// Message events v6 (T-M10-06, D-163): the buffered writer's multi-row insert, the server-matched goals, the
 	// inbox counts of the feed, the daily rollup (M-13), the retention sweep and the admin CTR reads.
 	// One multi-row INSERT of a JSON array of rows [rule_id, user_id, version, variant, slot, event, created_at] (the
@@ -120,8 +116,8 @@ type Querier interface {
 	ListUserInboxOpenPage(ctx context.Context, arg ListUserInboxOpenPageParams) ([]ListUserInboxOpenPageRow, error)
 	// One grouped read of a user's history (T-M9-13, replaces the per-rule LastUserMessageEvent + CountUserMessageEvents
 	// probes; extended in T-M10-04): the latest event and the counts in the three cap windows (day, week, cycle) per rule,
-	// event and slot, with the rule's kind. rules.Select (legacy) reads its candidate rules (`all_rules` = 0); selection v6
-	// reads every rule of the user (`all_rules` = 1) for the per-slot counts and the last safety message shown. A legacy
+	// event and slot, with the rule's kind. One rule's history reads `all_rules` = 0 with its id (messages/v2.go);
+	// selection v6 reads every rule of the user (`all_rules` = 1) for the per-slot counts and the last safety message shown. A legacy
 	// event without a slot counts for the rule's placement; a deleted rule has kind ''.
 	ListUserMessageEventStats(ctx context.Context, arg ListUserMessageEventStatsParams) ([]ListUserMessageEventStatsRow, error)
 	// Alerts inbox (T-M10-07, D-164; SPEC §5.4.1, DECISIONS.md M-09, M-16): the open rows the evaluation diffs with, the
@@ -134,10 +130,8 @@ type Querier interface {
 	MergeInboxItem(ctx context.Context, arg MergeInboxItemParams) (int64, error)
 	// Admin rules list: rollup counts per rule, version, variant and event of the Tehran days [since_day, until_day).
 	MessageRuleDailyStats(ctx context.Context, arg MessageRuleDailyStatsParams) ([]MessageRuleDailyStatsRow, error)
-	MessageRuleEventStats(ctx context.Context, createdAt sql.NullTime) ([]MessageRuleEventStatsRow, error)
 	// Admin rules list: today's raw rows (not rolled up yet) per rule, version, variant and event.
 	MessageRuleRawStats(ctx context.Context, sinceAt sql.NullTime) ([]MessageRuleRawStatsRow, error)
-	MessageRuleVariantStats(ctx context.Context, arg MessageRuleVariantStatsParams) ([]MessageRuleVariantStatsRow, error)
 	// The condition no longer holds (all its facts were known): the row becomes history.
 	ResolveInboxItem(ctx context.Context, arg ResolveInboxItemParams) (int64, error)
 	// messages.rollup (M-13): the raw rows of [from, to) counted per (Tehran day, rule, version, variant, slot, event)

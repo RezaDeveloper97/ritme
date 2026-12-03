@@ -50,10 +50,13 @@ SET state = 'acknowledged', acked_at = sqlc.arg(now), updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND open_flag = 1;
 
 -- name: DismissInboxItem :execrows
--- Close a row now (open or resolved) → archived. The urgent ack rule is checked by the caller.
+-- Close a row now (open or resolved) → archived. The urgent ack rule is checked by the caller and again here: an
+-- urgent row a merge turned back to active between the caller's read and this write is never archived (audit 2026-12
+-- BE02-6).
 UPDATE `message_inbox`
 SET state = 'archived', archived_at = sqlc.arg(now), updated_at = sqlc.arg(now)
-WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND state IN ('active', 'acknowledged', 'added_to_visit_note', 'resolved');
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND state IN ('active', 'acknowledged', 'added_to_visit_note', 'resolved')
+  AND NOT (level = 'follow_soon' AND state = 'active');
 
 -- name: ListUserInboxOpenPage :many
 -- GET /alerts?state=open: urgent → follow_up → suggestion → info, then last_at DESC, id DESC; keyset after

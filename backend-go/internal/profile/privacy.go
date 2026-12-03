@@ -80,13 +80,20 @@ func privacyAttributes(locale string) []string {
 	return kv
 }
 
-// PrivacyStore is the persistence of the consent and support endpoints (profile store; user_id in every query).
-type PrivacyStore interface {
+// PrivacyReads is the profile-store part of the consent and support endpoints (user_id in every query).
+type PrivacyReads interface {
 	ListUserConsents(ctx context.Context, userID uint64) ([]store.ListUserConsentsRow, error)
-	GrantUserConsent(ctx context.Context, arg store.GrantUserConsentParams) error
-	RevokeUserConsent(ctx context.Context, arg store.RevokeUserConsentParams) error
 	CreateSupportReport(ctx context.Context, arg store.CreateSupportReportParams) (int64, error)
 	CountRecentSupportReports(ctx context.Context, arg store.CountRecentSupportReportsParams) (int64, error)
+}
+
+// PrivacyStore is the persistence of the consent and support endpoints: the profile store, with the consent toggles
+// written through the consent ledger (WithConsentLedger — the only way to build one, so no path writes user_consents
+// without its consent_events, BE08-12).
+type PrivacyStore interface {
+	PrivacyReads
+	// ApplyConsents writes the toggles of one PUT /profile/consents in one transaction (BE08-6).
+	ApplyConsents(ctx context.Context, userID uint64, changes []consent.Change, now time.Time) error
 }
 
 // PrivacyHandlers are the Go-only B-N1-12 endpoints: GET/PUT /profile/consents and POST /support/reports.
@@ -243,21 +250,16 @@ func (h *PrivacyHandlers) UpdateConsents(c fiber.Ctx) error {
 			return consent.Stale(code, locale)
 		}
 	}
-	at := sql.NullTime{Time: now, Valid: true}
+	var changes []consent.Change
 	for _, code := range ConsentCodes {
 		val, ok := phpval.Get(body, "consents."+code)
 		if !ok {
 			continue
 		}
-		if phpval.Truthy(val) {
-			err = h.q.GrantUserConsent(c, store.GrantUserConsentParams{UserID: id, Consent: code, Now: at,
-				Version: sql.NullInt16{Int16: int16(consent.CurrentVersion(code)), Valid: true}}) //nolint:gosec // G115: small catalog version
-		} else {
-			err = h.q.RevokeUserConsent(c, store.RevokeUserConsentParams{UserID: id, Consent: code, Now: at})
-		}
-		if err != nil {
-			return fmt.Errorf("profile: save consent %s: %w", code, err)
-		}
+		changes = append(changes, consent.Change{Code: code, Grant: phpval.Truthy(val), Version: consent.CurrentVersion(code)})
+	}
+	if err := h.q.ApplyConsents(c, id, changes, now); err != nil {
+		return fmt.Errorf("profile: save consents: %w", err)
 	}
 	out, err := h.loadConsents(c, id)
 	if err != nil {

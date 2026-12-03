@@ -1,6 +1,7 @@
 package insights
 
 import (
+	"github.com/ritme/backend-go/internal/cycle/engine"
 	"github.com/ritme/backend-go/internal/cycle/model"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
@@ -9,7 +10,7 @@ import (
 // plausibility bounds and the confirmed-start selection stay one implementation.
 
 // Median is the median of values (nil for none); an even count averages the middle pair with PHP round().
-func Median(values []int) *int { return median(values) }
+func Median(values []int) *int { return engine.MedianOf(values) }
 
 // ValidCycleLength reports whether n is a plausible cycle length (21–45 days, the metrics' bounds).
 func ValidCycleLength(n int) bool { return validLength(n) }

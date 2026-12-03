@@ -5,7 +5,6 @@ export {
   ANALYSIS_RANGES,
   DEFAULT_RANGE,
   HUB_RANGES,
-  isAnalysisRange,
   type AnalysisPhrase,
   type AnalysisRange,
   type AnalysisRangeKey,

@@ -236,7 +236,7 @@ func TestMonth_V1UnchangedAndShadowClassifies(t *testing.T) {
 		assert.Equal(t, string(a.Raw), string(b.Raw), "shadow serves v1 unchanged")
 		assert.Empty(t, a.ETag)
 		assert.Empty(t, b.ETag)
-		service.WaitMonthShadow()
+		sh.eng.WaitMonthShadow()
 	}
 	assert.Positive(t, counter(t, "engine_shadow_month_jobs_total", "compared"))
 	assert.Positive(t, counter(t, "engine_shadow_month_diff_total", "lateness"), "overdue_20: the legacy day wraps")

@@ -4,6 +4,7 @@ import {
   displayWeight,
   draftFromDay,
   inputFromDraft,
+  isWeightInvalid,
   parseWeight,
   selectedSymptoms,
   setSeverity,
@@ -65,5 +66,18 @@ describe("pregnancy log draft", () => {
     expect(displayWeight("", "fa")).toBe("");
     // What the field shows parses back to the same kilograms.
     expect(parseWeight(displayWeight("62.5", "fa"))).toBe(62.5);
+  });
+});
+
+describe("isWeightInvalid", () => {
+  it("flags typed text that parseWeight would drop", () => {
+    expect(isWeightInvalid("5")).toBe(true);
+    expect(isWeightInvalid("650")).toBe(true);
+    expect(isWeightInvalid("abc")).toBe(true);
+  });
+  it("accepts blank and valid weights", () => {
+    expect(isWeightInvalid("")).toBe(false);
+    expect(isWeightInvalid("  ")).toBe(false);
+    expect(isWeightInvalid("۶۲٫۵")).toBe(false);
   });
 });

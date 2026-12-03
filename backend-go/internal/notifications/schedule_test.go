@@ -41,3 +41,16 @@ func TestSchedule_DefaultsParseAndStore(t *testing.T) {
 	p.Schedule.DaysBefore = 12
 	assert.Equal(t, DefaultDaysBefore, p.DaysBeforePeriod(), "out of range → default")
 }
+
+// BE10-16: ParseHHMM is the strict reader of stored "HH:MM" slots: digits only, no seconds, no sign, in range.
+func TestParseHHMM(t *testing.T) {
+	for in, want := range map[string]int{"00:00": 0, "09:30": 570, "23:59": 1439} {
+		got, ok := ParseHHMM(in)
+		assert.True(t, ok, in)
+		assert.Equal(t, want, got, in)
+	}
+	for _, bad := range []string{"0;:00", "08:6x", "+8:00", "8:00", "08:00:00", "24:00", "23:60", " 08:00", ""} {
+		_, ok := ParseHHMM(bad)
+		assert.False(t, ok, bad)
+	}
+}

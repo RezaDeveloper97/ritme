@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { type ApiEnvelope, apiClient } from '@/shared/api';
@@ -197,18 +197,28 @@ export function useTreatment(date: string | null = null) {
   });
 }
 
-/** A write's screen replaces this week's cache when it is this week; the home's card refetches. */
+/**
+ * A write's screen replaces the cached «this week» entry only when that entry is the same week, and that entry is then
+ * not fetched again. Every other cached week, and «this week» when it was not replaced, refetch; so do the home's card
+ * and messages. A write for another week never lands under the `'today'` key. Exported for the unit test only.
+ */
+export function applyTreatmentScreen(queryClient: QueryClient, screen: TreatmentScreen): void {
+  const todayKey = menopauseKeys.treatment(null);
+  const current = queryClient.getQueryData<TreatmentScreen>(todayKey);
+  const replaced = current != null && current.week.from === screen.week.from;
+  if (replaced) queryClient.setQueryData(todayKey, screen);
+  // menopauseKeys.treatment(date) = ['menopause', 'treatment', date ?? 'today']: the date sits at index 2.
+  void queryClient.invalidateQueries({
+    queryKey: menopauseKeys.treatments(),
+    predicate: (q) => !(replaced && q.queryKey[2] === todayKey[2]),
+  });
+  void queryClient.invalidateQueries({ queryKey: menopauseKeys.today() });
+  void queryClient.invalidateQueries({ queryKey: menopauseKeys.messages() });
+}
+
 function useApplyScreen() {
   const queryClient = useQueryClient();
-  return (screen: TreatmentScreen) => {
-    const current = queryClient.getQueryData<TreatmentScreen>(menopauseKeys.treatment(null));
-    if (!current || current.week.from === screen.week.from) {
-      queryClient.setQueryData(menopauseKeys.treatment(null), screen);
-    }
-    void queryClient.invalidateQueries({ queryKey: menopauseKeys.treatments(), predicate: (q) => q.queryKey[3] !== 'today' });
-    void queryClient.invalidateQueries({ queryKey: menopauseKeys.today() });
-    void queryClient.invalidateQueries({ queryKey: menopauseKeys.messages() });
-  };
+  return (screen: TreatmentScreen) => applyTreatmentScreen(queryClient, screen);
 }
 
 /** POST (no id) or PUT (id: full replace, `stoppedOn` stops it) /menopause/treatment/items. */

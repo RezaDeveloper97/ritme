@@ -22,8 +22,8 @@ func allCategories() []Category {
 	return out
 }
 
-// CB-PRIV-01: every notification template, on every channel (push / web push / SMS), is neutral while the discreet
-// flag is on and is the sender's own copy while it is off.
+// CB-PRIV-01: every notification template on push / web push is neutral while the discreet flag is on and is the
+// sender's own copy while it is off (SMS goes through gateway templates: TestSMSTemplate).
 func TestDiscreet_EveryCategoryAndChannel(t *testing.T) {
 	on, off := Defaults(), Defaults()
 	off.NeutralCopy = false
@@ -34,20 +34,16 @@ func TestDiscreet_EveryCategoryAndChannel(t *testing.T) {
 		msg := Message{Category: c, Title: "پریودت ۲ روز دیگر است · " + string(c), Body: "قرص فولیک اسید · روز ۲۶ سیکل", URL: "/x"}
 		for _, loc := range []string{"fa", "en"} {
 			push := Render(on, msg, loc)
-			sms := RenderSMS(on, msg, loc)
 			for _, leak := range []string{"پریود", "سیکل", "فولیک", string(c)} {
 				assert.NotContains(t, push.Title+push.Body, leak, "push %s %s", c, loc)
-				assert.NotContains(t, sms, leak, "sms %s %s", c, loc)
 			}
-			assert.Equal(t, T("push.neutral_title", loc)+"\n"+T("push.neutral_body", loc), sms)
-			assert.Equal(t, "/x", push.URL, "the deep link stays")
+			assert.Equal(t, Push{Title: T("push.neutral_title", loc), Body: T("push.neutral_body", loc), URL: "/x"}, push)
 
 			assert.Equal(t, Push{Title: msg.Title, Body: msg.Body, URL: "/x"}, Render(off, msg, loc))
-			assert.Equal(t, msg.Title+"\n"+msg.Body, RenderSMS(off, msg, loc))
 		}
 	}
-	assert.Equal(t, "یادآور امروز\nیک یادآور برای امروز داری.", RenderSMS(on, Message{Title: "x"}, "fa"), "board copy")
-	assert.Equal(t, "only a title", RenderSMS(off, Message{Title: "only a title"}, "fa"))
+	neutral := Render(on, Message{Title: "x"}, "fa")
+	assert.Equal(t, "یادآور امروز\nیک یادآور برای امروز داری.", neutral.Title+"\n"+neutral.Body, "board copy")
 }
 
 func TestSMSTemplate(t *testing.T) {

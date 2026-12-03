@@ -32,8 +32,7 @@ func TestNameFromPrefix(t *testing.T) {
 func TestSync_RunsInlineOnceAndReportsFailure(t *testing.T) {
 	q := queue.New(nil, queue.Options{Mode: queue.ModeSync})
 	var runs, failed atomic.Int32
-	q.OnFailed(func(context.Context, string, []byte, error) { failed.Add(1) })
-	q.Register(queue.Job{Type: "j", MaxTries: 3}, func(_ context.Context, p []byte) error {
+	q.Register(queue.Job{Type: "j", MaxTries: 3, OnFailed: func(context.Context, []byte, error) { failed.Add(1) }}, func(_ context.Context, p []byte) error {
 		runs.Add(1)
 		if string(p) == `{"fail":true}` {
 			return errors.New("boom")
@@ -116,12 +115,12 @@ func TestTaskID_NaturalKeyDeduped(t *testing.T) {
 	require.ErrorIs(t, q.DispatchWith(ctx, "rollup", nil, queue.TaskID("rollup:2026-10-21")), queue.ErrDuplicate)
 }
 
-func TestDispatchInAt_GoToTheScheduledSet(t *testing.T) {
+func TestDispatchIn_GoesToTheScheduledSet(t *testing.T) {
 	q, _, rdb := miniQueue(t, queue.Options{})
 	q.Register(queue.Job{Type: "later"}, noop)
 	ctx := context.Background()
 	require.NoError(t, q.DispatchIn(ctx, time.Hour, "later", nil))
-	require.NoError(t, q.DispatchAt(ctx, time.Now().Add(2*time.Hour), "later", nil))
+	require.NoError(t, q.DispatchIn(ctx, 2*time.Hour, "later", nil))
 	pending, err := rdb.LLen(ctx, "asynq:{ritme-go}:pending").Result()
 	require.NoError(t, err)
 	assert.Zero(t, pending, "nothing is ready before its time")

@@ -634,23 +634,6 @@ body {
 
 .seg button.on { background: var(--surface); color: var(--brand); box-shadow: 0 2px 8px rgba(0,0,0,.07); }
 
-/* ── Checkbox ── */
-
-.cbx {
-  width: 22px; height: 22px; border-radius: 7px;
-  border: 2px solid var(--track);
-  display: flex; align-items: center; justify-content: center;
-  flex: 0 0 auto; transition: .15s; cursor: pointer;
-}
-
-.cbx.on { background: var(--green); border-color: var(--green); color: var(--on-brand); }
-
-/* pink variant (auth terms — Figma: 20px, r4, stroke #FF92B7) */
-
-.cbx.pink { width: 20px; height: 20px; border-radius: 4px; border-color: var(--brand-line); }
-
-.cbx.pink.on { background: var(--brand-fill); border-color: var(--brand-fill); }
-
 /* ── Phase dot ── */
 
 .dot {

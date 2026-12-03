@@ -18,7 +18,7 @@ export { feedingHref, sectionOf, type BabyLogSection } from './model/links';
 export { useFeedTimer, type FeedTimerState } from './model/use-feed-timer';
 export { babyLogKeys } from './api/keys';
 export { parseBabyToday } from './api/schema';
-export { isReadOnlyError, useBabyLogSummary, useFeedDay } from './api/queries';
+export { isReadOnlyError, useFeedDay } from './api/queries';
 export { FeedFinishBar, FeedPanel } from './ui/FeedPanel';
 export { SleepCard, hoursText } from './ui/SleepCard';
 export { DiaperCard } from './ui/DiaperCard';

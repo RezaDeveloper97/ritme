@@ -1,6 +1,6 @@
 import type { CheckupItem, CheckupRecord } from '@/entities/checkup';
 
-export const SELF_EXAM_KEY = 'breast_self_exam';
+const SELF_EXAM_KEY = 'breast_self_exam';
 
 /**
  * «سه مرحله، حدود ۵ دقیقه» — the artboard and the seeded prep step («حدود ۵

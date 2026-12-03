@@ -2,6 +2,7 @@ package users_test
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -99,6 +100,18 @@ func TestDirectoryExport_AnonymisedAndNeedsExportCap(t *testing.T) {
 		assert.NotContains(t, body, leak)
 	}
 	assert.Equal(t, 1, e.Int(`SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'users.export'`))
+
+	// BE01-17: the file says how many matched and whether it was cut at the cap.
+	rows := strings.Count(strings.TrimSpace(body), "\n")
+	require.Greater(t, rows, 1)
+	assert.Equal(t, strconv.Itoa(rows), r.Header.Get("X-Total-Count"))
+	assert.Empty(t, r.Header.Get("X-Truncated"), "everything fitted")
+	defer users.SetExportMaxRows(1)()
+	cut := e.As(admintest.SuperID).Get("/users/directory/export")
+	require.Equal(t, 200, cut.Status)
+	assert.Equal(t, 1, strings.Count(strings.TrimSpace(string(cut.Raw)), "\n"), "header + one row")
+	assert.Equal(t, "1", cut.Header.Get("X-Truncated"))
+	assert.Equal(t, strconv.Itoa(rows), cut.Header.Get("X-Total-Count"))
 }
 
 func TestOverview_HealthHiddenWithoutGrant(t *testing.T) {

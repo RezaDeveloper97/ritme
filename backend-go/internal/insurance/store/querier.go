@@ -46,7 +46,6 @@ type Querier interface {
 	GetCentre(ctx context.Context, id uint64) (GetCentreRow, error)
 	GetInsurer(ctx context.Context, id uint64) (InsuranceInsurer, error)
 	GetUserClaim(ctx context.Context, arg GetUserClaimParams) (InsuranceClaim, error)
-	GetUserPolicyByID(ctx context.Context, arg GetUserPolicyByIDParams) (GetUserPolicyByIDRow, error)
 	GetUserQuestionnaire(ctx context.Context, arg GetUserQuestionnaireParams) (InsuranceQuestionnaire, error)
 	InsurerCodeExists(ctx context.Context, arg InsurerCodeExistsParams) (bool, error)
 	// The contracted centres a user sees: active, of the given type ('' = all), matching q ('' = all), for her insurer
@@ -78,6 +77,9 @@ type Querier interface {
 	// ---------------------------------------------------------------------------------------------------------------
 	// Questionnaires
 	ListUserQuestionnaires(ctx context.Context, userID uint64) ([]InsuranceQuestionnaire, error)
+	// Locks her claim row for a step write, so two concurrent steps re-derive the status one after the other (audit
+	// 2026-12 BE04-15).
+	LockUserClaim(ctx context.Context, arg LockUserClaimParams) (uint64, error)
 	PrefillCesareans(ctx context.Context, userID uint64) ([]civildate.NullDate, error)
 	PrefillHealthRecord(ctx context.Context, userID uint64) (PrefillHealthRecordRow, error)
 	PrefillHospitalDocuments(ctx context.Context, arg PrefillHospitalDocumentsParams) ([]PrefillHospitalDocumentsRow, error)
@@ -95,7 +97,6 @@ type Querier interface {
 	UpdateMember(ctx context.Context, arg UpdateMemberParams) error
 	UpdatePolicy(ctx context.Context, arg UpdatePolicyParams) error
 	UpdateQuestionnaire(ctx context.Context, arg UpdateQuestionnaireParams) error
-	UserHasPolicy(ctx context.Context, userID uint64) (bool, error)
 	UserOwnsChild(ctx context.Context, arg UserOwnsChildParams) (bool, error)
 	UserOwnsDocument(ctx context.Context, arg UserOwnsDocumentParams) (bool, error)
 }

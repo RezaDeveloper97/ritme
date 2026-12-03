@@ -15,6 +15,7 @@ import type {
   TeenToday,
 } from '../model/types';
 import { teenKeys } from './keys';
+import { rollbackTeenToday } from './queries';
 import {
   teenGrantsBody,
   teenLinkedSchema,
@@ -89,9 +90,7 @@ export function useUpdateParentGrants() {
       if (link) queryClient.setQueryData<TeenToday>(key, upsertLink(previous, { ...link, grants }));
       return { previous };
     },
-    onError: (_error, _vars, context) => {
-      if (context?.previous) queryClient.setQueryData(teenKeys.today(), context.previous);
-    },
+    onError: (_error, _vars, context) => rollbackTeenToday(queryClient, context?.previous),
     onSuccess: (link) => {
       queryClient.setQueryData<TeenToday>(teenKeys.today(), (today) => upsertLink(today, link));
     },

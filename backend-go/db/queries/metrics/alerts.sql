@@ -4,20 +4,8 @@
 -- name: ListMetricAlertRules :many
 SELECT * FROM `metric_alert_rules` ORDER BY `metric_key`;
 
--- name: ListEnabledMetricAlertRules :many
-SELECT * FROM `metric_alert_rules` WHERE `enabled` = 1 ORDER BY `metric_key`;
-
 -- name: GetMetricAlertRuleByKey :one
 SELECT * FROM `metric_alert_rules` WHERE `metric_key` = ? LIMIT 1;
-
--- name: UpsertMetricAlertRule :exec
-INSERT INTO `metric_alert_rules` (`metric_key`, `comparator`, `threshold`, `window_days`, `min_volume`, `enabled`,
-                                  `created_at`, `updated_at`)
-VALUES (sqlc.arg(metric_key), sqlc.arg(comparator), sqlc.arg(threshold), sqlc.arg(window_days), sqlc.narg(min_volume),
-        sqlc.arg(enabled), sqlc.arg(now), sqlc.arg(now))
-ON DUPLICATE KEY UPDATE `comparator` = VALUES(`comparator`), `threshold` = VALUES(`threshold`),
-  `window_days` = VALUES(`window_days`), `min_volume` = VALUES(`min_volume`), `enabled` = VALUES(`enabled`),
-  `updated_at` = VALUES(`updated_at`);
 
 -- name: UpdateMetricAlertRuleSettings :execrows
 -- The admin edit (T-M10-31): threshold and enabled only.

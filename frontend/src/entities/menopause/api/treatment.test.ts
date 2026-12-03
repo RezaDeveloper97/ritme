@@ -1,7 +1,9 @@
+import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
 import { toTreatmentItemBody, treatmentItemInput } from '../model/treatment';
-import { treatmentScreenSchema } from './treatment';
+import { menopauseKeys } from './keys';
+import { applyTreatmentScreen, treatmentScreenSchema } from './treatment';
 
 const week = (taken: string[] = []) =>
   ['2026-09-19', '2026-09-20', '2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24', '2026-09-25'].map((date) => ({
@@ -123,5 +125,39 @@ describe('treatment screen schema (CB-MENO-10)', () => {
       review_on: null,
       stopped_on: null,
     });
+  });
+});
+
+describe('applyTreatmentScreen (a write answers with its week`s screen)', () => {
+  const thisWeek = () => treatmentScreenSchema.parse(SCREEN);
+  const otherWeek = () =>
+    treatmentScreenSchema.parse({ ...SCREEN, date: '2026-09-16', week: { from: '2026-09-12', to: '2026-09-18' } });
+  const invalidated = (qc: QueryClient, date: string | null) =>
+    qc.getQueryState(menopauseKeys.treatment(date))?.isInvalidated ?? null;
+
+  it('replaces «this week» and does not refetch it; other cached weeks go stale', () => {
+    const qc = new QueryClient();
+    qc.setQueryData(menopauseKeys.treatment(null), thisWeek());
+    qc.setQueryData(menopauseKeys.treatment('2026-09-16'), otherWeek());
+    const written = treatmentScreenSchema.parse({ ...SCREEN, date: '2026-09-24' });
+    applyTreatmentScreen(qc, written);
+    expect(qc.getQueryData(menopauseKeys.treatment(null))).toEqual(written);
+    expect(invalidated(qc, null)).toBe(false);
+    expect(invalidated(qc, '2026-09-16')).toBe(true);
+  });
+
+  it('a write for another week leaves «this week» data alone and refetches it', () => {
+    const qc = new QueryClient();
+    const cached = thisWeek();
+    qc.setQueryData(menopauseKeys.treatment(null), cached);
+    applyTreatmentScreen(qc, otherWeek());
+    expect(qc.getQueryData(menopauseKeys.treatment(null))).toEqual(cached);
+    expect(invalidated(qc, null)).toBe(true);
+  });
+
+  it('never puts a screen under «this week» when nothing is cached there', () => {
+    const qc = new QueryClient();
+    applyTreatmentScreen(qc, otherWeek());
+    expect(qc.getQueryData(menopauseKeys.treatment(null))).toBeUndefined();
   });
 });

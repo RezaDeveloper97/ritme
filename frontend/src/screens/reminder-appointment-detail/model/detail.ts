@@ -8,7 +8,7 @@ import { type IcsEvent } from '@/shared/lib/ics';
  * file are unit-tested on their own.
  */
 
-export const REMIND_BEFORE_MINUTES: Record<RemindBefore, number> = {
+const REMIND_BEFORE_MINUTES: Record<RemindBefore, number> = {
   '1h': 60,
   '3h': 180,
   '1d': 1440,

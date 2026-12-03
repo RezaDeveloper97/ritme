@@ -76,9 +76,11 @@ export function classifyGlucose(
   method: string | null = null,
 ): VitalClass | null {
   const band = th.glucose.contexts[context] ?? th.glucose.contexts.random;
-  if (mgdl < th.glucose.urgentBelow) return cls('glucose', 'urgent_low');
-  if (mgdl < band.targetMin) return cls('glucose', 'low');
   const spec = th.glucose.contextsSpec && context !== 'fasting' && context !== 'before_meal' && !(context === 'after_meal' && method === 'lab');
+  if (mgdl < th.glucose.urgentBelow) return cls('glucose', 'urgent_low');
+  // The server's SPEC v6 rule reads "low" from `lowBelow`, the legacy one from the band's target minimum
+  // (vitals/thresholds.go ClassifyGlucoseReading); both are admin-editable, so they may differ.
+  if (mgdl < (spec ? th.glucose.lowBelow : band.targetMin)) return cls('glucose', 'low');
   if (spec && context === 'after_meal') return cls('glucose', mgdl < band.targetMax ? 'in_range' : 'discuss');
   if (spec) return mgdl < band.veryHighFrom ? null : cls('glucose', 'very_high');
   if (mgdl < band.targetMax) return cls('glucose', 'in_range');

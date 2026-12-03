@@ -88,7 +88,6 @@ func TestBudget_PerUserCap(t *testing.T) {
 	require.NoError(t, err)
 	ua, ub := uint64(a), uint64(b) //nolint:gosec // test ids
 	ctx := context.Background()
-	assert.Equal(t, uint64(10000), budget.UserCapMicros())
 	require.NoError(t, budget.AllowUser(ctx, ua))
 	rec.Record(ctx, ai.Usage{Provider: "gemini", Model: "m", Feature: ai.FeatureVoiceLog, Op: ai.OpTranscribe, CostMicros: 6000, UserID: ua})
 	require.NoError(t, budget.AllowUser(ctx, ua))

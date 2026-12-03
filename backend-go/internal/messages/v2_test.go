@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ritme/backend-go/internal/messages/events"
 	"github.com/ritme/backend-go/internal/messages/rules"
+	"github.com/ritme/backend-go/internal/messages/store"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	pstore "github.com/ritme/backend-go/internal/pregnancy/store"
 	pregv2 "github.com/ritme/backend-go/internal/pregnancy/v2"
@@ -56,4 +58,20 @@ func TestPregnancyWeek_V2RuleBetweenMatches(t *testing.T) {
 		{Fact: "pregnancy_week", Op: "between", Value: []any{10.0, 12.0}},
 	}}}}
 	assert.True(t, rules.MatchRule(&r, facts))
+}
+
+// BE02-7: without Redis the duplicate-impression check is per slot, like the Redis mark: a shown row of the rule in
+// another slot (or another rule, or an older day) does not make a client impression a duplicate.
+func TestShownToday_PerSlot(t *testing.T) {
+	rows := []store.ListUserMessageEventStatsRow{
+		{RuleID: 7, Event: events.Shown, Slot: "daily_advice", DayCount: 1},
+		{RuleID: 7, Event: events.Clicked, Slot: "smart_tip", DayCount: 3},
+		{RuleID: 7, Event: events.Shown, Slot: "home_banner", DayCount: 0, WeekCount: 2},
+		{RuleID: 8, Event: events.Shown, Slot: "smart_tip", DayCount: 1},
+	}
+	assert.True(t, shownToday(rows, 7, "daily_advice"))
+	assert.False(t, shownToday(rows, 7, "smart_tip"), "another slot / another event")
+	assert.False(t, shownToday(rows, 7, "home_banner"), "not today")
+	assert.False(t, shownToday(rows, 9, "smart_tip"), "another rule")
+	assert.False(t, shownToday(nil, 7, "daily_advice"))
 }

@@ -6,6 +6,7 @@ import (
 	"crypto/rsa"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -23,6 +24,7 @@ import (
 	authstore "github.com/ritme/backend-go/internal/auth/store"
 	"github.com/ritme/backend-go/internal/catalog"
 	catalogstore "github.com/ritme/backend-go/internal/catalog/store"
+	"github.com/ritme/backend-go/internal/enums"
 	"github.com/ritme/backend-go/internal/i18n"
 	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
 	"github.com/ritme/backend-go/internal/loss"
@@ -428,4 +430,32 @@ func TestLoss_RecordWithoutPregnancyKeepsMode(t *testing.T) {
 	require.Equal(t, http.StatusCreated, r.status, r.raw)
 	assert.Equal(t, "ttc", e.scalar(t, `SELECT life_mode FROM user_life_profiles WHERE user_id = ?`, uid), "no active pregnancy: the mode is hers to choose")
 	assert.Nil(t, r.obj("loss")["occurred_on"])
+}
+
+// failingModes is a ModeSwitcher whose switch always fails.
+type failingModes struct{}
+
+func (failingModes) SwitchLifeMode(context.Context, *auth.User, enums.LifeMode, time.Time) error {
+	return errors.New("switch failed")
+}
+
+// A failed mode switch leaves no next step saved (BE12-20): the choice is never stored without its mode.
+func TestLoss_NextStepNotSavedWhenModeSwitchFails(t *testing.T) {
+	e := setup(t, false)
+	uid, tok := e.user(t, "09120004009")
+	e.pregnant(t, uid)
+	require.Equal(t, http.StatusCreated, e.do(t, http.MethodPost, "/api/v1/loss", tok, `{"type":"early_miscarriage"}`).status)
+
+	svc := loss.NewService(loss.Deps{
+		DB: e.db, Catalog: catalog.NewReader(catalogstore.New(e.db), nil, 0, quiet), Modes: failingModes{}, Logger: quiet,
+	})
+	err := svc.NextStep(context.Background(), &auth.User{ID: uid}, loss.NextTTC, time.Now())
+	require.Error(t, err)
+	assert.Nil(t, e.scalar(t, `SELECT next_step FROM pregnancy_losses WHERE user_id = ?`, uid), "no next step without its mode")
+	assert.Equal(t, "cycle", e.scalar(t, `SELECT life_mode FROM user_life_profiles WHERE user_id = ?`, uid))
+
+	// The working switch stores both.
+	r := e.do(t, http.MethodPut, "/api/v1/loss/next-step", tok, `{"choice":"ttc"}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.Equal(t, "ttc", e.scalar(t, `SELECT next_step FROM pregnancy_losses WHERE user_id = ?`, uid))
 }

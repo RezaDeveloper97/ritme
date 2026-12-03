@@ -66,6 +66,8 @@ type env struct {
 type countingDB struct {
 	*sql.DB
 	n atomic.Int64
+	// failOn makes the next single-row query whose sqlc name it holds fail like a DB error, once ("" = none).
+	failOn atomic.Value
 }
 
 func (d *countingDB) ExecContext(ctx context.Context, q string, args ...any) (sql.Result, error) {
@@ -80,6 +82,9 @@ func (d *countingDB) QueryContext(ctx context.Context, q string, args ...any) (*
 
 func (d *countingDB) QueryRowContext(ctx context.Context, q string, args ...any) *sql.Row {
 	d.n.Add(1)
+	if name, _ := d.failOn.Load().(string); name != "" && strings.Contains(q, "-- name: "+name+" ") && d.failOn.CompareAndSwap(name, "") {
+		return d.DB.QueryRowContext(ctx, "SELECT no_such_column_injected_failure")
+	}
 	return d.DB.QueryRowContext(ctx, q, args...)
 }
 
@@ -487,6 +492,30 @@ func TestRecords_CRUDAndValidation(t *testing.T) {
 	assert.JSONEq(t, `{"success":true,"message":"سابقه چکاپ حذف شد","data":null}`, r.raw)
 	r = e.do(t, http.MethodDelete, fmt.Sprintf("/api/v1/checkups/records/%d", recID), tok, "fa", "")
 	assert.Equal(t, http.StatusNotFound, r.status, r.raw)
+}
+
+// BE07-9: only a switched-off type (404) falls back to the relaxed rules; a DB error while loading the type is a 500.
+func TestUpdateRecord_TypeLoadErrorIsNotSwallowed(t *testing.T) {
+	e := setup(t)
+	id, tok := e.user(t, "09120000031", "1992-06-15")
+	e.record(t, id, bloodTest, "2026-02-01")
+	var recID int
+	require.NoError(t, e.db.QueryRow(`SELECT id FROM checkup_records WHERE user_id = ?`, id).Scan(&recID))
+	path := fmt.Sprintf("/api/v1/checkups/records/%d", recID)
+
+	e.queries.failOn.Store("GetCheckupTypeForUser") // the type load of UpdateRecord, only that one read fails
+	r := e.do(t, http.MethodPut, path, tok, "fa", `{"note":"x"}`)
+	assert.Equal(t, http.StatusInternalServerError, r.status, r.raw)
+	var note sql.NullString
+	require.NoError(t, e.db.QueryRow(`SELECT note FROM checkup_records WHERE id = ?`, recID).Scan(&note))
+	assert.False(t, note.Valid, "nothing written")
+
+	// A type the admin switched off still takes the edit (the 404 fallback).
+	_, err := e.db.Exec(`UPDATE checkup_types SET is_active = 0 WHERE id = ?`, bloodTest)
+	require.NoError(t, err)
+	r = e.do(t, http.MethodPut, path, tok, "fa", `{"note":"y"}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.Equal(t, "y", r.data()["record"].(map[string]any)["note"])
 }
 
 func TestRecords_List(t *testing.T) {

@@ -21,13 +21,10 @@ export const pregnancyKeys = {
   enums: () => [...ALL, 'enums'] as const,
   symptomEnums: () => [...ALL, 'symptom-enums'] as const,
   weeklyEnums: () => [...ALL, 'weekly-enums'] as const,
-  content: (week: number, locale: string) => [...ALL, 'content', week, locale] as const,
   symptom: (date: string) => [...ALL, 'symptom', date] as const,
   weeklyLogAll: () => [...ALL, 'weekly-log'] as const,
   weeklyLog: (week: number) => [...ALL, 'weekly-log', week] as const,
   fetalMovement: (date: string) => [...ALL, 'fetal-movement', date] as const,
-  alerts: () => [...ALL, 'alerts'] as const,
-  alertSummary: () => [...ALL, 'alert-summary'] as const,
 
   v2: {
     all: () => V2,

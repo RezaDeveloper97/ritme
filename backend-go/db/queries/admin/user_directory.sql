@@ -15,9 +15,6 @@ ON DUPLICATE KEY UPDATE `last_activity_at` = VALUES(`last_activity_at`), `log_da
 -- name: GetAdminUserActivity :one
 SELECT * FROM `admin_user_activity` WHERE `user_id` = ? LIMIT 1;
 
--- name: ListAdminUserActivityByIDs :many
-SELECT * FROM `admin_user_activity` WHERE `user_id` IN (sqlc.slice(user_ids));
-
 -- name: DeleteStaleAdminUserActivity :execrows
 -- Rows the nightly rebuild did not touch (users no longer in scope).
 DELETE FROM `admin_user_activity` WHERE `updated_on` < sqlc.arg(before_day);

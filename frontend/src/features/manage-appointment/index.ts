@@ -2,7 +2,6 @@
 export {
   useCancelAppointment,
   useCreateAppointment,
-  useDeleteAppointment,
   useTogglePrepItem,
   useUpdateAppointment,
   type TogglePrepItemVars,

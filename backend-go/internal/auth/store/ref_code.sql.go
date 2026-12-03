@@ -10,20 +10,6 @@ import (
 	"database/sql"
 )
 
-const getUserIDByRefCode = `-- name: GetUserIDByRefCode :one
-
-SELECT id FROM ` + "`" + `users` + "`" + ` WHERE ref_code = ? LIMIT 1
-`
-
-// User reference codes (migration 00105, T-M10-25; SPEC v6 §5.2, DECISIONS.md A-09: `RT-` + 6 base32 chars of an HMAC
-// of the id). Stored for search; the writer fills it, a backfill pages through the users without one.
-func (q *Queries) GetUserIDByRefCode(ctx context.Context, refCode sql.NullString) (uint64, error) {
-	row := q.db.QueryRowContext(ctx, getUserIDByRefCode, refCode)
-	var id uint64
-	err := row.Scan(&id)
-	return id, err
-}
-
 const listUserIDsWithoutRefCode = `-- name: ListUserIDsWithoutRefCode :many
 SELECT id FROM ` + "`" + `users` + "`" + ` WHERE ref_code IS NULL AND id > ? ORDER BY id LIMIT ?
 `
@@ -57,6 +43,7 @@ func (q *Queries) ListUserIDsWithoutRefCode(ctx context.Context, arg ListUserIDs
 }
 
 const setUserRefCode = `-- name: SetUserRefCode :execrows
+
 UPDATE ` + "`" + `users` + "`" + ` SET ref_code = ? WHERE id = ? AND ref_code IS NULL
 `
 
@@ -65,6 +52,8 @@ type SetUserRefCodeParams struct {
 	ID      uint64
 }
 
+// User reference codes (migration 00105, T-M10-25; SPEC v6 §5.2, DECISIONS.md A-09: `RT-` + 6 base32 chars of an HMAC
+// of the id). Stored for search; the writer fills it, a backfill pages through the users without one.
 func (q *Queries) SetUserRefCode(ctx context.Context, arg SetUserRefCodeParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, setUserRefCode, arg.RefCode, arg.ID)
 	if err != nil {

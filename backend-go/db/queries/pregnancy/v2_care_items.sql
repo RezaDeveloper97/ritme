@@ -35,6 +35,3 @@ UPDATE `pregnancy_care_items` SET sort_order = sqlc.arg(sort_order), updated_at 
 
 -- name: SetCareItemActive :execrows
 UPDATE `pregnancy_care_items` SET is_active = sqlc.arg(is_active), updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
-
--- name: DeleteCareItem :execrows
-DELETE FROM `pregnancy_care_items` WHERE id = ?;

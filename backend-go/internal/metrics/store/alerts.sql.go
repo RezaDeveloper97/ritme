@@ -120,43 +120,6 @@ func (q *Queries) GetMetricAlertRuleByKey(ctx context.Context, metricKey string)
 	return i, err
 }
 
-const listEnabledMetricAlertRules = `-- name: ListEnabledMetricAlertRules :many
-SELECT id, metric_key, comparator, threshold, window_days, min_volume, enabled, created_at, updated_at FROM ` + "`" + `metric_alert_rules` + "`" + ` WHERE ` + "`" + `enabled` + "`" + ` = 1 ORDER BY ` + "`" + `metric_key` + "`" + `
-`
-
-func (q *Queries) ListEnabledMetricAlertRules(ctx context.Context) ([]MetricAlertRule, error) {
-	rows, err := q.db.QueryContext(ctx, listEnabledMetricAlertRules)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []MetricAlertRule{}
-	for rows.Next() {
-		var i MetricAlertRule
-		if err := rows.Scan(
-			&i.ID,
-			&i.MetricKey,
-			&i.Comparator,
-			&i.Threshold,
-			&i.WindowDays,
-			&i.MinVolume,
-			&i.Enabled,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listMessageVersionCTRByDay = `-- name: ListMessageVersionCTRByDay :many
 SELECT ` + "`" + `day` + "`" + `, ` + "`" + `rule_id` + "`" + `, ` + "`" + `version` + "`" + `,
        CAST(COALESCE(SUM(CASE WHEN ` + "`" + `event` + "`" + ` = 'impression' THEN ` + "`" + `count` + "`" + ` END), 0) AS SIGNED) AS shown,
@@ -460,38 +423,4 @@ func (q *Queries) UpdateMetricAlertRuleSettings(ctx context.Context, arg UpdateM
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const upsertMetricAlertRule = `-- name: UpsertMetricAlertRule :exec
-INSERT INTO ` + "`" + `metric_alert_rules` + "`" + ` (` + "`" + `metric_key` + "`" + `, ` + "`" + `comparator` + "`" + `, ` + "`" + `threshold` + "`" + `, ` + "`" + `window_days` + "`" + `, ` + "`" + `min_volume` + "`" + `, ` + "`" + `enabled` + "`" + `,
-                                  ` + "`" + `created_at` + "`" + `, ` + "`" + `updated_at` + "`" + `)
-VALUES (?, ?, ?, ?, ?,
-        ?, ?, ?)
-ON DUPLICATE KEY UPDATE ` + "`" + `comparator` + "`" + ` = VALUES(` + "`" + `comparator` + "`" + `), ` + "`" + `threshold` + "`" + ` = VALUES(` + "`" + `threshold` + "`" + `),
-  ` + "`" + `window_days` + "`" + ` = VALUES(` + "`" + `window_days` + "`" + `), ` + "`" + `min_volume` + "`" + ` = VALUES(` + "`" + `min_volume` + "`" + `), ` + "`" + `enabled` + "`" + ` = VALUES(` + "`" + `enabled` + "`" + `),
-  ` + "`" + `updated_at` + "`" + ` = VALUES(` + "`" + `updated_at` + "`" + `)
-`
-
-type UpsertMetricAlertRuleParams struct {
-	MetricKey  string
-	Comparator string
-	Threshold  string
-	WindowDays uint16
-	MinVolume  sql.NullInt32
-	Enabled    bool
-	Now        sql.NullTime
-}
-
-func (q *Queries) UpsertMetricAlertRule(ctx context.Context, arg UpsertMetricAlertRuleParams) error {
-	_, err := q.db.ExecContext(ctx, upsertMetricAlertRule,
-		arg.MetricKey,
-		arg.Comparator,
-		arg.Threshold,
-		arg.WindowDays,
-		arg.MinVolume,
-		arg.Enabled,
-		arg.Now,
-		arg.Now,
-	)
-	return err
 }

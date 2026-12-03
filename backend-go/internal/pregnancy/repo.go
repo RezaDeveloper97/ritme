@@ -30,7 +30,7 @@ func LoadProfile(ctx context.Context, q store.Querier, userID uint64) (*store.Pr
 
 // engineWrite runs fn's pregnancy_profiles writes of userID in one transaction that bumps the engine revision before
 // the commit (T-M9-30: the pregnancy profile is an engine input — the mode and the dating). When q cannot begin one
-// (it already runs on a caller's transaction — pregnancy.EndForLoss, ApplyUltrasoundDating — or it is a test double)
+// (it already runs on a caller's transaction — pregnancy.EndForLoss, ApplyUltrasoundDatingByRule — or it is a test double)
 // fn runs on q and the transaction's owner bumps.
 func engineWrite(ctx context.Context, q store.Querier, userID uint64, fn func(q store.Querier) error) error {
 	return bumpingWrite(ctx, q, userID, revision.Bump, fn)

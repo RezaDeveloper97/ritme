@@ -232,7 +232,7 @@ func (a *Admin) UpdateCategory(c fiber.Ctx) error {
 	return httpadmin.OK(c, jsonx.Obj("category", a.categoryJSON(&cat)), "Category updated.")
 }
 
-// DestroyCategory is DELETE /shop/categories/:id; 422 in_use while the category has products.
+// DestroyCategory is DELETE /shop/categories/:id; 422 in_use while the category has products or sub-categories.
 func (a *Admin) DestroyCategory(c fiber.Ctx) error {
 	cur, err := a.findCategory(c)
 	if err != nil {
@@ -242,6 +242,9 @@ func (a *Admin) DestroyCategory(c fiber.Ctx) error {
 	case errors.Is(err, ErrInUse):
 		return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeInUse,
 			"This category still has products. Move or delete them first.")
+	case errors.Is(err, ErrHasChildren):
+		return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeInUse,
+			"This category still has sub-categories. Move or delete them first.")
 	case errors.Is(err, sql.ErrNoRows):
 		return httpadmin.NotFound("Category")
 	case err != nil:

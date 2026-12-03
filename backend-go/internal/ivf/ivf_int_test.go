@@ -244,6 +244,39 @@ func TestCycleLifecycle(t *testing.T) {
 	assert.Equal(t, "prep", obj(r.data(), "cycle")["stage"])
 }
 
+// A cancelled linked appointment stays cancelled while its date stands, and is re-opened (her title kept) when the
+// cycle date moves (BE12-2).
+func TestCancelledAppointmentReopensOnNewDate(t *testing.T) {
+	e := setup(t)
+	uid, tok := e.user(t, "09120000009")
+	r := e.do(t, http.MethodPost, "/api/v1/ivf/cycles", tok, `{"protocol":"antagonist","started_on":"2026-09-10","stage":"stim","stim_started_on":"2026-09-17"}`)
+	require.Equal(t, http.StatusCreated, r.status, r.raw)
+	r = e.do(t, http.MethodPut, "/api/v1/ivf/cycles/current", tok, `{"next_scan_at":"2026-09-24 09:00"}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	require.NotNil(t, obj(r.data(), "next_appointment"), r.raw)
+
+	// She cancels it in /care and renames it.
+	_, err := e.db.Exec(`UPDATE reminders SET title = 'My scan', meta = JSON_SET(meta, '$.status', 'cancelled')
+		WHERE user_id = ? AND type = 'appointment'`, uid)
+	require.NoError(t, err)
+
+	// The same date again: still cancelled.
+	r = e.do(t, http.MethodPut, "/api/v1/ivf/cycles/current", tok, `{"next_scan_at":"2026-09-24 09:00"}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.Nil(t, r.data()["next_appointment"], "an unchanged date keeps her cancel")
+
+	// The clinic gives a new date: the same row moves and is scheduled again.
+	r = e.do(t, http.MethodPut, "/api/v1/ivf/cycles/current", tok, `{"next_scan_at":"2026-09-26 08:30"}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	next := obj(r.data(), "next_appointment")
+	require.NotNil(t, next, r.raw)
+	assert.Equal(t, "scan", next["kind"])
+	assert.Equal(t, "2026-09-26 08:30:00", obj(next, "appointment")["scheduled_at"])
+	assert.Equal(t, "My scan", obj(next, "appointment")["title"], "her title stays")
+	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM reminders WHERE user_id = ? AND type = 'appointment'
+		AND JSON_UNQUOTE(JSON_EXTRACT(meta, '$.status')) = 'scheduled'`, uid))
+}
+
 func TestMedsSitesInventory(t *testing.T) {
 	e := setup(t)
 	uid, tok := e.user(t, "09120000002")

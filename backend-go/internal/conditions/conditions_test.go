@@ -331,7 +331,9 @@ func TestPBACScore(t *testing.T) {
 	assert.Equal(t, 71+5+5, PBACDay{Light: 1, Medium: 2, Heavy: 3, Clots: &large, Flooding: true}.Score())
 	assert.Equal(t, 1, PBACDay{Clots: &small}.Score())
 	assert.Equal(t, 0, PBACDay{Clots: &none}.Score())
-	assert.True(t, PBACDay{Clots: &none}.Logged())
+	assert.False(t, PBACDay{Clots: &none}.Logged(), "«no clots» alone is not a logged day")
+	assert.True(t, PBACDay{Clots: &small}.Logged())
+	assert.True(t, PBACDay{Light: 1, Clots: &none}.Logged())
 	assert.False(t, PBACDay{}.Logged())
 }
 

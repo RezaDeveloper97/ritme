@@ -142,6 +142,7 @@ function ProductBody({ product }: { product: ShopCatalogProduct }) {
     // Keep the other choices when that combination exists, else take the first in-stock variant with this value.
     const best =
       cand.find((v) => DIMS.every((d) => d === dim || v[d] === sel[d])) ?? cand.find((v) => v.in_stock) ?? cand[0];
+    addCart.reset();
     setSel(selectionOf(best));
   };
   const available = (dim: Dim, value: string) => product.variants.some((v) => v[dim] === value && v.in_stock);

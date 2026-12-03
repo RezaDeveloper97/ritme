@@ -348,7 +348,6 @@ func (s *Service) CreateFeed(ctx context.Context, a children.Access, in FeedInpu
 // UpdateFeed replaces an ended feed (ErrRunning for the running one).
 func (s *Service) UpdateFeed(ctx context.Context, a children.Access, id uint64, in FeedInput, now time.Time) (store.BabyFeed, error) {
 	var out store.BabyFeed
-	var oldDay civildate.Date
 	err := s.analysisTx(ctx, a, func(q *store.Queries) error {
 		cur, err := q.LockFeed(ctx, store.LockFeedParams{ID: id, ChildID: a.Child.ID})
 		if errors.Is(err, sql.ErrNoRows) {
@@ -360,21 +359,21 @@ func (s *Service) UpdateFeed(ctx context.Context, a children.Access, id uint64, 
 		if cur.ActiveLock.Valid {
 			return ErrRunning
 		}
-		oldDay = civildate.InTehran(cur.StartedAt)
 		f := in.row(a.Child.ID)
 		f.ID = cur.ID
 		if err := q.UpdateFeed(ctx, updateParams(f, now)); err != nil {
 			return fmt.Errorf("babylog: update feed: %w", err)
 		}
+		// Both days' counts in the same transaction as the feed (audit 2026-12 BE05-8), as Create/Delete do.
+		for _, d := range uniqueDays(civildate.InTehran(cur.StartedAt), civildate.InTehran(in.StartedAt)) {
+			if err := s.writeFeedsCount(ctx, q, a.Child.OwnerID, d, now); err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 	if err != nil {
 		return out, err
-	}
-	for _, d := range uniqueDays(oldDay, civildate.InTehran(in.StartedAt)) {
-		if err := s.writeFeedsCount(ctx, s.q, a.Child.OwnerID, d, now); err != nil {
-			return out, err
-		}
 	}
 	return s.Feed(ctx, a.Child.ID, id)
 }

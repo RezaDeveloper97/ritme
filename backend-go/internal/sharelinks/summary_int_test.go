@@ -58,7 +58,7 @@ func TestSummary_ShareAudienceExpiryPurgeAndPepper(t *testing.T) {
 	after := fixed.Add(24*time.Hour + time.Second)
 	_, err = svc.OpenCode(ctx, created.Code, after, sharelinks.Viewer{})
 	assert.ErrorIs(t, err, sharelinks.ErrNotFound)
-	_, err = svc.Open(ctx, created.Token, after)
+	_, err = svc.OpenAs(ctx, created.Token, after, sharelinks.Viewer{Via: sharelinks.ViaLink, Device: sharelinks.DeviceUnknown, Browser: sharelinks.BrowserOther})
 	assert.ErrorIs(t, err, sharelinks.ErrNotFound, "a summary never answers 410")
 	require.NoError(t, svc.Purge(ctx, after))
 	var n int
@@ -92,7 +92,7 @@ func TestSummary_ReportLinksLogAccess(t *testing.T) {
 	assert.Equal(t, sharelinks.ViaLink, entries[0].Via)
 	assert.Equal(t, sharelinks.DeviceDesktop, entries[0].Device)
 	assert.Equal(t, sharelinks.BrowserChrome, entries[0].Browser)
-	_, err = e.svc.Open(ctx, created.Token, fixed.Add(sharelinks.LinkTTL))
+	_, err = e.svc.OpenAs(ctx, created.Token, fixed.Add(sharelinks.LinkTTL), sharelinks.Viewer{Via: sharelinks.ViaLink, Device: sharelinks.DeviceUnknown, Browser: sharelinks.BrowserOther})
 	assert.ErrorIs(t, err, sharelinks.ErrExpired)
 
 	other, _ := e.user(t, "09120000303", false)
@@ -100,4 +100,43 @@ func TestSummary_ReportLinksLogAccess(t *testing.T) {
 	assert.ErrorIs(t, err, sharelinks.ErrNotFound)
 	_, err = e.svc.RevokeSummary(ctx, uid, created.Link.ID, fixed)
 	assert.ErrorIs(t, err, sharelinks.ErrNotFound, "a report link is not a summary")
+}
+
+// BE08-3: revoking twice within the same second (MariaDB reports 0 changed rows for the repeat) answers the revoked
+// link again, keeps the first revocation time and writes one ledger event; a foreign id is still ErrNotFound.
+func TestRevoke_TwiceInOneSecondIsNotNotFound(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	uid, _ := e.user(t, "09120000801", false)
+	other, _ := e.user(t, "09120000802", false)
+	svc := sharelinks.NewService(store.New(e.db), healthrecord.NewService(e.db, nil), quiet).WithDB(e.db).
+		WithCodes([]byte("pepper-0123456789-0123456789-0123456789"), false)
+
+	report, err := svc.Create(ctx, uid, healthrecord.ReportRequest{Range: healthrecord.ReportRange3M, Sections: []string{"basics"}},
+		fixed, "en", "fa")
+	require.NoError(t, err)
+	_, err = svc.Revoke(ctx, other, report.Link.ID, fixed)
+	require.ErrorIs(t, err, sharelinks.ErrNotFound)
+	first, err := svc.Revoke(ctx, uid, report.Link.ID, fixed)
+	require.NoError(t, err)
+	again, err := svc.Revoke(ctx, uid, report.Link.ID, fixed)
+	require.NoError(t, err, "a repeat revoke is not a 404")
+	assert.Equal(t, first.RevokedAt, again.RevokedAt)
+	var n int
+	require.NoError(t, e.db.QueryRow(`SELECT COUNT(*) FROM consent_events WHERE user_id = ? AND consent = 'share_link' AND action = 'revoke'`,
+		uid).Scan(&n))
+	assert.Equal(t, 1, n, "one revoke event")
+
+	summary, err := svc.CreateSummary(ctx, uid, summaryReq(), fixed, "en", "fa")
+	require.NoError(t, err)
+	_, err = svc.RevokeSummary(ctx, other, summary.Summary.ID, fixed)
+	require.ErrorIs(t, err, sharelinks.ErrNotFound)
+	_, err = svc.RevokeSummary(ctx, uid, report.Link.ID, fixed)
+	require.ErrorIs(t, err, sharelinks.ErrNotFound, "a report link is not a summary")
+	firstS, err := svc.RevokeSummary(ctx, uid, summary.Summary.ID, fixed)
+	require.NoError(t, err)
+	againS, err := svc.RevokeSummary(ctx, uid, summary.Summary.ID, fixed)
+	require.NoError(t, err, "a repeat revoke is not a 404")
+	assert.Equal(t, firstS.RevokedAt, againS.RevokedAt)
+	assert.False(t, againS.RevokedAt.IsZero())
 }

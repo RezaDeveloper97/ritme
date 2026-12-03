@@ -259,6 +259,33 @@ func TestToday(t *testing.T) {
 	assert.Nil(t, r.data()["next_visit"].(map[string]any)["appointment_id"], "cancelled → care-plan fallback")
 }
 
+// Audit 2026-12 BE05-4: the care-plan fallback skips an item this pregnancy's appointment already links (done in the
+// past here), like the calendar; a linked appointment of an earlier pregnancy does not hide it.
+func TestToday_FallbackSkipsLinkedCareItem(t *testing.T) {
+	e := setup(t)
+	uid, tok := e.lmpUser(t, "09120000713", "2026-07-01") // today 2026-09-23, week 13
+	nextKey := func() any {
+		r := e.do(t, http.MethodGet, base+"/today", tok, "fa", "")
+		require.Equal(t, http.StatusOK, r.status, r.raw)
+		visit, _ := r.data()["next_visit"].(map[string]any)
+		require.NotNil(t, visit)
+		assert.Nil(t, visit["appointment_id"], "no upcoming appointment: care-plan fallback")
+		return visit["care_item_key"]
+	}
+	insert := func(at, meta string) {
+		_, err := e.db.Exec(`INSERT INTO reminders (user_id, type, title, recurrence, scheduled_at, meta, is_active, created_at, updated_at)
+			VALUES (?, 'appointment', 'NT', 'once', ?, ?, 1, NOW(), NOW())`, uid, at, meta)
+		require.NoError(t, err)
+	}
+
+	insert("2025-10-01 09:00:00", `{"care_item_key":"nt_scan","stage":"done"}`) // an earlier pregnancy
+	assert.Equal(t, "nt_scan", nextKey())
+	insert("2026-09-20 09:00:00", `{"care_item_key":"nt_scan","stage":"done","status":"cancelled"}`)
+	assert.Equal(t, "nt_scan", nextKey(), "a cancelled visit does not link")
+	insert("2026-09-21 09:00:00", `{"care_item_key":"nt_scan","stage":"done"}`)
+	assert.NotEqual(t, "nt_scan", nextKey(), "done this pregnancy → the next item")
+}
+
 // QA 2026-09-29-c L1, T-M10-08b (D-165): the badge counts exactly the unread alerts the Alerts screen lists — the active
 // preg.* rows of the alerts inbox (is_read = state ≠ active), whatever their age; never a read, resolved or archived
 // row, another domain's inbox row, or a legacy pregnancy_alerts row.

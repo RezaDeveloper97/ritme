@@ -12,7 +12,6 @@ import {
 } from '@/entities/health-log';
 import { alertKeys } from '@/entities/alert';
 import { pregnancyKeys } from '@/entities/pregnancy';
-import { wellbeingKeys } from '@/entities/wellbeing';
 import { invalidateCycleDependents } from '@/shared/api';
 import { track } from '@/shared/analytics';
 
@@ -52,7 +51,6 @@ export function useSaveLogDay() {
       void queryClient.invalidateQueries({ queryKey: logKeys.ranges() });
       void queryClient.invalidateQueries({ queryKey: healthLogKeys.all });
       invalidateCycleDependents(queryClient);
-      void queryClient.invalidateQueries({ queryKey: wellbeingKeys.all });
       // A save can raise a health alert (spotting / bleeding in pregnancy → the urgent alert): the feed (bell + urgent
       // modal) refreshes with `invalidateCycleDependents`; the alerts list and the pregnancy Today badge refresh here.
       void queryClient.invalidateQueries({ queryKey: alertKeys.all });

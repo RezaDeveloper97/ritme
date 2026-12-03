@@ -98,8 +98,5 @@ func (f FIGO) VariationLimit(age int) int {
 	return f.VariationLate
 }
 
-// FIGOVariationLimit is FIGO.VariationLimit of version 1.
-func FIGOVariationLimit(age int) int { return FIGOOn(civildate.Date{}).VariationLimit(age) }
-
 // FIGOApplies reports whether the adult ranges describe this age (unknown age → yes).
 func FIGOApplies(age int) bool { return age <= 0 || (age >= FIGOAgeMin && age <= FIGOAgeMax) }

@@ -351,17 +351,7 @@
     "history": "History"
    },
    "detail": {
-    "back": "Back to analysis",
-    "soonTitle": "This report is coming soon",
-    "soonBody": "You can already see its summary on the analysis page.",
-    "toHub": "Go to analysis",
     "titles": {
-     "cycle": "Cycle analysis",
-     "period": "Periods & history",
-     "symptoms": "Symptom pattern",
-     "correlations": "Correlations",
-     "body": "Body & lifestyle",
-     "labs": "Lab trends",
      "monthly": "Monthly report"
     }
    },
@@ -1477,7 +1467,8 @@
     "shop": "Shop",
     "shop_cart": "Cart",
     "shop_checklist": "Shopping checklist",
-    "profile_orders": "My orders"
+    "profile_orders": "My orders",
+    "pregnancy_dates": "Edit pregnancy dates"
    },
    "sheets": {
     "log": "Daily log",
@@ -1508,7 +1499,6 @@
     "log_panel_param_bleeding_clots": "Clots",
     "log_panel_param_pain_score": "Pain score (1-10)",
     "log_panel_param_pain_relief": "What eased the pain",
-    "period_toggle": "Start or end period",
     "period_save": "Save period dates",
     "period_spotting": "Just spotting",
     "period_month_prev": "Previous month (period editor)",
@@ -2558,7 +2548,8 @@
     "cycle_settings_edit_weight": "Edit weight",
     "cycle_settings_edit_height": "Edit height",
     "notif_days_before": "Days before period to remind",
-    "notif_reminder_pill": "Birth control pill reminder"
+    "notif_reminder_pill": "Birth control pill reminder",
+    "preg_dates_save": "Save pregnancy dates"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -3430,6 +3421,8 @@
    "today": "Today",
    "selectedDay": "Selected",
    "prevMonth": "Previous month",
+   "prevYear": "Previous year",
+   "nextYear": "Next year",
    "nextMonth": "Next month",
    "retry": "Try again",
    "actionFailed": "Something went wrong. Please try again.",
@@ -3500,11 +3493,8 @@
     "viewLabel": "Calendar view",
     "month": "Month",
     "year": "Year",
-    "twoMonths": "{first} & {second}",
     "yearSubtitle": "Year {year}",
     "prevYear": "Previous year",
-    "nextYear": "Next year",
-    "openMonth": "Open {month}",
     "legendTitle": "Colour key",
     "legend": {
      "period": "Period",
@@ -3522,14 +3512,9 @@
      "luteal": "Luteal",
      "pms": "PMS"
     },
-    "dayHead": "{date} · cycle day {n}",
     "chanceTitle": "Chance of pregnancy:",
-    "ttcHintHigh": "Logging LH tests and basal temperature on these days makes the estimate more accurate.",
-    "ttcHint": "Logging basal temperature and discharge daily sharpens your next fertile window.",
     "logDetails": "Log details",
     "logDayDetails": "Log this day's details",
-    "futureDay": "This day hasn't come yet; the colours are predictions.",
-    "noLogs": "Nothing logged for this day.",
     "loggedLabel": "Logged this day",
     "moreLogs": "+{n}",
     "loadingDay": "Loading the day's logs…",
@@ -3763,6 +3748,7 @@
     }
    },
    "appointmentDetail": {
+    "notFound": "This appointment was not found; it may have been removed.",
     "title": "Appointment details",
     "daysUntil": "{days, plural, =0 {Today} =1 {Tomorrow} one {In # day} other {In # days}}",
     "pregnancyWeek": "Pregnancy week {week}",
@@ -4212,10 +4198,7 @@
     "growth": "{name}'s growth",
     "vaccines": "{name}'s vaccines",
     "milestones": "Milestones",
-    "learn": "Learn & tips",
-    "soonTitle": "Coming soon",
-    "soonBody": "This page is being built and will be added soon.",
-    "toChild": "Back to the profile"
+    "learn": "Learn & tips"
    },
    "companion": {
     "title": "Child",
@@ -4605,7 +4588,6 @@
       "hint": "We will let you know by SMS after approval."
      }
     },
-    "statusNeedsInfo": "More information needed",
     "statusRejected": "Not approved",
     "statusApproved": "Approved",
     "reviewNote": "Note from the Ritme team",
@@ -5007,6 +4989,7 @@
    "partners": "People you support",
    "loading": "Loading…",
    "companionOfLabel": "Supporting",
+   "listSeparator": ", ",
    "error": {
     "title": "This page didn't load",
     "body": "Check your connection and try again.",
@@ -5339,10 +5322,6 @@
     "none": "Hidden",
     "view": "View only",
     "edit": "View & edit"
-   },
-   "chipLevels": {
-    "view": "view only",
-    "edit": "edit"
    },
    "chip": "{section}: {level}",
    "listSeparator": ", ",
@@ -6261,22 +6240,6 @@
     "error": "Symptom patterns couldn't be loaded right now."
    }
   },
-  "day-tasks": {
-   "title": "Tasks & reminders for this day",
-   "types": {
-    "custom": "Task",
-    "doctor": "Doctor",
-    "medication": "Medication"
-   },
-   "placeholder": "Write a task for this day…",
-   "add": "Add",
-   "adding": "Adding…",
-   "empty": "Nothing planned for this day yet.",
-   "progress": "{done, number}/{total, number} done",
-   "toggle": "Toggle done",
-   "delete": "Delete",
-   "error": "That didn't work; please try again."
-  },
   "doctors": {
    "common": {
     "loading": "Loading…",
@@ -6483,8 +6446,6 @@
    "retry": "Retry",
    "estimated": "Estimated",
    "notLogged": "Not logged",
-   "cycleDay": "Day {day}",
-   "dateCycleDay": "{date} · Day {day}",
    "celsius": "°C",
    "degrees": "{value}°",
    "chance": {
@@ -6878,7 +6839,6 @@
   "home": {
    "title": "Welcome to Ritme",
    "subtitle": "Your women's health companion",
-   "todayIs": "Today: {date}",
    "cta": "Get started",
    "tagline": "Your health companion",
    "days": "{n, plural, one{# day} other{# days}}",
@@ -6904,11 +6864,8 @@
     "label": "Until next period",
     "fertility": "Fertility",
     "phase": "Current phase: Luteal",
-    "currentPhase": "Current phase: {phase}",
     "phasePrefix": "Current phase:",
-    "startDate": "Next period starts on {date}",
     "phaseDesc": "Your body is preparing for a new cycle. You may experience mood swings, fatigue or sensitivity — take care of yourself and rest a little.",
-    "showMore": "Show more",
     "close": "Close"
    },
    "selectedDay": {
@@ -6950,16 +6907,11 @@
      "pain_relief": "Pain relief",
      "sleep": "Sleep",
      "digestion": "Digestion"
-    },
-    "iron": "Iron intake",
-    "ironDesc": "Eat iron-rich foods today",
-    "omega": "Omega-3 intake",
-    "omegaDesc": "Eat omega-rich foods today"
+    }
    },
    "tasks": {
     "title": "Today's tasks",
     "progress": "Today's progress",
-    "temp": "Log body temperature",
     "water": "Drink 8 glasses of water",
     "vitamin": "Take vitamin D",
     "walk": "30 minutes of walking",
@@ -6973,7 +6925,6 @@
    "reminder": {
     "doctor": "Doctor reminder",
     "medicine": "Medication reminder",
-    "doctorName": "Dr. Smith",
     "specialty": "OB/GYN specialist"
    },
    "smartTip": {
@@ -6981,40 +6932,11 @@
     "body": "In the luteal phase, your body needs extra care. Don't forget whole grains and vegetables.",
     "quote": "Every day is a new opportunity to take care of yourself."
    },
-   "weekSummary": {
-    "title": "Week summary",
-    "subtitle": "Average of the last 7 days",
-    "range": "{from} – {to}",
-    "loggedDays": "{n, plural, one{# day logged} other{# days logged}}",
-    "viewAll": "View all",
-    "mood": "Mood",
-    "sleep": "Sleep",
-    "energy": "Energy",
-    "percent": "{n, number}%",
-    "unavailable": "—",
-    "trend": {
-     "up": "{n, number}% better than last week",
-     "down": "{n, number}% lower than last week"
-    },
-    "tone": {
-     "none": "Nothing logged for this week yet.",
-     "unscored": "You logged this week, but not your mood, sleep or energy.",
-     "low": "A tough week — go easy on yourself and rest.",
-     "mixed": "A mixed week. Keep going, you're tracking it.",
-     "good": "Great week so far! Keep it up.",
-     "great": "Brilliant — your best week yet."
-    },
-    "emptyCta": "Log how you feel",
-    "unscoredCta": "Complete today's log",
-    "loading": "Working out this week's summary…",
-    "error": "This week's summary isn't available right now."
-   },
    "todayStatus": {
     "title": "Today's status",
     "viewAll": "View all",
     "phase": "Current phase",
     "fertility": "Fertility",
-    "cycleDay": "Cycle day",
     "normal": "Normal",
     "bp": "Blood pressure",
     "glucose": "Blood sugar",
@@ -7024,9 +6946,6 @@
     "title": "Based on your current cycle",
     "readMore": "View more",
     "min": "{n} min"
-   },
-   "cycles": {
-    "dayN": "Day {n, number}"
    },
    "week": {
     "sat": "Sat",
@@ -7045,12 +6964,10 @@
     "ovulation": "Ovulation",
     "pms": "PMS"
    },
-   "recalculate": "Recalculate",
    "phaseDetailsCta": "Read more",
    "cycleDay": {
     "label": "Cycle day",
-    "value": "{n, number}",
-    "ofN": "of {n, number}"
+    "value": "{n, number}"
    },
    "timeline": {
     "title": "Upcoming events",
@@ -7059,8 +6976,7 @@
     "ongoing": "in progress"
    },
    "cycleFacts": {
-    "length": "Cycle length",
-    "ovulationDay": "Ovulation day"
+    "length": "Cycle length"
    },
    "values": {
     "title": "Cycle length",
@@ -7451,7 +7367,6 @@
     "waitingUntil": "Waiting period until {date}",
     "recentTitle": "Recent claims",
     "all": "All",
-    "recentLoading": "Loading claims",
     "recentError": "Couldn't load your claims.",
     "recentEmpty": "No claims yet. Add any expense here and follow it yourself.",
     "edit": "Edit policy",
@@ -7559,7 +7474,6 @@
     "insurer": "Insurer: {name}",
     "call": "Call {name}",
     "locate": "Show {name} on the map",
-    "openMap": "Directions to {name}",
     "listLabel": "Centres list",
     "loading": "Loading centres",
     "error": "Couldn't load the centres.",
@@ -8028,6 +7942,7 @@
      "addTime": "Add a time",
      "removeTime": "Remove {time}",
      "editTime": "Change {time}",
+     "timeTaken": "Another dose already uses this time.",
      "triggerAt": "Trigger shot time",
      "triggerDate": "Date",
      "triggerTime": "Time",
@@ -9020,11 +8935,6 @@
    }
   },
   "log-period": {
-   "start": "Start period",
-   "end": "End period",
-   "confirm": "Tap again to confirm",
-   "pending": "Saving…",
-   "error": "Couldn't save. Please try again.",
    "editor": {
     "title": "Log period days",
     "hint": "Tap or drag across the days you had bleeding.",
@@ -9069,6 +8979,7 @@
     "suggestHint": "Dashed days are suggested from your usual period length ({days, plural, one {# day} other {# days}}); tap any day to add or remove it.",
     "spotting": "Not yet, it's just spotting",
     "spottingError": "Spotting couldn't be saved. Please try again.",
+    "loadError": "Couldn't load your periods. Try again in a moment.",
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
     "daySuggested": "{day}, suggested",
@@ -11107,7 +11018,6 @@
    "forToday": {
     "title": "For today",
     "todo": "{count, plural, one {# task today} other {# tasks today}}",
-    "todoNone": "Nothing on your list today",
     "todoSub": "To-do list"
    },
    "later": {
@@ -11212,7 +11122,6 @@
      "hormonal_medication": "Hormonal medication"
     }
    },
-   "dayCount": "{days, plural, one {# day} other {# days}}",
    "flow": {
     "continue": "Continue",
     "notNow": "Not now",
@@ -11741,8 +11650,7 @@
    },
    "gate": {
     "label": "Plus",
-    "lockedText": "This opens with Ritme Plus",
-    "exhausted": "This month's allowance is used up; it renews on {date}."
+    "lockedText": "This opens with Ritme Plus"
    },
    "limits": {
     "range": {
@@ -12342,7 +12250,6 @@
      "2": "Second trimester",
      "3": "Third trimester"
     },
-    "trimesterWeek": "{trimester} · week {week, number} of {total, number}",
     "dateRange": "{from} to {to}",
     "confidence": {
      "label": "Estimate accuracy: {level}",
@@ -12354,11 +12261,7 @@
      }
     },
     "dueDate": "Estimated due date",
-    "estimateNote": "This is an estimate, not a medical diagnosis.",
-    "datingResult": {
-     "replaced": "Your due date was updated from the ultrasound.",
-     "kept": "The difference was within the limit, so your date stays based on your last period."
-    }
+    "estimateNote": "This is an estimate, not a medical diagnosis."
    },
    "nav": {
     "label": "Main menu",
@@ -12450,10 +12353,6 @@
    "today": {
     "alerts": "Alerts",
     "newAlerts": "{count, plural, =0 {Alerts} one {Alerts, # new message} other {Alerts, # new messages}}",
-    "prevWeek": "Previous week",
-    "nextWeek": "Next week",
-    "backToToday": "Back to today",
-    "browseWeeks": "Browse weeks",
     "daysToDue": "{days, plural, =0 {Your estimated due date is today} one {# day to go} other {# days to go}}",
     "usualRange": "usual range {from} to {to}",
     "percentDone": "{percent, number}% of the way there",
@@ -12489,18 +12388,16 @@
     },
     "setupCta": "Set up pregnancy mode",
     "ringLabel": "Week {week, number} of {total, number}, {days, number} days to go",
-    "daysToBirth": "days to go",
-    "percentShort": "{percent, number}% of the way",
-    "calendarLink": "Calendar"
+    "calendarLink": "Calendar",
+    "ring": {
+     "eyebrow": "Week",
+     "daysLeft": "{days, number} days to go",
+     "dueDate": "Estimated due date {date}",
+     "editDue": "Estimated due date {date}, edit"
+    }
    },
    "week": {
     "stripLabel": "Pregnancy weeks",
-    "chipWeek": "Week",
-    "legend": {
-     "past": "Past",
-     "current": "This week",
-     "future": "Ahead"
-    },
     "sizePill": "About the size of a {item}",
     "stats": {
      "cm": "cm",
@@ -12525,9 +12422,6 @@
     },
     "bodyTitle": "You might feel these this week",
     "logToday": "Log today's symptoms",
-    "reviewedBy": "Reviewed by {name}",
-    "sources": "Sources",
-    "notReviewed": "Awaiting specialist review",
     "empty": "This week's content isn't ready yet.",
     "illustration": "Approximate size of your baby",
     "headerTitle": "Pregnancy — week {week}",
@@ -12575,6 +12469,7 @@
     "weight": "Weight",
     "weightLast": "Last entry: {value, number} · {date}",
     "weightNone": "No weight logged yet",
+    "weightInvalid": "Weight must be a number between 20 and 300 kg.",
     "kg": "kg",
     "note": "Note for your next visit",
     "notePlaceholder": "e.g. I've had a mild headache since yesterday",
@@ -12690,6 +12585,12 @@
      "urgent": "Something not to ignore; comes with a way to get in touch."
     },
     "disclaimer": "None of these messages is a medical diagnosis. You can reduce or turn off reminders in settings."
+   },
+   "dates": {
+    "title": "Edit pregnancy dates",
+    "subtitle": "Change the calculation basis; your week and estimated due date are worked out again.",
+    "save": "Save",
+    "saveError": "Couldn't save. Please try again."
    }
   },
   "profile": {
@@ -12772,6 +12673,8 @@
   "profile-edit": {
    "back": "Back",
    "loading": "Loading…",
+   "loadFailed": "Couldn't load your profile.",
+   "retry": "Try again",
    "save": "Save changes",
    "saving": "Saving…",
    "personal": {
@@ -13550,6 +13453,7 @@
    "title": "Reminders",
    "back": "Back",
    "loading": "Loading your reminders…",
+   "actionError": "That did not go through. Check your connection and try again.",
    "loadError": "Couldn't load reminders. Please try again later.",
    "empty": {
     "title": "No reminders yet",
@@ -14002,8 +13906,6 @@
     "recipient": "Recipient",
     "slots": "Delivery time",
     "slotNone": "The seller will arrange the delivery time.",
-    "slotAny": "Any time",
-    "slotRange": "{day} {from}–{to}",
     "discreet": "Plain packaging",
     "discreetBody": "No product name on the box or the outer invoice",
     "payment": "Payment",
@@ -14089,13 +13991,11 @@
     "shipping": "Shipping",
     "payable": "To pay on delivery",
     "qty": "{n} pcs",
-    "recipient": "Recipient",
     "discreetOn": "Plain packaging",
     "cod": "Pay on delivery",
     "checklist": "{n, plural, one {# item} other {# items}} on your layette list are now «on the way»",
     "checklistBody": "They turn to «have» automatically after delivery",
     "checklistOpen": "Open the list",
-    "returnUntil": "Returns accepted up to {n} days after delivery",
     "returnRequest": "Request a return",
     "returnWindow": "Returns accepted until {date}",
     "cancel": "Cancel order",
@@ -14334,19 +14234,6 @@
      "someone": "Your child",
      "readOnly": "View only",
      "footer": "{name} chooses what you can see."
-    },
-    "code": {
-     "title": "Got a sharing code from your child?",
-     "lead": "Enter the 6-character code you received by SMS and their card will appear on your Today.",
-     "label": "6-character sharing code",
-     "connect": "Connect",
-     "success": "You're connected to {name}.",
-     "successNoName": "You're connected.",
-     "errors": {
-      "invalid": "This code isn't right, has expired, or is for another number. Ask for a new one.",
-      "throttled": "Too many tries in a row. Try again in a little while.",
-      "generic": "Couldn't connect. Try again."
-     }
     }
    }
   },

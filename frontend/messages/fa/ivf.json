@@ -159,6 +159,7 @@
       "addTime": "افزودن ساعت",
       "removeTime": "حذف ساعت {time}",
       "editTime": "تغییر ساعت {time}",
+      "timeTaken": "این ساعت برای نوبت دیگری انتخاب شده است.",
       "triggerAt": "زمان تزریق تریگر",
       "triggerDate": "تاریخ",
       "triggerTime": "ساعت",

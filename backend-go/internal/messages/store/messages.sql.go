@@ -40,7 +40,7 @@ type GetMessageAccountRow struct {
 }
 
 // T-M9-49b: the daily's account reads in one row — the companion check (GetUserGender), the stored life mode
-// (GetMessageLifeMode), $user->profile (GetMessageProfile's columns; profile_id NULL = no row) and whether any
+// (life_mode), $user->profile (GetMessageProfile's columns; profile_id NULL = no row) and whether any
 // pregnancy profile exists (the pregnancy profile is read only then).
 func (q *Queries) GetMessageAccount(ctx context.Context, userID uint64) (GetMessageAccountRow, error) {
 	row := q.db.QueryRowContext(ctx, getMessageAccount, userID)
@@ -58,49 +58,6 @@ func (q *Queries) GetMessageAccount(ctx context.Context, userID uint64) (GetMess
 		&i.HasPregnancyProfile,
 	)
 	return i, err
-}
-
-const getMessageDailyLog = `-- name: GetMessageDailyLog :one
-SELECT id, log_date, energy_level, sleep_quality FROM ` + "`" + `daily_health_logs` + "`" + `
-WHERE user_id = ? AND DATE(log_date) = ? LIMIT 1
-`
-
-type GetMessageDailyLogParams struct {
-	UserID  uint64
-	LogDate civildate.Date
-}
-
-type GetMessageDailyLogRow struct {
-	ID           uint64
-	LogDate      civildate.Date
-	EnergyLevel  sql.NullString
-	SleepQuality sql.NullString
-}
-
-// HealthDataEngine::dailyLogFor(): $user->dailyHealthLogs()->whereDate('log_date', $date)->first().
-// Only the columns MessageManager::extractSymptoms can read exist here (see messages/manager).
-func (q *Queries) GetMessageDailyLog(ctx context.Context, arg GetMessageDailyLogParams) (GetMessageDailyLogRow, error) {
-	row := q.db.QueryRowContext(ctx, getMessageDailyLog, arg.UserID, arg.LogDate)
-	var i GetMessageDailyLogRow
-	err := row.Scan(
-		&i.ID,
-		&i.LogDate,
-		&i.EnergyLevel,
-		&i.SleepQuality,
-	)
-	return i, err
-}
-
-const getMessageLifeMode = `-- name: GetMessageLifeMode :one
-SELECT life_mode FROM ` + "`" + `user_life_profiles` + "`" + ` WHERE user_id = ? LIMIT 1
-`
-
-// B-N2-01: the stored life-stage mode (user_life_profiles.life_mode; no row / NULL = legacy detection).
-func (q *Queries) GetMessageLifeMode(ctx context.Context, userID uint64) (sql.NullString, error) {
-	row := q.db.QueryRowContext(ctx, getMessageLifeMode, userID)
-	var life_mode sql.NullString
-	err := row.Scan(&life_mode)
-	return life_mode, err
 }
 
 const getMessageProfile = `-- name: GetMessageProfile :one

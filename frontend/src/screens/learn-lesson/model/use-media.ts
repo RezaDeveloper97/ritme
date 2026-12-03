@@ -20,6 +20,14 @@ export function saveDue(now: number, lastAt: number): boolean {
   return now - lastAt >= PROGRESS_EVERY_MS;
 }
 
+/**
+ * The element to save from. React detaches a callback ref before passive-effect cleanups run, so on leave the live
+ * ref is already null: fall back to the last element that reported time.
+ */
+export function mediaToSave<T>(live: T | null, last: T | null): T | null {
+  return live ?? last;
+}
+
 interface Options {
   lessonId: number;
   /** Saved position to resume from (ignored when completed or near the end). */
@@ -40,6 +48,7 @@ export function useLessonMedia({ lessonId, resumeAt, completed, onUrlError }: Op
   const save = useSaveLessonProgress();
   const saveRef = useRef(save.mutate);
   saveRef.current = save.mutate;
+  const lastEl = useRef<HTMLMediaElement | null>(null);
   const lastSave = useRef(0);
   const resumeRef = useRef(completed ? 0 : resumeAt);
   const [playing, setPlaying] = useState(false);
@@ -50,7 +59,7 @@ export function useLessonMedia({ lessonId, resumeAt, completed, onUrlError }: Op
 
   const report = useCallback(
     (extra?: { completed?: boolean; silent?: boolean }) => {
-      const el = ref.current;
+      const el = mediaToSave(ref.current, lastEl.current);
       if (!el || !Number.isFinite(el.currentTime)) return;
       lastSave.current = Date.now();
       const d = el.duration;
@@ -69,13 +78,14 @@ export function useLessonMedia({ lessonId, resumeAt, completed, onUrlError }: Op
   useEffect(() => {
     // The element at leave time is the one to save (not a snapshot from mount).
     const holder = ref;
+    const last = lastEl;
     const onHide = () => {
       if (document.visibilityState === 'hidden' && ref.current && !ref.current.paused) report();
     };
     document.addEventListener('visibilitychange', onHide);
     return () => {
       document.removeEventListener('visibilitychange', onHide);
-      const el = holder.current;
+      const el = mediaToSave(holder.current, last.current);
       if (el && el.currentTime > 0 && !el.ended) report({ silent: false });
     };
   }, [report]);
@@ -100,6 +110,7 @@ export function useLessonMedia({ lessonId, resumeAt, completed, onUrlError }: Op
     },
     onTimeUpdate: (e: SyntheticEvent<HTMLMediaElement>) => {
       const el = e.currentTarget;
+      lastEl.current = el;
       setTime(el.currentTime);
       resumeRef.current = el.currentTime;
       if (!el.paused && saveDue(Date.now(), lastSave.current)) report();

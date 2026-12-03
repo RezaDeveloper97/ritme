@@ -45,8 +45,6 @@ var Manifest = map[string]Entry{
 	"healthlog.DeleteBleedingLogPeriod":      {Bumps: "TestBump_HealthLogV2"},
 	"healthlog.UpdateProfileLastPeriodStart": {Bumps: "TestBump_HealthLogV1"},
 	"healthlog.MarkProfileRecalculated":      {Exempt: "calculation_version / recalculation status only, the client-visible signal (T-M9-30 Scope 4); it runs inside a bumping health-log write"},
-	"healthlog.UpdateCycleHistoryEnd":        {Exempt: "no caller since the T-M9-28 bridge (dead query)"},
-	"healthlog.UpdateCycleHistoryStart":      {Exempt: "no caller since the T-M9-28 bridge (dead query)"},
 	"babylog.UpsertFeedsCount":               {Exempt: "baby.feeds_count entry: a category the engine never reads (inputs.ListEngineInputMarkers reads measurements lh_test / bbt / pregnancy_test only)"},
 	"babylog.DeleteFeedsCount":               {Exempt: "baby.feeds_count entry: a category the engine never reads (inputs.ListEngineInputMarkers reads measurements lh_test / bbt / pregnancy_test only)"},
 
@@ -155,5 +153,4 @@ var AnalysisManifest = map[string]Entry{
 	"pregnancy.UpdateFetalMovement":       {Bumps: "TestBumpAnalysis_PregnancyLogs"},
 	"pregnancy.RecordFlowBleedingSymptom": {Exempt: "runs inside the health-log write that revision.Bump bumps (engine_rev and analysis_rev); bleeding is not a pregnancy-analysis symptom"},
 	"pregnancy.RecordSpottingSymptom":     {Exempt: "runs inside the health-log write that revision.Bump bumps (engine_rev and analysis_rev)"},
-	"pregnancy.DeleteDailyExtras":         {Exempt: "no caller (dead query)"},
 }

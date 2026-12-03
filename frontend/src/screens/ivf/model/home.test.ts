@@ -10,6 +10,7 @@ import {
   stageDayChip,
   stepMeta,
   suggestedSiteFor,
+  waitsForSite,
   unitKey,
   whenKey,
 } from './home';
@@ -80,5 +81,14 @@ describe('IVF home helpers', () => {
     expect(suggestedSiteFor({ route: 'vaginal' }, sites)).toBeNull();
     expect(suggestedSiteFor({ route: 'subcutaneous' }, undefined)).toBeNull();
     expect(suggestedSiteFor({ route: 'subcutaneous' }, { codes: [], last: null, suggested: null })).toBeNull();
+  });
+});
+
+describe('waitsForSite', () => {
+  it('holds an untaken injection while the schedule loads, nothing else', () => {
+    expect(waitsForSite({ route: 'subcutaneous', taken: false }, true)).toBe(true);
+    expect(waitsForSite({ route: 'subcutaneous', taken: false }, false)).toBe(false);
+    expect(waitsForSite({ route: 'subcutaneous', taken: true }, true)).toBe(false);
+    expect(waitsForSite({ route: 'oral', taken: false }, true)).toBe(false);
   });
 });

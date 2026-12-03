@@ -73,11 +73,6 @@ UPDATE `lab_reports` SET updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id) AND 
 -- name: DeleteLabReport :execrows
 DELETE FROM `lab_reports` WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);
 
--- name: CountLabReportsSince :one
--- Uploads of the user since a time (kept for reads; the daily cap counts ai_usage_logs, CountLabExtractCallsSince).
-SELECT COUNT(*) FROM `lab_reports`
-WHERE user_id = sqlc.arg(user_id) AND source = 'upload' AND created_at >= sqlc.arg(since);
-
 -- name: CountLabExtractCallsSince :one
 -- Extraction calls (one per page) of the user since a time, from the append-only AI usage log (B-N6-06b): deleting
 -- labs never resets the daily cap or the refund allowance.

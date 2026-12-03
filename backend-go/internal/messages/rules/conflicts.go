@@ -87,11 +87,6 @@ func SlotOf(placement string) string {
 	return placement
 }
 
-// Overlaps reports whether a and b can both show to one user at one time, and where.
-func Overlaps(a, b *Rule) (Overlap, bool) {
-	return overlapOf(a, b, dnfOf(a), dnfOf(b))
-}
-
 func overlapOf(a, b *Rule, da, db [][]Condition) (Overlap, bool) {
 	var o Overlap
 	slot := SlotOf(a.Placement)

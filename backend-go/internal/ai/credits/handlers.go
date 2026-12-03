@@ -111,7 +111,7 @@ func (h *Handlers) Show(c fiber.Ctx) error {
 		if spec.Internal {
 			continue // a model slot other features call into (voice_stt): users never see or pay for it
 		}
-		available := f.Active && (len(f.Models) > 0 || !h.external)
+		available := runnable(t.byKey, f.Key, h.external) // with the internal slots it calls into (voice_stt)
 		list = append(list, jsonx.Obj("key", string(f.Key), "title", t.of(string(f.Key)), "credit_cost", f.Cost,
 			"available", available, "affordable", available && b.Active && b.Spendable() >= f.Cost))
 	}

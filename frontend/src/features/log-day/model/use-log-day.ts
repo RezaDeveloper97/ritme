@@ -180,7 +180,9 @@ export function useLogDayController(date: string, modeOverride?: string): LogDay
       const v = changes[cat]?.[param];
       return v !== undefined && v !== null;
     });
-    const clearDraft = () => useLogDraftStore.getState().clear(key);
+    // The sheet stays editable while the PUT runs: clear only the draft that was sent, never an edit made meanwhile.
+    const sent = useLogDraftStore.getState().values[key];
+    const clearDraft = () => useLogDraftStore.getState().clearIfSent(key, sent);
     // No network: the day waits in bloom's outbox and the sheet shows it as saved-offline.
     const queue = async () => {
       const body: QueuedLogDay = voiceParams.length ? { categories: changes, voice_params: voiceParams } : { categories: changes };

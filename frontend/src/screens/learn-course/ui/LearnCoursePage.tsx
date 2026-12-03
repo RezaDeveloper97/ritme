@@ -270,6 +270,7 @@ function LessonRow({ lesson, courseId, courseTitle, current }: { lesson: Student
 /** Per-lesson offline download (the arrow beside each row on Learn_Course): tap to save, again to remove, cancel while running. */
 function RowDownload({ lesson, courseId, courseTitle }: { lesson: StudentLesson; courseId: number; courseTitle: string }) {
   const t = useTranslations('learn');
+  const locale = useLocale() as Locale;
   const dl = useLessonDownload({ lessonId: lesson.id, courseId, courseTitle, title: lesson.title, kind: lesson.kind });
   if (dl.state === 'unsupported' || dl.state === 'checking' || lesson.media?.status !== 'ready') return null;
   const busy = dl.state === 'downloading';
@@ -283,7 +284,7 @@ function RowDownload({ lesson, courseId, courseTitle }: { lesson: StudentLesson;
       onClick={() => (busy ? dl.cancel() : saved ? void dl.remove() : void dl.start())}
       {...pilot(`learn.download:${lesson.id}`)}
     >
-      {busy ? <span className="lrn-row-dl-pct">{dl.percent ?? '…'}</span> : <Icon name={saved ? 'check' : 'download'} size={18} />}
+      {busy ? <span className="lrn-row-dl-pct">{dl.percent === null || dl.percent === undefined ? '…' : formatNumber(dl.percent, locale)}</span> : <Icon name={saved ? 'check' : 'download'} size={18} />}
     </button>
   );
 }

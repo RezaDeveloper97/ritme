@@ -110,7 +110,7 @@ func TestClient_PilotScript(t *testing.T) {
 	assert.Equal(t, OpPilot, rec.got[0].Op)
 	assert.Equal(t, FeatureVoiceLog, rec.got[0].Feature)
 
-	_, err = NewClient("fake", NewFake(), NewFake(), nil).PilotScript(context.Background(), FeatureVoiceLog, PilotRequest{})
+	_, err = NewClientWith(Options{Provider: "fake", Transcriber: NewFake(), LogParser: NewFake()}).PilotScript(context.Background(), FeatureVoiceLog, PilotRequest{})
 	require.ErrorIs(t, err, ErrUnavailable, "a provider that cannot write scripts")
 	var none *Client
 	_, err = none.PilotScript(context.Background(), FeatureVoiceLog, PilotRequest{})

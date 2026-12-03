@@ -152,26 +152,32 @@ type lifeState struct {
 }
 
 func (h *OnboardingHandlers) load(ctx context.Context, userID uint64) (lifeState, error) {
+	return h.loadFrom(ctx, h.q, userID)
+}
+
+// loadFrom is load on q. A write reads through the EngineTx-bound store (t.Q) after the per-user lock, so the life
+// row it changes and writes back whole (saveLife) is never a copy read before a concurrent write committed (BE08-1).
+func (h *OnboardingHandlers) loadFrom(ctx context.Context, q LifeProfileStore, userID uint64) (lifeState, error) {
 	var st lifeState
 	var err error
-	if st.user, err = h.q.GetUser(ctx, userID); err != nil {
+	if st.user, err = q.GetUser(ctx, userID); err != nil {
 		return st, fmt.Errorf("profile: onboarding user: %w", err)
 	}
-	p, err := h.q.GetProfileByUserID(ctx, userID)
+	p, err := q.GetProfileByUserID(ctx, userID)
 	switch {
 	case err == nil:
 		st.profile = &p
 	case !errors.Is(err, sql.ErrNoRows):
 		return st, fmt.Errorf("profile: onboarding profile: %w", err)
 	}
-	l, err := h.q.GetLifeProfile(ctx, userID)
+	l, err := q.GetLifeProfile(ctx, userID)
 	switch {
 	case err == nil:
 		st.life = &l
 	case !errors.Is(err, sql.ErrNoRows):
 		return st, fmt.Errorf("profile: life profile: %w", err)
 	}
-	if st.pregnancy, err = h.q.PregnancyModeActive(ctx, userID); err != nil {
+	if st.pregnancy, err = q.PregnancyModeActive(ctx, userID); err != nil {
 		return st, fmt.Errorf("profile: pregnancy mode: %w", err)
 	}
 	st.off = map[string]bool{}
@@ -549,19 +555,22 @@ func (h *OnboardingHandlers) UpdateStep(c fiber.Ctx) error {
 	}
 
 	ctx := c.Context()
+	// T-M9-30: the step's profile writes and the life profile row are one transaction with one revision bump.
+	// BE08-1: the row is read inside it, under the per-user lock.
+	err := h.svc.EngineTx(ctx, u.ID, func(t *Service) error {
+		st, err := h.loadFrom(ctx, t.Q, u.ID)
+		if err != nil {
+			return err
+		}
+		l := st.lifeRow(u.ID)
+		markStarted(&l, st, now)
+		return h.applyStep(ctx, t, u, st, l, step, body, locale, now)
+	})
+	if err != nil {
+		return err
+	}
 	st, err := h.load(ctx, u.ID)
 	if err != nil {
-		return err
-	}
-	l := st.lifeRow(u.ID)
-	markStarted(&l, st, now)
-
-	// T-M9-30: the step's profile writes and the life profile row are one transaction with one revision bump.
-	err = h.svc.EngineTx(ctx, u.ID, func(t *Service) error { return h.applyStep(ctx, t, u, st, l, step, body, locale, now) })
-	if err != nil {
-		return err
-	}
-	if st, err = h.load(ctx, u.ID); err != nil {
 		return err
 	}
 	return httpx.OK(c, OnboardingJSON(st), OT("messages.saved", locale))
@@ -633,10 +642,25 @@ func (h *OnboardingHandlers) Complete(c fiber.Ctx) error {
 	locale := i18n.Locale(c)
 	now := h.now(c)
 	ctx := c.Context()
+	err := h.svc.EngineTx(ctx, u.ID, func(t *Service) error { // T-M9-30: one transaction, one revision bump
+		st, err := h.loadFrom(ctx, t.Q, u.ID) // BE08-1: read under the per-user lock
+		if err != nil {
+			return err
+		}
+		return h.complete(ctx, t, u, st, locale, now)
+	})
+	if err != nil {
+		return err
+	}
 	st, err := h.load(ctx, u.ID)
 	if err != nil {
 		return err
 	}
+	return httpx.OK(c, OnboardingJSON(st), OT("messages.completed", locale))
+}
+
+// complete checks the required steps of st and stamps the onboarding done on t (the EngineTx-bound Service).
+func (h *OnboardingHandlers) complete(ctx context.Context, t *Service, u *auth.User, st lifeState, locale string, now time.Time) error {
 	l := st.lifeRow(u.ID)
 	if !l.Gender.Valid && !h.moduleOn(ctx, "companion") {
 		// No gender question while the companion module is off: the account is a woman's.
@@ -668,21 +692,12 @@ func (h *OnboardingHandlers) Complete(c fiber.Ctx) error {
 	if !l.OnboardingCompletedAt.Valid {
 		l.OnboardingCompletedAt = sql.NullTime{Time: now, Valid: true}
 	}
-	err = h.svc.EngineTx(ctx, u.ID, func(t *Service) error { // T-M9-30: one transaction, one revision bump
-		if st.profile == nil {
-			if _, err := t.Save(ctx, u, phpval.NewMap(), now); err != nil {
-				return err
-			}
+	if st.profile == nil {
+		if _, err := t.Save(ctx, u, phpval.NewMap(), now); err != nil {
+			return err
 		}
-		return saveLife(ctx, t.Q, l, now)
-	})
-	if err != nil {
-		return err
 	}
-	if st, err = h.load(ctx, u.ID); err != nil {
-		return err
-	}
-	return httpx.OK(c, OnboardingJSON(st), OT("messages.completed", locale))
+	return saveLife(ctx, t.Q, l, now)
 }
 
 // ShowLifeStage is GET /profile/life-stage.
@@ -721,18 +736,18 @@ func (h *OnboardingHandlers) UpdateLifeStage(c fiber.Ctx) error {
 	}
 
 	ctx := c.Context()
-	st, err := h.load(ctx, u.ID)
-	if err != nil {
-		return err
-	}
-	l := st.lifeRow(u.ID)
-	err = h.svc.EngineTx(ctx, u.ID, func(t *Service) error { // T-M9-30: one transaction, one revision bump
-		return h.applyLifeStage(ctx, t, u, st, l, body, locale, now)
+	err := h.svc.EngineTx(ctx, u.ID, func(t *Service) error { // T-M9-30: one transaction, one revision bump
+		st, err := h.loadFrom(ctx, t.Q, u.ID) // BE08-1: read under the per-user lock
+		if err != nil {
+			return err
+		}
+		return h.applyLifeStage(ctx, t, u, st, st.lifeRow(u.ID), body, locale, now)
 	})
 	if err != nil {
 		return err
 	}
-	if st, err = h.load(ctx, u.ID); err != nil {
+	st, err := h.load(ctx, u.ID)
+	if err != nil {
 		return err
 	}
 	return httpx.OK(c, LifeStageJSON(st), OT("messages.life_stage_saved", locale))
@@ -781,9 +796,16 @@ func (h *OnboardingHandlers) SwitchLifeMode(ctx context.Context, u *auth.User, m
 	if st.mode() == enums.LifeModeCompanion {
 		return nil
 	}
-	l := st.lifeRow(u.ID)
-	l.LifeMode = sql.NullString{String: string(mode), Valid: true}
 	return h.svc.EngineTx(ctx, u.ID, func(t *Service) error { // T-M9-30: one transaction, one revision bump
+		st, err := h.loadFrom(ctx, t.Q, u.ID) // BE08-1: read again under the per-user lock
+		if err != nil {
+			return err
+		}
+		if st.mode() == enums.LifeModeCompanion {
+			return nil
+		}
+		l := st.lifeRow(u.ID)
+		l.LifeMode = sql.NullString{String: string(mode), Valid: true}
 		if err := syncLegacyGoal(ctx, t, u, st, mode, now); err != nil {
 			return err
 		}

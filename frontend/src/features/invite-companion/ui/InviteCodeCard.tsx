@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { appInviteUrl, type CompanionInvite, hoursUntil } from '@/entities/companion';
 import type { Locale } from '@/shared/i18n';
@@ -9,6 +9,7 @@ import { formatNumber } from '@/shared/lib/date';
 import { Icon } from '@/shared/ui';
 
 import { copyText, shareText } from '../lib/share';
+import { useFlash } from '../model/use-flash';
 import '@/shared/ui/styles/cmp.css';
 
 const CODE_SLOTS = 6;
@@ -30,18 +31,7 @@ interface InviteCodeCardProps {
 export function InviteCodeCard({ invite, title, lead, className }: InviteCodeCardProps) {
   const t = useTranslations('companions');
   const locale = useLocale() as Locale;
-  const [feedback, setFeedback] = useState<'copied' | 'shared' | 'failed' | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-
-  const flash = (value: 'copied' | 'shared' | 'failed') => {
-    setFeedback(value);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setFeedback(null), 2500);
-  };
+  const [feedback, flash] = useFlash();
 
   const { code } = invite;
   const slots = Array.from({ length: Math.max(CODE_SLOTS, code.length) }, (_, i) => code[i] ?? '');

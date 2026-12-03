@@ -1,17 +1,19 @@
 import { z } from 'zod';
 
 import type {
-  AlertSummary,
   EstimatedDueDate,
+  FetalMovementInput,
   GestationalAge,
   OnboardingDating,
+  PregnancyActivation,
   PregnancyAlert,
   PregnancyEnums,
   PregnancyProfile,
   PregnancyStatus,
   SymptomEnums,
-  WeeklyContent,
+  SymptomLogInput,
   WeeklyEnums,
+  WeeklyLogInput,
 } from '../model/types';
 
 /**
@@ -200,53 +202,6 @@ export const weeklyEnumsSchema = z
     }),
   );
 
-// ── Weekly content ─────────────────────────────────────────────
-/** A module is a localized string; the endpoint resolves the locale for us, but
- *  we also tolerate a raw `{en,fa}` object just in case. */
-const contentField = z
-  .union([z.string(), bilingual, z.null()])
-  .transform((v) => (v == null ? null : typeof v === 'string' ? v : v.fa || v.en || null));
-
-const faqItem = z.object({
-  question: z.string().default(''),
-  answer: z.string().default(''),
-});
-
-export const weeklyContentSchema = z
-  .object({
-    week_number: z.number(),
-    fetal_development: contentField.default(null),
-    mother_body_changes: contentField.default(null),
-    dos_and_donts: contentField.default(null),
-    care_plan: contentField.default(null),
-    body_adaptation: contentField.default(null),
-    emotional_status: contentField.default(null),
-    key_nutrition: contentField.default(null),
-    physical_activity: contentField.default(null),
-    tests_and_checkups: contentField.default(null),
-    faq: z.array(faqItem).nullish(),
-  })
-  .transform(
-    (c): WeeklyContent => ({
-      weekNumber: c.week_number,
-      fetalDevelopment: c.fetal_development,
-      motherBodyChanges: c.mother_body_changes,
-      dosAndDonts: c.dos_and_donts,
-      carePlan: c.care_plan,
-      bodyAdaptation: c.body_adaptation,
-      emotionalStatus: c.emotional_status,
-      keyNutrition: c.key_nutrition,
-      physicalActivity: c.physical_activity,
-      testsAndCheckups: c.tests_and_checkups,
-      faq: c.faq ?? [],
-    }),
-  );
-
-/** GET /pregnancy/content/{week} → `{ week, content }`; we unwrap to content. */
-export const weeklyContentEnvelopeSchema = z
-  .object({ week: z.number(), content: weeklyContentSchema })
-  .transform((e) => e.content);
-
 // ── Alerts ─────────────────────────────────────────────────────
 export const pregnancyAlertSchema = z
   .object({
@@ -276,32 +231,116 @@ export const pregnancyAlertSchema = z
     }),
   );
 
-const alertCounts = z.object({
-  total: z.number().default(0),
-  unread: z.number().default(0),
-  emergency: z.number().default(0),
-  warning: z.number().default(0),
-  info: z.number().default(0),
-});
+// ── v1 log reads (prefill for the log forms) ──────────────────
+/** A nullable column: `null`, a missing key or a wrong type all read as «not set» (`undefined`), so a malformed
+ *  row prefills an empty field instead of a wrong one, and `compact()` leaves it out of the next save. */
+const optString = z.string().nullish().catch(undefined).transform((v) => v ?? undefined);
+const optBool = z.boolean().nullish().catch(undefined).transform((v) => v ?? undefined);
+/** Decimal columns arrive as strings (`"65.50"`); anything that is not a finite number reads as unset. */
+const optNumber = z
+  .union([z.number(), z.string()])
+  .nullish()
+  .catch(undefined)
+  .transform((v) => {
+    if (v == null || v === '') return undefined;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : undefined;
+  });
 
-export const alertsEnvelopeSchema = z.object({
-  alerts: z.array(pregnancyAlertSchema).default([]),
-  counts: alertCounts,
-});
+/** Drop the keys whose value is `undefined`, so a prefill spread never overwrites a draft field with nothing. */
+function defined<T extends object>(obj: T): T {
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
+}
 
-export const alertSummarySchema = z
+/**
+ * GET /pregnancy/symptoms/{date} `log` → the form's `{ log_date, notes, has_<x>, <x>_severity }`. Only those keys are
+ * kept (the row also carries `id`, `user_id` and timestamps, which are not part of the save body).
+ */
+export const symptomLogSchema = z
+  .record(z.string(), z.unknown())
+  .transform((row): SymptomLogInput => {
+    const out: SymptomLogInput = { log_date: optString.parse(row.log_date) ?? '' };
+    const notes = optString.parse(row.notes);
+    if (notes !== undefined) out.notes = notes;
+    for (const [key, value] of Object.entries(row)) {
+      if (key.startsWith('has_')) {
+        const v = optBool.parse(value);
+        if (v !== undefined) out[key] = v;
+      } else if (key.endsWith('_severity')) {
+        const v = optString.parse(value);
+        if (v !== undefined) out[key] = v;
+      }
+    }
+    return out;
+  });
+
+/** GET /pregnancy/weekly/{week} `log` → `WeeklyLogInput` (decimals coerced to numbers). */
+export const weeklyLogSchema = z
   .object({
-    has_emergency: z.boolean().default(false),
-    has_unread: z.boolean().default(false),
-    counts: alertCounts,
-    latest_emergency: pregnancyAlertSchema.nullish(),
+    log_date: optString,
+    pregnancy_week: optNumber,
+    weight: optNumber,
+    has_swelling: optBool,
+    swelling_locations: z.array(z.string()).nullish().catch(undefined).transform((v) => v ?? undefined),
+    has_shortness_of_breath: optBool,
+    has_blood_pressure_device: optBool,
+    systolic_pressure: optNumber,
+    diastolic_pressure: optNumber,
+    fasting_blood_sugar: optNumber,
+    post_meal_blood_sugar: optNumber,
+    overall_mood: optString,
+    has_anxiety: optBool,
+    anxiety_severity: optString,
+    has_mood_swings: optBool,
+    mood_swings_severity: optString,
+    has_depression_feelings: optBool,
+    depression_severity: optString,
+    notes: optString,
   })
   .transform(
-    (s): AlertSummary => ({
-      hasEmergency: s.has_emergency,
-      hasUnread: s.has_unread,
-      counts: s.counts,
-      latestEmergency: s.latest_emergency ?? null,
+    ({ log_date, pregnancy_week, ...rest }): WeeklyLogInput =>
+      defined({ ...rest, log_date: log_date ?? '', pregnancy_week: pregnancy_week ?? 0 }),
+  );
+
+/** One row of GET /pregnancy/fetal-movement `logs` → `FetalMovementInput`. */
+export const fetalMovementSchema = z
+  .object({
+    log_date: optString,
+    pregnancy_week: optNumber,
+    movement_status: optString,
+    movement_count: optNumber,
+    first_movement_time: optString,
+    last_movement_time: optString,
+    notes: optString,
+  })
+  .transform(
+    ({ log_date, pregnancy_week, movement_status, ...rest }): FetalMovementInput =>
+      defined({
+        ...rest,
+        log_date: log_date ?? '',
+        pregnancy_week: pregnancy_week ?? 0,
+        movement_status: movement_status ?? '',
+      }),
+  );
+
+/**
+ * POST /pregnancy/activate → the new mode. The call already succeeded when this runs, so a missing or malformed body
+ * reads as «pregnancy mode on, onboarding still needed» (what the server answers for a fresh activation) instead of
+ * throwing and showing an error for a switch that happened.
+ */
+export const pregnancyActivationSchema = z
+  .object({
+    pregnancy_mode: z.boolean().catch(true),
+    cycle_mode: z.boolean().catch(false),
+    onboarding_required: z.boolean().catch(true),
+  })
+  .nullish()
+  .catch(null)
+  .transform(
+    (d): PregnancyActivation => ({
+      pregnancyMode: d?.pregnancy_mode ?? true,
+      cycleMode: d?.cycle_mode ?? false,
+      onboardingRequired: d?.onboarding_required ?? true,
     }),
   );
 

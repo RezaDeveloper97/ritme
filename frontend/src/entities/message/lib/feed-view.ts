@@ -8,11 +8,6 @@ export function slotItems(feed: MessageFeed | null | undefined, slot: FeedSlot):
   return feed?.slots[slot] ?? [];
 }
 
-/** The winner of a single-capacity slot. */
-export function slotWinner(feed: MessageFeed | null | undefined, slot: FeedSlot): FeedItem | null {
-  return slotItems(feed, slot)[0] ?? null;
-}
-
 /** `daily_advice` shows up to three. */
 export function dailyAdvice(feed: MessageFeed | null | undefined): FeedItem[] {
   return slotItems(feed, 'daily_advice').slice(0, 3);

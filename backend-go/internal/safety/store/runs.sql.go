@@ -198,47 +198,6 @@ func (q *Queries) ListSafetyRulesByKeys(ctx context.Context, ruleKeys []sql.Null
 	return items, nil
 }
 
-const listSafetyScenarioHistory = `-- name: ListSafetyScenarioHistory :many
-SELECT id, run_id, scenario, passed, detail, duration_ms, created_at FROM ` + "`" + `safety_scenario_runs` + "`" + ` WHERE ` + "`" + `scenario` + "`" + ` = ? ORDER BY ` + "`" + `created_at` + "`" + ` DESC, ` + "`" + `id` + "`" + ` DESC LIMIT ?
-`
-
-type ListSafetyScenarioHistoryParams struct {
-	Scenario string
-	Limit    int32
-}
-
-// One scenario's latest results, newest first.
-func (q *Queries) ListSafetyScenarioHistory(ctx context.Context, arg ListSafetyScenarioHistoryParams) ([]SafetyScenarioRun, error) {
-	rows, err := q.db.QueryContext(ctx, listSafetyScenarioHistory, arg.Scenario, arg.Limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []SafetyScenarioRun{}
-	for rows.Next() {
-		var i SafetyScenarioRun
-		if err := rows.Scan(
-			&i.ID,
-			&i.RunID,
-			&i.Scenario,
-			&i.Passed,
-			&i.Detail,
-			&i.DurationMs,
-			&i.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listSafetyScenarioRunsByRun = `-- name: ListSafetyScenarioRunsByRun :many
 SELECT id, run_id, scenario, passed, detail, duration_ms, created_at FROM ` + "`" + `safety_scenario_runs` + "`" + ` WHERE ` + "`" + `run_id` + "`" + ` = ? ORDER BY ` + "`" + `scenario` + "`" + `, ` + "`" + `id` + "`" + `
 `

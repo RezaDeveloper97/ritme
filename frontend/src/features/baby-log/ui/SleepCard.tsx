@@ -37,7 +37,7 @@ export function SleepCard({ childId, name, readOnly }: { childId: number; name: 
   const [invalid, setInvalid] = useState(false);
 
   const saveManual = () => {
-    const range = manualSleepRange(from, to, tehranNow().date);
+    const range = manualSleepRange(from, to, tehranNow());
     if (!range) {
       setInvalid(true);
       return;

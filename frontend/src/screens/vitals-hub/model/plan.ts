@@ -5,7 +5,7 @@ import { VITAL_TYPES, type PlanItem, type VitalType } from '@/entities/vital';
  * slot, a slot of the item's type, ≥ 1 weekday). Pure.
  */
 
-export const MAX_PLAN_ITEMS = 8;
+const MAX_PLAN_ITEMS = 8;
 export const ALL_DAYS: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
 
 export type PlanSlots = Record<VitalType, readonly string[]>;

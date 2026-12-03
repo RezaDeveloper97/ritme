@@ -11,7 +11,6 @@ import { isAuthenticated } from '@/shared/session';
 import type {
   BabyDiaper,
   BabyFeed,
-  BabyLogSummary,
   BabySleep,
   DiaperDay,
   DiaperKind,
@@ -24,7 +23,6 @@ import type {
 } from '../model/types';
 import { babyLogKeys } from './keys';
 import {
-  babyLogSummarySchema,
   diaperDaySchema,
   diaperSchema,
   feedDaySchema,
@@ -97,22 +95,6 @@ export function useDiaperDay(id: number | null, date: string | null = null) {
     queryFn: () => fetchDiaperDay(id as number, date),
     enabled: enabledFor(id),
     staleTime: 15_000,
-    retry,
-  });
-}
-
-export async function fetchBabyLogSummary(id: number, days: number): Promise<BabyLogSummary> {
-  const { data } = await apiClient.get<ApiEnvelope<unknown>>(`/children/${id}/baby-logs`, { params: { days } });
-  return babyLogSummarySchema.parse(data.data);
-}
-
-/** GET /children/{id}/baby-logs?days — today, the last `days` days (oldest first) and their averages. */
-export function useBabyLogSummary(id: number | null, days = 7) {
-  return useQuery({
-    queryKey: babyLogKeys.summary(id ?? 0, days),
-    queryFn: () => fetchBabyLogSummary(id as number, days),
-    enabled: enabledFor(id),
-    staleTime: 60_000,
     retry,
   });
 }
@@ -263,14 +245,6 @@ export function useDiaperAction(id: number) {
 /** 403 `child_read_only`: a spouse viewing a shared child — the screen turns read-only. */
 export function isReadOnlyError(error: unknown): boolean {
   return getApiErrorCode(error) === 'child_read_only';
-}
-
-/** First validation message of `field` on a 422, if any. */
-export function babyFieldError(error: unknown, field: string): string | undefined {
-  if (!(error instanceof ApiError)) return undefined;
-  const body = error.response?.data as ApiEnvelope<unknown> | undefined;
-  const list = body && typeof body === 'object' ? body.errors?.[field] : undefined;
-  return Array.isArray(list) && typeof list[0] === 'string' ? list[0] : undefined;
 }
 
 /**

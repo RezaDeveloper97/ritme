@@ -2,7 +2,7 @@
 
 Reusable, domain-free building blocks. Segment-organized (no slices):
 
-- `ui/` — UI kit primitives (e.g. `Button`). RTL-safe, i18n'd by callers.
+- `ui/` — UI kit primitives (e.g. `PrimaryButton`). RTL-safe, i18n'd by callers.
 - `lib/date/` — the **only** place that touches the date library; exposes
   locale-aware calendar helpers (`formatLongDate`, `toParts`, `monthMatrix`,
   `addDays`, `diffInDays`). The calendar follows the locale: Jalali for `fa`,

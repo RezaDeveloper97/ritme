@@ -186,7 +186,9 @@ const StreakWindow = 400
 
 // Streak is «N روز پشت سر هم بدون جا انداختن»: the calendar days back from today without a missed pill, since the
 // pack schedule began (start). Break days count; today counts once its pill is taken (a pending today neither
-// counts nor breaks the run); a missed, unlogged or untracked earlier pill day ends it.
+// counts nor breaks the run); a missed, unlogged or untracked earlier pill day ends it. Break days before tracking
+// began (logs.Since) count only when a pill day she logged lies behind them: when the run ends on an untracked
+// pill day they are untracked too.
 func (p Pack) Streak(start, today civildate.Date, logs Logs) int {
 	count := 0
 	switch s := p.StatusOn(start, today, today, logs); s {
@@ -195,14 +197,24 @@ func (p Pack) Streak(start, today civildate.Date, logs Logs) int {
 	case StatusTaken, "":
 		count++
 	}
-	for d := today.AddDays(-1); !d.Before(start) && count < StreakWindow; d = d.AddDays(-1) {
+	pending := 0 // break days before tracking began, not yet anchored by a logged pill day
+	for d := today.AddDays(-1); !d.Before(start) && count+pending < StreakWindow; d = d.AddDays(-1) {
 		s := p.StatusOn(start, d, today, logs)
+		if s == "" && !logs.Since.IsZero() && d.Before(logs.Since) {
+			pending++
+			continue
+		}
+		if s == StatusUntracked {
+			pending = 0
+		}
+		count += pending
+		pending = 0
 		if s != StatusTaken && s != "" {
 			break
 		}
 		count++
 	}
-	return count
+	return min(count, StreakWindow)
 }
 
 // MissedCount is how many hormone pills in a row were missed most recently (the Contra_Missed «۱ قرص / ۲ قرص یا

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bookable, minPrice, monthsLabelParts, neshanHref, priceParts, safeWebsite, slotDayOffset, slotParts } from './place';
+import { bookable, minPrice, monthsLabelParts, neshanHref, priceParts, safeWebsite, slotDayOffset, slotParts, tehranMs } from './place';
 
 describe('place helpers', () => {
   it('formats prices', () => {
@@ -27,5 +27,11 @@ describe('place helpers', () => {
     expect(bookable({ is_full: false, seats_left: 2 } as never)).toBe(true);
     expect(bookable({ is_full: true, seats_left: 0 } as never)).toBe(false);
     expect(neshanHref(35.7, 51.4)).toContain('35.7,51.4');
+  });
+  it('reads a bare stamp as Tehran wall clock, not device time', () => {
+    expect(tehranMs('2026-10-12 09:30:00')).toBe(Date.UTC(2026, 9, 12, 6, 0, 0));
+    expect(tehranMs('2026-10-12T09:30:00+03:30')).toBe(Date.UTC(2026, 9, 12, 6, 0, 0));
+    expect(tehranMs('2026-10-12T06:00:00Z')).toBe(Date.UTC(2026, 9, 12, 6, 0, 0));
+    expect(Number.isNaN(tehranMs('nope'))).toBe(true);
   });
 });

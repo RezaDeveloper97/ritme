@@ -65,6 +65,9 @@ export function PregnancyDatesPage() {
     // Loading, or no pregnancy to re-date: the empty frame keeps the back arrow.
     return <OnbFrame onBack={() => router.back('/pregnancy')} privacyNote={false} />;
   }
-  // Keyed so a refetch that lands after the first render can't leave a stale form behind.
-  return <DatesForm key={data.profile.ageSource ?? 'none'} profile={data.profile} />;
+  // Keyed by every dating field, so a refetch that lands after the first render with different dates
+  // re-seeds the form instead of leaving a stale one (an identical refetch keeps the user's edits).
+  const p = data.profile;
+  const key = [p.ageSource, p.lmpDate, p.ultrasoundDate, p.ultrasoundWeeks, p.ultrasoundDays, p.manualWeeks, p.manualDays, p.estimatedDueDate].join('|');
+  return <DatesForm key={key} profile={p} />;
 }

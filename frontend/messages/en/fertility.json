@@ -7,8 +7,6 @@
   "retry": "Retry",
   "estimated": "Estimated",
   "notLogged": "Not logged",
-  "cycleDay": "Day {day}",
-  "dateCycleDay": "{date} · Day {day}",
   "celsius": "°C",
   "degrees": "{value}°",
   "chance": {

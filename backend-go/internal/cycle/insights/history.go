@@ -12,6 +12,7 @@ import (
 	"slices"
 	"sort"
 
+	"github.com/ritme/backend-go/internal/cycle/engine"
 	"github.com/ritme/backend-go/internal/cycle/metrics"
 	"github.com/ritme/backend-go/internal/cycle/model"
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -142,8 +143,8 @@ func BuildHistory(histories []model.History, profile *model.Profile, today civil
 
 	out.BasedOn = len(done)
 	out.Total = len(done)
-	out.MedianCycle = median(lengths)
-	out.MedianPeriod = median(bleeds)
+	out.MedianCycle = engine.MedianOf(lengths)
+	out.MedianPeriod = engine.MedianOf(bleeds)
 	var lo, hi int
 	if out.MedianCycle != nil {
 		s := max(minSpreadDays, int(phpround.Round(mad(lengths, *out.MedianCycle), 0)))
@@ -188,21 +189,6 @@ func BuildHistory(histories []model.History, profile *model.Profile, today civil
 		}
 	}
 	return out
-}
-
-// median of values (nil for none); an even count averages the middle pair with PHP round().
-func median(values []int) *int {
-	if len(values) == 0 {
-		return nil
-	}
-	sorted := slices.Clone(values)
-	slices.Sort(sorted)
-	mid := len(sorted) / 2
-	m := sorted[mid]
-	if len(sorted)%2 == 0 {
-		m = int(phpround.Round(float64(sorted[mid-1]+sorted[mid])/2, 0))
-	}
-	return &m
 }
 
 // mad is the median absolute deviation of values around center.

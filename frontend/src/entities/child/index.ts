@@ -6,7 +6,6 @@ export {
   CHILD_SEXES,
   MAX_CHILD_AGE_YEARS,
   MAX_CHILD_NAME,
-  MAX_CHILDREN,
   type BirthField,
   type Child,
   type ChildAge,

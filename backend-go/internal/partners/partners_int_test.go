@@ -3,6 +3,7 @@ package partners_test
 import (
 	"context"
 	"database/sql"
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -28,12 +29,16 @@ type fakeImporter struct {
 	calls int
 	pdf   []byte
 	meta  partners.ImportMeta
+	labID uint64 // 0 = 777
 }
 
 func (f *fakeImporter) ImportResult(_ context.Context, _ uint64, m partners.ImportMeta, pdf []byte, _ string, _ time.Time) (uint64, error) {
 	f.calls++
 	f.pdf = append([]byte(nil), pdf...)
 	f.meta = m
+	if f.labID != 0 {
+		return f.labID, nil
+	}
 	return 777, nil
 }
 
@@ -269,4 +274,71 @@ func TestPurgeWipesThePersonalBlobAfter30Days(t *testing.T) {
 	still, err := e.svc.Get(ctx, sara, open.ID)
 	require.NoError(t, err)
 	assert.True(t, still.PayloadEnc.Valid, "an open request keeps its details")
+}
+
+// BE09-18: when linking the imported lab to the request fails, the import claim is released, so a retry imports
+// instead of answering "already imported" for a request that points at no lab.
+func TestImportReleasesTheClaimWhenLinkingFails(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	sid := e.service("home_blood_draw", true)
+	sara := e.user("09120001001")
+	r, err := e.svc.Create(ctx, sara, input(sid), at)
+	require.NoError(t, err)
+	require.NoError(t, e.svc.Advance(ctx, r.ID, partners.StatusResultReady, at))
+
+	e.imp.labID = math.MaxUint64 // -1 in the signed parameter: the unsigned column refuses it
+	_, err = e.svc.Import(ctx, sara, r.ID, true, "en", "fa", at)
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, partners.ErrAlreadyImported)
+	assert.Zero(t, e.Int("SELECT COUNT(*) FROM partner_lab_requests WHERE id = ? AND imported_lab_id IS NOT NULL", r.ID),
+		"claim released")
+
+	e.imp.labID = 0
+	id, err := e.svc.Import(ctx, sara, r.ID, true, "en", "fa", at)
+	require.NoError(t, err)
+	assert.EqualValues(t, 777, id)
+	_, err = e.svc.Import(ctx, sara, r.ID, true, "en", "fa", at)
+	assert.ErrorIs(t, err, partners.ErrAlreadyImported)
+}
+
+// longRefPartner books like the fake partner but answers a reference the partner_ref column cannot hold, and records
+// what it was asked to cancel.
+type longRefPartner struct {
+	partners.Fake
+	cancelled []string
+}
+
+func (*longRefPartner) Name() string { return "longref" }
+
+func (*longRefPartner) Submit(context.Context, partners.Submission) (string, error) {
+	return strings.Repeat("R", 80), nil
+}
+
+func (p *longRefPartner) Cancel(_ context.Context, ref string) error {
+	p.cancelled = append(p.cancelled, ref)
+	return nil
+}
+
+// BE09-17: a booking whose reference cannot be stored is withdrawn at the partner and leaves no row, so the user is
+// never left with a booked request she sees as failed and cannot cancel.
+func TestCreateWithdrawsABookingWhoseReferenceCannotBeStored(t *testing.T) {
+	e := admintest.New(t)
+	box, err := loss.NewNoteBox(nil, nil, false)
+	require.NoError(t, err)
+	p := &longRefPartner{}
+	svc := partners.NewService(partners.Options{DB: e.DB, Sealer: box, Importer: &fakeImporter{}, Logger: admintest.Quiet,
+		Adapters: []partners.LabPartner{p}})
+	partners.NewAdmin(svc, admintest.Quiet).Routes(e.Route(), e.Kit)
+	env := &env{Env: e, svc: svc, a: e.As(admintest.EditorID)}
+	r := env.a.JSON(fiber.MethodPost, "/partners/lab-services", map[string]any{"code": "long_ref", "kind": "home_draw",
+		"title": map[string]any{"fa": "آزمایش", "en": "Draw"}, "partner_name": "Lab Y", "partner_code": "longref", "is_active": true})
+	require.Equal(t, 201, r.Status, r.Body)
+	sid := uint64(r.Data()["id"].(float64))
+	sara := env.user("09120001001")
+
+	_, err = svc.Create(context.Background(), sara, input(sid), at)
+	require.Error(t, err)
+	assert.Equal(t, []string{strings.Repeat("R", 80)}, p.cancelled, "the booking is withdrawn")
+	assert.Zero(t, e.Int("SELECT COUNT(*) FROM partner_lab_requests WHERE user_id = ?", sara), "no row left behind")
 }

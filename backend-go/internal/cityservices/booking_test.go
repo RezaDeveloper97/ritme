@@ -69,3 +69,18 @@ func TestNewBookingCode(t *testing.T) {
 	}
 	assert.Len(t, seen, 200)
 }
+
+// BE11-13: the reschedule notice carries the booked child (first name + birth) like the original request did.
+func TestBookingBookedChild(t *testing.T) {
+	birth := sql.NullTime{Time: tehran("2025-07-20 00:00"), Valid: true}
+	b := Booking{}
+	assert.Nil(t, b.BookedChild(), "no child")
+	b.ChildID = sql.NullInt64{Int64: 7, Valid: true}
+	assert.Nil(t, b.BookedChild(), "child row gone or not the owner's (join gave no name)")
+	b.ChildName = sql.NullString{String: "Arian", Valid: true}
+	assert.Nil(t, b.BookedChild(), "no birth date")
+	b.ChildBirth = birth
+	c := b.BookedChild()
+	require.NotNil(t, c)
+	assert.Equal(t, Child{ID: 7, Name: "Arian", Birth: civildate.MustParse("2025-07-20")}, *c)
+}

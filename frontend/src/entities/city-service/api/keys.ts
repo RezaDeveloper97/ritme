@@ -22,10 +22,10 @@ export const cityServiceKeys = {
   all: ['city-service'] as const,
   businessTerms: (locale: string) => [...cityServiceKeys.all, 'business-terms', locale] as const,
   options: (scope?: 'join') => [...cityServiceKeys.all, 'options', ...(scope ? [scope] : [])] as const,
-  listings: (city: number | null, category: string | null, page: number) =>
-    [...cityServiceKeys.all, 'listings', city, category, page] as const,
   directory: (params: DirectoryParams) => [...cityServiceKeys.all, 'directory', params] as const,
   listing: (id: number) => [...cityServiceKeys.all, 'listing', id] as const,
+  /** Prefix of every slot list (a booking write frees or takes a seat in one of them). */
+  allSlots: () => [...cityServiceKeys.all, 'slots'] as const,
   slots: (id: number, serviceId: number | null) => [...cityServiceKeys.all, 'slots', id, serviceId] as const,
   bookings: () => [...cityServiceKeys.all, 'bookings'] as const,
   bookingList: (scope: 'upcoming' | 'past') => [...cityServiceKeys.all, 'bookings', 'list', scope] as const,

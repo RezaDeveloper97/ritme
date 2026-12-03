@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { diffForm, formFrom, locationMissing, roundTemperature, toggleIn } from './form';
+import { diffForm, formFrom, locationMissing, recoveryFormKey, roundTemperature, toggleIn } from './form';
 
 const empty = formFrom(undefined);
 
@@ -62,5 +62,16 @@ describe('recovery form', () => {
     expect(roundTemperature(37.1 + 0.1, 34, 43)).toBe(37.2);
     expect(roundTemperature(33.9, 34, 43)).toBe(34);
     expect(roundTemperature(43.1, 34, 43)).toBe(43);
+  });
+});
+
+describe('recoveryFormKey', () => {
+  it('stays the same when a save rewrites the record for the same day', () => {
+    const before = { ...formFrom(undefined), date: '2026-12-01' } as never;
+    const after = { ...(before as object), heavyBleeding: true } as never;
+    expect(recoveryFormKey(before)).toBe(recoveryFormKey(after));
+  });
+  it('changes on another day', () => {
+    expect(recoveryFormKey({ date: '2026-12-01' } as never)).not.toBe(recoveryFormKey({ date: '2026-12-02' } as never));
   });
 });

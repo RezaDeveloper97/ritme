@@ -218,7 +218,7 @@ export function FeedPanel({ timer, readOnly }: { timer: FeedTimerState; readOnly
           {t('feed.discard')}
         </button>
       ) : (
-        <ManualFeedForm type={type} onSave={(input) => timer.run({ kind: 'manual', input })} pending={busy} />
+        <ManualFeedForm type={type} onSave={(input, onSaved) => timer.run({ kind: 'manual', input }, onSaved)} pending={busy} />
       )}
     </section>
   );

@@ -104,7 +104,8 @@ function RecordItem({ record, last }: { record: CheckupRecord; last: boolean }) 
   const line = [t(`result.${record.result}`), record.note].filter(Boolean).join(t('separator'));
 
   const openAttachment = async () => {
-    const file = await checkupAttachments.get(record.id);
+    // A blocked or failing IndexedDB reads as «not on this device» instead of an unhandled rejection.
+    const file = await checkupAttachments.get(record.id).catch(() => null);
     if (!file) {
       setMissing(true);
       return;

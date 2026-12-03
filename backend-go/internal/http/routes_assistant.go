@@ -21,9 +21,9 @@ import (
 
 // AI assistant clinic «کلینیک دستیار ریتمی» (bloom B-N7-06, internal/assistant, D-83), Go only — no Laravel route.
 // All auth:api, localized, writes per-user throttled. POST …/messages streams SSE: PrepareMessage (validation,
-// ownership, server-side emergency check → 115 card without the model) runs before the AI gate (throttles →
-// plus.assistant_unlimited → consent ai_assistant, cost caps, concurrency → one reserved Plus use); summaries pass the
-// gate without the Plus reservation (they do not count against the free quota).
+// ownership, server-side emergency check → 115 card without the model) runs before the AI gate (throttles → slot on +
+// running subscription + enough credits → consent ai_assistant, cost caps, concurrency → the use's credits reserved,
+// docs/ai-credits.md); summaries pass the gate's Gate (subscription required, no credits spent).
 func init() {
 	Register("assistant", func(r fiber.Router, d *Deps) {
 		box, err := loss.NewNoteBox(d.Config.PrivateNotes.Key, d.Config.PrivateNotes.PreviousKeys, d.Config.PrivateNotes.Missing(d.Config.App))
@@ -64,7 +64,7 @@ func init() {
 		r.Get(p+"/conversations/:id", locale, guard, h.Show)
 		r.Delete(p+"/conversations/:id", locale, guard, writes, h.Destroy)
 		r.Post(p+"/conversations/:id/messages", locale, append(chat, h.StreamMessage)...)
-		// Summaries spend no credits but not the feature's throttles (B-N7-06b M2).
+		// Summaries spend no credits but still pass the feature's throttles and need the subscription (B-N7-06b M2).
 		summary := append(append([]any{guard, writes}, platform.guard.Gate(ai.FeatureAssistant)...), h.Summary)
 		r.Post(p+"/conversations/:id/summary", locale, summary...)
 		r.Post(p+"/conversations/:id/handoff", locale, guard, writes, h.Handoff)

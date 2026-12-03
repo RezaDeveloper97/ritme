@@ -42,17 +42,9 @@ var (
 	paymentStatuses = []string{PaymentNone, PaymentPending, PaymentPaid, PaymentFree, PaymentRefunded, PaymentRefundPending, PaymentDeclined}
 )
 
-func maskMobile(s sql.NullString) any {
-	m := s.String
-	if !s.Valid || len(m) < 8 {
-		return nil
-	}
-	return m[:4] + "•••" + m[len(m)-4:]
-}
-
 func adminBookingJSON(r store.ListAdminBookingsRow) *jsonx.OrderedMap {
 	return jsonx.Obj(
-		"id", r.ID, "reference", r.Reference, "user_id", r.UserID, "user_mobile", maskMobile(r.UserMobile),
+		"id", r.ID, "reference", r.Reference, "user_id", r.UserID, "user_mobile", httpadmin.MaskMobile(r.UserMobile),
 		"doctor", jsonx.Obj("id", r.DoctorID, "name", form.Raw(r.DoctorName)),
 		"mode", r.Mode, "status", r.Status, "payment_status", r.PaymentStatus,
 		"starts_at", jsonx.ISO8601(wall(r.StartsAt)), "ends_at", jsonx.ISO8601(wall(r.EndsAt)),

@@ -715,9 +715,14 @@ func answered(msgs []store.AssistantMessage, from int) bool {
 	return false
 }
 
-// collect reads a whole chat stream (bounded by summaryTimeout, always closed).
+// collect reads a whole chat stream (bounded by summaryTimeout, always closed). A stream that closes without its Done
+// event (the timeout or a cancellation cut it off) is ErrNoSummary: a truncated summary is never saved.
 func collect(ctx context.Context, client *ai.Client, req ai.ChatRequest) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, summaryTimeout)
+	return collectWithin(ctx, client, req, summaryTimeout)
+}
+
+func collectWithin(ctx context.Context, client *ai.Client, req ai.ChatRequest, timeout time.Duration) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	stream, err := client.Chat(ctx, ai.FeatureAssistant, req)
 	if err != nil {
@@ -725,14 +730,21 @@ func collect(ctx context.Context, client *ai.Client, req ai.ChatRequest) (string
 	}
 	defer stream.Close()
 	var b strings.Builder
+	done := false
 	for ev := range stream.Events {
 		if ev.Err != nil {
 			return "", ev.Err
 		}
 		b.WriteString(ev.Delta)
-		if ev.Done && ev.Finish == ai.FinishSafety {
-			return "", ErrNoSummary
+		if ev.Done {
+			if ev.Finish == ai.FinishSafety {
+				return "", ErrNoSummary
+			}
+			done = true
 		}
+	}
+	if !done {
+		return "", ErrNoSummary
 	}
 	return b.String(), nil
 }

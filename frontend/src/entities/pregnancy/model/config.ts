@@ -1,4 +1,4 @@
-import type { ContentModuleKey, SymptomKey } from './types';
+import type { SymptomKey } from './types';
 
 /**
  * Static shape of the pregnancy log forms. These are UI-driving *keys* only —
@@ -28,27 +28,11 @@ export function isCriticalSymptom(key: SymptomKey): boolean {
   return CRITICAL_SYMPTOMS.includes(key);
 }
 
-/** Whether a symptom offers a severity follow-up (all of them do here). */
-export const SYMPTOM_KEYS: SymptomKey[] = SYMPTOM_GROUPS.flatMap((g) => g.symptoms);
-
 /** Mental-health items on the weekly checkup (each is a bool + severity pair). */
 export const WEEKLY_MENTAL: { flag: string; severity: string }[] = [
   { flag: 'has_anxiety', severity: 'anxiety_severity' },
   { flag: 'has_mood_swings', severity: 'mood_swings_severity' },
   { flag: 'has_depression_feelings', severity: 'depression_severity' },
-];
-
-/** Long-form content modules in reading order (faq is rendered separately). */
-export const CONTENT_MODULE_ORDER: ContentModuleKey[] = [
-  'fetalDevelopment',
-  'motherBodyChanges',
-  'bodyAdaptation',
-  'emotionalStatus',
-  'keyNutrition',
-  'physicalActivity',
-  'dosAndDonts',
-  'carePlan',
-  'testsAndCheckups',
 ];
 
 export const TOTAL_WEEKS = 40;

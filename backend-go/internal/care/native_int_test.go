@@ -112,6 +112,26 @@ func TestNativePoll_NewRowsOnceAfterTheAck(t *testing.T) {
 	assert.Equal(t, []uint64{later}, noticeIDs(e.poll(t, deviceA, second)))
 }
 
+// The app asks only when the phone lets it run, so a poll reaches further back than the Web Push sender: a row the
+// sender would call stale is still shown, one past NativeNoticeLookback is not.
+func TestNativePoll_ReadsRowsOlderThanThePushLookback(t *testing.T) {
+	e := setup(t)
+	uid, tok := e.user(t, "09120000006")
+	at := testNow(t)
+	e.prefs(t, uid, `{}`, false, false) // no quiet hours
+	require.Equal(t, 200, e.do(t, "POST", "/api/v1/push/native-devices", tok, "fa", `{"token":"`+deviceA+`"}`).status)
+
+	e.notice(t, uid, "announcement", "", at.Add(-care.NativeNoticeLookback-time.Hour), false) // too old
+	pastPush := e.notice(t, uid, "announcement", "", at.Add(-care.NoticeLookback-time.Hour), false)
+	edge := e.notice(t, uid, "announcement", "", at.Add(-care.NativeNoticeLookback+time.Hour), false)
+	fresh := e.notice(t, uid, "announcement", "", at.Add(-time.Minute), false)
+
+	r := e.poll(t, deviceA, 0)
+	require.Equal(t, 200, r.status, r.raw)
+	assert.Equal(t, []uint64{pastPush, edge, fresh}, noticeIDs(r))
+	assert.EqualValues(t, fresh, r.data()["cursor"])
+}
+
 func TestNativePoll_QuietHoursHoldTheRow(t *testing.T) {
 	e := setup(t)
 	uid, tok := e.user(t, "09120000003")

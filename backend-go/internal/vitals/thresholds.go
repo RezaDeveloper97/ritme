@@ -308,22 +308,3 @@ func (t Thresholds) UrgentBP(systolic, diastolic float64) bool {
 
 // UrgentGlucose: below 54 mg/dL.
 func (t Thresholds) UrgentGlucose(mgdl float64) bool { return mgdl < t.GlucoseUrgentBelow }
-
-// v1 is the code default table (version 1).
-func v1() Thresholds { return ThresholdsOn(civildate.Date{}) }
-
-// ClassifyBP / ClassifyGlucose / ClassifyHR / UrgentBP / UrgentGlucose use version 1; readings use their day's
-// version (Reading.Class / Reading.Urgent).
-func ClassifyBP(systolic, diastolic float64) string { return v1().ClassifyBP(systolic, diastolic) }
-
-// ClassifyGlucose is Thresholds.ClassifyGlucose of version 1.
-func ClassifyGlucose(mgdl float64, context string) string { return v1().ClassifyGlucose(mgdl, context) }
-
-// ClassifyHR is Thresholds.ClassifyHR of version 1.
-func ClassifyHR(bpm float64, context string) string { return v1().ClassifyHR(bpm, context) }
-
-// UrgentBP is Thresholds.UrgentBP of version 1.
-func UrgentBP(systolic, diastolic float64) bool { return v1().UrgentBP(systolic, diastolic) }
-
-// UrgentGlucose is Thresholds.UrgentGlucose of version 1.
-func UrgentGlucose(mgdl float64) bool { return v1().UrgentGlucose(mgdl) }

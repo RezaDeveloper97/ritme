@@ -53,7 +53,8 @@ function DiscountForm({ id, row, plans }: { id: number | null; row: Discount | n
       {
         ...(id === null ? { code: code.trim() } : {}),
         kind,
-        value: kind === 'amount' ? tomanToRials(value) : toIntOrNull(value),
+        // percent goes as typed (12.5 stays 12.5) so the API rejects a fraction instead of silently truncating it
+        value: kind === 'amount' ? tomanToRials(value) : value.trim() === '' ? null : Number(value),
         max_redemptions: toIntOrNull(maxUses),
         per_user_limit: toIntOrNull(perUser),
         plan_ids: planIds.map(Number),

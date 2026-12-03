@@ -10,37 +10,6 @@ import (
 	"database/sql"
 )
 
-const grantUserConsent = `-- name: GrantUserConsent :exec
-INSERT INTO ` + "`" + `user_consents` + "`" + ` (user_id, consent, granted, version, granted_at, revoked_at, created_at, updated_at)
-VALUES (?, ?, 1, ?, ?, NULL, ?, ?)
-ON DUPLICATE KEY UPDATE
-  granted_at = IF(granted = 1 AND version <=> VALUES(version), granted_at, VALUES(granted_at)),
-  updated_at = IF(granted = 1 AND version <=> VALUES(version), updated_at, VALUES(updated_at)),
-  version = VALUES(version),
-  granted = 1
-`
-
-type GrantUserConsentParams struct {
-	UserID  uint64
-	Consent string
-	Version sql.NullInt16
-	Now     sql.NullTime
-}
-
-// A grant keeps revoked_at (the last withdrawal), stamps granted_at and the version of the consent text in force
-// (B-N6-05, internal/consent); a repeated grant of the same version leaves the row untouched.
-func (q *Queries) GrantUserConsent(ctx context.Context, arg GrantUserConsentParams) error {
-	_, err := q.db.ExecContext(ctx, grantUserConsent,
-		arg.UserID,
-		arg.Consent,
-		arg.Version,
-		arg.Now,
-		arg.Now,
-		arg.Now,
-	)
-	return err
-}
-
 const listUserConsents = `-- name: ListUserConsents :many
 
 SELECT consent, granted, version, granted_at, revoked_at FROM ` + "`" + `user_consents` + "`" + ` WHERE user_id = ? ORDER BY id
@@ -55,7 +24,8 @@ type ListUserConsentsRow struct {
 }
 
 // Consents (B-N1-12, goose 00012): one row per (user, consent) once answered, Go only.
-// Read and written by GET/PUT /profile/consents. Always scoped by user_id.
+// Read by GET/PUT /profile/consents; writes go through consent.Service (db/queries/consent, with a consent_events
+// ledger row). Always scoped by user_id.
 func (q *Queries) ListUserConsents(ctx context.Context, userID uint64) ([]ListUserConsentsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listUserConsents, userID)
 	if err != nil {
@@ -83,31 +53,4 @@ func (q *Queries) ListUserConsents(ctx context.Context, userID uint64) ([]ListUs
 		return nil, err
 	}
 	return items, nil
-}
-
-const revokeUserConsent = `-- name: RevokeUserConsent :exec
-INSERT INTO ` + "`" + `user_consents` + "`" + ` (user_id, consent, granted, granted_at, revoked_at, created_at, updated_at)
-VALUES (?, ?, 0, NULL, NULL, ?, ?)
-ON DUPLICATE KEY UPDATE
-  revoked_at = IF(granted = 1, VALUES(created_at), revoked_at),
-  updated_at = IF(granted = 1, VALUES(updated_at), updated_at),
-  granted = 0
-`
-
-type RevokeUserConsentParams struct {
-	UserID  uint64
-	Consent string
-	Now     sql.NullTime
-}
-
-// A withdrawal keeps granted_at (the last grant) and stamps revoked_at; revoking what was never granted stores
-// an explicit «no» without a revoked_at.
-func (q *Queries) RevokeUserConsent(ctx context.Context, arg RevokeUserConsentParams) error {
-	_, err := q.db.ExecContext(ctx, revokeUserConsent,
-		arg.UserID,
-		arg.Consent,
-		arg.Now,
-		arg.Now,
-	)
-	return err
 }

@@ -10,6 +10,7 @@ import {
   kickView,
   liveElapsedMs,
   serverOffsetMs,
+  tehranDays,
 } from './timing';
 
 const START = '2026-09-23T21:15:00+03:30';
@@ -236,5 +237,16 @@ describe('isStaleContraction (B-N5-10)', () => {
     expect(isStaleContraction({ phase: 'resting', runningMs: 0, sinceLastStartMs: 6 * 60_000 })).toBe(false);
     expect(isStaleContraction({ phase: 'resting', runningMs: 0, sinceLastStartMs: 7 * 3_600_000 })).toBe(true);
     expect(isStaleContraction({ phase: 'idle', runningMs: 0, sinceLastStartMs: null })).toBe(false);
+  });
+});
+
+describe('tehranDays', () => {
+  it('is the Tehran calendar day, not the device one', () => {
+    // 00:30 on the 12th in Tehran is still the 11th in UTC (and in Europe).
+    expect(tehranDays(Date.parse('2026-12-11T21:00:00Z'))).toEqual({ today: '2026-12-12', yesterday: '2026-12-11' });
+  });
+
+  it('stays on the same day until Tehran midnight', () => {
+    expect(tehranDays(Date.parse('2026-12-11T20:29:00Z'))).toEqual({ today: '2026-12-11', yesterday: '2026-12-10' });
   });
 });

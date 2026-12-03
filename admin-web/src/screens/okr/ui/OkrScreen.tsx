@@ -28,7 +28,7 @@ const FILL: Record<KrStatus, string> = { on_track: 'bg-data-deep', at_risk: 'bg-
 export function OkrScreen() {
   const t = useTranslations('okr');
   const locale = useLocale();
-  const canWrite = useCan('dashboard', 'manage');
+  const canWrite = useCan('okr', 'manage');
   const [period, setPeriod] = useState('');
   const [editing, setEditing] = useState<Objective | 'new' | null>(null);
   const q = useOkr(period);

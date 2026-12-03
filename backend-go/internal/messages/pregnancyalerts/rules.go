@@ -35,12 +35,6 @@ func V1Level(level string) string {
 	}
 }
 
-// RuleKeys are the registered detectors, in display order (= registry.AlertRules).
-var RuleKeys = []string{
-	"vomiting_streak", "severe_symptom_count", "critical_symptom", "weight_missing_week",
-	"week_entered", "bp_high", "sugar_high", "fetal_movement", "contractions_511",
-}
-
 // WeightMissingFromWeekday is weight_missing_week's default `from_weekday`: the 6th day of the
 // pregnancy week (0-based 5), used while the rule row has no `params.from_weekday` (or null).
 const WeightMissingFromWeekday = 5

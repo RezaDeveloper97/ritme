@@ -21,8 +21,9 @@ const SweepCron = "5 4 * * *"
 // NotificationType is user_notifications.type of the owner notices written here (no health payload).
 const NotificationType = "family"
 
-// pathFamily is the web path the owner notices open.
-const pathFamily = "/family"
+// pathFamily is the web path the owner notices open: the web app's family screen is /companions (there is no
+// /family route, BE09-2).
+const pathFamily = "/companions"
 
 // Owner notices.
 const (
@@ -176,7 +177,7 @@ func (s *Service) expire(ctx context.Context, linkID, ownerID uint64, label stri
 		} else if n == 0 {
 			return nil
 		}
-		if err := cleanupLink(ctx, q, linkID, now); err != nil {
+		if err := CleanupLink(ctx, q, linkID, now); err != nil {
 			return err
 		}
 		if err := activity(ctx, q, ownerID, 0, linkID, action, nil, now); err != nil {

@@ -6,14 +6,13 @@ import { z } from 'zod';
 import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { isAuthenticated } from '@/shared/session';
 
-import { LIFE_MODES, type LifeStage, type LifeStageUpdate, type LossCopy } from '../model/life-stage';
+import { LIFE_MODES, type LifeStage, type LifeStageUpdate } from '../model/life-stage';
 import { userKeys } from './queries';
 
 /** Query keys of the life-stage reads (under the account's `user` root). */
 export const lifeStageKeys = {
   all: [...userKeys.all, 'life-stage'] as const,
   stage: () => [...lifeStageKeys.all, 'stage'] as const,
-  lossCopy: () => [...lifeStageKeys.all, 'loss-copy'] as const,
 };
 
 export const lifeStageSchema = z
@@ -33,30 +32,6 @@ export const lifeStageSchema = z
       storedMode: d.stored_mode,
       ivfIui: d.ivf_iui,
       trackContraception: d.track_contraception,
-    }),
-  );
-
-const text = z.string().nullable().catch(null);
-
-export const lossCopySchema = z
-  .object({
-    title: text,
-    body: text,
-    confirm: text,
-    cancel: text,
-    done_title: text,
-    done_body: text,
-    done_action: text,
-  })
-  .transform(
-    (d): LossCopy => ({
-      title: d.title,
-      body: d.body,
-      confirm: d.confirm,
-      cancel: d.cancel,
-      doneTitle: d.done_title,
-      doneBody: d.done_body,
-      doneAction: d.done_action,
     }),
   );
 
@@ -120,21 +95,5 @@ export function useUpdateLifeStage() {
     onSuccess: (saved) => {
       queryClient.setQueryData(lifeStageKeys.stage(), saved);
     },
-  });
-}
-
-/** GET /profile/life-stage/loss-copy — admin-edited calm-exit copy (texts may be null). */
-export async function fetchLossCopy(): Promise<LossCopy> {
-  const { data } = await apiClient.get<ApiEnvelope<unknown>>('/profile/life-stage/loss-copy');
-  return lossCopySchema.parse(data.data);
-}
-
-export function useLossCopy() {
-  return useQuery({
-    queryKey: lifeStageKeys.lossCopy(),
-    queryFn: fetchLossCopy,
-    enabled: isAuthenticated(),
-    staleTime: 10 * 60_000,
-    retry: false,
   });
 }

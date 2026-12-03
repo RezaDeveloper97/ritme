@@ -2,6 +2,7 @@ package care_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -12,6 +13,8 @@ import (
 
 	"github.com/ritme/backend-go/internal/care"
 	"github.com/ritme/backend-go/internal/platform/civildate"
+	"github.com/ritme/backend-go/internal/platform/config"
+	profilestore "github.com/ritme/backend-go/internal/profile/store"
 )
 
 // T-M12-22 / T-M12-22b — a dose reminder and an inbox row reach each browser exactly once: under concurrent ticks of
@@ -422,4 +425,68 @@ func TestPush_ReleasedClaimIsNotRetriedPastTheLookback(t *testing.T) {
 	assert.Equal(t, 1, f.attempts(ep, doseTag(med)), "the dose is past its window")
 	assert.Equal(t, 1, f.attempts(ep, fmt.Sprintf("n:%d", id)), "the row is stale")
 	assert.False(t, e.noticeReleased(t, id), "a stale released row is handled without a push")
+}
+
+// BE10-12: a browser dropped after a 404 / 410 is gone for the rest of the tick too — the user's second dose of the
+// same tick is not sent to it again (one POST, one DELETE).
+func TestPush_GoneSubscriptionIsNotReusedInTheSameTick(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	const dead = "https://fcm.googleapis.com/fcm/send/gone-in-tick"
+	uid, tok := e.pushUser(t, "09120000219", dead)
+	first := e.create(t, tok, morningDose)
+	second := e.create(t, tok, `{"title":"فولیک","dose":"1","unit":"mg","form":"tablet","times":["08:00"],"starts_on":"2026-09-01"}`)
+	f := &fakePush{status: map[string]int{dead: 410}}
+
+	sent, err := e.pusher(f).Tick(ctx, doseAt)
+	require.NoError(t, err)
+	assert.Zero(t, sent)
+	assert.Equal(t, 1, f.attempts(dead, doseTag(first))+f.attempts(dead, doseTag(second)), "one POST to the dead browser")
+	assert.Equal(t, 0, e.subscriptions(t, uid))
+	assert.Equal(t, 1, e.claims(t, first))
+	assert.Equal(t, 1, e.claims(t, second))
+}
+
+// flakyPrefs fails the notification-settings read of one user while failFor is set (a DB blip).
+type flakyPrefs struct {
+	*profilestore.Queries
+	failFor uint64
+}
+
+func (p *flakyPrefs) GetNotificationPreferences(ctx context.Context, userID uint64) (profilestore.NotificationPreference, error) {
+	if userID == p.failFor {
+		return profilestore.NotificationPreference{}, errors.New("db blip")
+	}
+	return p.Queries.GetNotificationPreferences(ctx, userID)
+}
+
+// BE10-8: a failed per-user read after the claim neither keeps the dose claimed for good nor stops the tick for the
+// other users: the dose is given back and goes out on a later tick.
+func TestPush_FailedUserReadReleasesTheDose(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	const epA, epB = "https://fcm.googleapis.com/fcm/send/blip-a", "https://fcm.googleapis.com/fcm/send/blip-b"
+	userA, tokA := e.pushUser(t, "09120000221", epA)
+	medA := e.create(t, tokA, morningDose)
+	_, tokB := e.pushUser(t, "09120000222", epB)
+	medB := e.create(t, tokB, morningDose)
+	f := &fakePush{}
+	prefs := &flakyPrefs{Queries: profilestore.New(e.db), failFor: userA}
+	pusher := func() *care.Pusher {
+		return care.NewPusher(e.db, prefs, config.Push{VAPIDPublicKey: "x", VAPIDPrivateKey: "y"}, quiet).WithSender(f.send)
+	}
+
+	sent, err := pusher().Tick(ctx, doseAt)
+	require.NoError(t, err, "one user's failed read does not fail the tick")
+	assert.Equal(t, 1, sent, "the other user's dose still goes out")
+	assert.Equal(t, 1, f.attempts(epB, doseTag(medB)))
+	assert.Zero(t, f.attempts(epA, doseTag(medA)))
+	assert.True(t, e.doseReleased(t, medA), "given back, not claimed for good")
+
+	prefs.failFor = 0 // the blip is over
+	sent, err = pusher().Tick(ctx, doseAt.Add(care.PushEvery))
+	require.NoError(t, err)
+	assert.Equal(t, 1, sent)
+	assert.Equal(t, 1, f.attempts(epA, doseTag(medA)), "delivered on the next tick")
+	assert.Equal(t, 1, f.attempts(epB, doseTag(medB)), "never twice")
 }

@@ -52,3 +52,24 @@ export function sizeOf(bytes: number): { unit: 'kb' | 'mb'; value: number } {
   if (bytes < 1024 * 1024) return { unit: 'kb', value: Math.max(1, Math.round(bytes / 1024)) };
   return { unit: 'mb', value: Math.round((bytes / 1024 / 1024) * 10) / 10 };
 }
+
+/** The file extension (no dot) a saved document gets, from its MIME type; PDFs, PNG, WebP and JPEG photos open anywhere. */
+export function fileExtension(mime: string): string {
+  if (mime === 'application/pdf') return 'pdf';
+  if (mime === 'image/png') return 'png';
+  if (mime === 'image/webp') return 'webp';
+  if (mime.startsWith('image/')) return 'jpg';
+  return 'bin';
+}
+
+/** Upper bounds of the dating fields typed in the review form (a pregnancy is at most 42 weeks, a week has 6 spare days). */
+const GA_MAX: Record<string, number> = { ga_weeks: 42, ga_days: 6 };
+
+/** Caps a typed `ga_weeks` / `ga_days` value (Latin, Persian or Arabic-Indic digits) at its bound; other fields pass through. */
+export function capGaField(key: string, raw: string): string {
+  const max = GA_MAX[key];
+  if (max === undefined || raw === '') return raw;
+  const latin = raw.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const n = Number(latin);
+  return Number.isFinite(n) && n > max ? String(max) : raw;
+}

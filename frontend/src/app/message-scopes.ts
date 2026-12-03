@@ -73,7 +73,7 @@ export const ROUTE_NAMESPACES = {
     'challenge',
     'checkups.card', 'checkups.loading', 'checkups.separator', 'checkups.status',
     'common.actions', 'common.calendar',
-    'companions.banner', 'companions.chip', 'companions.chipLevels', 'companions.family.title', 'companions.family.you', 'companions.list.expired', 'companions.list.expiresIn', 'companions.nothingShared', 'companions.recordFor', 'companions.sectionsShort', 'companions.status', 'companions.statusLine', 'companions.types', 'companions.unnamed',
+    'companions.banner', 'companions.family.title', 'companions.family.you', 'companions.recordFor',
     'conditions.nudge',
     'fertility.chance', 'fertility.home', 'fertility.log.intercourse', 'fertility.log.lh', 'fertility.tiles',
     'home.articles', 'home.dateRange', 'home.days', 'home.fertility', 'home.greeting', 'home.header', 'home.life.postpartum', 'home.nb', 'home.nextPeriod', 'home.phaseCard', 'home.phaseDescription', 'home.recommendations', 'home.ring', 'home.skip', 'home.smartTip', 'home.title', 'home.unavailable', 'home.updating', 'home.values',
@@ -87,7 +87,7 @@ export const ROUTE_NAMESPACES = {
     'notifications.bell', 'notifications.title',
     'plus',
     'profileEdit',
-    'teen.home', 'teen.parent.code', 'teen.parent.linked', 'teen.parent.view',
+    'teen.home', 'teen.parent.linked', 'teen.parent.view',
     'todo.categories', 'todo.check', 'todo.common', 'todo.editTask', 'todo.list', 'todo.meta', 'todo.openTask',
   ], // B-N8-03 widgets/learn-home-card; CB-NAV-03 «برای امروز» to-do row (entities/todo barrel); B-N2-08 trial banner + sheet; CB-NAV-02 header search button; CB-MENO-05 menopause home; CB-TEEN-02 teen home; CB-TEEN-03 widgets/linked-teen-card (entities/companion barrel); CB-LOSS-03b care re-entry row (entities/loss)
   calendar: ['calendar', 'common', 'log', 'logPeriod', 'nav', 'vitals'], // vitals: the selected day's readings (DayVitals → entities/vital ReadingRow)
@@ -95,7 +95,7 @@ export const ROUTE_NAMESPACES = {
   logCustomize: ['common', 'logCustomize', 'logSheet'], // B-N3-04 /log/customize (the log sheet's gear; categoryLook comes via features/log-day)
   cycleSymptoms: ['common', 'cycle', 'logPeriod'], // B-N1-08 /cycle/symptoms (screen slice shares the editor)
   cycleSettings: ['common', 'me', 'profile', 'profileEdit'], // B-N1-09 /cycle/settings (copy lives under me.cycleSettings; profile = the health row labels, profileEdit = their QuickEditSheet)
-  profile: ['account', 'aiCredit', 'common', 'companions', 'me', 'nav', 'plus', 'profile', 'profileEdit', 'teen'], // B-N2-08: entities/plus (Me Plus card) carries the PlusFeatureGate copy; B-N4-04 entities/companion (Me row); CB-TEEN-04b entities/teen (teen's parent row)
+  profile: ['account', 'aiCredit', 'common', 'companions', 'me', 'nav', 'plus', 'profile', 'profileEdit', 'teen'], // B-N2-08: entities/plus (Me Plus card) carries the Plus lock copy; B-N4-04 entities/companion (Me row); CB-TEEN-04b entities/teen (teen's parent row)
   profileAccount: ['account', 'aiCredit', 'common', 'companions', 'me', 'nav', 'plus', 'profile', 'profileEdit', 'teen'], // B-N1-10 /profile/account (+ plus: same Me hub slice; CB-TEEN-04b teen)
   profileDevices: ['common', 'me'], // B-N10-07 /profile/devices
   profileBackup: ['account', 'common', 'me', 'profile'], // B-N10-07 /profile/backup (export hooks reuse me.privacy.mine copy); profile: T-M12-06 step-up sheet
@@ -191,7 +191,7 @@ export const ROUTE_NAMESPACES = {
   ivfMedForm: ['common', 'ivf', 'nav'], // CB-IVF-03 /ivf/meds/new, /ivf/meds/[id] (form, no nav; same screen slice as /ivf/meds)
   ivfCycle: ['common', 'ivf'], // CB-IVF-06b /ivf/cycle/new (setup) + /ivf/cycle (stage + dates editor); forms, no nav
   ivfTww: ['common', 'ivf'], // CB-IVF-05 /ivf/tww (nbl_IVF_TWW; back button, no nav — sensitive; «ثبت علائم» opens the global log sheet)
-  labs: ['aiCredit', 'aiGate', 'common', 'labs', 'plus'], // B-N6-07 /labs + /labs/new (Lab_Intro / Lab_Upload; back header, no nav; plus = PlusFeatureGate copy)
+  labs: ['aiCredit', 'aiGate', 'common', 'labs', 'plus'], // B-N6-07 /labs + /labs/new (Lab_Intro / Lab_Upload; back header, no nav; plus = Plus lock copy)
   labDetail: ['common', 'labs'], // B-N6-07 /labs/[id], /labs/[id]/{processing,verify}, /labs/[id]/markers/[mid] (Lab_Result / _Processing / _Verify / _Marker)
   analysis: ['analysis', 'common', 'nav', 'plus'], // B-N3-08 /analysis hub + /analysis/* stubs (one screen slice; PlusGate copy = plus.gate)
   analysisLabs: ['analysis', 'common', 'labs', 'nav', 'plus'], // B-N6-09 /analysis/labs (An_Labs rows: «مرجع: …» = labs.result.reference)
@@ -243,7 +243,7 @@ export const ROUTE_NAMESPACES = {
   assistant: ['aiCredit', 'assistant', 'common', 'nav'], // B-N7-07 /assistant (hub; bottom nav)
   assistantDept: ['common', 'assistant'], // B-N7-07 /assistant/[dept]
   assistantChat: ['aiCredit', 'aiGate', 'assistant', 'common', 'plus'], // B-N7-07 /assistant/chat/[id]; T-M10-29 fair-use cap
-  assistantSummary: ['common', 'assistant'], // B-N7-07 /assistant/chat/[id]/summary
+  assistantSummary: ['aiCredit', 'aiGate', 'assistant', 'common', 'plus'], // B-N7-07 /assistant/chat/[id]/summary; T-M13-17 the summary call runs behind the AI gate
   assistantHandoff: ['common', 'assistant', 'doctors'], // B-N7-07 /assistant/chat/[id]/handoff (own bookings use the doctors copy)
   assistantHistory: ['common', 'assistant', 'doctors'], // B-N7-07 /assistant/history
   assistantProfile: ['common', 'assistant'], // B-N7-07 /assistant/profile

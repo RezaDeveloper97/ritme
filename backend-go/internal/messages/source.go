@@ -33,6 +33,7 @@ import (
 	"github.com/ritme/backend-go/internal/messages/pregnancyalerts/inboxalerts"
 	"github.com/ritme/backend-go/internal/messages/store"
 	"github.com/ritme/backend-go/internal/platform/civildate"
+	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/pregnancy"
 	pstore "github.com/ritme/backend-go/internal/pregnancy/store"
 	pregv2 "github.com/ritme/backend-go/internal/pregnancy/v2"
@@ -69,7 +70,8 @@ type StoreSource struct {
 	engine        *legacy.Engine
 	states        state.UserStates // nil = CYCLE_ENGINE=v1
 	state         *engine.State
-	now           time.Time // the Plus tier's moment (fact registry)
+	now           time.Time   // the Plus tier's moment (fact registry)
+	clock         clock.Clock // the fallback clock when now is unset (nil = clock.Real)
 	factRow       *store.GetMessageFactProfileRow
 	factLoaded    bool
 	segs          SegmentResolver // T-M10-32: the saved admin segments (nil = the `segment` fact is empty)
@@ -101,9 +103,23 @@ func (s *StoreSource) Segments(ctx context.Context) ([]string, error) {
 	}
 	now := s.now
 	if now.IsZero() {
-		now = time.Now()
+		now = s.clockNow()
 	}
 	return s.segs.UserSegments(ctx, s.userID, now)
+}
+
+// WithClock sets the clock the source reads when no request time was set (WithNow): the request clock
+// (clock.FromContext), so a fixed or simulated time reaches every fact.
+func (s *StoreSource) WithClock(c clock.Clock) *StoreSource {
+	s.clock = c
+	return s
+}
+
+func (s *StoreSource) clockNow() time.Time {
+	if s.clock == nil {
+		return clock.Real{}.Now()
+	}
+	return s.clock.Now()
 }
 
 // NewStoreSource returns the source for userID; today is the request's Tehran day.
@@ -493,7 +509,7 @@ func (s *StoreSource) alertNow() time.Time {
 	if !s.now.IsZero() {
 		return s.now
 	}
-	if now := time.Now(); civildate.InTehran(now) == s.today {
+	if now := s.clockNow(); civildate.InTehran(now) == s.today {
 		return now
 	}
 	return s.today.TehranMidnight()

@@ -122,24 +122,6 @@ func (q *Queries) CountLabMarkers(ctx context.Context, arg CountLabMarkersParams
 	return count, err
 }
 
-const countLabReportsSince = `-- name: CountLabReportsSince :one
-SELECT COUNT(*) FROM ` + "`" + `lab_reports` + "`" + `
-WHERE user_id = ? AND source = 'upload' AND created_at >= ?
-`
-
-type CountLabReportsSinceParams struct {
-	UserID uint64
-	Since  sql.NullTime
-}
-
-// Uploads of the user since a time (kept for reads; the daily cap counts ai_usage_logs, CountLabExtractCallsSince).
-func (q *Queries) CountLabReportsSince(ctx context.Context, arg CountLabReportsSinceParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countLabReportsSince, arg.UserID, arg.Since)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const countLabUsers = `-- name: CountLabUsers :one
 SELECT COUNT(*) FROM ` + "`" + `users` + "`" + `
 `

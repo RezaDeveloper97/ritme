@@ -6,16 +6,19 @@ package healthlog_test
 // flow counts from birth + 42 days.
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log/slog"
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ritme/backend-go/internal/healthlog"
 	"github.com/ritme/backend-go/internal/messages/pregnancyalerts"
 	"github.com/ritme/backend-go/internal/messages/pregnancyalerts/inboxalerts"
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -402,4 +405,29 @@ func TestBridge_ConcurrentSavesNeverOverlap(t *testing.T) {
 		assert.True(t, prev.end.Date.Before(spans[i].start), "periods overlap: %+v", spans)
 	}
 	assert.Equal(t, []string{"2026-09-01 - - - bleeding_log 1"}, e.bridgeRows(t, uid), "ten adjacent days are one period")
+}
+
+// BE07-7: the legacy DELETE re-reads the day under the lock, so a flow written between its Find and its delete still
+// rebuilds the bleeding_log period (a stale `before` of "" would leave the period with no bleeding day behind it).
+func TestBridge_LegacyDeleteRereadsUnderLock(t *testing.T) {
+	e := setupLogs(t)
+	uid, tok := e.user(t, "09121002101", "")
+	e.withProfile(t, uid)
+	r := e.do(t, "PUT", "/api/v1/logs/days/2026-09-20", tok, "fa", `{"categories":{"bleeding":{"spotting":true}}}`)
+	require.Equal(t, 200, r.status, r.raw)
+
+	svc := healthlog.NewService(e.db)
+	stale, err := svc.Find(context.Background(), uid, "2026-09-20") // no flow yet
+	require.NoError(t, err)
+	require.NotNil(t, stale)
+
+	e.bleed(t, tok, "2026-09-20") // the concurrent write
+	require.Equal(t, []string{"2026-09-20 - - - bleeding_log 1"}, e.bridgeRows(t, uid))
+
+	require.NoError(t, svc.Delete(context.Background(), stale, time.Now()))
+	assert.Equal(t, []string{}, e.bridgeRows(t, uid))
+	assert.Equal(t, 0, e.count(t, `SELECT COUNT(*) FROM daily_health_logs WHERE user_id = ?`, uid))
+
+	// The day is already gone: a second delete of the same stale row is a no-op.
+	require.NoError(t, svc.Delete(context.Background(), stale, time.Now()))
 }

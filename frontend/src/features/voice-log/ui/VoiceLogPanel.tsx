@@ -72,9 +72,15 @@ export function VoiceLogPanel({ ai, manifest, date, categories, values, onManual
     );
   };
 
+  // The gate sheet took a 402/403 (subscription, credits, feature off): show nothing else, so no «ارسال
+  // نشد» card with a retry that would skip `guard()` (CLAUDE.md §11.5).
+  const onUploadError = (error: unknown) => {
+    if (ai.handleError(error)) upload.reset();
+  };
+
   const recorder = useVoiceRecorder((audio, durationMs) => {
     if (!manifest) return;
-    upload.mutate({ audio, durationMs, manifest }, { onSuccess: onAnswer, onError: ai.handleError });
+    upload.mutate({ audio, durationMs, manifest }, { onSuccess: onAnswer, onError: onUploadError });
   });
 
   // Another day picked in the strip: the last answer belonged to the previous one.
@@ -99,7 +105,8 @@ export function VoiceLogPanel({ ai, manifest, date, categories, values, onManual
   };
 
   const retryUpload = () => {
-    if (upload.variables) upload.mutate(upload.variables, { onSuccess: onAnswer, onError: ai.handleError });
+    if (!upload.variables || !ai.guard()) return;
+    upload.mutate(upload.variables, { onSuccess: onAnswer, onError: onUploadError });
   };
 
   const hint = upload.isPending

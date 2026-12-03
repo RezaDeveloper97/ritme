@@ -152,49 +152,6 @@ func (q *Queries) InsertClinicalConfigVersion(ctx context.Context, arg InsertCli
 	return result.LastInsertId()
 }
 
-const listApprovedClinicalConfigVersions = `-- name: ListApprovedClinicalConfigVersions :many
-
-SELECT config_key, version, value, effective_from FROM ` + "`" + `clinical_config_versions` + "`" + `
-WHERE status = 'approved' ORDER BY config_key, effective_from, version
-`
-
-type ListApprovedClinicalConfigVersionsRow struct {
-	ConfigKey     string
-	Version       uint32
-	Value         string
-	EffectiveFrom civildate.Date
-}
-
-// Versioned clinical thresholds & config with two medical approvals (bloom B-N9-11, migration 00063, D-88).
-// Every approved version (the internal/clinicalconfig snapshot; v1 is the code default and never stored).
-func (q *Queries) ListApprovedClinicalConfigVersions(ctx context.Context) ([]ListApprovedClinicalConfigVersionsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listApprovedClinicalConfigVersions)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListApprovedClinicalConfigVersionsRow{}
-	for rows.Next() {
-		var i ListApprovedClinicalConfigVersionsRow
-		if err := rows.Scan(
-			&i.ConfigKey,
-			&i.Version,
-			&i.Value,
-			&i.EffectiveFrom,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listClinicalConfigApprovals = `-- name: ListClinicalConfigApprovals :many
 SELECT ap.version_id, ap.admin_id, ap.created_at, a.name AS admin_name
 FROM ` + "`" + `clinical_config_approvals` + "`" + ` ap
@@ -238,6 +195,7 @@ func (q *Queries) ListClinicalConfigApprovals(ctx context.Context) ([]ListClinic
 }
 
 const listClinicalConfigVersions = `-- name: ListClinicalConfigVersions :many
+
 SELECT v.id, v.config_key, v.version, v.value, v.source, v.note, v.effective_from, v.status, v.proposed_by, v.decided_by, v.decided_at, v.created_at, v.updated_at, p.name AS proposer_name
 FROM ` + "`" + `clinical_config_versions` + "`" + ` v
 LEFT JOIN ` + "`" + `admins` + "`" + ` p ON p.id = v.proposed_by
@@ -261,6 +219,8 @@ type ListClinicalConfigVersionsRow struct {
 	ProposerName  sql.NullString
 }
 
+// Versioned clinical thresholds & config (bloom B-N9-11, migration 00063, D-88): one clinical approval publishes a
+// proposal (D-215).
 func (q *Queries) ListClinicalConfigVersions(ctx context.Context) ([]ListClinicalConfigVersionsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listClinicalConfigVersions)
 	if err != nil {

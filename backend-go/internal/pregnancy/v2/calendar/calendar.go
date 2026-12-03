@@ -148,15 +148,17 @@ type ItemState struct {
 // ResolveItem computes a care item's window, state and suggested date. A linked visit with stage
 // done|result makes the item done; any other linked (non-cancelled) visit makes it booked. The
 // suggested date (to_book only) is the window start, or today when the window is already open;
-// none once the window has ended.
+// none once the window has ended. Visits dated before the current pregnancy's start belong to an
+// earlier pregnancy and are ignored (audit 2026-12 BE05-3).
 func ResolveItem(weekFrom, weekTo int, key string, visits []Visit, d v2.Dating) ItemState {
 	from, _ := d.WeekRange(max(1, weekFrom))
 	_, to := d.WeekRange(max(weekFrom, weekTo))
 	st := ItemState{State: StateToBook, From: from, To: to}
+	start := d.Start()
 	var done, next, last *Visit
 	for i := range visits {
 		v := &visits[i]
-		if key == "" || v.CareItemKey != key {
+		if key == "" || v.CareItemKey != key || v.Date.Before(start) {
 			continue
 		}
 		if (v.Stage == "done" || v.Stage == "result") && done == nil {

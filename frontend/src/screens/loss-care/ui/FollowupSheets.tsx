@@ -156,6 +156,10 @@ export function VisitSheet({ visit, onClose }: { visit: LossFollowup['visit']; o
   const booked = visit.appointment ? splitWallClock(visit.appointment.scheduledAt) : null;
   const day = useFutureDay(booked?.day ?? visit.suggestedOn, locale);
   const [time, setTime] = useState<string | null>(booked?.time ?? null);
+  // Today is not "past" by date, but today at a time that already went by is.
+  const now = new Date();
+  const nowClock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const timePassed = !!day.picked && !!time && !day.past && diffInDays(day.picked, today()) === 0 && time < nowClock;
   const times: string[] = booked && !VISIT_TIMES.includes(booked.time as never) ? [booked.time, ...VISIT_TIMES] : [...VISIT_TIMES];
   const error = save.isError ? (lossFieldError(save.error) ?? getApiSaveErrorMessage(save.error, tc('saveError'))) : null;
   return (
@@ -168,7 +172,7 @@ export function VisitSheet({ visit, onClose }: { visit: LossFollowup['visit']; o
         <div className="lsc-sheet-btns">
           <PrimaryButton
             loading={save.isPending}
-            disabled={!day.picked || day.past || !time}
+            disabled={!day.picked || day.past || timePassed || !time}
             {...pilot('loss.visit-save')}
             onClick={() =>
               day.picked && time && save.mutate({ visitAt: visitAt(toApiDate(day.picked), time) }, { onSuccess: onClose })
@@ -190,7 +194,7 @@ export function VisitSheet({ visit, onClose }: { visit: LossFollowup['visit']; o
             </PillChip>
           ))}
         </ChipGroup>
-        <SheetError message={day.past ? t('timePast') : error} />
+        <SheetError message={day.past || timePassed ? t('timePast') : error} />
         {booked ? (
           <SecondaryButton
             variant="text"

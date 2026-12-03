@@ -160,8 +160,8 @@ interface MonthNavProps {
 function MonthNav({ label, isRtl, onPrev, onNext, onJump, fullMonth, onToggle, toggleLabel, jumpLabel, prevMonthLabel, nextMonthLabel }: MonthNavProps) {
   return (
     <div className="cal-nav">
-      {/* First child → RIGHT in RTL = previous month; label follows the action. */}
-      <button className="iconbtn" onClick={isRtl ? onPrev : onNext} aria-label={isRtl ? prevMonthLabel : nextMonthLabel} {...pilot(isRtl ? 'calendar.month-prev' : 'calendar.month-next')}>
+      {/* First child (RIGHT in RTL, LEFT in LTR) = previous month. */}
+      <button className="iconbtn" onClick={onPrev} aria-label={prevMonthLabel} {...pilot('calendar.month-prev')}>
         <Icon name={isRtl ? 'chevronRight' : 'chevronLeft'} size={20} />
       </button>
 
@@ -182,8 +182,8 @@ function MonthNav({ label, isRtl, onPrev, onNext, onJump, fullMonth, onToggle, t
         </button>
       </div>
 
-      {/* Last child → LEFT in RTL = next month; label follows the action. */}
-      <button className="iconbtn" onClick={isRtl ? onNext : onPrev} aria-label={isRtl ? nextMonthLabel : prevMonthLabel} {...pilot(isRtl ? 'calendar.month-next' : 'calendar.month-prev')}>
+      {/* Last child (LEFT in RTL, RIGHT in LTR) = next month. */}
+      <button className="iconbtn" onClick={onNext} aria-label={nextMonthLabel} {...pilot('calendar.month-next')}>
         <Icon name={isRtl ? 'chevronLeft' : 'chevronRight'} size={20} />
       </button>
     </div>
@@ -215,11 +215,11 @@ function MonthYearPicker({ t, locale, isRtl, open, onClose, year, month, onPick,
     // content that should size to itself rather than scroll (see AppSheet).
     <AppSheet open={open} onClose={onClose} size="half">
       <div className="cal-pick-head">
-        {/* First child → RIGHT in RTL = previous year */}
+        {/* First child (RIGHT in RTL, LEFT in LTR) = previous year */}
         <button
           className="iconbtn"
-          onClick={() => setBrowseYear((y) => y + (isRtl ? -1 : 1))}
-          aria-label={isRtl ? 'سال قبل' : 'Next year'}
+          onClick={() => setBrowseYear((y) => y - 1)}
+          aria-label={t('prevYear')}
         >
           <Icon name={isRtl ? 'chevronRight' : 'chevronLeft'} size={20} />
         </button>
@@ -228,8 +228,8 @@ function MonthYearPicker({ t, locale, isRtl, open, onClose, year, month, onPick,
         </div>
         <button
           className="iconbtn"
-          onClick={() => setBrowseYear((y) => y + (isRtl ? 1 : -1))}
-          aria-label={isRtl ? 'سال بعد' : 'Previous year'}
+          onClick={() => setBrowseYear((y) => y + 1)}
+          aria-label={t('nextYear')}
         >
           <Icon name={isRtl ? 'chevronLeft' : 'chevronRight'} size={20} />
         </button>
@@ -944,8 +944,8 @@ export function CalendarPage() {
         <div className="sec-tight">
           <div className="card pad-card cal-day-panel" aria-live="polite">
             <section className="cal-day-group">
-              {/* Tiles are the fallback only once the day query has settled with no rich
-                  card — they don't flash in and get swapped out while it's still loading. */}
+              {/* Phase tiles always render here (showTiles defaults to true); the rich
+                  day cards below are separate and load on their own. */}
               <DayDetail t={t} locale={locale} selectedDate={selectedDate} calc={selectedCalc} marker={selectedMarker} />
             </section>
 

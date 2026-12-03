@@ -21,7 +21,6 @@ type Querier interface {
 	// Pregnancy loss path (CB-LOSS-01, goose 00028): /api/v1/loss*, Go only. Every statement is scoped by user_id.
 	// The user's newest loss event (the one the follow-up screens work on).
 	GetLatestLoss(ctx context.Context, userID uint64) (PregnancyLoss, error)
-	HasLoss(ctx context.Context, userID uint64) (bool, error)
 	InsertLoss(ctx context.Context, arg InsertLossParams) (int64, error)
 	// The loss's mood check-ins on or after date_from, newest first.
 	ListLossMoodsSince(ctx context.Context, arg ListLossMoodsSinceParams) ([]ListLossMoodsSinceRow, error)

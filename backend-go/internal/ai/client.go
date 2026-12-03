@@ -195,11 +195,6 @@ func NewClientWith(o Options) *Client {
 	return c
 }
 
-// NewClient wires a speech + parse client (B-N3-05 tests; production code uses New).
-func NewClient(provider string, t Transcriber, p LogParser, rec Recorder) *Client {
-	return NewClientWith(Options{Provider: provider, Transcriber: t, LogParser: p, Recorder: rec})
-}
-
 // Provider is the configured provider id ("fake", "gemini"); "" for a nil client.
 func (c *Client) Provider() string {
 	if c == nil {

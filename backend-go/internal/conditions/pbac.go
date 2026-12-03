@@ -66,9 +66,10 @@ func (d PBACDay) Score() int {
 	return s
 }
 
-// Logged reports whether the day has anything in the chart.
+// Logged reports whether the day has anything in the chart. A «no clots» chip alone (it can come from the main daily
+// log on any day) is not bleeding, so it neither counts as a logged day nor extends the period.
 func (d PBACDay) Logged() bool {
-	return d.Light > 0 || d.Medium > 0 || d.Heavy > 0 || d.Flooding || d.Clots != nil
+	return d.Light > 0 || d.Medium > 0 || d.Heavy > 0 || d.Flooding || (d.Clots != nil && *d.Clots != ClotNone)
 }
 
 // PBACPeriod is the period the day belongs to.

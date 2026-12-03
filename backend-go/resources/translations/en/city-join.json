@@ -257,7 +257,6 @@
         "hint": "We will let you know by SMS after approval."
       }
     },
-    "statusNeedsInfo": "More information needed",
     "statusRejected": "Not approved",
     "statusApproved": "Approved",
     "reviewNote": "Note from the Ritme team",

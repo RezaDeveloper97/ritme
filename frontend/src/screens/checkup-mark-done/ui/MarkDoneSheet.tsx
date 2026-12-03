@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 
 import {
   CHECKUP_ATTACHMENT_IMAGE_TYPES,
@@ -153,12 +153,18 @@ function MarkDoneForm({ detail, record }: { detail: CheckupDetail; record: Check
   const update = useUpdateCheckupRecord();
   const saving = create.isPending || update.isPending;
 
-  const existingUrl = useMemo(
-    () =>
-      existing.data && isCheckupAttachmentImage(existing.data.blob.type) ? URL.createObjectURL(existing.data.blob) : null,
-    [existing.data],
-  );
-  useEffect(() => () => void (existingUrl && URL.revokeObjectURL(existingUrl)), [existingUrl]);
+  // Created in an effect (not during render) so every URL has exactly one cleanup.
+  const [existingUrl, setExistingUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const blob = existing.data?.blob;
+    if (!blob || !isCheckupAttachmentImage(blob.type)) {
+      setExistingUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    setExistingUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [existing.data]);
   useEffect(() => () => void (picked?.url && URL.revokeObjectURL(picked.url)), [picked]);
 
   const date = (d: string) => formatLongDate(fromApiDate(d), locale);

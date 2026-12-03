@@ -14,8 +14,6 @@ import (
 type Querier interface {
 	// DAU and logging users per day in [from_day, to_day].
 	CountActiveUsersByDay(ctx context.Context, arg CountActiveUsersByDayParams) ([]CountActiveUsersByDayRow, error)
-	// Distinct users with a session or a log in [from_day, to_day] (A-06 "active user", sessions and logs part).
-	CountDistinctActiveUsers(ctx context.Context, arg CountDistinctActiveUsersParams) (int64, error)
 	// MAU: distinct users with at least one session in [from_day, to_day].
 	CountDistinctSessionUsers(ctx context.Context, arg CountDistinctSessionUsersParams) (int64, error)
 	// Confidence × data_quality of the active users snapshotted on one day (A-06).
@@ -43,7 +41,6 @@ type Querier interface {
 	LatestEngineSnapshotDay(ctx context.Context, toDay civildate.Date) (civildate.Date, error)
 	// Retention cohorts: the activity days of the users who signed up since from_at, up to 62 days after the signup day.
 	ListCohortActivityDays(ctx context.Context, fromAt sql.NullTime) ([]ListCohortActivityDaysRow, error)
-	ListEnabledMetricAlertRules(ctx context.Context) ([]MetricAlertRule, error)
 	// Message CTR per rule version from the daily rollup (T-M10-06) in [since_day, until_day].
 	ListMessageVersionCTR(ctx context.Context, arg ListMessageVersionCTRParams) ([]ListMessageVersionCTRRow, error)
 	// Shown / clicked per rule version and day from the daily rollup (T-M10-06) in [since_day, until_day].
@@ -65,8 +62,6 @@ type Querier interface {
 	// Activation funnel: one row per user who signed up (= verified the OTP) in [from_at, to_at), with the server facts
 	// of each step. Day offsets are user-local activity days minus the Tehran signup day.
 	ListSignupFacts(ctx context.Context, arg ListSignupFactsParams) ([]ListSignupFactsRow, error)
-	// One user's days in [from_day, to_day] (the activity projection, T-M10-32).
-	ListUserActivityDays(ctx context.Context, arg ListUserActivityDaysParams) ([]ListUserActivityDaysRow, error)
 	// requires_user_input episodes: the snapshots in [from_day, to_day] of every user who had a warning of rui_mask in
 	// [rui_from_day, rui_to_day], in (user, day) order.
 	ListUserInputSnapshots(ctx context.Context, arg ListUserInputSnapshotsParams) ([]ListUserInputSnapshotsRow, error)
@@ -84,7 +79,6 @@ type Querier interface {
 	SumPlusRevenue(ctx context.Context, arg SumPlusRevenueParams) (SumPlusRevenueRow, error)
 	// The admin edit (T-M10-31): threshold and enabled only.
 	UpdateMetricAlertRuleSettings(ctx context.Context, arg UpdateMetricAlertRuleSettingsParams) (int64, error)
-	UpsertMetricAlertRule(ctx context.Context, arg UpsertMetricAlertRuleParams) error
 }
 
 var _ Querier = (*Queries)(nil)

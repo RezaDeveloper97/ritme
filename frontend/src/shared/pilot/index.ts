@@ -40,6 +40,7 @@ export {
   parseTargetId,
   pilot,
   PILOT_ATTR,
+  PILOT_EMPTY_ATTR,
   PILOT_KIND_ATTR,
   PILOT_OPTION_ATTR,
   pilotOption,

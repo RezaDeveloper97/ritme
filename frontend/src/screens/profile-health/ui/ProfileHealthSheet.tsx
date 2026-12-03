@@ -11,7 +11,7 @@ import {
 } from '@/features/edit-profile';
 import { getApiErrorMessage } from '@/shared/api';
 import type { Locale } from '@/shared/i18n';
-import { type DateParts, toApiDate, today, toParts, todayParts } from '@/shared/lib/date';
+import { type DateParts, fromApiDate, toApiDate, today, toParts, todayParts } from '@/shared/lib/date';
 import { closeSheet } from '@/shared/sheet';
 import { pilot } from '@/shared/pilot';
 import { WheelPicker } from '@/shared/ui';
@@ -98,7 +98,7 @@ function HealthForm({ profile }: { profile: UserProfile }) {
   const [lastPeriod, setLastPeriod] = useState<DateParts>(() =>
     // The API stores Gregorian ISO; the user edits in the calendar their locale
     // reads — Jalali for fa, Gregorian for en (§7).
-    health?.lastPeriodStart ? toParts(new Date(health.lastPeriodStart), loc) : todayParts(loc),
+    health?.lastPeriodStart ? toParts(fromApiDate(health.lastPeriodStart), loc) : todayParts(loc),
   );
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -203,12 +203,17 @@ function HealthForm({ profile }: { profile: UserProfile }) {
 /** Editor for cycle & health settings: cycle/period length, last period start. */
 export function ProfileHealthSheet() {
   const t = useTranslations('profileEdit');
-  const { data: profile } = useUserProfile();
+  const { data: profile, isError, refetch } = useUserProfile();
 
   if (!profile) {
     return (
       <div className="prof-edit-loading">
-        <p className="prof-edit-loading-t">{t('loading')}</p>
+        <p className="prof-edit-loading-t">{isError ? t('loadFailed') : t('loading')}</p>
+        {isError && (
+          <button type="button" className="chip" onClick={() => void refetch()}>
+            {t('retry')}
+          </button>
+        )}
       </div>
     );
   }

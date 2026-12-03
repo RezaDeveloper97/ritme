@@ -111,6 +111,8 @@ func (s *Service) Today(ctx context.Context, userID uint64, now time.Time, l Lan
 		AlertsSince: sql.NullTime{Time: AlertsSince(today), Valid: true},
 		Now:         sql.NullTime{Time: now.In(civildate.Tehran), Valid: true},
 		CurrentWeek: wk(cur),
+		// Visits before this pregnancy's start belong to an earlier one (calendar.ResolveItem).
+		PregnancyStart: sql.NullTime{Time: d.Start().TehranMidnight(), Valid: true},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("pregnancy v2: today extras: %w", err)

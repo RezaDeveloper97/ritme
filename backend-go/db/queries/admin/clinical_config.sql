@@ -1,9 +1,5 @@
--- Versioned clinical thresholds & config with two medical approvals (bloom B-N9-11, migration 00063, D-88).
-
--- name: ListApprovedClinicalConfigVersions :many
--- Every approved version (the internal/clinicalconfig snapshot; v1 is the code default and never stored).
-SELECT config_key, version, value, effective_from FROM `clinical_config_versions`
-WHERE status = 'approved' ORDER BY config_key, effective_from, version;
+-- Versioned clinical thresholds & config (bloom B-N9-11, migration 00063, D-88): one clinical approval publishes a
+-- proposal (D-215).
 
 -- name: ListClinicalConfigVersions :many
 SELECT v.*, p.name AS proposer_name

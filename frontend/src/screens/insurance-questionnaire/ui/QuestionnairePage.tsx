@@ -241,12 +241,14 @@ function Editor({ q, onLeave, onConfirmed }: { q: InsuranceQuestionnaire; onLeav
 
   const persist = async (): Promise<boolean> => {
     if (!dirty.current) return true;
+    // Cleared before the await: an answer tapped while the PUT is in flight sets it again and is sent next time.
+    dirty.current = false;
     try {
       await update.mutateAsync({ answers, explanation: explanation.trim() === '' ? null : explanation });
-      dirty.current = false;
       setFailed(false);
       return true;
     } catch {
+      dirty.current = true;
       setFailed(true);
       return false;
     }
@@ -430,7 +432,8 @@ export function InsuranceQuestionnairePage() {
   const t = useTranslations('insurance');
   const router = useRouter();
   const list = useQuestionnaires();
-  const active = list.data?.find((x) => x.status === 'draft' || x.status === 'confirmed') ?? null;
+  // A new round (draft) wins over an older confirmed one, whatever order the server lists them in.
+  const active = list.data?.find((x) => x.status === 'draft') ?? list.data?.find((x) => x.status === 'confirmed') ?? null;
 
   let body;
   let header = true;

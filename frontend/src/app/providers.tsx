@@ -6,6 +6,8 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { track } from '@/shared/analytics';
 import { reportApiFailure } from '@/shared/api';
 
+import { clearCacheOnSessionEnd } from './session-cache';
+
 /**
  * Client-side providers. Server state lives in TanStack Query — never copied
  * into Zustand or useState (CLAUDE.md §8). The QueryClient is created once per
@@ -30,6 +32,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
   useEffect(() => {
     track({ name: 'app_open' });
   }, []);
+
+  useEffect(() => clearCacheOnSessionEnd(queryClient), [queryClient]);
 
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }

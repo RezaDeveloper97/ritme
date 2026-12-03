@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -221,6 +222,14 @@ func TestAudit_RowsFromModulesAndFilters(t *testing.T) {
 	assert.Contains(t, res.Header.Get("Content-Type"), "text/csv")
 	assert.Contains(t, string(body), "user.block")
 	assert.Equal(t, 1, e.Int(`SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'audit_log.export'`))
+	assert.Empty(t, res.Header.Get("X-Truncated"), "everything fitted")
+	// BE01-17: a file cut at the cap says so.
+	restore := rbac.SetExportMaxRows(1)
+	cut := super.Get("/audit-logs/export")
+	restore()
+	require.Equal(t, 200, cut.Status)
+	assert.Equal(t, 1, strings.Count(strings.TrimSpace(string(cut.Raw)), "\n"), "header + one row")
+	assert.Equal(t, "1", cut.Header.Get("X-Truncated"))
 	// product manager-like roles without export: support has neither audit nor export.
 	assert.Equal(t, 403, e.As(supportID).Get("/audit-logs/export").Status)
 }

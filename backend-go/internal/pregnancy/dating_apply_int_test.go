@@ -13,7 +13,7 @@ import (
 )
 
 // D-169: a scan saved by the rule keeps the LMP dating when the discrepancy is within the band's limit and replaces it
-// when it is more; the explicit path always dates by the scan.
+// when it is more.
 func TestApplyUltrasoundDatingByRule(t *testing.T) {
 	_, q, uid := setup(t)
 	clinicalconfig.Reset()
@@ -37,10 +37,4 @@ func TestApplyUltrasoundDatingByRule(t *testing.T) {
 	assert.Equal(t, "ultrasound", p.AgeSource.String)
 	assert.Equal(t, "high", p.ConfidenceLevel.String)
 	assert.Equal(t, "2027-04-01", p.EstimatedDueDate.Date.String(), "2026-09-01 − 68 + 280")
-
-	// The explicit path (a basis the user chose) dates by the scan whatever the discrepancy.
-	p, err = ApplyUltrasoundDating(ctx, q, uid, UltrasoundDating{ScanDate: scan, Weeks: 8, Days: 6}, t0)
-	require.NoError(t, err)
-	assert.Equal(t, "ultrasound", p.AgeSource.String)
-	assert.Equal(t, "2027-04-07", p.EstimatedDueDate.Date.String())
 }

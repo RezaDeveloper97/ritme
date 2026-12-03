@@ -23,24 +23,6 @@ export type CycleDayMarker = 'period' | 'fertile' | 'ovulation' | 'pms';
  */
 export type FertileLevel = 1 | 2 | 3 | 4;
 
-/** The parameters that define a user's cycle. Gregorian at this boundary (§7). */
-export interface CycleConfig {
-  /** First day of the current/reference period (day 1 of the cycle). */
-  startDate: Date;
-  /** Average full cycle length in days (period start → next period start). */
-  cycleLength: number;
-  /** Average number of bleeding days. */
-  periodLength: number;
-}
-
-/** What a single calendar day means within the cycle. */
-export interface CycleDayInfo {
-  /** 1-based day number within the cycle (1 … cycleLength). */
-  cycleDay: number;
-  phase: CyclePhase;
-  pregnancyChance: PregnancyChance;
-}
-
 /**
  * A phase/symptom-driven tip for the day, already localized by the backend.
  * `type` is a stable category code (`nutrition`, `sleep`, …) the UI maps to an

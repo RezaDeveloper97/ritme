@@ -3,6 +3,7 @@ package insights
 import (
 	"math"
 
+	"github.com/ritme/backend-go/internal/cycle/engine"
 	"github.com/ritme/backend-go/internal/cycle/metrics"
 	"github.com/ritme/backend-go/internal/cycle/model"
 	hlmodel "github.com/ritme/backend-go/internal/healthlog/model"
@@ -206,10 +207,10 @@ func BuildPattern(histories []model.History, profile *model.Profile, logs map[ci
 		PeriodLength:  max(1, m.EffectivePeriodDuration),
 		Groups:        map[string][]SymptomPattern{},
 	}
-	if v := median(lengths); v != nil {
+	if v := engine.MedianOf(lengths); v != nil {
 		out.CycleLength = *v
 	}
-	if v := median(bleeds); v != nil {
+	if v := engine.MedianOf(bleeds); v != nil {
 		out.PeriodLength = *v
 	}
 	out.OvulationDay = max(1, out.CycleLength-lutealDays)

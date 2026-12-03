@@ -128,9 +128,6 @@ func (d Date) ISOWeekday() int {
 	return 7
 }
 
-// DayOfYear is Carbon dayOfYear (1-based: 1 January = 1).
-func (d Date) DayOfYear() int { return d.utc().YearDay() }
-
 // StartOfWeek is the Saturday on or before d (Carbon startOfWeek(Carbon::SATURDAY)).
 func (d Date) StartOfWeek() Date {
 	back := (int(d.Weekday()) - int(time.Saturday) + 7) % 7

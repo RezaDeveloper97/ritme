@@ -37,14 +37,6 @@ type Quota struct {
 	FairUse int
 }
 
-// Cap is the most uses of one month: Limit, else FairUse; 0 = no cap.
-func (q Quota) Cap() int {
-	if q.Limit > 0 {
-		return q.Limit
-	}
-	return q.FairUse
-}
-
 var (
 	unlimited = Quota{Enabled: true}
 	locked    = Quota{}
@@ -113,9 +105,6 @@ type Entitlement struct {
 	// feature answers politely instead of with the paywall (the assistant's in-chat message, A-04).
 	FairUse bool
 }
-
-// AtFairUseCap reports whether e is an unlimited allowance whose fair-use cap is spent this month.
-func (e Entitlement) AtFairUseCap() bool { return e.FairUse && !e.Allowed }
 
 // ResolveOne applies tier's allowance to this month's usage of one feature.
 func ResolveOne(t Tier, d Definition, used int) Entitlement {

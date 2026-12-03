@@ -85,13 +85,15 @@ export function TimeSheet({
   const [minuteIndex, setMinuteIndex] = useState(
     match ? Math.min(MINUTES.length - 1, Math.round(Number(match[2]) / 5)) : 0,
   );
+  // The wheels step by 5 minutes: an untouched pick keeps the exact stored time.
+  const [moved, setMoved] = useState(false);
   return (
     <AppSheet
       open
       onClose={onClose}
       size="half"
       title={title}
-      footer={<Footer onCancel={onClose} onDone={() => onPick(`${pad(hour)}:${pad(MINUTES[minuteIndex] ?? 0)}`)} />}
+      footer={<Footer onCancel={onClose} onDone={() => onPick(moved || !match ? `${pad(hour)}:${pad(MINUTES[minuteIndex] ?? 0)}` : value)} />}
     >
       {/* Clock digits read left-to-right in every locale. */}
       <div className="ivfm-wheels" dir="ltr">
@@ -99,7 +101,10 @@ export function TimeSheet({
           id="ivfc-time-hour"
           items={HOURS.map((h) => formatNumber(pad(h), locale))}
           selectedIndex={hour}
-          onChange={setHour}
+          onChange={(h) => {
+            setMoved(true);
+            setHour(h);
+          }}
           pilot={pilot('ivf.time-hour', 'wheel')}
           pilotValues={HOURS.map(pad)}
         />
@@ -110,7 +115,10 @@ export function TimeSheet({
           id="ivfc-time-minute"
           items={MINUTES.map((m) => formatNumber(pad(m), locale))}
           selectedIndex={minuteIndex}
-          onChange={setMinuteIndex}
+          onChange={(m) => {
+            setMoved(true);
+            setMinuteIndex(m);
+          }}
           pilot={pilot('ivf.time-minute', 'wheel')}
           pilotValues={MINUTES.map(pad)}
         />

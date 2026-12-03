@@ -290,9 +290,9 @@ func (s *Store) MoveBooking(ctx context.Context, id uint64, from, to string, not
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE city_service_bookings SET status = ?, status_note = ?, updated_at = ?,
 			confirmed_at = IF(? = 'confirmed', ?, confirmed_at),
-			cancelled_at = IF(? = 'cancelled', ?, cancelled_at), cancelled_by = IF(? = 'cancelled', 'admin', cancelled_by),
+			cancelled_at = IF(? = 'cancelled', ?, cancelled_at), cancelled_by = IF(? = 'cancelled', ?, cancelled_by),
 			completed_at = IF(? = 'completed', ?, completed_at)
-			WHERE id = ? AND status = ?`, to, note, now, to, now, to, now, to, to, now, id, from)
+			WHERE id = ? AND status = ?`, to, note, now, to, now, to, now, to, CancelledByAdmin, to, now, id, from)
 		if err != nil {
 			return err
 		}

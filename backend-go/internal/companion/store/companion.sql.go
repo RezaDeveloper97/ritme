@@ -14,31 +14,6 @@ import (
 	"github.com/ritme/backend-go/db"
 )
 
-const activateCompanion = `-- name: ActivateCompanion :execrows
-UPDATE ` + "`" + `companions` + "`" + `
-SET companion_user_id = ?, status = 'active', accepted_at = ?, updated_at = ?
-WHERE id = ? AND status = 'invited'
-`
-
-type ActivateCompanionParams struct {
-	CompanionUserID sql.NullInt64
-	Now             sql.NullTime
-	ID              uint64
-}
-
-func (q *Queries) ActivateCompanion(ctx context.Context, arg ActivateCompanionParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, activateCompanion,
-		arg.CompanionUserID,
-		arg.Now,
-		arg.Now,
-		arg.ID,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
 const addFamilyChild = `-- name: AddFamilyChild :exec
 INSERT IGNORE INTO ` + "`" + `family_children` + "`" + ` (family_id, child_id, created_at, updated_at)
 VALUES (?, ?, ?, ?)
@@ -262,35 +237,6 @@ WHERE c.owner_id = ? AND n.` + "`" + `type` + "`" + ` = 'companion'
 func (q *Queries) DeletePregnancyNoticesForOwner(ctx context.Context, ownerID uint64) error {
 	_, err := q.db.ExecContext(ctx, deletePregnancyNoticesForOwner, ownerID)
 	return err
-}
-
-const getAccess = `-- name: GetAccess :one
-SELECT c.id AS companion_id, c.type, g.level FROM ` + "`" + `companions` + "`" + ` c
-JOIN ` + "`" + `companion_grants` + "`" + ` g ON g.companion_id = c.id AND g.section = ?
-WHERE c.owner_id = ? AND c.companion_user_id = ? AND c.status = 'active'
-ORDER BY c.id
-LIMIT 1
-`
-
-type GetAccessParams struct {
-	Section  string
-	OwnerID  uint64
-	ViewerID sql.NullInt64
-}
-
-type GetAccessRow struct {
-	CompanionID uint64
-	Type        string
-	Level       string
-}
-
-// The viewer's level on one section of the owner's data through an active link (no row = none), with the link type
-// (Go refuses a section the type may not hold — CB-TEEN-01 parent links).
-func (q *Queries) GetAccess(ctx context.Context, arg GetAccessParams) (GetAccessRow, error) {
-	row := q.db.QueryRowContext(ctx, getAccess, arg.Section, arg.OwnerID, arg.ViewerID)
-	var i GetAccessRow
-	err := row.Scan(&i.CompanionID, &i.Type, &i.Level)
-	return i, err
 }
 
 const getCompanion = `-- name: GetCompanion :one
@@ -781,56 +727,6 @@ func (q *Queries) ListOpenInvitesForOwner(ctx context.Context, arg ListOpenInvit
 	return items, nil
 }
 
-const listOwnerAudit = `-- name: ListOwnerAudit :many
-SELECT id, owner_id, actor_id, companion_id, section, action, created_at, subject_type, subject_id, diff_json, payload_sealed, payload_key_id, undo_deadline, undone_at, undone_by, proposal_id FROM ` + "`" + `companion_audit_logs` + "`" + ` WHERE owner_id = ? ORDER BY id DESC LIMIT ?
-`
-
-type ListOwnerAuditParams struct {
-	OwnerID uint64
-	Limit   int32
-}
-
-// The owner's audit trail, newest first.
-func (q *Queries) ListOwnerAudit(ctx context.Context, arg ListOwnerAuditParams) ([]CompanionAuditLog, error) {
-	rows, err := q.db.QueryContext(ctx, listOwnerAudit, arg.OwnerID, arg.Limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []CompanionAuditLog{}
-	for rows.Next() {
-		var i CompanionAuditLog
-		if err := rows.Scan(
-			&i.ID,
-			&i.OwnerID,
-			&i.ActorID,
-			&i.CompanionID,
-			&i.Section,
-			&i.Action,
-			&i.CreatedAt,
-			&i.SubjectType,
-			&i.SubjectID,
-			&i.DiffJson,
-			&i.PayloadSealed,
-			&i.PayloadKeyID,
-			&i.UndoDeadline,
-			&i.UndoneAt,
-			&i.UndoneBy,
-			&i.ProposalID,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listOwnerCompanions = `-- name: ListOwnerCompanions :many
 SELECT id, owner_id, companion_user_id, type, status, display_name, invited_at, accepted_at, revoked_at, revoked_by, created_at, updated_at, role, template, expires_at, urgent_sms, owner_confirmed_at, share_pain, share_mood, share_energy, share_sleep, action_prefs, goal, share_period_days FROM ` + "`" + `companions` + "`" + ` WHERE owner_id = ? AND status <> 'revoked' ORDER BY id
 `
@@ -909,49 +805,6 @@ func (q *Queries) ListOwnerGrants(ctx context.Context, ownerID uint64) ([]Compan
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ModeEpoch,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listUserFamilies = `-- name: ListUserFamilies :many
-SELECT f.id, f.owner_id, f.spouse_user_id, f.companion_id, f.created_at, f.updated_at FROM ` + "`" + `families` + "`" + ` f
-JOIN ` + "`" + `companions` + "`" + ` c ON c.id = f.companion_id
-WHERE (f.owner_id = ? OR f.spouse_user_id = ?) AND c.status = 'active'
-ORDER BY f.id
-`
-
-type ListUserFamiliesParams struct {
-	OwnerID      uint64
-	SpouseUserID sql.NullInt64
-}
-
-// Families the user belongs to (as owner or as accepted spouse) through an active spouse link.
-func (q *Queries) ListUserFamilies(ctx context.Context, arg ListUserFamiliesParams) ([]Family, error) {
-	rows, err := q.db.QueryContext(ctx, listUserFamilies, arg.OwnerID, arg.SpouseUserID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Family{}
-	for rows.Next() {
-		var i Family
-		if err := rows.Scan(
-			&i.ID,
-			&i.OwnerID,
-			&i.SpouseUserID,
-			&i.CompanionID,
-			&i.CreatedAt,
-			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1102,28 +955,4 @@ func (q *Queries) UpdateCompanionPreferences(ctx context.Context, arg UpdateComp
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const upsertGrant = `-- name: UpsertGrant :exec
-INSERT INTO ` + "`" + `companion_grants` + "`" + ` (companion_id, section, level, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?)
-ON DUPLICATE KEY UPDATE level = VALUES(level), updated_at = VALUES(updated_at)
-`
-
-type UpsertGrantParams struct {
-	CompanionID uint64
-	Section     string
-	Level       string
-	Now         sql.NullTime
-}
-
-func (q *Queries) UpsertGrant(ctx context.Context, arg UpsertGrantParams) error {
-	_, err := q.db.ExecContext(ctx, upsertGrant,
-		arg.CompanionID,
-		arg.Section,
-		arg.Level,
-		arg.Now,
-		arg.Now,
-	)
-	return err
 }

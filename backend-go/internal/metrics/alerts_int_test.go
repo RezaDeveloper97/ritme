@@ -80,6 +80,14 @@ func TestAlerts_CTRDropPerVersionAndMinVolume(t *testing.T) {
 	assert.Equal(t, 1, openCount(e, metrics.RuleCTR))
 	assert.Equal(t, "r1v1", e.String("SELECT subject FROM metric_alerts WHERE state = 'open'"))
 
+	// BE13-5: a day with no event rows at all (pipeline down) is unknown — the alert stays open.
+	require.NoError(t, svc.EvaluateAlerts(t.Context(), now.AddDate(0, 0, 2)))
+	assert.Equal(t, 1, openCount(e, metrics.RuleCTR))
+	// Same when yesterday's only rows are under min_volume.
+	row("2026-10-11", 2, 1, 100, 10)
+	require.NoError(t, svc.EvaluateAlerts(t.Context(), now.AddDate(0, 0, 1)))
+	assert.Equal(t, 1, openCount(e, metrics.RuleCTR))
+
 	// Recovery: a later day back at 10 % resolves it.
 	row("2026-10-11", 1, 1, 1000, 100)
 	require.NoError(t, svc.EvaluateAlerts(t.Context(), now.AddDate(0, 0, 1)))

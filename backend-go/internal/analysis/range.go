@@ -35,9 +35,6 @@ var rangeDays = map[string]int{
 	Range7D: 7, Range2W: 14, Range1M: 30, Range3M: 91, Range6M: 182, Range1Y: 365, RangeAll: 3650,
 }
 
-// IsRange reports whether key is an accepted range.
-func IsRange(key string) bool { return slices.Contains(RangeKeys, key) }
-
 // LongRanges are the ranges of a year and more: Plus (plus.analysis_long_range, SPEC §4.3, D-178). `all` reaches
 // further back than `1y`, so it is Plus too; every shorter range stays free.
 var LongRanges = []string{Range1Y, RangeAll}

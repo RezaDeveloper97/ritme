@@ -15,7 +15,6 @@ type Querier interface {
 	CountShareLinkView(ctx context.Context, arg CountShareLinkViewParams) error
 	DeleteStaleShareLinks(ctx context.Context, before sql.NullTime) (int64, error)
 	GetShareLinkByCode(ctx context.Context, codeHash sql.NullString) (GetShareLinkByCodeRow, error)
-	GetShareLinkByHash(ctx context.Context, tokenHash string) (GetShareLinkByHashRow, error)
 	// include_losses: the public read re-applies the owner's per-share loss choice to the decrypted snapshot.
 	GetShareLinkForOpen(ctx context.Context, tokenHash string) (GetShareLinkForOpenRow, error)
 	GetShareLinkMeta(ctx context.Context, arg GetShareLinkMetaParams) (GetShareLinkMetaRow, error)

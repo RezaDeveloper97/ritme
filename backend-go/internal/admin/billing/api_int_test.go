@@ -36,10 +36,17 @@ type stubRefunder struct {
 
 func (s *stubRefunder) Name() string { return s.name }
 
-func (s *stubRefunder) Refund(_ context.Context, req payments.RefundRequest) (payments.RefundResult, error) {
+// cancelReqKey carries the request context's cancel func (newCancellingEnv): the stub cancels the request while the
+// provider answers, like a request deadline that runs out during a slow gateway call.
+type cancelReqKey struct{}
+
+func (s *stubRefunder) Refund(ctx context.Context, req payments.RefundRequest) (payments.RefundResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.calls = append(s.calls, req)
+	if cancel, ok := ctx.Value(cancelReqKey{}).(context.CancelFunc); ok {
+		cancel()
+	}
 	if s.err != nil {
 		return payments.RefundResult{}, s.err
 	}
@@ -55,6 +62,22 @@ type env struct {
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	e := admintest.New(t)
+	svc := plus.NewService(e.DB, config.Plus{VATRateBps: 1000, TrialDays: 7, InvoiceTTL: 30 * time.Minute}, plus.FakeGateway{}, admintest.Quiet)
+	ref := &stubRefunder{name: "fake"}
+	billing.New(e.DB, svc, ref, admintest.Quiet).Routes(e.Route(), e.Kit)
+	return &env{Env: e, svc: svc, refunder: ref}
+}
+
+// newCancellingEnv is newEnv whose request contexts the stub refunder cancels during the provider call.
+func newCancellingEnv(t *testing.T) *env {
+	t.Helper()
+	e := admintest.New(t)
+	e.App.Use(func(c fiber.Ctx) error {
+		ctx, cancel := context.WithCancel(c.Context())
+		defer cancel()
+		c.SetContext(context.WithValue(ctx, cancelReqKey{}, cancel))
+		return c.Next()
+	})
 	svc := plus.NewService(e.DB, config.Plus{VATRateBps: 1000, TrialDays: 7, InvoiceTTL: 30 * time.Minute}, plus.FakeGateway{}, admintest.Quiet)
 	ref := &stubRefunder{name: "fake"}
 	billing.New(e.DB, svc, ref, admintest.Quiet).Routes(e.Route(), e.Kit)
@@ -519,6 +542,29 @@ func TestRefundThroughGateway(t *testing.T) {
 	assert.Equal(t, 422, r.Status)
 	assert.Equal(t, billing.CodeNotRefundable, r.Code(), "no double refund")
 	assert.Len(t, e.refunder.calls, 1)
+}
+
+// BE01-3: the provider has refunded, then the request context is cancelled (deadline, client gone). The local writes
+// still commit, so the invoice is not left `paid` with the money already sent back.
+func TestRefundRecordedWhenRequestEndsAfterGateway(t *testing.T) {
+	e := newCancellingEnv(t)
+	c := e.As(admintest.SuperID)
+	u := e.user("09121234567", "")
+	inv, sub := e.paidInvoice(u, e.planID("plus_1m"), "RPREF009", 1089000, tehranNow().Add(-time.Hour), tehranNow().AddDate(0, 1, 0))
+
+	c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": "gateway"})
+	require.Len(t, e.refunder.calls, 1)
+	assert.Equal(t, "refunded", e.String("SELECT status FROM plus_invoices WHERE id = ?", inv))
+	assert.Equal(t, "refunded", e.String("SELECT status FROM plus_subscriptions WHERE id = ?", sub))
+	assert.Equal(t, "RFD-1", e.String("SELECT gateway_ref FROM plus_admin_actions WHERE action = 'invoice.refund'"))
+
+	// A refused refund changes nothing even on this env (the cancel happens before the error is returned).
+	e.refunder.err = payments.ErrRefundRejected
+	inv2, sub2 := e.paidInvoice(u, e.planID("plus_1m"), "RPREF010", 1089000, tehranNow(), tehranNow().AddDate(0, 1, 0))
+	c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv2)+"/refund", map[string]any{"mode": "gateway"})
+	assert.Equal(t, "paid", e.String("SELECT status FROM plus_invoices WHERE id = ?", inv2))
+	assert.Equal(t, "active", e.String("SELECT status FROM plus_subscriptions WHERE id = ?", sub2))
+	assert.Equal(t, 1, e.Int("SELECT COUNT(*) FROM plus_admin_actions"))
 }
 
 func TestRefundNotSupportedThenManual(t *testing.T) {

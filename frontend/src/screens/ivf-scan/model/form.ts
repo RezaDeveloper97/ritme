@@ -8,7 +8,7 @@ import {
   type IvfScan,
   type IvfScanInput,
 } from '@/entities/ivf';
-import { diffInDays, fromApiDate } from '@/shared/lib/date';
+import { diffInDays, fromApiDate, toApiDate } from '@/shared/lib/date';
 import { toAsciiDigits } from '@/shared/lib/phone';
 
 /*
@@ -118,7 +118,8 @@ export function stimDayOn(date: string, stimStartedOn: string | null): number | 
 export function scanDate(param: string | undefined, today: string): string {
   if (!param || !/^\d{4}-\d{2}-\d{2}$/.test(param)) return today;
   const parsed = fromApiDate(param);
-  if (Number.isNaN(parsed.getTime())) return today;
+  // A day that does not exist (2026-02-31) is rolled over by the parser: reject it.
+  if (Number.isNaN(parsed.getTime()) || toApiDate(parsed) !== param) return today;
   return param > today ? today : param;
 }
 

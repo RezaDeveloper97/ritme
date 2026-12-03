@@ -23,6 +23,12 @@ describe('insurance display', () => {
     expect(compactAmount(420)).toEqual({ unit: 'toman', value: 420 });
   });
 
+  it('rounds before picking the unit, so it never shows 1000 thousand', () => {
+    expect(compactAmount(999_600)).toEqual({ unit: 'million', value: 1 });
+    expect(compactAmount(999_500)).toEqual({ unit: 'million', value: 1 });
+    expect(compactAmount(999_499)).toEqual({ unit: 'thousand', value: 999 });
+  });
+
   it('computes what is left and never goes negative', () => {
     expect(remainingOf(cov('delivery', 40_000_000, 6_000_000))).toBe(34_000_000);
     expect(remainingOf(cov('delivery', 1_000_000, 3_000_000))).toBe(0);

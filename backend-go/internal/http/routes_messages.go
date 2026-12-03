@@ -38,7 +38,8 @@ import (
 func init() {
 	Register("messages", func(r fiber.Router, d *Deps) {
 		guard := auth.MustGuard(r, d.Config, d.DB, d.Logger).RequireUser
-		locale := i18n.Middleware(i18n.NewRegistry(i18nstore.New(d.DB), d.Cache, d.Logger))
+		langs := i18n.NewRegistry(i18nstore.New(d.DB), d.Cache, d.Logger) // one registry: the locale middleware and the inbox
+		locale := i18n.Middleware(langs)
 		h := messages.NewHandlers(d.DB, clock.Real{}).WithEngine(engineStates(r, d)) // T-M9-38: v6 facts under shadow|v6
 		h.WithSegments(segments.NewResolver(d.DB))                                   // T-M10-32: the `segment` fact
 		// T-M10-08b: the pregnancy alert backend (preg.* rules on the inbox) no longer depends on the pregnancy-tools
@@ -66,7 +67,6 @@ func init() {
 		// T-M10-07 (D-164): the alerts inbox — evaluated inside the feed (feed.InstallInbox) and by inbox.EvaluateNow
 		// for write paths, its lifecycle API under /api/v1/alerts, the daily sweep and the hourly push slot (M-09:
 		// delivered to the in-app notifications inbox with the neutral text).
-		langs := i18n.NewRegistry(i18nstore.New(d.DB), d.Cache, d.Logger)
 		zones := profilestore.New(d.DB)
 		box := inbox.New(mq, d.DB, d.Logger).WithPreferences(zones).
 			WithLanguages(func(ctx context.Context) []string { return langs.All(ctx).Codes() }).

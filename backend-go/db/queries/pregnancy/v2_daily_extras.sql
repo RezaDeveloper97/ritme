@@ -26,6 +26,3 @@ ON DUPLICATE KEY UPDATE
   constipation_severity = VALUES(constipation_severity),
   visit_note = VALUES(visit_note),
   updated_at = VALUES(updated_at);
-
--- name: DeleteDailyExtras :exec
-DELETE FROM `pregnancy_daily_extras` WHERE user_id = ? AND log_date = ?;

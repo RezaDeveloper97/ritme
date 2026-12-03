@@ -21,6 +21,7 @@ import {
 import { useMounted } from '@/shared/lib/use-mounted';
 import { pilot } from '@/shared/pilot';
 import {
+  EmptyState,
   Icon,
   IconCircle,
   InfoNote,
@@ -183,7 +184,7 @@ export function CompanionCalendarPage() {
     const parts = [formatLongDate(date, locale)];
     if (isPeriod) parts.push(t('calendar.a11yPeriod', { name: partnerName }));
     if (appts) parts.push(t('calendar.a11yAppointments', { count: appts }));
-    return { tone: isPeriod ? ('predicted' as const) : null, ovulation: false, event: appts > 0, label: parts.join('، ') };
+    return { tone: isPeriod ? ('predicted' as const) : null, ovulation: false, event: appts > 0, label: parts.join(t('listSeparator')) };
   };
 
   const selectedIso = toApiDate(selected);
@@ -196,6 +197,19 @@ export function CompanionCalendarPage() {
         <Skeleton shape="card" />
         <Skeleton shape="block" />
       </SkeletonGroup>
+    );
+  } else if (overlay.isError && !overlay.data) {
+    body = (
+      <EmptyState
+        icon="refresh"
+        title={t('error.title')}
+        body={t('error.body')}
+        action={
+          <PrimaryButton loading={overlay.isFetching} onClick={() => void overlay.refetch()}>
+            {t('error.retry')}
+          </PrimaryButton>
+        }
+      />
     );
   } else {
     body = (

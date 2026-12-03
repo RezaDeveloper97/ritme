@@ -5,14 +5,12 @@ export type {
   EnumKey,
   FieldControl,
   FieldDef,
-  HealthLogEnums,
   HealthLogField,
   HealthLogInput,
 } from './model/types';
 export {
   healthLogKeys,
   useHealthLog,
-  useHealthLogEnums,
   useSaveHealthLog,
 } from './api/queries';
 
@@ -35,7 +33,6 @@ export {
   renameLogCustomItem,
   resetLogPreferences,
   saveLogPreferences,
-  type LogCustomHost,
   type LogPreferencesChanges,
 } from './api/log-prefs';
 export type {

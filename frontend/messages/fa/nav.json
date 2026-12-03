@@ -45,7 +45,6 @@
   "forToday": {
     "title": "برای امروز",
     "todo": "{count, plural, other {# کار امروز}}",
-    "todoNone": "کاری برای امروز نداری",
     "todoSub": "لیست کارها"
   },
   "later": {

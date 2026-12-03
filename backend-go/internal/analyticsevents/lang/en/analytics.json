@@ -1,0 +1,11 @@
+{
+    "unknown_event": "This event is not allowed.",
+    "unknown_prop": "This property is not allowed.",
+    "health_prop": "Health data is never accepted in analytics events.",
+    "bad_prop": "This property value is not allowed.",
+    "bad_time": "The time is invalid, in the future or older than 72 hours.",
+    "bad_shape": "The request shape is invalid.",
+    "too_many": "At most 25 events per request.",
+    "empty": "Send at least one event.",
+    "failed": "The given data was invalid."
+}

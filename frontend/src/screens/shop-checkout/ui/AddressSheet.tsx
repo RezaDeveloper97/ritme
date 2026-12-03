@@ -32,7 +32,7 @@ export function AddressSheet({ addresses, selectedId, onSelect, onClose }: Props
   const [city, setCity] = useState('');
   const [line, setLine] = useState('');
   const [postal, setPostal] = useState('');
-  const [isDefault, setIsDefault] = useState(false);
+  const [isDefault, setIsDefault] = useState(addresses.length === 0);
 
   const openForm = (a: ShopAddress | null) => {
     setLabel(a?.label ?? '');

@@ -27,9 +27,10 @@ export function useFeedTimer(childId: number, initialType: FeedType = 'breast') 
   /** The running feed decides the tab; otherwise the user's pick. */
   const type: FeedType = active?.type ?? picked;
 
-  const run = (a: FeedAction) => {
+  /** One feed action at a time; `onSuccess` runs only once the server accepted it. */
+  const run = (a: FeedAction, onSuccess?: () => void) => {
     if (action.isPending) return;
-    action.mutate(a);
+    action.mutate(a, onSuccess ? { onSuccess } : undefined);
   };
 
   const pickType = (next: FeedType) => {

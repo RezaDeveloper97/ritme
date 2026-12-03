@@ -53,6 +53,10 @@ import (
 // CacheTTL is the lifetime of a cached analysis body.
 const CacheTTL = 24 * time.Hour
 
+// computeTimeout bounds one shared miss: the flight runs detached from the leader's context (as state.Provider.For),
+// so it carries its own deadline.
+const computeTimeout = 10 * time.Second
+
 // cacheName labels cache_requests_total{cache}.
 const cacheName = "analysis"
 
@@ -171,7 +175,10 @@ func (c *Cache) Body(ctx context.Context, k CacheKey, compute Compute) ([]byte, 
 		return b, nil
 	}
 	v, err, _ := c.flight.Do(rk, func() (any, error) {
-		data, err := compute(ctx)
+		// Detached from the leader's cancellation: a follower must not fail because the first caller gave up.
+		fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), computeTimeout)
+		defer cancel()
+		data, err := compute(fctx)
 		if err != nil {
 			return nil, err
 		}
@@ -179,7 +186,7 @@ func (c *Cache) Body(ctx context.Context, k CacheKey, compute Compute) ([]byte, 
 		if err != nil {
 			return nil, err
 		}
-		c.set(ctx, rk, b)
+		c.set(fctx, rk, b)
 		return b, nil
 	})
 	if err != nil {

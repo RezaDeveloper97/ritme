@@ -37,6 +37,8 @@ describe('toggles', () => {
   it('toggles sections', () => {
     expect(toggleSection(['basics', 'labs'], 'labs')).toEqual(['basics']);
     expect(toggleSection(['basics'], 'labs')).toEqual(['basics', 'labs']);
+    // The canonical order wins over the click order.
+    expect(toggleSection(['labs'], 'basics')).toEqual(['basics', 'labs']);
   });
 
   it('caps documents at 10', () => {

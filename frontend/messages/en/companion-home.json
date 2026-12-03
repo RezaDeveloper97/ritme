@@ -3,6 +3,7 @@
   "partners": "People you support",
   "loading": "Loading…",
   "companionOfLabel": "Supporting",
+  "listSeparator": ", ",
   "error": {
     "title": "This page didn't load",
     "body": "Check your connection and try again.",

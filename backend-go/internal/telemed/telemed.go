@@ -21,7 +21,6 @@ package telemed
 import (
 	"context"
 	"errors"
-	"slices"
 	"time"
 )
 
@@ -43,9 +42,6 @@ const (
 
 // Modes in display order.
 var Modes = []string{ModeVideo, ModePhone, ModeInPerson}
-
-// ValidMode reports whether m is a visit mode.
-func ValidMode(m string) bool { return slices.Contains(Modes, m) }
 
 // Catalog groups holding the labels of the codes stored on doctors.
 const (

@@ -44,19 +44,8 @@ type Handlers struct {
 // pregnancy.edd.cycle_correction (off by default) adds its difference to 28 to an LMP due date (calc.EDDFromLMP).
 type CycleLength func(ctx context.Context, userID uint64) (int, error)
 
-// AfterLogSave was the hook that ran the v2 alert rules after a v1 log save (T-M7-04). Since T-M10-08 the saves
-// evaluate the pregnancy alert rules themselves (raiseAlerts) and answer the alerts they raised.
-//
-// Deprecated: kept for the route wiring until it drops the SetAfterLogSave call; the hook is not run.
-type AfterLogSave func(ctx context.Context, userID uint64, locale, defaultLocale string, now time.Time) error
-
 // NewHandlers wires the handlers.
 func NewHandlers(q store.Querier) *Handlers { return &Handlers{q: q} }
-
-// SetAfterLogSave is a no-op since T-M10-08 (see AfterLogSave).
-//
-// Deprecated: the saves evaluate the alert rules themselves.
-func (h *Handlers) SetAfterLogSave(AfterLogSave) {}
 
 // SetCycleLength installs the cycle-length source of the optional due-date correction (T-M10-18b).
 func (h *Handlers) SetCycleLength(f CycleLength) { h.cycleLen = f }

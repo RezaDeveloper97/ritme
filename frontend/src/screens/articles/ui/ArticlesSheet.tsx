@@ -115,7 +115,7 @@ export function ArticlesSheet() {
 
       {loading ? (
         <ArticlesSkeleton />
-      ) : query.isError ? (
+      ) : query.isError && articles.length === 0 ? (
         <EmptyState
           title={t('error.title')}
           text={t('error.text')}

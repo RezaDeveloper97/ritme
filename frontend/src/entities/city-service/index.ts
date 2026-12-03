@@ -30,7 +30,6 @@ export {
   type ReportReason,
   useCityBookings,
   useCityServiceListing,
-  useCityServiceListings,
   useCityServiceOptions,
   useCityServiceSlots,
   useDirectoryListings,

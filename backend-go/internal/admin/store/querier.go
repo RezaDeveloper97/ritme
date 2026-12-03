@@ -347,21 +347,19 @@ type Querier interface {
 	// ---------------------------------------------------------------------------
 	// Saved segments
 	ListAdminSegments(ctx context.Context) ([]AdminSegment, error)
-	ListAdminUserActivityByIDs(ctx context.Context, userIds []uint64) ([]AdminUserActivity, error)
 	// Admin::orderByDesc('id')->paginate(20).
 	ListAdmins(ctx context.Context, arg ListAdminsParams) ([]Admin, error)
 	// ---------------------------------------------------------------------------
 	// Languages (every write must flush the registry caches)
 	// Language::query()->ordered()->get() (active and inactive).
 	ListAllLanguages(ctx context.Context) ([]Language, error)
-	// Versioned clinical thresholds & config with two medical approvals (bloom B-N9-11, migration 00063, D-88).
-	// Every approved version (the internal/clinicalconfig snapshot; v1 is the code default and never stored).
-	ListApprovedClinicalConfigVersions(ctx context.Context) ([]ListApprovedClinicalConfigVersionsRow, error)
 	// Daily impression / click counters of one banner (newest day first); aggregate only, no user data.
 	ListBannerStats(ctx context.Context, arg ListBannerStatsParams) ([]ListBannerStatsRow, error)
 	// The accounts behind a list of normalised mobiles (users.mobile is UNIQUE); blocked accounts are left out.
 	ListBroadcastUsersByMobile(ctx context.Context, mobiles []sql.NullString) ([]ListBroadcastUsersByMobileRow, error)
 	ListClinicalConfigApprovals(ctx context.Context) ([]ListClinicalConfigApprovalsRow, error)
+	// Versioned clinical thresholds & config (bloom B-N9-11, migration 00063, D-88): one clinical approval publishes a
+	// proposal (D-215).
 	ListClinicalConfigVersions(ctx context.Context) ([]ListClinicalConfigVersionsRow, error)
 	ListClinicalConfigVersionsOfKey(ctx context.Context, configKey string) ([]ListClinicalConfigVersionsOfKeyRow, error)
 	// Admin companion «همدم» module (B-N4-07): the companion tips copy (message_contents group companion_tip, fixed slots

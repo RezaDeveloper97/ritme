@@ -59,6 +59,16 @@ func rowOf(r store.GetUserInboxItemRow) Row {
 		ArchivedAt: r.ArchivedAt}
 }
 
+// pageRowOf maps a list-page row (the open and history pages share one shape) with its level rank (the cursor).
+func pageRowOf(r store.ListUserInboxOpenPageRow) Row {
+	row := rowOf(store.GetUserInboxItemRow{ID: r.ID, UserID: r.UserID, RuleID: r.RuleID, Version: r.Version,
+		RuleKey: r.RuleKey, Kind: r.Kind, Level: r.Level, State: r.State, EvidenceKey: r.EvidenceKey,
+		HitCount: r.HitCount, Evidence: r.Evidence, FirstAt: r.FirstAt, LastAt: r.LastAt, AckedAt: r.AckedAt,
+		NotedAt: r.NotedAt, ResolvedAt: r.ResolvedAt, ArchivedAt: r.ArchivedAt})
+	row.rank = r.LevelRank
+	return row
+}
+
 // Open reports whether the row is open.
 func (r *Row) Open() bool {
 	return r.State == StateActive || r.State == StateAcknowledged || r.State == StateNoted
@@ -129,12 +139,7 @@ func (s *Service) List(ctx context.Context, userID uint64, state string, cur *Cu
 			return Page{}, fmt.Errorf("inbox: history page: %w", err)
 		}
 		for _, r := range list {
-			rows = append(rows, rowOf(store.GetUserInboxItemRow{ID: r.ID, UserID: r.UserID, RuleID: r.RuleID,
-				Version: r.Version, RuleKey: r.RuleKey, Kind: r.Kind, Level: r.Level, State: r.State,
-				EvidenceKey: r.EvidenceKey, HitCount: r.HitCount, Evidence: r.Evidence, FirstAt: r.FirstAt,
-				LastAt: r.LastAt, AckedAt: r.AckedAt, NotedAt: r.NotedAt, ResolvedAt: r.ResolvedAt,
-				ArchivedAt: r.ArchivedAt}))
-			rows[len(rows)-1].rank = r.LevelRank
+			rows = append(rows, pageRowOf(store.ListUserInboxOpenPageRow(r)))
 		}
 	} else {
 		list, err := s.q.ListUserInboxOpenPage(ctx, store.ListUserInboxOpenPageParams{
@@ -143,12 +148,7 @@ func (s *Service) List(ctx context.Context, userID uint64, state string, cur *Cu
 			return Page{}, fmt.Errorf("inbox: open page: %w", err)
 		}
 		for _, r := range list {
-			rows = append(rows, rowOf(store.GetUserInboxItemRow{ID: r.ID, UserID: r.UserID, RuleID: r.RuleID,
-				Version: r.Version, RuleKey: r.RuleKey, Kind: r.Kind, Level: r.Level, State: r.State,
-				EvidenceKey: r.EvidenceKey, HitCount: r.HitCount, Evidence: r.Evidence, FirstAt: r.FirstAt,
-				LastAt: r.LastAt, AckedAt: r.AckedAt, NotedAt: r.NotedAt, ResolvedAt: r.ResolvedAt,
-				ArchivedAt: r.ArchivedAt}))
-			rows[len(rows)-1].rank = r.LevelRank
+			rows = append(rows, pageRowOf(r))
 		}
 	}
 	p := Page{Rows: rows}
@@ -181,11 +181,18 @@ func (s *Service) Ack(ctx context.Context, userID, id uint64, now time.Time) (Ro
 	if !r.Open() {
 		return r, ErrClosed
 	}
-	if _, err := s.q.AckInboxItem(ctx, store.AckInboxItemParams{Now: sql.NullTime{Time: now, Valid: true}, ID: id,
-		UserID: userID}); err != nil {
+	n, err := s.q.AckInboxItem(ctx, store.AckInboxItemParams{Now: sql.NullTime{Time: now, Valid: true}, ID: id,
+		UserID: userID})
+	if err != nil {
 		return Row{}, fmt.Errorf("inbox: ack: %w", err)
 	}
-	return s.get(ctx, userID, id)
+	if r, err = s.get(ctx, userID, id); err != nil {
+		return Row{}, err
+	}
+	if n == 0 && !r.Open() { // closed between the read and the write (a feed evaluation resolved it)
+		return r, ErrClosed
+	}
+	return r, nil
 }
 
 // Dismiss closes a row (→ archived): 409 ack_required for an urgent row not yet acknowledged. An archived row stays
@@ -201,11 +208,19 @@ func (s *Service) Dismiss(ctx context.Context, userID, id uint64, now time.Time)
 	if !r.Closable() {
 		return r, ErrAckRequired
 	}
-	if _, err := s.q.DismissInboxItem(ctx, store.DismissInboxItemParams{Now: sql.NullTime{Time: now, Valid: true},
-		ID: id, UserID: userID}); err != nil {
+	n, err := s.q.DismissInboxItem(ctx, store.DismissInboxItemParams{Now: sql.NullTime{Time: now, Valid: true},
+		ID: id, UserID: userID})
+	if err != nil {
 		return Row{}, fmt.Errorf("inbox: dismiss: %w", err)
 	}
-	return s.get(ctx, userID, id)
+	r, err = s.get(ctx, userID, id)
+	if err != nil {
+		return Row{}, err
+	}
+	if n == 0 && r.State != StateArchived && !r.Closable() { // a merge reopened an urgent row meanwhile (BE02-6)
+		return r, ErrAckRequired
+	}
+	return r, nil
 }
 
 // ruleOf is the rule a row was opened for: the served inbox rule, else the stored row (a rule no longer served still

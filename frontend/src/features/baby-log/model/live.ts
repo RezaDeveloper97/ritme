@@ -81,13 +81,20 @@ export function previousDay(date: string): string {
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
- * A manual sleep from two `HH:mm` times ending today: an end at or before the
- * start means the sleep began yesterday (22:00 → 06:00). Null on a bad time.
+ * A manual sleep from two `HH:mm` times, ending at the latest now: an end later
+ * than the time now ended yesterday (at 01:30, a 21:00 → 23:00 nap), and an end
+ * at or before the start means the sleep began the day before its end
+ * (22:00 → 06:00). The server refuses future times. Null on a bad time.
  */
-export function manualSleepRange(start: string, end: string, today: string): { startedAt: string; endedAt: string } | null {
+export function manualSleepRange(
+  start: string,
+  end: string,
+  now: { date: string; time: string },
+): { startedAt: string; endedAt: string } | null {
   if (!HHMM.test(start) || !HHMM.test(end)) return null;
-  const startDay = end <= start ? previousDay(today) : today;
-  return { startedAt: `${startDay} ${start}`, endedAt: `${today} ${end}` };
+  const endDay = end > now.time ? previousDay(now.date) : now.date;
+  const startDay = end <= start ? previousDay(endDay) : endDay;
+  return { startedAt: `${startDay} ${start}`, endedAt: `${endDay} ${end}` };
 }
 
 /** A manual feed's `started_at` from an `HH:mm` today (a time later than now is yesterday's). */

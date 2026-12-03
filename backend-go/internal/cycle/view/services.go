@@ -80,11 +80,6 @@ type OpenPeriodState struct {
 // NoOpenPeriod is OpenPeriodState::none().
 func NoOpenPeriod() OpenPeriodState { return OpenPeriodState{DataQualityFlags: []string{}} }
 
-// HasFlag reports whether the read-time data-quality flag is set.
-func (s OpenPeriodState) HasFlag(flag enums.DataQualityFlag) bool {
-	return slices.Contains(s.DataQualityFlags, string(flag))
-}
-
 // EvaluateOpenPeriod is OpenPeriodEvaluator::evaluate. openStart zero = no open period;
 // profilePeriodDuration is the raw profile column (nil = NULL; a stored 0 is used as 0, like PHP ??).
 func EvaluateOpenPeriod(openStart civildate.Date, effectivePeriodDuration int, profilePeriodDuration *int, today civildate.Date) OpenPeriodState {

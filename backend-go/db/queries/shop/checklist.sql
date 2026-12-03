@@ -1,9 +1,6 @@
 -- Layette checklist template + the user's own checklist state, and the period-supply reminder opt-in (CB-SHOP-01).
 -- The reminder's timing comes from cycle predictions through a Go interface; no query here joins a health table.
 
--- name: ListActiveLayetteItems :many
-SELECT * FROM `shop_layette_items` WHERE is_active = 1 ORDER BY group_key, sort_order, id;
-
 -- name: ListUserChecklistItems :many
 SELECT * FROM `shop_user_checklist_items` WHERE user_id = ? ORDER BY group_key, sort_order, id;
 

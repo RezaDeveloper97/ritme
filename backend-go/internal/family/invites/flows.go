@@ -616,7 +616,7 @@ func (s *Service) Decline(ctx context.Context, viewerID uint64, typed string, li
 		} else if n == 0 {
 			return ErrUsed
 		}
-		if err := cleanupLink(ctx, q, c.ID, now); err != nil {
+		if err := CleanupLink(ctx, q, c.ID, now); err != nil {
 			return err
 		}
 		return activity(ctx, q, c.OwnerID, viewerID, c.ID, ActionDeclined, nil, now)
@@ -679,7 +679,7 @@ func (s *Service) Cancel(ctx context.Context, ownerID, linkID uint64) error {
 		} else if n == 0 {
 			return ErrNotFound
 		}
-		if err := cleanupLink(ctx, q, c.ID, now); err != nil {
+		if err := CleanupLink(ctx, q, c.ID, now); err != nil {
 			return err
 		}
 		return activity(ctx, q, ownerID, ownerID, c.ID, ActionRevoked, nil, now)

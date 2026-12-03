@@ -31,9 +31,6 @@ export type EnumKey =
   | 'discharge_color'
   | 'discharge_smell';
 
-/** Available option values for each enum, as returned by the API. */
-export type HealthLogEnums = Record<EnumKey, string[]>;
-
 /**
  * The daily log payload. Every field except `log_date` is optional — the user
  * records only what applies to their day. This is exactly the POST /health-logs

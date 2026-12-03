@@ -6,7 +6,7 @@
 
 export const CHART_W = 320;
 export const PAD_X = 28; // room for the y labels on the left
-export const PAD_Y = 10;
+const PAD_Y = 10;
 
 export interface Scale {
   min: number;

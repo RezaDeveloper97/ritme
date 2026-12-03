@@ -55,18 +55,6 @@ func (q *Queries) CreateCareItem(ctx context.Context, arg CreateCareItemParams) 
 	return result.LastInsertId()
 }
 
-const deleteCareItem = `-- name: DeleteCareItem :execrows
-DELETE FROM ` + "`" + `pregnancy_care_items` + "`" + ` WHERE id = ?
-`
-
-func (q *Queries) DeleteCareItem(ctx context.Context, id uint64) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteCareItem, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
 const getCareItem = `-- name: GetCareItem :one
 SELECT id, ` + "`" + `key` + "`" + `, title, prep, kind, week_from, week_to, remind_before, sort_order, is_active, created_at, updated_at FROM ` + "`" + `pregnancy_care_items` + "`" + ` WHERE id = ? LIMIT 1
 `

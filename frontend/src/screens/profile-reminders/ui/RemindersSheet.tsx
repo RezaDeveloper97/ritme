@@ -25,7 +25,7 @@ import {
   useUpdateReminder,
 } from '@/features/manage-reminders';
 import { pilot } from '@/shared/pilot';
-import { formatLongDate } from '@/shared/lib/date';
+import { formatLongDate, formatNumber } from '@/shared/lib/date';
 import type { Locale } from '@/shared/i18n';
 import { Icon, type IconName } from '@/shared/ui';
 
@@ -34,9 +34,7 @@ import '@/shared/ui/styles/btn.css';
 import '@/shared/ui/styles/prof.css';
 import '@/shared/ui/styles/rem.css';
 
-const FA = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-const localizeNum = (value: string, loc: Locale) =>
-  loc === 'fa' ? value.replace(/[0-9]/g, (d) => FA[Number(d)]) : value;
+const localizeNum = formatNumber;
 
 /** Row icon per reminder type (visual language mirrors the profile rows). */
 const TYPE_ICON: Record<ReminderType, IconName> = {
@@ -458,6 +456,11 @@ export function RemindersSheet() {
 
       {showForm ? <AddReminderForm onDone={() => setShowForm(false)} /> : null}
 
+        {update.isError || remove.isError ? (
+          <div className="card rem-state" role="alert">
+            {t('actionError')}
+          </div>
+        ) : null}
         {isLoading ? (
           <div className="card rem-state">
             {t('loading')}

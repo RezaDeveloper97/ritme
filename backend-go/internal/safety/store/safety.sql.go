@@ -374,7 +374,7 @@ type ListSafetyPendingClinicalConfigRow struct {
 	Approvals   int64
 }
 
-// Clinical threshold proposals waiting for their two medical approvals (B-N9-11).
+// Clinical threshold proposals waiting for their clinical approval (B-N9-11, D-215).
 func (q *Queries) ListSafetyPendingClinicalConfig(ctx context.Context) ([]ListSafetyPendingClinicalConfigRow, error) {
 	rows, err := q.db.QueryContext(ctx, listSafetyPendingClinicalConfig)
 	if err != nil {

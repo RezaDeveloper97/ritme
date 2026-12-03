@@ -80,13 +80,11 @@ type Config struct {
 
 // App holds the APP_* settings.
 type App struct {
-	Name     string
 	Env      string
 	Debug    bool
 	URL      string
 	Timezone string
 	Location *time.Location
-	Locale   string
 }
 
 // IsProduction reports whether APP_ENV is "production".
@@ -237,10 +235,8 @@ type CORS struct {
 
 // Passport holds the session-token lifetime rules (see backend/CLAUDE.MD).
 type Passport struct {
-	TokenLifetimeDays    int
-	RefreshWindowDays    int
-	PasswordClientID     string
-	PasswordClientSecret string
+	TokenLifetimeDays int
+	RefreshWindowDays int
 }
 
 // Push holds VAPID_* (Web Push, internal/care reminder sender). Generate a pair with `api vapid-keys`.
@@ -679,12 +675,10 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 
 	cfg := &Config{
 		App: App{
-			Name:     e.str("APP_NAME", "Ritme"),
 			Env:      e.str("APP_ENV", "production"),
 			Debug:    e.boolean("APP_DEBUG", false),
 			URL:      e.str("APP_URL", "http://localhost"),
 			Timezone: e.str("APP_TIMEZONE", "Asia/Tehran"),
-			Locale:   e.str("APP_LOCALE", "en"),
 		},
 		HTTP: HTTP{
 			Addr:        e.str("HTTP_ADDR", ":8020"),
@@ -714,10 +708,8 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		},
 		CORS: CORS{AllowedOrigins: e.list("CORS_ALLOWED_ORIGINS", DefaultCORSOrigins)},
 		Passport: Passport{
-			TokenLifetimeDays:    e.integer("PASSPORT_TOKEN_LIFETIME_DAYS", 365),
-			RefreshWindowDays:    e.integer("PASSPORT_REFRESH_WINDOW_DAYS", 30),
-			PasswordClientID:     e.str("PASSPORT_PASSWORD_CLIENT_ID", ""),
-			PasswordClientSecret: e.str("PASSPORT_PASSWORD_CLIENT_SECRET", ""),
+			TokenLifetimeDays: e.integer("PASSPORT_TOKEN_LIFETIME_DAYS", 365),
+			RefreshWindowDays: e.integer("PASSPORT_REFRESH_WINDOW_DAYS", 30),
 		},
 		SMS: SMS{
 			Provider: e.str("SMS_PROVIDER", "kavenegar"),

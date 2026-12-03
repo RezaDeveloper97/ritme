@@ -32,8 +32,8 @@ export const NAV: readonly NavGroup[] = [
     icon: 'dashboard',
     items: [
       { key: 'dashboard', href: '/', icon: 'dashboard', cap: 'dashboard', ready: true },
-      { key: 'kpi', href: '/kpi', icon: 'sparkle', cap: 'dashboard', ready: true }, // B-N9-08
-      { key: 'okr', href: '/okr', icon: 'flag', cap: 'dashboard', ready: true }, // B-N9-09
+      { key: 'kpi', href: '/kpi', icon: 'sparkle', cap: 'kpi', ready: true }, // B-N9-08
+      { key: 'okr', href: '/okr', icon: 'flag', cap: 'okr', ready: true }, // B-N9-09
     ],
   },
   {
@@ -79,7 +79,7 @@ export const NAV: readonly NavGroup[] = [
     icon: 'shieldCheck',
     items: [
       { key: 'safety', href: '/safety', icon: 'alert', cap: 'clinical', ready: true },
-      { key: 'clinicalConfig', href: '/clinical-config', icon: 'gear', cap: 'config', ready: true },
+      { key: 'clinicalConfig', href: '/clinical-config', icon: 'gear', cap: 'thresholds', ready: true },
       { key: 'checkupTypes', href: '/checkup-types', icon: 'shieldCheck', cap: 'clinical', ready: true },
     ],
   },
@@ -157,7 +157,7 @@ export const NAV: readonly NavGroup[] = [
       { key: 'shopReviews', href: '/shop/reviews', icon: 'heart', cap: 'content', ready: true },
       { key: 'shopDiscounts', href: '/shop/discount-codes', icon: 'tag', cap: 'content', ready: true },
       { key: 'shopLayette', href: '/shop/layette', icon: 'baby', cap: 'content', ready: true },
-      { key: 'shopOrders', href: '/shop/shipments', icon: 'inbox', cap: 'support', ready: true, also: ['/shop/orders'] },
+      { key: 'shopOrders', href: '/shop/shipments', icon: 'inbox', cap: 'support', also: ['/shop/orders'], ready: true },
       { key: 'shopReturns', href: '/shop/returns', icon: 'undo', cap: 'support', ready: true },
     ],
   },
@@ -215,7 +215,7 @@ export const NAV: readonly NavGroup[] = [
       { key: 'roles', href: '/roles', icon: 'shieldCheck', role: 'super', ready: true },
       { key: 'auditLog', href: '/audit-logs', icon: 'listOrdered', cap: 'audit', ready: true },
       { key: 'languages', href: '/languages', icon: 'language', role: 'super', ready: true },
-      { key: 'uiKit', href: '/ui-kit', icon: 'sparkle', ready: true, devOnly: true },
+      { key: 'uiKit', href: '/ui-kit', icon: 'sparkle', devOnly: true, ready: true },
     ],
   },
   {

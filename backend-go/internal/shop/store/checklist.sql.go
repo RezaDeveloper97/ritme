@@ -223,49 +223,6 @@ func (q *Queries) InsertSupplyCareReminder(ctx context.Context, arg InsertSupply
 	return result.LastInsertId()
 }
 
-const listActiveLayetteItems = `-- name: ListActiveLayetteItems :many
-
-SELECT id, group_key, title, note, suggested_qty, is_essential, is_first_days, category_id, sort_order, is_active, created_at, updated_at FROM ` + "`" + `shop_layette_items` + "`" + ` WHERE is_active = 1 ORDER BY group_key, sort_order, id
-`
-
-// Layette checklist template + the user's own checklist state, and the period-supply reminder opt-in (CB-SHOP-01).
-// The reminder's timing comes from cycle predictions through a Go interface; no query here joins a health table.
-func (q *Queries) ListActiveLayetteItems(ctx context.Context) ([]ShopLayetteItem, error) {
-	rows, err := q.db.QueryContext(ctx, listActiveLayetteItems)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ShopLayetteItem{}
-	for rows.Next() {
-		var i ShopLayetteItem
-		if err := rows.Scan(
-			&i.ID,
-			&i.GroupKey,
-			&i.Title,
-			&i.Note,
-			&i.SuggestedQty,
-			&i.IsEssential,
-			&i.IsFirstDays,
-			&i.CategoryID,
-			&i.SortOrder,
-			&i.IsActive,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listLayetteTemplate = `-- name: ListLayetteTemplate :many
 
 SELECT l.id, l.group_key, l.title, l.note, l.suggested_qty, l.is_essential, l.is_first_days, l.sort_order,
@@ -324,9 +281,12 @@ func (q *Queries) ListLayetteTemplate(ctx context.Context) ([]ListLayetteTemplat
 }
 
 const listUserChecklistItems = `-- name: ListUserChecklistItems :many
+
 SELECT id, user_id, layette_item_id, custom_title, group_key, state, quantity, sort_order, created_at, updated_at FROM ` + "`" + `shop_user_checklist_items` + "`" + ` WHERE user_id = ? ORDER BY group_key, sort_order, id
 `
 
+// Layette checklist template + the user's own checklist state, and the period-supply reminder opt-in (CB-SHOP-01).
+// The reminder's timing comes from cycle predictions through a Go interface; no query here joins a health table.
 func (q *Queries) ListUserChecklistItems(ctx context.Context, userID uint64) ([]ShopUserChecklistItem, error) {
 	rows, err := q.db.QueryContext(ctx, listUserChecklistItems, userID)
 	if err != nil {

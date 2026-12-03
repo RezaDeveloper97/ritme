@@ -1,6 +1,7 @@
 package billing
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"strings"
@@ -227,8 +228,13 @@ func (h *Handlers) RefundPayment(c fiber.Ctx) error {
 	mode := httpadmin.String(data, "mode")
 	note := strings.TrimSpace(httpadmin.String(data, "note"))
 	stamp := httpadmin.DBTime(httpadmin.Now(c))
-	err = h.inTx(c.Context(), func(q *store.Queries) error {
-		inv, err := q.AdminLockPlusInvoice(c.Context(), id)
+	// The transaction runs on a context the request deadline cannot cancel: once the provider has sent the money
+	// back, the local writes must still commit (a cancelled context would roll them back after the refund). Only
+	// the provider call itself keeps the request's deadline.
+	ctx := context.WithoutCancel(c.Context())
+	var sent *action // set once the provider refunded: a local failure after that is logged with its refund id
+	err = h.inTx(ctx, func(q *store.Queries) error {
+		inv, err := q.AdminLockPlusInvoice(ctx, id)
 		if errors.Is(err, sql.ErrNoRows) {
 			return httpadmin.NotFound("Payment")
 		}
@@ -241,27 +247,32 @@ func (h *Handlers) RefundPayment(c fiber.Ctx) error {
 		rec := action{name: "invoice.refund_manual", targetType: "invoice", targetID: inv.ID, userID: inv.UserID,
 			amount: inv.TotalRials, note: note, details: jsonx.Obj("reference", inv.Reference)}
 		if mode == RefundGateway {
-			if err := h.gatewayRefund(c, q, &inv, note, &rec); err != nil {
+			if err := h.gatewayRefund(ctx, c, q, &inv, note, &rec); err != nil {
 				return err
 			}
+			sent = &rec
 		}
-		n, err := q.AdminMarkPlusInvoiceRefunded(c.Context(), store.AdminMarkPlusInvoiceRefundedParams{Now: stamp, ID: inv.ID})
+		n, err := q.AdminMarkPlusInvoiceRefunded(ctx, store.AdminMarkPlusInvoiceRefundedParams{Now: stamp, ID: inv.ID})
 		if err != nil {
 			return err
 		}
 		if n == 0 {
 			return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeNotRefundable, "Only a paid invoice can be refunded.")
 		}
-		revoked, err := q.AdminRefundPlusSubscriptionsOfInvoice(c.Context(), store.AdminRefundPlusSubscriptionsOfInvoiceParams{
+		revoked, err := q.AdminRefundPlusSubscriptionsOfInvoice(ctx, store.AdminRefundPlusSubscriptionsOfInvoiceParams{
 			Now: stamp, InvoiceID: nullU64(inv.ID),
 		})
 		if err != nil {
 			return err
 		}
 		rec.details.(*jsonx.OrderedMap).Set("subscriptions_revoked", revoked)
-		return h.record(c, q, rec)
+		return h.recordCtx(ctx, c, q, rec)
 	})
 	if err != nil {
+		if sent != nil {
+			h.logger.ErrorContext(ctx, "plus admin: gateway refund sent but not recorded; mark the invoice refunded manually",
+				"invoice_id", id, "gateway", sent.gateway, "refund_id", sent.ref, "amount_rials", sent.amount, "error", err.Error())
+		}
 		return err
 	}
 	body, err := h.paymentJSON(c, id)
@@ -275,8 +286,9 @@ func (h *Handlers) RefundPayment(c fiber.Ctx) error {
 }
 
 // gatewayRefund asks the provider to refund inv's receipt in full and fills the ledger row. Runs inside the
-// refund transaction (the invoice row is locked), so two admins cannot refund the same payment twice.
-func (h *Handlers) gatewayRefund(c fiber.Ctx, q *store.Queries, inv *store.PlusInvoice, note string, rec *action) error {
+// refund transaction (the invoice row is locked), so two admins cannot refund the same payment twice. ctx is the
+// transaction's context (queries); the provider call keeps the request's own deadline (c).
+func (h *Handlers) gatewayRefund(ctx context.Context, c fiber.Ctx, q *store.Queries, inv *store.PlusInvoice, note string, rec *action) error {
 	unsupported := func() error {
 		return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeRefundNotSupported,
 			"This payment cannot be refunded through the gateway from Ritme. Refund it in the gateway's panel, then mark it refunded manually.")
@@ -285,7 +297,7 @@ func (h *Handlers) gatewayRefund(c fiber.Ctx, q *store.Queries, inv *store.PlusI
 		return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeNotRefundable,
 			"Nothing was charged for this invoice; mark it refunded manually to revoke the subscription.")
 	}
-	receipt, err := q.AdminPlusInvoiceReceipt(c.Context(), inv.ID)
+	receipt, err := q.AdminPlusInvoiceReceipt(ctx, inv.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return unsupported()
 	}

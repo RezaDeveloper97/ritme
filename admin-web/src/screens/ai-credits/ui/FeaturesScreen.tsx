@@ -215,7 +215,10 @@ function FeatureDialog({
         label={t('model')}
         hint={t('modelHint')}
         value={modelId}
-        onChange={(e) => setModelId(e.target.value)}
+        onChange={(e) => {
+          setModelId(e.target.value);
+          if (e.target.value !== '' && e.target.value === fallbackId) setFallbackId('');
+        }}
         options={options(feature.model_id)}
         error={fieldError(save.error, 'model_id')}
       />

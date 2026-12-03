@@ -1,9 +1,9 @@
 'use client';
 
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { type ApiEnvelope, apiClient, invalidateCycleDependents } from '@/shared/api';
+import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { isAuthenticated } from '@/shared/session';
 
 import {
@@ -151,21 +151,5 @@ export function useCycleMonths(months: readonly { year: number; month: number }[
       staleTime: 5 * 60_000,
       retry: false,
     })),
-  });
-}
-
-/**
- * POST /cycle/recalculate — ask the backend to recompute the user's cycle after
- * new data. Invalidates every cycle key so the UI refetches the fresh result.
- */
-export function useRecalculateCycle() {
-  const queryClient = useQueryClient();
-  return useMutation<void, unknown, void>({
-    mutationFn: async () => {
-      await apiClient.post('/cycle/recalculate');
-    },
-    onSuccess: () => {
-      invalidateCycleDependents(queryClient);
-    },
   });
 }

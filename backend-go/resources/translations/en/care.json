@@ -216,6 +216,7 @@
     }
   },
   "appointmentDetail": {
+    "notFound": "This appointment was not found; it may have been removed.",
     "title": "Appointment details",
     "daysUntil": "{days, plural, =0 {Today} =1 {Tomorrow} one {In # day} other {In # days}}",
     "pregnancyWeek": "Pregnancy week {week}",

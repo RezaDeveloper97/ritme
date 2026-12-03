@@ -60,7 +60,7 @@ func TestAssessReturnsWHOPercentiles(t *testing.T) {
 			r, ok := Assess(g.ind, g.sex, g.day, c.y)
 			require.True(t, ok)
 			assert.InDelta(t, c.want, r.Percentile, 0.05, "%s %s day %d y %.3f", g.ind, g.sex, g.day, c.y)
-			assert.True(t, r.InBand || c.want != 50)
+			assert.True(t, Band(r.Percentile, BandLowPercentile, BandHighPercentile) || c.want != 50)
 		}
 	}
 }
@@ -83,12 +83,12 @@ func TestWeightZScoresIncludingRestrictedTails(t *testing.T) {
 func TestAssessBandAndRange(t *testing.T) {
 	r, ok := Assess(who.Weight, who.Girl, 102, 6.1) // artboard: Ava 3.4 months, 6.1 kg ≈ P52
 	require.True(t, ok)
-	assert.True(t, r.InBand)
+	assert.True(t, Band(r.Percentile, BandLowPercentile, BandHighPercentile))
 	assert.InDelta(t, 52, r.Percentile, 1)
 
 	r, ok = Assess(who.Weight, who.Girl, 102, 4.0)
 	require.True(t, ok)
-	assert.False(t, r.InBand)
+	assert.False(t, Band(r.Percentile, BandLowPercentile, BandHighPercentile))
 	assert.Less(t, r.Percentile, 3.0)
 
 	_, ok = Assess(who.Weight, who.Girl, who.MaxDay+1, 20)

@@ -45,7 +45,6 @@
   "forToday": {
     "title": "For today",
     "todo": "{count, plural, one {# task today} other {# tasks today}}",
-    "todoNone": "Nothing on your list today",
     "todoSub": "To-do list"
   },
   "later": {

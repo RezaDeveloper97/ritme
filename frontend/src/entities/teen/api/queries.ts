@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { isAuthenticated } from '@/shared/session';
@@ -79,6 +79,16 @@ export function withKitTick(kit: TeenKit, { code, checked }: KitToggle): TeenKit
   return { ...kit, items, checkedCount, ready: items.length > 0 && checkedCount === items.length };
 }
 
+/**
+ * A failed optimistic write on the teen home: put back the snapshot taken before it, then refetch. The snapshot can
+ * predate another write that already succeeded (two quick toggles), so the rollback alone could hide that change;
+ * the refetch brings the server's state back. Shared by the kit ticks and the parent-grant switches.
+ */
+export function rollbackTeenToday(queryClient: QueryClient, previous: TeenToday | undefined): void {
+  if (previous) queryClient.setQueryData(teenKeys.today(), previous);
+  void queryClient.invalidateQueries({ queryKey: teenKeys.today() });
+}
+
 /** PUT /teen/kit/{code} — tick / untick a school-kit item; the home's checklist updates at once. */
 export function useToggleTeenKit() {
   const queryClient = useQueryClient();
@@ -94,9 +104,7 @@ export function useToggleTeenKit() {
       if (previous) queryClient.setQueryData<TeenToday>(key, { ...previous, kit: withKitTick(previous.kit, toggle) });
       return { previous };
     },
-    onError: (_error, _toggle, context) => {
-      if (context?.previous) queryClient.setQueryData(teenKeys.today(), context.previous);
-    },
+    onError: (_error, _toggle, context) => rollbackTeenToday(queryClient, context?.previous),
     onSuccess: (kit) => {
       const current = queryClient.getQueryData<TeenToday>(teenKeys.today());
       if (current) queryClient.setQueryData<TeenToday>(teenKeys.today(), { ...current, kit });

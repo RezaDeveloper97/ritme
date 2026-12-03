@@ -10,6 +10,7 @@ import (
 
 	"github.com/ritme/backend-go/internal/auth"
 	"github.com/ritme/backend-go/internal/companion"
+	"github.com/ritme/backend-go/internal/family"
 	"github.com/ritme/backend-go/internal/family/projections"
 	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/i18n/lang"
@@ -50,6 +51,7 @@ func (h *Handlers) Calendar(c fiber.Ctx) error {
 		return companion.NonCompanionForbidden(locale)
 	}
 	clk := clock.FromContext(c, h.base)
+	ctx = family.RequestContext(c, h.conn, clk.Now) // one family loader for every link's forecast (BE09-14)
 	now := clk.Now()
 	from, to, err := calendarWindow(validation.Query(c), locale, now)
 	if err != nil {

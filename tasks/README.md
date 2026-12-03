@@ -65,3 +65,7 @@ Files: `LOG.md` = status transitions (append-only, written by `next.sh`), `PROGR
   `-race` in CI, schema-driven delete/export completeness, end-to-end flow tests, credits/Jalali/timezone edges,
   deterministic clocks, Playwright smoke) and speed (per-screen CSS, lazy bundles, i18n payload, query budgets, log
   write batching, indexes, ETag). Evidence: `docs/quality-2026-11/findings.md`. T-M12-09 is blocked (production).
+- **M13** — Code-quality pass 2026-12 (25 tasks): dead code, logic bugs, edge cases and mess found by a read-only
+  audit of `backend-go/`, `frontend/` and `admin-web/`. One fix task per area for the `safe` rows, serial cleanup of dead
+  sqlc queries and i18n keys, close-out with the list of rows that need the user's decision. Evidence:
+  `docs/quality-2026-12/findings.md`.

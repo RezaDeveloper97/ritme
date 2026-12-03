@@ -57,6 +57,17 @@ func (e *env) user(t *testing.T, mobile string) uint64 {
 	return uint64(id) //nolint:gosec // positive id
 }
 
+// canRead / canWrite: whether viewerID may read / write ownerID's section, as production asks it (Level).
+func canRead(ctx context.Context, svc *companion.Service, ownerID, viewerID uint64, s companion.Section) (bool, error) {
+	l, err := svc.Level(ctx, ownerID, viewerID, s)
+	return l.CanRead(), err
+}
+
+func canWrite(ctx context.Context, svc *companion.Service, ownerID, viewerID uint64, s companion.Section) (bool, error) {
+	l, err := svc.Level(ctx, ownerID, viewerID, s)
+	return l.CanWrite(), err
+}
+
 func (e *env) count(t *testing.T, q string, args ...any) int {
 	t.Helper()
 	var n int
@@ -86,7 +97,7 @@ func TestInviteAccept_ActivatesWithChosenGrants(t *testing.T) {
 	assert.Equal(t, 1, e.count(t, "SELECT COUNT(*) FROM companion_invites WHERE CHAR_LENGTH(code_hash) = 64"))
 
 	// Pending: nothing is visible yet.
-	ok, err := e.svc.CanRead(ctx, owner, ali, companion.SectionMeds)
+	ok, err := canRead(ctx, e.svc, owner, ali, companion.SectionMeds)
 	require.NoError(t, err)
 	assert.False(t, ok, "an invited link grants nothing")
 
@@ -97,7 +108,7 @@ func TestInviteAccept_ActivatesWithChosenGrants(t *testing.T) {
 	assert.Empty(t, link.Grants)
 	assert.Equal(t, ali, link.CompanionUserID)
 	assert.Equal(t, e.clk.Now(), link.AcceptedAt)
-	ok, err = e.svc.CanRead(ctx, owner, ali, companion.SectionMeds)
+	ok, err = canRead(ctx, e.svc, owner, ali, companion.SectionMeds)
 	require.NoError(t, err)
 	assert.False(t, ok, "awaiting_owner grants nothing")
 	_, err = e.svc.Invites().Confirm(ctx, owner, inv.Link.ID)
@@ -114,20 +125,20 @@ func TestInviteAccept_ActivatesWithChosenGrants(t *testing.T) {
 		{companion.SectionPregnancy, false, false},
 		{companion.Section("unknown"), false, false},
 	} {
-		r, err := e.svc.CanRead(ctx, owner, ali, c.sec)
+		r, err := canRead(ctx, e.svc, owner, ali, c.sec)
 		require.NoError(t, err)
-		w, err := e.svc.CanWrite(ctx, owner, ali, c.sec)
+		w, err := canWrite(ctx, e.svc, owner, ali, c.sec)
 		require.NoError(t, err)
 		assert.Equal(t, c.read, r, c.sec)
 		assert.Equal(t, c.write, w, c.sec)
 	}
 
 	// Direction matters: the owner has no access to Ali's data.
-	r, err := e.svc.CanRead(ctx, ali, owner, companion.SectionMeds)
+	r, err := canRead(ctx, e.svc, ali, owner, companion.SectionMeds)
 	require.NoError(t, err)
 	assert.False(t, r)
 	// The owner always has full access to her own data.
-	w, err := e.svc.CanWrite(ctx, owner, owner, companion.SectionPregnancy)
+	w, err := canWrite(ctx, e.svc, owner, owner, companion.SectionPregnancy)
 	require.NoError(t, err)
 	assert.True(t, w)
 
@@ -321,7 +332,7 @@ func TestRevoke_RemovesAccess(t *testing.T) {
 	require.ErrorIs(t, e.svc.Revoke(ctx, owner, 999999), companion.ErrNotFound)
 
 	require.NoError(t, e.svc.Revoke(ctx, owner, inv.Link.ID))
-	r, err := e.svc.CanRead(ctx, owner, ali, companion.SectionCycle)
+	r, err := canRead(ctx, e.svc, owner, ali, companion.SectionCycle)
 	require.NoError(t, err)
 	assert.False(t, r)
 	assert.Zero(t, e.count(t, "SELECT COUNT(*) FROM companion_grants WHERE companion_id = ?", inv.Link.ID), "grants deleted")
@@ -344,7 +355,7 @@ func TestRevoke_RemovesAccess(t *testing.T) {
 	assert.NotEqual(t, inv.Link.ID, again.Link.ID)
 	_, err = e.svc.Accept(ctx, ali, again.Code)
 	require.NoError(t, err)
-	r, err = e.svc.CanRead(ctx, owner, ali, companion.SectionCycle)
+	r, err = canRead(ctx, e.svc, owner, ali, companion.SectionCycle)
 	require.NoError(t, err)
 	assert.False(t, r, "the new link starts with no grants")
 }
@@ -375,7 +386,7 @@ func TestRevoke_CompanionLeaves(t *testing.T) {
 	var by string
 	require.NoError(t, e.db.QueryRow("SELECT revoked_by FROM companions WHERE id = ?", inv.Link.ID).Scan(&by))
 	assert.Equal(t, "companion", by)
-	r, err := e.svc.CanRead(ctx, owner, ali, companion.SectionMeds)
+	r, err := canRead(ctx, e.svc, owner, ali, companion.SectionMeds)
 	require.NoError(t, err)
 	assert.False(t, r)
 }
@@ -433,9 +444,9 @@ func TestGrantMatrix(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, want, got, "%s=%s → %s", sec, lvl, s)
 				assert.Equal(t, back, link.Grants.Of(s), "%s=%s → %s (owner view)", sec, lvl, s)
-				r, err := e.svc.CanRead(ctx, owner, ali, s)
+				r, err := canRead(ctx, e.svc, owner, ali, s)
 				require.NoError(t, err)
-				w, err := e.svc.CanWrite(ctx, owner, ali, s)
+				w, err := canWrite(ctx, e.svc, owner, ali, s)
 				require.NoError(t, err)
 				assert.Equal(t, want != companion.LevelNone, r)
 				assert.Equal(t, want == companion.LevelEdit, w)
@@ -457,7 +468,7 @@ func TestGrantMatrix(t *testing.T) {
 
 	// A grant on one owner's link says nothing about another owner.
 	owner2 := e.user(t, "09120000003")
-	r, err := e.svc.CanRead(ctx, owner2, ali, companion.SectionCycle)
+	r, err := canRead(ctx, e.svc, owner2, ali, companion.SectionCycle)
 	require.NoError(t, err)
 	assert.False(t, r)
 }
@@ -533,7 +544,7 @@ func TestAudit_NoPayloadAndOwnerScoped(t *testing.T) {
 	require.NoError(t, e.svc.Audit(ctx, owner, owner, 0, companion.SectionMeds, companion.ActionRead), "own reads are not recorded")
 	require.ErrorIs(t, e.svc.Audit(ctx, owner, ali, 0, "diary", companion.ActionRead), companion.ErrInvalidSection)
 
-	trail, err := e.svc.AuditTrail(ctx, owner, 0)
+	trail, err := e.svc.AuditPage(ctx, owner, 0, "", 0)
 	require.NoError(t, err)
 	// T-M11-05: every grant change goes through family.Grants.Apply, which writes a grants_changed row (with the v6
 	// diff) — at invite and again at accept (the owner's choice takes effect, stamped with her mode epoch).
@@ -549,14 +560,14 @@ func TestAudit_NoPayloadAndOwnerScoped(t *testing.T) {
 	assert.Equal(t, companion.ActionInvited, trail[4].Action)
 	assert.Equal(t, companion.ActionGrantsChanged, trail[5].Action)
 
-	others, err := e.svc.AuditTrail(ctx, ali, 10)
+	others, err := e.svc.AuditPage(ctx, ali, 0, "", 10)
 	require.NoError(t, err)
 	assert.Empty(t, others)
 
 	// The audit trail survives the companion's account deletion (actor SET NULL), dies with the owner's.
 	_, err = e.db.Exec("DELETE FROM users WHERE id = ?", ali)
 	require.NoError(t, err)
-	trail, err = e.svc.AuditTrail(ctx, owner, 10)
+	trail, err = e.svc.AuditPage(ctx, owner, 0, "", 10)
 	require.NoError(t, err)
 	require.Len(t, trail, 6)
 	assert.Zero(t, trail[0].ActorID)
@@ -584,11 +595,104 @@ func TestAccept_AfterModeChangeKeepsGrantsPaused(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, sec := range []companion.Section{companion.SectionMeds, companion.SectionAppointments} {
-		ok, err := e.svc.CanRead(ctx, owner, ali, sec)
+		ok, err := canRead(ctx, e.svc, owner, ali, sec)
 		require.NoError(t, err)
 		assert.False(t, ok, "%s paused after the mode change (invite-time epoch kept)", sec)
 	}
 	assert.Equal(t, 2, e.count(t, `SELECT COUNT(*) FROM companion_grants g JOIN companions c ON c.id = g.companion_id
 		WHERE c.owner_id = ? AND g.mode_epoch = 1`, owner), "stored epochs untouched by accept")
 	assert.Equal(t, 2, e.count(t, `SELECT mode_epoch FROM family_owner_state WHERE owner_id = ?`, owner), "owner moved on to epoch 2")
+}
+
+// BE09-3: removing a member from /companions runs the same cleanup as decline / cancel / sweep: her open share
+// requests expire and the link's member notices go, so a stale request cannot be approved after the removal.
+func TestRevoke_ExpiresShareRequestsAndLinkedNotices(t *testing.T) {
+	ctx := context.Background()
+	e := setup(t)
+	owner := e.user(t, "09120000001")
+	ali := e.user(t, "09120000002")
+	other := e.user(t, "09120000003")
+	inv, err := e.svc.CreateInvite(ctx, owner, companion.InviteInput{Type: companion.TypePartner, Grants: companion.Grants{companion.SectionMeds: companion.LevelView}})
+	require.NoError(t, err)
+	_, err = e.svc.Accept(ctx, ali, inv.Code)
+	require.NoError(t, err)
+	keep, err := e.svc.CreateInvite(ctx, owner, companion.InviteInput{Type: companion.TypePartner})
+	require.NoError(t, err)
+	_, err = e.svc.Accept(ctx, other, keep.Code)
+	require.NoError(t, err)
+
+	for _, link := range []uint64{inv.Link.ID, keep.Link.ID} {
+		_, err = e.db.Exec(`INSERT INTO family_share_requests (from_user_id, to_user_id, link_id, domains, status, expires_at, created_at)
+			VALUES (?, ?, ?, '{"appointments":"view"}', 'pending', '2026-10-09 10:00:00', '2026-10-02 10:00:00')`, ali, owner, link)
+		require.NoError(t, err)
+		_, err = e.db.Exec(`INSERT INTO user_notifications (user_id, type, title, link_id, created_at, updated_at)
+			VALUES (?, 'family', '{"fa":"x"}', ?, '2026-10-02 10:00:00', '2026-10-02 10:00:00')`, ali, link)
+		require.NoError(t, err)
+	}
+
+	require.NoError(t, e.svc.Revoke(ctx, owner, inv.Link.ID))
+	assert.Zero(t, e.count(t, `SELECT COUNT(*) FROM family_share_requests WHERE link_id = ? AND status = 'pending'`, inv.Link.ID))
+	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM family_share_requests WHERE link_id = ? AND status = 'expired'`, inv.Link.ID))
+	assert.Zero(t, e.count(t, `SELECT COUNT(*) FROM user_notifications WHERE link_id = ?`, inv.Link.ID))
+	// Another link of the same owner is untouched.
+	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM family_share_requests WHERE link_id = ? AND status = 'pending'`, keep.Link.ID))
+	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM user_notifications WHERE link_id = ?`, keep.Link.ID))
+}
+
+// BE09-7: a double-submitted preferences PUT (same body, same second) is not a 404; a revoked link still is.
+func TestUpdatePreferences_SameValuesTwice(t *testing.T) {
+	ctx := context.Background()
+	e := setup(t)
+	owner := e.user(t, "09120000001")
+	ali := e.user(t, "09120000002")
+	inv, err := e.svc.CreateInvite(ctx, owner, companion.InviteInput{Type: companion.TypePartner})
+	require.NoError(t, err)
+	_, err = e.svc.Accept(ctx, ali, inv.Code)
+	require.NoError(t, err)
+
+	on := true
+	patch := companion.PreferencesPatch{PeriodDays: &on}
+	_, err = e.svc.UpdatePreferences(ctx, owner, inv.Link.ID, patch)
+	require.NoError(t, err)
+	link, err := e.svc.UpdatePreferences(ctx, owner, inv.Link.ID, patch) // the clock has not moved
+	require.NoError(t, err)
+	assert.True(t, link.Preferences.PeriodDays)
+
+	require.NoError(t, e.svc.Revoke(ctx, owner, inv.Link.ID))
+	_, err = e.svc.UpdatePreferences(ctx, owner, inv.Link.ID, patch)
+	require.ErrorIs(t, err, companion.ErrNotFound)
+}
+
+// BE09-9: the owner's record-scope list shows what the member is really allowed (family.Decide), so a link past its
+// expires_at (before the 04:05 sweep revokes it) lists no access, while a live link keeps its level.
+func TestRecordScope_UsesEffectiveAccess(t *testing.T) {
+	ctx := context.Background()
+	e := setup(t)
+	owner := e.user(t, "09120000001")
+	ali := e.user(t, "09120000002")
+	sara := e.user(t, "09120000003")
+	// View grants: a code-only invite with a write grant would wait for the owner (awaiting_owner).
+	grants := companion.Grants{companion.SectionMeds: companion.LevelView, companion.SectionAppointments: companion.LevelView}
+	expired, err := e.svc.CreateInvite(ctx, owner, companion.InviteInput{Type: companion.TypePartner, Grants: grants})
+	require.NoError(t, err)
+	_, err = e.svc.Accept(ctx, ali, expired.Code)
+	require.NoError(t, err)
+	live, err := e.svc.CreateInvite(ctx, owner, companion.InviteInput{Type: companion.TypePartner, Grants: grants})
+	require.NoError(t, err)
+	_, err = e.svc.Accept(ctx, sara, live.Code)
+	require.NoError(t, err)
+	_, err = e.db.Exec(`UPDATE companions SET expires_at = ? WHERE id = ?`, e.clk.Now().Add(-time.Minute), expired.Link.ID)
+	require.NoError(t, err)
+
+	rows, err := e.svc.RecordScope(ctx, owner)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	byID := map[uint64]companion.RecordAccess{}
+	for _, r := range rows {
+		byID[r.CompanionID] = r
+	}
+	assert.Equal(t, companion.LevelNone, byID[expired.Link.ID].Meds, "expired, not yet swept")
+	assert.Equal(t, companion.LevelNone, byID[expired.Link.ID].Appointments)
+	assert.Equal(t, companion.LevelView, byID[live.Link.ID].Meds)
+	assert.Equal(t, companion.LevelView, byID[live.Link.ID].Appointments)
 }

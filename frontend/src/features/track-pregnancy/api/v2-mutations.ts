@@ -1,11 +1,10 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type MutationOptions, type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { messageKeys } from '@/entities/message';
 import {
-  type AlertServerAction,
   applyDoneKeys,
   type PregnancyDay,
   type PregnancyDayInput,
@@ -65,8 +64,6 @@ export function useSavePregnancyDay() {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.dayAll(), refetchType: 'none' });
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.symptom(date) });
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.weeklyLogAll() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alerts() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alertSummary() });
       void queryClient.invalidateQueries({ queryKey: messageKeys.all });
     },
   });
@@ -88,11 +85,15 @@ interface WeekStateContext {
  * «مراقبت‌های این هفته» ticks (Week + Today share the
  * task list). Optimistic: the tick shows at once on both screens and rolls
  * back if the PUT fails. Send the *whole* `done_task_keys` list — build it
- * with `toggleDoneKey` from `entities/pregnancy`.
+ * with `toggleDoneKey` from `entities/pregnancy`. Because each PUT carries
+ * the whole list, ticks run one at a time (`scope`): two quick ticks can't
+ * land out of order and leave the older list on the server.
  */
-export function useUpdateWeekState() {
-  const queryClient = useQueryClient();
-  return useMutation<WeekState, unknown, UpdateWeekStateVars, WeekStateContext>({
+export function updateWeekStateOptions(
+  queryClient: QueryClient,
+): MutationOptions<WeekState, unknown, UpdateWeekStateVars, WeekStateContext> {
+  return {
+    scope: { id: 'pregnancy-week-state' },
     mutationFn: async ({ week, state }) => {
       const { data } = await apiClient.put<ApiEnvelope<unknown>>(`/pregnancy/v2/weeks/${week}/state`, state);
       return weekStateSchema.parse(data.data ?? { week, ...state });
@@ -134,31 +135,11 @@ export function useUpdateWeekState() {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.week(week) });
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.today() });
     },
-  });
+  };
 }
 
-// ── Alerts: POST /pregnancy/v2/alerts/{id}/actions/{action} ────
-
-export interface PregnancyAlertActionVars {
-  id: number;
-  action: AlertServerAction;
-}
-
-/**
- * «دیدم، ممنون» (`ack`). Deep-link actions such
- * as `log_weight` never reach this hook — the Alerts screen routes them.
- */
-export function usePregnancyAlertAction() {
+export function useUpdateWeekState() {
   const queryClient = useQueryClient();
-  return useMutation<void, unknown, PregnancyAlertActionVars>({
-    mutationFn: async ({ id, action }) => {
-      await apiClient.post(`/pregnancy/v2/alerts/${id}/actions/${action}`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.alerts() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.today() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alerts() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alertSummary() });
-    },
-  });
+  return useMutation(updateWeekStateOptions(queryClient));
 }
+

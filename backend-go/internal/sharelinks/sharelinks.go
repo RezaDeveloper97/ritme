@@ -34,7 +34,6 @@ const (
 	MaxActive         = 10
 	ListWindow        = 30 * 24 * time.Hour // the owner's list: links created in the last 30 days
 	RetainAfterExpiry = 30 * 24 * time.Hour // rows are deleted this long after they expired
-	PurgeEvery        = time.Hour
 )
 
 // Link statuses.

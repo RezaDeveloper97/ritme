@@ -72,9 +72,6 @@ func OnLifecycle(r fiber.Router, start func() error, stop func()) {
 // Listen; StartBackground ignores it.
 func SetRunWorkers(app *fiber.App, on bool) { backgroundOf(app).setEnabled(on) }
 
-// RunsWorkers reports whether app starts its background work when it listens.
-func RunsWorkers(app *fiber.App) bool { return backgroundOf(app).isEnabled() }
-
 // StartBackground starts every hook registered with OnLifecycle, without a listener (`api worker`), whatever
 // SetRunWorkers says. It returns the FailStartup error, if any, before starting anything; when a hook fails the ones
 // already started are stopped. Idempotent.

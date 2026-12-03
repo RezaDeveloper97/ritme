@@ -13,15 +13,13 @@ import {
 import { pilot } from '@/shared/pilot';
 import { getApiErrorMessage } from '@/shared/api';
 import type { Locale } from '@/shared/i18n';
-import { birthYearRange, type DateParts, toApiDate, today, toParts, todayParts } from '@/shared/lib/date';
+import { birthYearRange, type DateParts, formatNumber, fromApiDate, toApiDate, today, toParts, todayParts } from '@/shared/lib/date';
 import { closeSheet } from '@/shared/sheet';
 import { Icon, RulerPicker } from '@/shared/ui';
 import '@/shared/ui/styles/btn.css';
 import '@/shared/ui/styles/prof.css';
 
-const FA = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-const localizeNum = (value: string | number, loc: Locale) =>
-  loc === 'fa' ? String(value).replace(/[0-9]/g, (d) => FA[Number(d)]) : String(value);
+const localizeNum = formatNumber;
 
 
 // Section title styled like ProfilePage's Group headers (13px, muted, bold).
@@ -53,7 +51,7 @@ function PersonalForm({ profile }: { profile: UserProfile }) {
     // Birthday crosses the API as Gregorian ISO; edit it in the calendar the
     // user's locale reads — Jalali for fa, Gregorian for en (§7).
     health?.birthday
-      ? toParts(new Date(health.birthday), loc)
+      ? toParts(fromApiDate(health.birthday), loc)
       : { year: nowParts.year - 25, month: 1, day: 1 },
   );
   const [weight, setWeight] = useState(health?.weight ?? 60);
@@ -175,12 +173,17 @@ function PersonalForm({ profile }: { profile: UserProfile }) {
 /** Editor for the account's personal info: name, birthday, weight, height. */
 export function ProfilePersonalSheet() {
   const t = useTranslations('profileEdit');
-  const { data: profile } = useUserProfile();
+  const { data: profile, isError, refetch } = useUserProfile();
 
   if (!profile) {
     return (
       <div className="prof-edit-loading">
-        <p className="prof-edit-loading-t">{t('loading')}</p>
+        <p className="prof-edit-loading-t">{isError ? t('loadFailed') : t('loading')}</p>
+        {isError && (
+          <button type="button" className="chip" onClick={() => void refetch()}>
+            {t('retry')}
+          </button>
+        )}
       </div>
     );
   }

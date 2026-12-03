@@ -36,24 +36,31 @@ export function TimeSheet({
   value,
   onClose,
   onPick,
+  takenTimes = [],
 }: {
   title: string;
   value: string;
   onClose: () => void;
   onPick: (clock: string) => void;
+  /** The other doses' times: picking one of them would silently merge two doses. */
+  takenTimes?: readonly string[];
 }) {
   const t = useTranslations('ivf.meds.form');
   const locale = useLocale() as Locale;
   const initial = parseClock(value);
   const [hour, setHour] = useState(initial.hour);
   const [minuteIndex, setMinuteIndex] = useState(Math.min(MINUTES.length - 1, Math.round(initial.minute / 5)));
+  // The wheels step by 5 minutes: an untouched pick keeps the exact stored time (08:07 stays 08:07).
+  const [moved, setMoved] = useState(false);
+  const picked = moved ? toClock(hour, MINUTES[minuteIndex] ?? 0) : value;
+  const clash = takenTimes.includes(picked);
   return (
     <AppSheet
       open
       onClose={onClose}
       size="half"
       title={title}
-      footer={<Footer onCancel={onClose} onDone={() => onPick(toClock(hour, MINUTES[minuteIndex] ?? 0))} />}
+      footer={<Footer onCancel={onClose} onDone={() => onPick(picked)} disabled={clash} />}
     >
       {/* Clock digits read left-to-right in every locale. */}
       <div className="ivfm-wheels" dir="ltr">
@@ -61,7 +68,10 @@ export function TimeSheet({
           id="ivfm-time-hour"
           items={HOURS.map((h) => formatNumber(pad(h), locale))}
           selectedIndex={hour}
-          onChange={setHour}
+          onChange={(h) => {
+            setMoved(true);
+            setHour(h);
+          }}
           pilot={pilot('ivf.time-hour', 'wheel')}
           pilotValues={HOURS.map(pad)}
         />
@@ -72,7 +82,10 @@ export function TimeSheet({
           id="ivfm-time-minute"
           items={MINUTES.map((m) => formatNumber(pad(m), locale))}
           selectedIndex={minuteIndex}
-          onChange={setMinuteIndex}
+          onChange={(m) => {
+            setMoved(true);
+            setMinuteIndex(m);
+          }}
           pilot={pilot('ivf.time-minute', 'wheel')}
           pilotValues={MINUTES.map(pad)}
         />
@@ -80,6 +93,11 @@ export function TimeSheet({
       <p className="sr-only">
         {t('hour')} / {t('minute')}
       </p>
+      {clash ? (
+        <p className="ivfm-error" role="alert">
+          {t('timeTaken')}
+        </p>
+      ) : null}
     </AppSheet>
   );
 }

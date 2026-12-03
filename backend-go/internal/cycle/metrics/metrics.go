@@ -27,9 +27,9 @@ import (
 	"slices"
 	"sort"
 
+	"github.com/ritme/backend-go/internal/cycle/engine"
 	"github.com/ritme/backend-go/internal/cycle/model"
 	"github.com/ritme/backend-go/internal/enums"
-	"github.com/ritme/backend-go/internal/platform/phpround"
 )
 
 const (
@@ -145,8 +145,8 @@ func Calculate(histories []model.History, profile *model.Profile) Metrics {
 	recentCycles := lastN(validLengths, recentWindow)
 	recentDurations := lastN(validDurations, recentWindow)
 
-	calculatedCycle := median(recentCycles)
-	calculatedDuration := median(recentDurations)
+	calculatedCycle := engine.MedianOf(recentCycles)
+	calculatedDuration := engine.MedianOf(recentDurations)
 
 	var profileCycle, profileDuration *int
 	if profile != nil && profile.CycleDuration != nil && *profile.CycleDuration != 0 {
@@ -236,23 +236,6 @@ func resolveManual(calculated, profile *int, def int) (int, enums.EffectiveSourc
 		return max(*profile, 1), enums.EffectiveSourceProfile
 	}
 	return resolveEffective(calculated, nil, def)
-}
-
-// median of values (nil for none); an even count averages the middle pair with PHP round().
-func median(values []int) *int {
-	if len(values) == 0 {
-		return nil
-	}
-	sorted := slices.Clone(values)
-	slices.Sort(sorted)
-	mid := len(sorted) / 2
-	var m int
-	if len(sorted)%2 == 0 {
-		m = int(phpround.Round(float64(sorted[mid-1]+sorted[mid])/2, 0))
-	} else {
-		m = sorted[mid]
-	}
-	return &m
 }
 
 func variabilityRange(recent []int) *int {

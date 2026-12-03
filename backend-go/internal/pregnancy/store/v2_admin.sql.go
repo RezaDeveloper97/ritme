@@ -227,18 +227,3 @@ func (q *Queries) NextCareItemSortOrder(ctx context.Context) (int64, error) {
 	err := row.Scan(&column_1)
 	return column_1, err
 }
-
-const setMessageContentPayload = `-- name: SetMessageContentPayload :exec
-UPDATE ` + "`" + `message_contents` + "`" + ` SET payload = ?, updated_at = ? WHERE id = ?
-`
-
-type SetMessageContentPayloadParams struct {
-	Payload json.RawMessage
-	Now     sql.NullTime
-	ID      uint64
-}
-
-func (q *Queries) SetMessageContentPayload(ctx context.Context, arg SetMessageContentPayloadParams) error {
-	_, err := q.db.ExecContext(ctx, setMessageContentPayload, arg.Payload, arg.Now, arg.ID)
-	return err
-}

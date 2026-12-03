@@ -15,7 +15,6 @@ import (
 type Querier interface {
 	// invited → active | awaiting_owner for the accepting member. 0 rows = no longer invited.
 	AcceptFamilyLink(ctx context.Context, arg AcceptFamilyLinkParams) (int64, error)
-	ActivateCompanion(ctx context.Context, arg ActivateCompanionParams) (int64, error)
 	AddFamilyChild(ctx context.Context, arg AddFamilyChildParams) error
 	// Pending acceptance: an open phone invite bound to one account (used_by_id while used_at stays NULL).
 	BindInviteToUser(ctx context.Context, arg BindInviteToUserParams) (int64, error)
@@ -109,9 +108,6 @@ type Querier interface {
 	FamilySnapshotForPair(ctx context.Context, arg FamilySnapshotForPairParams) ([]FamilySnapshotForPairRow, error)
 	// The account of an invited mobile (bind a phone invite at creation). users.mobile is unique.
 	FamilyUserIDByMobile(ctx context.Context, mobile sql.NullString) (uint64, error)
-	// The viewer's level on one section of the owner's data through an active link (no row = none), with the link type
-	// (Go refuses a section the type may not hold — CB-TEEN-01 parent links).
-	GetAccess(ctx context.Context, arg GetAccessParams) (GetAccessRow, error)
 	// Accept / decline without the code: the newest open invite of a link bound to the member (no row = not hers).
 	GetBoundInvite(ctx context.Context, arg GetBoundInviteParams) (CompanionInvite, error)
 	GetCompanion(ctx context.Context, id uint64) (Companion, error)
@@ -205,8 +201,6 @@ type Querier interface {
 	ListLinkInvites(ctx context.Context, arg ListLinkInvitesParams) ([]CompanionInvite, error)
 	// Unused, unrevoked, unexpired invites of an owner's links (the pending card shows the expiry), newest first.
 	ListOpenInvitesForOwner(ctx context.Context, arg ListOpenInvitesForOwnerParams) ([]CompanionInvite, error)
-	// The owner's audit trail, newest first.
-	ListOwnerAudit(ctx context.Context, arg ListOwnerAuditParams) ([]CompanionAuditLog, error)
 	// One page of the owner's audit trail, newest first: rows older than before_id (0 = from the newest), optionally
 	// of one action (empty = every action).
 	ListOwnerAuditPage(ctx context.Context, arg ListOwnerAuditPageParams) ([]CompanionAuditLog, error)
@@ -227,8 +221,6 @@ type Querier interface {
 	ListStaleAwaitingLinks(ctx context.Context, arg ListStaleAwaitingLinksParams) ([]ListStaleAwaitingLinksRow, error)
 	// Signup hook: the open, unbound phone invites of a mobile (not the new account's own).
 	ListUnboundPhoneInvites(ctx context.Context, arg ListUnboundPhoneInvitesParams) ([]uint64, error)
-	// Families the user belongs to (as owner or as accepted spouse) through an active spouse link.
-	ListUserFamilies(ctx context.Context, arg ListUserFamiliesParams) ([]Family, error)
 	// Approve / reject / cancel: lock the row, then DecideFamilyProposal. The caller treats a pending row past expires_at as
 	// expired (ExpireFamilyProposal) and never applies it.
 	LockFamilyProposal(ctx context.Context, id uint64) (LockFamilyProposalRow, error)
@@ -260,7 +252,6 @@ type Querier interface {
 	// changes nothing. MariaDB evaluates the assignments left to right, so `mode` is compared before it is overwritten.
 	// Rows affected (no CLIENT_FOUND_ROWS): 1 = created, 2 = mode changed (epoch bumped), 0 = unchanged.
 	UpsertFamilyOwnerState(ctx context.Context, arg UpsertFamilyOwnerStateParams) (int64, error)
-	UpsertGrant(ctx context.Context, arg UpsertGrantParams) error
 }
 
 var _ Querier = (*Queries)(nil)

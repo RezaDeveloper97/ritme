@@ -13,7 +13,6 @@ export {
   APPOINTMENT_TOPICS,
   MEDICATION_DURATIONS,
   MEDICATION_FORMS,
-  MEDICATION_UNITS,
   REMIND_BEFORE,
   type Appointment,
   type AppointmentKind,
@@ -31,7 +30,6 @@ export {
   type Medication,
   type MedicationDuration,
   type MedicationForm,
-  type MedicationUnit,
   type NextAppointment,
   type PrepItem,
   type RemindBefore,
@@ -50,6 +48,7 @@ export {
   type MedicationSchedule,
   type RelativeDose,
 } from './model/schedule';
+export { parseSlot, slotPeriod, type SlotPeriod } from './model/slot';
 
 // ── API: keys, parsers, reads ──────────────────────────────────
 export { careKeys, type MedicationFilters } from './api/keys';
@@ -57,13 +56,11 @@ export { appointmentSchema, careTodaySchema, medicationSchema } from './api/sche
 export {
   fetchAppointment,
   fetchAppointments,
-  fetchCareEnums,
   fetchCareToday,
   fetchMedication,
   fetchMedications,
   useAppointment,
   useAppointments,
-  useCareEnums,
   useCareToday,
   useMedication,
   useMedications,

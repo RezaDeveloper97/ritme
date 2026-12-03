@@ -34,17 +34,3 @@ export interface LifeStageUpdate {
   ivfIui?: boolean;
   trackContraception?: boolean;
 }
-
-/**
- * Admin-edited texts of the calm pregnancy exit (`GET /profile/life-stage/loss-copy`).
- * A `null` text = no admin copy yet → the screen uses its bundled fallback.
- */
-export interface LossCopy {
-  title: string | null;
-  body: string | null;
-  confirm: string | null;
-  cancel: string | null;
-  doneTitle: string | null;
-  doneBody: string | null;
-  doneAction: string | null;
-}

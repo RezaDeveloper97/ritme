@@ -75,14 +75,6 @@ SELECT p.*, i.name AS catalog_insurer_name FROM `insurance_policies` p
 LEFT JOIN `insurance_insurers` i ON i.id = p.insurer_id
 WHERE p.user_id = ? ORDER BY p.valid_from DESC, p.id DESC LIMIT 100;
 
--- name: GetUserPolicyByID :one
-SELECT p.*, i.name AS catalog_insurer_name FROM `insurance_policies` p
-LEFT JOIN `insurance_insurers` i ON i.id = p.insurer_id
-WHERE p.id = ? AND p.user_id = ? LIMIT 1;
-
--- name: UserHasPolicy :one
-SELECT EXISTS(SELECT 1 FROM `insurance_policies` WHERE user_id = ?) AS found;
-
 -- name: CreatePolicy :execlastid
 INSERT INTO `insurance_policies` (`user_id`, `insurer_id`, `insurer_name`, `plan_name`, `number_last4`, `valid_from`,
   `valid_to`, `claim_deadline_days`, `iban_last4`, `not_covered_note`, `created_at`, `updated_at`)
@@ -142,6 +134,11 @@ SELECT * FROM `insurance_claims` WHERE policy_id = ? AND user_id = ? ORDER BY se
 
 -- name: GetUserClaim :one
 SELECT * FROM `insurance_claims` WHERE id = ? AND user_id = ? LIMIT 1;
+
+-- name: LockUserClaim :one
+-- Locks her claim row for a step write, so two concurrent steps re-derive the status one after the other (audit
+-- 2026-12 BE04-15).
+SELECT id FROM `insurance_claims` WHERE id = ? AND user_id = ? FOR UPDATE;
 
 -- name: CreateClaim :execlastid
 INSERT INTO `insurance_claims` (`user_id`, `policy_id`, `member_id`, `cost_type`, `title`, `centre_id`, `centre_name`,

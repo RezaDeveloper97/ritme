@@ -186,7 +186,15 @@ function BigStepper({
 
   return (
     <PanelCard title={param.label} icon={look.icon} tone={look.tone}>
-      <div className="lday-big" role="group" aria-label={param.label} {...pilot(pilotId, 'stepper')}>
+      {/* `data-pilot-empty`: the number shown is a placeholder, not a value — the autopilot's stepper driver reads
+          it to treat the first press as "adopt", not as a step (FE21-1). */}
+      <div
+        className="lday-big"
+        role="group"
+        aria-label={param.label}
+        {...pilot(pilotId, 'stepper')}
+        data-pilot-empty={value === null ? '' : undefined}
+      >
         <button type="button" className="lday-big-btn" aria-label={t('measure.decrease', { name: param.label })} {...minus}>
           <Icon name="minus" size={20} strokeWidth={2.4} />
         </button>

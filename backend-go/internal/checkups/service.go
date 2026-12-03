@@ -183,13 +183,3 @@ func (p *Plan) Remind(typeID uint64) bool {
 	}
 	return true
 }
-
-// Enabled is the type's plan switch (on without a settings row).
-func (p *Plan) Enabled(typeID uint64) bool {
-	for _, s := range p.Input.Settings {
-		if s.TypeID == typeID {
-			return s.Enabled
-		}
-	}
-	return true
-}

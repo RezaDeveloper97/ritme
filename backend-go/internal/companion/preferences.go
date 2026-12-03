@@ -279,16 +279,15 @@ func (s *Service) UpdatePreferences(ctx context.Context, ownerID, companionID ui
 		if err != nil {
 			return err
 		}
-		n, err := q.UpdateCompanionPreferences(ctx, store.UpdateCompanionPreferencesParams{
+		// The locked GetCompanion above already proved owner and status, so 0 affected rows only means "same values in
+		// the same second" (MariaDB counts changed rows, no CLIENT_FOUND_ROWS): a retried PUT is not a 404 (BE09-7).
+		_, err = q.UpdateCompanionPreferences(ctx, store.UpdateCompanionPreferencesParams{
 			Goal: goalColumn(next.Goals), SharePain: next.Signals.On(SignalPain), ShareMood: next.Signals.On(SignalMood),
 			ShareEnergy: next.Signals.On(SignalEnergy), ShareSleep: next.Signals.On(SignalSleep),
 			SharePeriodDays: next.PeriodDays, ActionPrefs: actionsColumn(next.Actions), Now: nt(now), ID: c.ID, OwnerID: ownerID,
 		})
 		if err != nil {
 			return fmt.Errorf("companion: preferences: %w", err)
-		}
-		if n == 0 {
-			return ErrNotFound
 		}
 		if err := audit(ctx, q, ownerID, ownerID, c.ID, "", ActionGrantsChanged, now); err != nil {
 			return err

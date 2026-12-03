@@ -34,6 +34,8 @@ describe('rule form', () => {
     expect(needsApproval('info', 'product')).toBe(false);
     expect(needsApproval('worth_followup', 'product')).toBe(true);
     expect(needsApproval('info', 'clinical')).toBe(true);
+    expect(needsApproval('info', 'content')).toBe(true);
+    expect(needsApproval('info', 'content', ['safety', 'clinical'])).toBe(false);
   });
 
   it('round-trips a legacy a/b rule unchanged (no v6 columns appear)', () => {

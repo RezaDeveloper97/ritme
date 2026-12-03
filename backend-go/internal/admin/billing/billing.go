@@ -96,22 +96,9 @@ func now(c fiber.Ctx) time.Time {
 	return httpadmin.Now(c).In(civildate.Tehran).Truncate(time.Second)
 }
 
-// MaskMobile hides the middle of a mobile number the way the admin user list shows it: 0912•••6789. Numbers too
-// short to keep 4 + 4 digits are fully hidden.
-func MaskMobile(m sql.NullString) any {
-	if !m.Valid || m.String == "" {
-		return nil
-	}
-	r := []rune(m.String)
-	if len(r) < 9 {
-		return "•••"
-	}
-	return string(r[:4]) + "•••" + string(r[len(r)-4:])
-}
-
 // userJSON is the short subscriber object of the lists: id, name and the masked mobile.
 func userJSON(id uint64, name, mobile sql.NullString) *jsonx.OrderedMap {
-	return jsonx.Obj("id", id, "name", httpadmin.NullString(name), "mobile", MaskMobile(mobile))
+	return jsonx.Obj("id", id, "name", httpadmin.NullString(name), "mobile", httpadmin.MaskMobile(mobile))
 }
 
 // planRef is {id, code, title} or null when the plan was deleted.
@@ -157,6 +144,12 @@ type action struct {
 
 // record writes the ledger row (through q, so it joins the caller's transaction) and the slog audit line.
 func (h *Handlers) record(c fiber.Ctx, q *store.Queries, a action) error {
+	return h.recordCtx(c.Context(), c, q, a)
+}
+
+// recordCtx is record with the query run on ctx (a transaction that must outlive the request, e.g. a refund the
+// provider already sent).
+func (h *Handlers) recordCtx(ctx context.Context, c fiber.Ctx, q *store.Queries, a action) error {
 	p := store.InsertPlusAdminActionParams{
 		Action: a.name, TargetType: a.targetType, TargetID: a.targetID,
 		Gateway:    sql.NullString{String: a.gateway, Valid: a.gateway != ""},
@@ -179,7 +172,7 @@ func (h *Handlers) record(c fiber.Ctx, q *store.Queries, a action) error {
 	if a.details != nil {
 		p.Details = db.NullRawJSON{V: form.JSON(a.details), Valid: true}
 	}
-	if err := q.InsertPlusAdminAction(c.Context(), p); err != nil {
+	if err := q.InsertPlusAdminAction(ctx, p); err != nil {
 		return err
 	}
 	attrs := []slog.Attr{}

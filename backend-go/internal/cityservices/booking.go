@@ -182,6 +182,15 @@ func (b Booking) CanReschedule(now time.Time) bool {
 // CanReview: a completed booking without a review.
 func (b Booking) CanReview() bool { return b.Status == StatusCompleted && !b.ReviewID.Valid }
 
+// BookedChild is the booking's own child (nil without one, or when the child row is gone or not the owner's).
+func (b Booking) BookedChild() *Child {
+	if !b.ChildID.Valid || b.ChildID.Int64 <= 0 || !b.ChildName.Valid || !b.ChildBirth.Valid {
+		return nil
+	}
+	return &Child{ID: uint64(b.ChildID.Int64), Name: b.ChildName.String, //nolint:gosec // G115: checked positive
+		Birth: civildate.FromTime(b.ChildBirth.Time)}
+}
+
 // ChildAgeMonths is the booked child's age in completed months on the booking day (-1 without a child).
 func (b Booking) ChildAgeMonths() int {
 	if !b.ChildBirth.Valid {
@@ -449,7 +458,8 @@ func (s *Store) CancelOwnBooking(ctx context.Context, userID uint64, b Booking, 
 	done := false
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE city_service_bookings SET status = 'cancelled', cancelled_at = ?,
-			cancelled_by = 'user', updated_at = ? WHERE id = ? AND user_id = ? AND status = ?`, now, now, b.ID, userID, b.Status)
+			cancelled_by = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status = ?`, now, CancelledByUser, now, b.ID,
+			userID, b.Status)
 		if err != nil {
 			return fmt.Errorf("cityservices: cancel: %w", err)
 		}
@@ -464,10 +474,24 @@ func (s *Store) CancelOwnBooking(ctx context.Context, userID uint64, b Booking, 
 
 // Reschedule moves the caller's open booking to another slot of the same place: the new seat is taken and the old one
 // given back in one transaction, and the booking goes back to `requested` (the Ritme team confirms the new time).
+// ErrSlotTaken when she already holds the new slot with another open booking (the create rule: one seat per mother and
+// slot); the user row is locked first, as in CreateDirBooking, so the check cannot race a parallel create.
 func (s *Store) Reschedule(ctx context.Context, userID uint64, b Booking, slot Slot, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
+		var locked uint64
+		if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id = ? FOR UPDATE", userID).Scan(&locked); err != nil {
+			return fmt.Errorf("cityservices: lock user: %w", err)
+		}
 		if err := takeSeat(ctx, tx, b.ListingID, slot.ID, now); err != nil {
 			return err
+		}
+		var n int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM city_service_bookings WHERE user_id = ? AND slot_id = ?
+			AND status IN ('requested','confirmed') AND id <> ?`, userID, slot.ID, b.ID).Scan(&n); err != nil {
+			return fmt.Errorf("cityservices: open on slot: %w", err)
+		}
+		if n > 0 {
+			return ErrSlotTaken
 		}
 		res, err := tx.ExecContext(ctx, `UPDATE city_service_bookings SET slot_id = ?, preferred_date = ?, status = 'requested',
 			confirmed_at = NULL, updated_at = ? WHERE id = ? AND user_id = ? AND status = ? AND slot_id = ?`,

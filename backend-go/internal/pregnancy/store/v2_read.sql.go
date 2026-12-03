@@ -40,6 +40,13 @@ LEFT JOIN ` + "`" + `reminders` + "`" + ` a ON a.id = (
 LEFT JOIN ` + "`" + `pregnancy_care_items` + "`" + ` ci ON ci.id = (
   SELECT c.id FROM ` + "`" + `pregnancy_care_items` + "`" + ` c
   WHERE c.is_active = 1 AND c.week_to >= ?
+    AND NOT EXISTS (
+      SELECT 1 FROM ` + "`" + `reminders` + "`" + ` lr
+      WHERE lr.user_id = ? AND lr.` + "`" + `type` + "`" + ` = 'appointment'
+        AND lr.scheduled_at >= ?
+        AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(lr.meta, '$.status')), 'scheduled') <> 'cancelled'
+        AND JSON_UNQUOTE(JSON_EXTRACT(lr.meta, '$.care_item_key')) = c.` + "`" + `key` + "`" + `
+    )
   ORDER BY c.week_from, c.sort_order, c.id
   LIMIT 1
 )
@@ -47,10 +54,11 @@ WHERE u.id = ?
 `
 
 type GetV2TodayExtrasParams struct {
-	UserID      uint64
-	AlertsSince sql.NullTime
-	Now         sql.NullTime
-	CurrentWeek uint8
+	UserID         uint64
+	AlertsSince    sql.NullTime
+	Now            sql.NullTime
+	CurrentWeek    uint8
+	PregnancyStart sql.NullTime
 }
 
 type GetV2TodayExtrasRow struct {
@@ -68,8 +76,10 @@ type GetV2TodayExtrasRow struct {
 // Pregnancy v2 read model (T-M7-02, internal/pregnancy/v2): the Today screen's extras and the message
 // rows it reads. Every user-scoped query filters by user_id.
 // One row for the Today screen: the unread alert count, the next upcoming non-cancelled
-// M3 appointment at or after `now`, and the first active care-plan item whose week window has not ended
-// (the next-visit fallback). The users row only anchors the single result row.
+// M3 appointment at or after `now`, and the first active care-plan item whose week window has not ended and that is
+// neither done nor booked (the next-visit fallback). As in the calendar (calendar.ResolveItem), an item is done or
+// booked when a non-cancelled appointment of this pregnancy (scheduled at or after `pregnancy_start`) links it through
+// meta.care_item_key (audit 2026-12 BE05-4). The users row only anchors the single result row.
 // The count is the unread pregnancy alerts of GET /pregnancy/v2/alerts (T-M10-08b, D-165): the active preg.* rows of
 // the alerts inbox (is_read = state <> active there). An active row is always open and the v2 list shows open rows
 // whatever their age, so `alerts_since` never hides one (the open_flag term); it stays in the signature for the callers.
@@ -80,6 +90,8 @@ func (q *Queries) GetV2TodayExtras(ctx context.Context, arg GetV2TodayExtrasPara
 		arg.UserID,
 		arg.Now,
 		arg.CurrentWeek,
+		arg.UserID,
+		arg.PregnancyStart,
 		arg.UserID,
 	)
 	var i GetV2TodayExtrasRow

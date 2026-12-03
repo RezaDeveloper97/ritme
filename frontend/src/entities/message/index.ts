@@ -22,7 +22,7 @@ export {
   useMessageEvent,
   useMessageFeed,
 } from './api/feed';
-export { dailyAdvice, feedState, localizeFeedText, slotItems, slotWinner, telHref } from './lib/feed-view';
+export { dailyAdvice, feedState, localizeFeedText, slotItems, telHref } from './lib/feed-view';
 export type { FeedState } from './lib/feed-view';
 export { feedLinkTarget } from './lib/feed-link';
 export type { FeedAction, FeedLinkTarget } from './lib/feed-link';

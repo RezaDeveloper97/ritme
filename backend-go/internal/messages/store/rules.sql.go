@@ -172,30 +172,6 @@ func (q *Queries) GetMessageUserName(ctx context.Context, id uint64) (sql.NullSt
 	return name, err
 }
 
-const insertMessageEvent = `-- name: InsertMessageEvent :exec
-INSERT INTO ` + "`" + `message_events` + "`" + ` (rule_id, user_id, variant, event, created_at)
-VALUES (?, ?, ?, ?, ?)
-`
-
-type InsertMessageEventParams struct {
-	RuleID  uint64
-	UserID  uint64
-	Variant string
-	Event   string
-	Now     sql.NullTime
-}
-
-func (q *Queries) InsertMessageEvent(ctx context.Context, arg InsertMessageEventParams) error {
-	_, err := q.db.ExecContext(ctx, insertMessageEvent,
-		arg.RuleID,
-		arg.UserID,
-		arg.Variant,
-		arg.Event,
-		arg.Now,
-	)
-	return err
-}
-
 const insertMessageRule = `-- name: InsertMessageRule :execresult
 INSERT INTO ` + "`" + `message_rules` + "`" + ` (title, level, kind, priority, placement, content, variants_enabled, ab_split, conditions,
   exceptions, cap_count, cap_period, cooldown_days, hours_from, hours_to, starts_on, ends_on, audience_percent, goal,
@@ -587,8 +563,8 @@ type ListUserMessageEventStatsRow struct {
 
 // One grouped read of a user's history (T-M9-13, replaces the per-rule LastUserMessageEvent + CountUserMessageEvents
 // probes; extended in T-M10-04): the latest event and the counts in the three cap windows (day, week, cycle) per rule,
-// event and slot, with the rule's kind. rules.Select (legacy) reads its candidate rules (`all_rules` = 0); selection v6
-// reads every rule of the user (`all_rules` = 1) for the per-slot counts and the last safety message shown. A legacy
+// event and slot, with the rule's kind. One rule's history reads `all_rules` = 0 with its id (messages/v2.go);
+// selection v6 reads every rule of the user (`all_rules` = 1) for the per-slot counts and the last safety message shown. A legacy
 // event without a slot counts for the rule's placement; a deleted rule has kind ”.
 func (q *Queries) ListUserMessageEventStats(ctx context.Context, arg ListUserMessageEventStatsParams) ([]ListUserMessageEventStatsRow, error) {
 	query := listUserMessageEventStats
@@ -624,79 +600,6 @@ func (q *Queries) ListUserMessageEventStats(ctx context.Context, arg ListUserMes
 			&i.WeekCount,
 			&i.CycleCount,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const messageRuleEventStats = `-- name: MessageRuleEventStats :many
-SELECT rule_id, event, COUNT(*) AS total FROM ` + "`" + `message_events` + "`" + `
-WHERE created_at >= ? GROUP BY rule_id, event
-`
-
-type MessageRuleEventStatsRow struct {
-	RuleID uint64
-	Event  string
-	Total  int64
-}
-
-func (q *Queries) MessageRuleEventStats(ctx context.Context, createdAt sql.NullTime) ([]MessageRuleEventStatsRow, error) {
-	rows, err := q.db.QueryContext(ctx, messageRuleEventStats, createdAt)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []MessageRuleEventStatsRow{}
-	for rows.Next() {
-		var i MessageRuleEventStatsRow
-		if err := rows.Scan(&i.RuleID, &i.Event, &i.Total); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const messageRuleVariantStats = `-- name: MessageRuleVariantStats :many
-SELECT variant, event, COUNT(*) AS total FROM ` + "`" + `message_events` + "`" + `
-WHERE rule_id = ? AND created_at >= ? GROUP BY variant, event
-`
-
-type MessageRuleVariantStatsParams struct {
-	RuleID    uint64
-	CreatedAt sql.NullTime
-}
-
-type MessageRuleVariantStatsRow struct {
-	Variant string
-	Event   string
-	Total   int64
-}
-
-func (q *Queries) MessageRuleVariantStats(ctx context.Context, arg MessageRuleVariantStatsParams) ([]MessageRuleVariantStatsRow, error) {
-	rows, err := q.db.QueryContext(ctx, messageRuleVariantStats, arg.RuleID, arg.CreatedAt)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []MessageRuleVariantStatsRow{}
-	for rows.Next() {
-		var i MessageRuleVariantStatsRow
-		if err := rows.Scan(&i.Variant, &i.Event, &i.Total); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -1,39 +1,12 @@
 import { z } from 'zod';
 
-import type { HealthLogEnums, HealthLogInput } from '../model/types';
+import type { HealthLogInput } from '../model/types';
 
 /**
  * Boundary validation for the `health-logs` endpoints (CLAUDE.md §10). We keep
  * the API's snake_case field names (§8.1) so the daily log is one object end to
  * end. Privacy (§11): nothing here logs the payload — it's health data.
  */
-
-const enumList = z.array(z.string()).default([]);
-
-/** GET /health-logs/enums → the option lists that drive the form. */
-export const healthLogEnumsSchema = z
-  .object({
-    bleeding_intensity: enumList,
-    blood_color: enumList,
-    bleeding_smell: enumList,
-    clots_amount: enumList,
-    pain_intensity: enumList,
-    appetite_change: enumList,
-    urination_change: enumList,
-    moods: enumList,
-    sleep_duration: enumList,
-    sleep_quality: enumList,
-    exercise_type: enumList,
-    exercise_intensity: enumList,
-    sexual_activities: enumList,
-    sexual_desire: enumList,
-    intercourse_type: enumList,
-    discharge_texture: enumList,
-    discharge_amount: enumList,
-    discharge_color: enumList,
-    discharge_smell: enumList,
-  })
-  .transform((e): HealthLogEnums => e);
 
 const enumValue = z.string().nullish();
 const flag = z.boolean().nullish();

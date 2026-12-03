@@ -1,4 +1,4 @@
-import type { HealthRecord, PregnancyEntry, RecordMedication } from '@/entities/health-record';
+import type { PregnancyEntry, RecordMedication } from '@/entities/health-record';
 
 /** How a medication's schedule reads: every weekday → daily, else the number of days a week. */
 export function medicationSchedule(m: Pick<RecordMedication, 'weekdays'>): { kind: 'daily' } | { kind: 'weekly'; days: number } {
@@ -9,13 +9,6 @@ export function medicationSchedule(m: Pick<RecordMedication, 'weekdays'>): { kin
 /** The «نظم» value key of a regularity code (falls back to not enough data). */
 export function regularityKey(code: string): 'regular' | 'irregular' | 'not_enough_data' {
   return code === 'regular' || code === 'irregular' ? code : 'not_enough_data';
-}
-
-/** Whether the whole record has nothing in it yet (every section empty). */
-export function isRecordEmpty(r: HealthRecord): boolean {
-  return [r.basics, r.conditions, r.medications, r.allergies, r.cycle, r.vitals, r.pregnancies, r.checkups, r.labs].every(
-    (s) => s.empty,
-  );
 }
 
 /** The manual entries the pregnancies sheet can edit. */

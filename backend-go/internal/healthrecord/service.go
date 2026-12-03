@@ -562,7 +562,12 @@ func strOrNil(s string) any {
 
 func (s *Service) vitalsSection(ctx context.Context, userID uint64, opts Options) (Section, error) {
 	from := opts.Today.AddDays(1 - opts.VitalsDays)
-	rs, err := s.vitals.Merged(ctx, userID, "", from, opts.Today)
+	v := s.vitals
+	if !opts.Today.IsZero() { // the pregnancy range ends on the record's day, not the real clock's (BE07-14)
+		noon := opts.Today.TehranMidnight().Add(12 * time.Hour)
+		v = v.WithClock(func() time.Time { return noon })
+	}
+	rs, err := v.Merged(ctx, userID, "", from, opts.Today)
 	if err != nil {
 		return Section{}, err
 	}

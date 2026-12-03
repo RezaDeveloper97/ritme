@@ -26,5 +26,4 @@ export const careKeys = {
   todayAll: () => [...careKeys.all, 'today'] as const,
   /** `date` omitted = "today" as the server resolves it. */
   today: (date?: string) => [...careKeys.todayAll(), date ?? 'current'] as const,
-  enums: () => [...careKeys.all, 'enums'] as const,
 };

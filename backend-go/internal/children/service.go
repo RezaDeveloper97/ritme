@@ -24,6 +24,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
+
 	"github.com/ritme/backend-go/internal/children/store"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
@@ -350,9 +352,18 @@ func (s *Service) UpdateMeasurement(ctx context.Context, m store.ChildMeasuremen
 		MeasuredOn: in.MeasuredOn, WeightKg: in.WeightKg, LengthCm: in.LengthCm, HeadCm: in.HeadCm, Now: tehranNow(now),
 		ID: m.ID, ChildID: m.ChildID,
 	}); err != nil {
+		if isDuplicate(err) { // a parallel move took the day after the check above (audit 2026-12 BE05-12)
+			return store.ChildMeasurement{}, ErrDateTaken
+		}
 		return store.ChildMeasurement{}, fmt.Errorf("children: update measurement: %w", err)
 	}
 	return s.Measurement(ctx, m.ChildID, m.ID)
+}
+
+// isDuplicate is MySQL 1062 (unique key), here child_measurements (child_id, measured_on).
+func isDuplicate(err error) bool {
+	var me *mysql.MySQLError
+	return errors.As(err, &me) && me.Number == 1062
 }
 
 // DeleteMeasurement removes one measurement of the child.

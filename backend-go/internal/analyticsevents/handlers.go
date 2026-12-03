@@ -1,11 +1,16 @@
 package analyticsevents
 
 import (
+	"embed"
+	"io/fs"
+	"sync"
+
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/ritme/backend-go/internal/auth"
 	"github.com/ritme/backend-go/internal/consent"
 	"github.com/ritme/backend-go/internal/i18n"
+	"github.com/ritme/backend-go/internal/i18n/lang"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/httpx"
@@ -27,37 +32,24 @@ func NewHandlers(store *Store, consents *consent.Service, base clock.Clock) *Han
 	return &Handlers{store: store, consents: consents, clock: base}
 }
 
-var messages = map[string]map[string]string{
-	"en": {
-		"unknown_event": "This event is not allowed.",
-		"unknown_prop":  "This property is not allowed.",
-		"health_prop":   "Health data is never accepted in analytics events.",
-		"bad_prop":      "This property value is not allowed.",
-		"bad_time":      "The time is invalid, in the future or older than 72 hours.",
-		"bad_shape":     "The request shape is invalid.",
-		"too_many":      "At most 25 events per request.",
-		"empty":         "Send at least one event.",
-		"failed":        "The given data was invalid.",
-	},
-	"fa": {
-		"unknown_event": "این رویداد مجاز نیست.",
-		"unknown_prop":  "این ویژگی مجاز نیست.",
-		"health_prop":   "داده\u200cهای سلامت هرگز در رویدادهای تحلیلی پذیرفته نمی\u200cشود.",
-		"bad_prop":      "مقدار این ویژگی مجاز نیست.",
-		"bad_time":      "زمان نامعتبر است، در آینده است یا بیش از ۷۲ ساعت پیش است.",
-		"bad_shape":     "ساختار درخواست نامعتبر است.",
-		"too_many":      "در هر درخواست حداکثر ۲۵ رویداد مجاز است.",
-		"empty":         "دست\u200cکم یک رویداد بفرستید.",
-		"failed":        "داده\u200cهای ارسالی نامعتبر است.",
-	},
-}
+// The refusal copy is data: lang/<code>/analytics.json (English fallback), as in platform/idempotency.
+//
+//go:embed lang/*/*.json
+var langFS embed.FS
 
-func msg(locale, code string) string {
-	if m, ok := messages[locale]; ok {
-		return m[code]
+var translator = sync.OnceValue(func() *lang.Translator {
+	sub, err := fs.Sub(langFS, "lang")
+	if err != nil {
+		panic(err)
 	}
-	return messages["en"][code]
-}
+	tr, err := lang.New(sub, lang.FallbackLocale)
+	if err != nil {
+		panic(err) // embedded files are checked by the package tests
+	}
+	return tr
+})
+
+func msg(locale, code string) string { return translator().Trans("analytics."+code, nil, locale) }
 
 // Ingest is POST /analytics/events {events:[{name, props?, occurred_at?}]} → {accepted, tracking}. 422 on any unknown
 // name/prop (the whole batch is refused, nothing is stored). A user without the `anonymous_stats` consent gets

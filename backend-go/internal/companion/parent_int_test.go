@@ -83,10 +83,10 @@ func TestParent_AccessIsTeenSectionsViewOnly(t *testing.T) {
 		assert.Equal(t, companion.LevelNone, l, "regular section %s", s)
 	}
 	for _, s := range companion.TeenSections {
-		ok, err := e.svc.CanWrite(ctx, teen, mom, s)
+		ok, err := canWrite(ctx, e.svc, teen, mom, s)
 		require.NoError(t, err)
 		assert.False(t, ok, "a parent never writes %s", s)
-		ok, err = e.svc.CanRead(ctx, teen, stranger, s)
+		ok, err = canRead(ctx, e.svc, teen, stranger, s)
 		require.NoError(t, err)
 		assert.False(t, ok, "no link = nothing")
 	}

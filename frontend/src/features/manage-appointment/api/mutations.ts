@@ -1,6 +1,6 @@
 'use client';
 
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { type MutationOptions, type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { type Appointment, appointmentSchema, careKeys } from '@/entities/care-reminder';
@@ -70,20 +70,6 @@ export function useUpdateAppointment() {
   });
 }
 
-/** DELETE /care/appointments/{id}. */
-export function useDeleteAppointment() {
-  const queryClient = useQueryClient();
-  return useMutation<void, unknown, number>({
-    mutationFn: async (id) => {
-      await apiClient.delete(`/care/appointments/${id}`);
-    },
-    onSuccess: (_data, id) => {
-      queryClient.removeQueries({ queryKey: careKeys.appointment(id) });
-      invalidate(queryClient);
-    },
-  });
-}
-
 /** POST /care/appointments/{id}/cancel — status=cancelled, reminder off, row kept. */
 export function useCancelAppointment() {
   const queryClient = useQueryClient();
@@ -102,35 +88,32 @@ export interface TogglePrepItemVars {
 }
 
 /**
- * Ticks/unticks one prep item, optimistically on the detail cache.
- *
- * The contract's dedicated route is `PATCH /care/appointments/{id}/prep/{itemId}`,
- * but the shared client has no `patch` yet (shared/api is outside this slice),
- * so this sends the whole updated list through the partial PUT, which the
- * contract also accepts. Swap the call once `apiClient.patch` exists.
+ * Ticks/unticks one prep item, optimistically on the detail cache, through the
+ * per-item `PATCH /care/appointments/{id}/prep/{itemId}` — so a quick second
+ * tick can never overwrite the first with a stale whole list. Ticks run one at
+ * a time (`scope`), and a failed one reverts only its own item: a snapshot
+ * taken before it would also hide a later tick.
  */
-export function useTogglePrepItem() {
-  const queryClient = useQueryClient();
-  return useMutation<void, unknown, TogglePrepItemVars, { previous?: Appointment }>({
+export function togglePrepItemOptions(queryClient: QueryClient): MutationOptions<void, unknown, TogglePrepItemVars> {
+  const setItem = (id: number, itemId: string, done: boolean) =>
+    queryClient.setQueryData<Appointment>(careKeys.appointment(id), (current) =>
+      current ? { ...current, prep: setPrepItemDone(current.prep, itemId, done) } : current,
+    );
+  return {
+    scope: { id: 'appointment-prep' },
     mutationFn: async ({ appointment, itemId, done }) => {
-      await apiClient.put(`/care/appointments/${appointment.id}`, {
-        prep: setPrepItemDone(appointment.prep, itemId, done),
-      });
+      await apiClient.patch(`/care/appointments/${appointment.id}/prep/${encodeURIComponent(itemId)}`, { done });
     },
     onMutate: async ({ appointment, itemId, done }) => {
-      const key = careKeys.appointment(appointment.id);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<Appointment>(key);
-      queryClient.setQueryData<Appointment>(key, (current) =>
-        current ? { ...current, prep: setPrepItemDone(current.prep, itemId, done) } : current,
-      );
-      return { previous };
+      await queryClient.cancelQueries({ queryKey: careKeys.appointment(appointment.id) });
+      setItem(appointment.id, itemId, done);
     },
-    onError: (_error, { appointment }, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(careKeys.appointment(appointment.id), context.previous);
-      }
-    },
+    onError: (_error, { appointment, itemId, done }) => setItem(appointment.id, itemId, !done),
     onSettled: (_data, _error, { appointment }) => invalidate(queryClient, appointment.id),
-  });
+  };
+}
+
+export function useTogglePrepItem() {
+  const queryClient = useQueryClient();
+  return useMutation(togglePrepItemOptions(queryClient));
 }

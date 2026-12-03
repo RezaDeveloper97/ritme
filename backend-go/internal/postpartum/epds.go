@@ -117,7 +117,8 @@ func CutoffsOn(d civildate.Date) Cutoffs {
 	}
 }
 
-// Score scores a check with the version-1 cut-offs (ScoreOn with a zero day).
+// Score scores a check with the version-1 cut-offs (ScoreOn with a zero day). Test helper: production scores with
+// ScoreOn on the check's day (audit 2026-12 BE05-17); tests here and in internal/analysis use it.
 func Score(kind string, answers map[string]int) Result {
 	return ScoreOn(kind, answers, civildate.Date{})
 }

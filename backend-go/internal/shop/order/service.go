@@ -530,11 +530,6 @@ func (s *Service) Place(ctx context.Context, userID uint64, in PlaceInput, defau
 				return fail(422, "slot_invalid", "slots")
 			}
 		}
-		for _, g := range cart.Groups {
-			if !codAllowed(g) {
-				return fail(422, "cod_limit_exceeded", "payment_method")
-			}
-		}
 
 		// 1. Stock, in variant-id order.
 		lines := cart.Lines()
@@ -554,6 +549,12 @@ func (s *Service) Place(ctx context.Context, userID uint64, in PlaceInput, defau
 		}
 		// Every line's stock is taken: the snapshot read may have seen a stale stock, so settle the totals on all lines.
 		cart.settle(now)
+		// The COD cap is checked on the settled totals: a line the snapshot read as out of stock counts now (BE04-8).
+		for _, g := range cart.Groups {
+			if !codAllowed(g) {
+				return fail(422, "cod_limit_exceeded", "payment_method")
+			}
+		}
 
 		// 2. Discount code use.
 		if cart.Discount != nil {

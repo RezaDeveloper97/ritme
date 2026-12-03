@@ -63,24 +63,6 @@ func (q *Queries) CountActiveUsersByDay(ctx context.Context, arg CountActiveUser
 	return items, nil
 }
 
-const countDistinctActiveUsers = `-- name: CountDistinctActiveUsers :one
-SELECT COUNT(DISTINCT ` + "`" + `user_id` + "`" + `) FROM ` + "`" + `user_activity_days` + "`" + `
-WHERE ` + "`" + `day` + "`" + ` BETWEEN ? AND ?
-`
-
-type CountDistinctActiveUsersParams struct {
-	FromDay civildate.Date
-	ToDay   civildate.Date
-}
-
-// Distinct users with a session or a log in [from_day, to_day] (A-06 "active user", sessions and logs part).
-func (q *Queries) CountDistinctActiveUsers(ctx context.Context, arg CountDistinctActiveUsersParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countDistinctActiveUsers, arg.FromDay, arg.ToDay)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const countDistinctSessionUsers = `-- name: CountDistinctSessionUsers :one
 SELECT COUNT(DISTINCT ` + "`" + `user_id` + "`" + `) FROM ` + "`" + `user_activity_days` + "`" + `
 WHERE ` + "`" + `day` + "`" + ` BETWEEN ? AND ? AND ` + "`" + `session` + "`" + ` = 1
@@ -97,48 +79,6 @@ func (q *Queries) CountDistinctSessionUsers(ctx context.Context, arg CountDistin
 	var count int64
 	err := row.Scan(&count)
 	return count, err
-}
-
-const listUserActivityDays = `-- name: ListUserActivityDays :many
-SELECT ` + "`" + `day` + "`" + `, ` + "`" + `session` + "`" + `, ` + "`" + `logged` + "`" + ` FROM ` + "`" + `user_activity_days` + "`" + `
-WHERE ` + "`" + `user_id` + "`" + ` = ? AND ` + "`" + `day` + "`" + ` BETWEEN ? AND ?
-ORDER BY ` + "`" + `day` + "`" + `
-`
-
-type ListUserActivityDaysParams struct {
-	UserID  uint64
-	FromDay civildate.Date
-	ToDay   civildate.Date
-}
-
-type ListUserActivityDaysRow struct {
-	Day     civildate.Date
-	Session bool
-	Logged  bool
-}
-
-// One user's days in [from_day, to_day] (the activity projection, T-M10-32).
-func (q *Queries) ListUserActivityDays(ctx context.Context, arg ListUserActivityDaysParams) ([]ListUserActivityDaysRow, error) {
-	rows, err := q.db.QueryContext(ctx, listUserActivityDays, arg.UserID, arg.FromDay, arg.ToDay)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListUserActivityDaysRow{}
-	for rows.Next() {
-		var i ListUserActivityDaysRow
-		if err := rows.Scan(&i.Day, &i.Session, &i.Logged); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const markUserLoggedDay = `-- name: MarkUserLoggedDay :exec

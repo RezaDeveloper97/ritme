@@ -94,6 +94,15 @@ func TestShopAdmin_CategoriesAndProducts(t *testing.T) {
 	assert.Equal(t, 404, c.Get("/shop/products/"+itoa(pid)).Status)
 	assert.Equal(t, 404, c.Get("/shop/products/abc").Status)
 	e.Exec("DELETE FROM shop_products WHERE category_id = ?", catID)
+	// BE04-19: an empty category with a sub-category cannot be deleted either (the child would become a root).
+	r = c.JSON(fiber.MethodPost, "/shop/categories", map[string]any{"slug": "mom-sub", "title": map[string]any{"fa": "زیر", "en": "Sub"}})
+	require.Equal(t, 201, r.Status, r.Body)
+	subID := int(r.Obj("category")["id"].(float64))
+	e.Exec("UPDATE shop_categories SET parent_id = ? WHERE id = ?", catID, subID)
+	r = c.JSON(fiber.MethodDelete, "/shop/categories/"+itoa(catID), nil)
+	assert.Equal(t, 422, r.Status)
+	assert.Equal(t, shop.CodeInUse, r.Code())
+	assert.Equal(t, 200, c.JSON(fiber.MethodDelete, "/shop/categories/"+itoa(subID), nil).Status)
 	assert.Equal(t, 200, c.JSON(fiber.MethodDelete, "/shop/categories/"+itoa(catID), nil).Status)
 }
 

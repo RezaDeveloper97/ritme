@@ -53,7 +53,13 @@ func TodayDoses(day civildate.Date, meds []store.Reminder, intakes []store.ListI
 			continue
 		}
 		title := r.Title
-		if sub := m.DisplaySubtitle(locale); sub.Valid && sub.String != "" {
+		sub := m.DisplaySubtitle(locale)
+		if len(m.Meta.Doses) > 0 {
+			// Interval schedule: each row's own amount is in amount/unit; the title carries the strength only,
+			// never the first dose's «۱ قرص» on every row.
+			sub = m.Meta.Strength(locale)
+		}
+		if sub.Valid && sub.String != "" {
 			title += " " + sub.String
 		}
 		for _, slot := range slots {
@@ -80,8 +86,12 @@ func NextAppointment(rows []store.Reminder, now time.Time) *Appointment {
 	return nil
 }
 
-// TodayJSON is the data of GET /care/today.
-func TodayJSON(day civildate.Date, doses []Dose, next *Appointment, now time.Time, locale string) *jsonx.OrderedMap {
+// TodayJSON is the data of GET /care/today. loc is the user's zone: the appointment's days_until counts from her
+// day (the visit day stays its Tehran wall-clock date), like the doses.
+func TodayJSON(day civildate.Date, doses []Dose, next *Appointment, now time.Time, loc *time.Location, locale string) *jsonx.OrderedMap {
+	if loc == nil {
+		loc = civildate.Tehran
+	}
 	list := make([]*jsonx.OrderedMap, 0, len(doses))
 	takenCount := 0
 	for _, d := range doses {
@@ -120,7 +130,7 @@ func TodayJSON(day civildate.Date, doses []Dose, next *Appointment, now time.Tim
 			"title", next.Row.Title,
 			"with", next.Meta.With,
 			"scheduled_at", at.Format(wallClock),
-			"days_until", civildate.InTehran(now).DiffDays(civildate.FromTime(at)),
+			"days_until", civildate.FromTime(now.In(loc)).DiffDays(civildate.FromTime(at)),
 			"location", next.Meta.Location,
 			"remind_before", next.Meta.RemindBefore,
 			// The reminder switch, so the home card can hide «… قبل یادآوری» when the bell is
@@ -172,5 +182,5 @@ func (h *Handlers) Today(c fiber.Ctx) error {
 	if err != nil {
 		return fmt.Errorf("care: today appointments: %w", err)
 	}
-	return httpx.OK(c, TodayJSON(day, TodayDoses(day, meds, intakes, locale), NextAppointment(appts, now), now, locale))
+	return httpx.OK(c, TodayJSON(day, TodayDoses(day, meds, intakes, locale), NextAppointment(appts, now), now, civildate.Zone(c), locale))
 }

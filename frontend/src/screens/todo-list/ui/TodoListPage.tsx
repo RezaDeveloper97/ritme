@@ -71,7 +71,7 @@ export function TodoListPage({ id }: { id: number }) {
         <Skeleton shape="block" />
       </SkeletonGroup>
     );
-  } else if (id <= 0 || query.isError) {
+  } else if (id <= 0 || (query.isError && (!query.data || isTodoNotFound(query.error)))) {
     const gone = id <= 0 || isTodoNotFound(query.error);
     body = (
       <Card>

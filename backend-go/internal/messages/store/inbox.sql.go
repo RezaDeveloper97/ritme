@@ -65,6 +65,7 @@ const dismissInboxItem = `-- name: DismissInboxItem :execrows
 UPDATE ` + "`" + `message_inbox` + "`" + `
 SET state = 'archived', archived_at = ?, updated_at = ?
 WHERE id = ? AND user_id = ? AND state IN ('active', 'acknowledged', 'added_to_visit_note', 'resolved')
+  AND NOT (level = 'follow_soon' AND state = 'active')
 `
 
 type DismissInboxItemParams struct {
@@ -73,7 +74,9 @@ type DismissInboxItemParams struct {
 	UserID uint64
 }
 
-// Close a row now (open or resolved) → archived. The urgent ack rule is checked by the caller.
+// Close a row now (open or resolved) → archived. The urgent ack rule is checked by the caller and again here: an
+// urgent row a merge turned back to active between the caller's read and this write is never archived (audit 2026-12
+// BE02-6).
 func (q *Queries) DismissInboxItem(ctx context.Context, arg DismissInboxItemParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, dismissInboxItem,
 		arg.Now,

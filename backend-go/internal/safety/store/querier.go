@@ -37,14 +37,12 @@ type Querier interface {
 	ListSafetyClaims(ctx context.Context, since sql.NullTime) ([]ListSafetyClaimsRow, error)
 	// Published lessons never reviewed or changed since their approval (the B-N8-08 queue's open states).
 	ListSafetyLessonsToReview(ctx context.Context) ([]ListSafetyLessonsToReviewRow, error)
-	// Clinical threshold proposals waiting for their two medical approvals (B-N9-11).
+	// Clinical threshold proposals waiting for their clinical approval (B-N9-11, D-215).
 	ListSafetyPendingClinicalConfig(ctx context.Context) ([]ListSafetyPendingClinicalConfigRow, error)
 	// Smart messages v2 awaiting the medical approval (B-N9-05).
 	ListSafetyPendingMessageRules(ctx context.Context) ([]ListSafetyPendingMessageRulesRow, error)
 	// The message_rules rows of the locked emergency rules, active or not (T-M10-24 live configuration check).
 	ListSafetyRulesByKeys(ctx context.Context, ruleKeys []sql.NullString) ([]ListSafetyRulesByKeysRow, error)
-	// One scenario's latest results, newest first.
-	ListSafetyScenarioHistory(ctx context.Context, arg ListSafetyScenarioHistoryParams) ([]SafetyScenarioRun, error)
 	ListSafetyScenarioRunsByRun(ctx context.Context, runID string) ([]SafetyScenarioRun, error)
 }
 

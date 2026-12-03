@@ -1,5 +1,5 @@
 // Plus gating primitives (B-N2-08). Pure UI — no entity imports; data comes in via props.
-// The wired wrapper (status entitlements + paywall link + copy) is `PlusFeatureGate` in `@/entities/plus`.
+// Screens wire it themselves (copy from `plus.gate`, lock state from `@/entities/plus`'s `usePlusLocked`).
 export {
   PLUS_QUOTA_EXCEEDED,
   PLUS_REQUIRED,

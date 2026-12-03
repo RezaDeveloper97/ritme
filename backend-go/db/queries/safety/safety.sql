@@ -40,7 +40,7 @@ ORDER BY r.updated_at, r.id
 LIMIT 200;
 
 -- name: ListSafetyPendingClinicalConfig :many
--- Clinical threshold proposals waiting for their two medical approvals (B-N9-11).
+-- Clinical threshold proposals waiting for their clinical approval (B-N9-11, D-215).
 SELECT v.id, v.config_key, v.version, v.created_at, a.name AS submitted_by,
   (SELECT COUNT(*) FROM `clinical_config_approvals` ap WHERE ap.version_id = v.id) AS approvals
 FROM `clinical_config_versions` v

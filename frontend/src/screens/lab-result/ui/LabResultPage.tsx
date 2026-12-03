@@ -132,7 +132,7 @@ export function LabResultPage({ id }: { id: number }) {
       </Shell>
     );
   }
-  if (lab.isError) {
+  if (!lab.data) {
     return (
       <Shell header={header}>
         <Card className="lab-state" role="alert">

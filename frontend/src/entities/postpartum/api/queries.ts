@@ -179,7 +179,6 @@ export function useSubmitEpds() {
         const result = await postEpds(kind, answers);
         setState({ status: 'success', result });
         void queryClient.invalidateQueries({ queryKey: postpartumKeys.overview() });
-        void queryClient.invalidateQueries({ queryKey: postpartumKeys.history() });
         return result;
       } catch (error) {
         setState({ status: 'error', error });

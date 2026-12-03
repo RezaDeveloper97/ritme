@@ -22,9 +22,7 @@ type Querier interface {
 	// Cancelled appointments do not count (review #13, T-M2-34): a cancelled booking never blocks a delete.
 	CountCareItemAppointments(ctx context.Context) ([]CountCareItemAppointmentsRow, error)
 	CreateCareItem(ctx context.Context, arg CreateCareItemParams) (int64, error)
-	DeleteCareItem(ctx context.Context, id uint64) (int64, error)
 	DeleteContractionSession(ctx context.Context, arg DeleteContractionSessionParams) (int64, error)
-	DeleteDailyExtras(ctx context.Context, arg DeleteDailyExtrasParams) error
 	DeleteKickSession(ctx context.Context, arg DeleteKickSessionParams) (int64, error)
 	DeleteSymptomLog(ctx context.Context, arg DeleteSymptomLogParams) (int64, error)
 	// Deletes the item only while no non-cancelled appointment references its key (one statement: no race with a
@@ -66,8 +64,10 @@ type Querier interface {
 	// Pregnancy v2 read model (T-M7-02, internal/pregnancy/v2): the Today screen's extras and the message
 	// rows it reads. Every user-scoped query filters by user_id.
 	// One row for the Today screen: the unread alert count, the next upcoming non-cancelled
-	// M3 appointment at or after `now`, and the first active care-plan item whose week window has not ended
-	// (the next-visit fallback). The users row only anchors the single result row.
+	// M3 appointment at or after `now`, and the first active care-plan item whose week window has not ended and that is
+	// neither done nor booked (the next-visit fallback). As in the calendar (calendar.ResolveItem), an item is done or
+	// booked when a non-cancelled appointment of this pregnancy (scheduled at or after `pregnancy_start`) links it through
+	// meta.care_item_key (audit 2026-12 BE05-4). The users row only anchors the single result row.
 	// The count is the unread pregnancy alerts of GET /pregnancy/v2/alerts (T-M10-08b, D-165): the active preg.* rows of
 	// the alerts inbox (is_read = state <> active there). An active row is always open and the v2 list shows open rows
 	// whatever their age, so `alerts_since` never hides one (the open_flag term); it stays in the signature for the callers.
@@ -150,8 +150,6 @@ type Querier interface {
 	ListWeekDetails(ctx context.Context) ([]PregnancyWeekDetail, error)
 	// Weeks from..to inclusive (the Today carousel reads prev/current/next in one query).
 	ListWeekDetailsRange(ctx context.Context, arg ListWeekDetailsRangeParams) ([]PregnancyWeekDetail, error)
-	ListWeekUserStates(ctx context.Context, userID uint64) ([]PregnancyWeekUserState, error)
-	ListWeekUserStatesRange(ctx context.Context, arg ListWeekUserStatesRangeParams) ([]PregnancyWeekUserState, error)
 	// PregnancyWeeklyLog (App\Models\PregnancyWeeklyLog). Unique (user_id, pregnancy_week).
 	ListWeeklyLogs(ctx context.Context, userID uint64) ([]PregnancyWeeklyLog, error)
 	// The first counted kick marks the profile's first felt movement (like POST /pregnancy/fetal-movement with felt).
@@ -173,7 +171,6 @@ type Querier interface {
 	SetCareItemActive(ctx context.Context, arg SetCareItemActiveParams) (int64, error)
 	SetCareItemSortOrder(ctx context.Context, arg SetCareItemSortOrderParams) (int64, error)
 	SetContractionAlertAt(ctx context.Context, arg SetContractionAlertAtParams) error
-	SetMessageContentPayload(ctx context.Context, arg SetMessageContentPayloadParams) error
 	StopContraction(ctx context.Context, arg StopContractionParams) (int64, error)
 	StopKickSession(ctx context.Context, arg StopKickSessionParams) (int64, error)
 	// Takes the last kick back (the time to the target is cleared when the count drops under it).

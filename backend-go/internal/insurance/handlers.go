@@ -672,6 +672,9 @@ func (h *Handlers) RenewPolicy(c fiber.Ctx) error {
 		return fieldFail(locale, "valid_to", "valid_to")
 	}
 	nid, err := h.svc.Renew(c, userID, id, in, now)
+	if errors.Is(err, ErrBadPeriod) { // one side sent: the other came from the default
+		return fieldFail(locale, "valid_to", "valid_to")
+	}
 	if err != nil {
 		return mapErr(err, locale)
 	}

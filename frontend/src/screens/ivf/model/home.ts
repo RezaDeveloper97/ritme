@@ -13,14 +13,7 @@ import {
  * the UI turns the keys into copy.
  */
 
-/**
- * Which IVF sub-screens exist yet. CB-IVF-03 (`/ivf/meds`), -04 (`/ivf/scan`)
- * and -05 (`/ivf/tww`) flip their flag; until then the home hides the link
- * (the «برنامه» link scrolls to today's injections instead) — never a 404.
- */
-export const IVF_SCREENS_READY = { meds: true, scan: true, tww: true } as const;
-
-/** Anchor of «تزریق‌های امروز» — the bottom-nav «درمان» placeholder target (IVF_TREATMENT_FALLBACK). */
+/** Anchor of «تزریق‌های امروز» — in-page anchor of the IVF home. */
 export const DOSES_ANCHOR = 'ivf-doses';
 
 /** Units the copy knows («۱۵۰ واحد»); anything else is shown as typed. */
@@ -77,6 +70,11 @@ export function whenKey(daysUntil: number | null): 'today' | 'tomorrow' | 'date'
   if (daysUntil === 0) return 'today';
   if (daysUntil === 1) return 'tomorrow';
   return 'date';
+}
+
+/** Taking an injection before the schedule (and its site rotation) has loaded would log it without a site. */
+export function waitsForSite(dose: Pick<IvfDose, 'route' | 'taken'>, schedulePending: boolean): boolean {
+  return schedulePending && !dose.taken && IVF_INJECTED_ROUTES.includes(dose.route);
 }
 
 /**

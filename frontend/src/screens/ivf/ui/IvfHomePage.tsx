@@ -46,13 +46,13 @@ import {
   dayOf,
   DOSES_ANCHOR,
   hasAmount,
-  IVF_SCREENS_READY,
   stageCopy,
   stageDayChip,
   stepMeta,
   suggestedSiteFor,
   unitKey,
   whenKey,
+  waitsForSite,
 } from '../model/home';
 import '@/shared/ui/styles/ivf.css';
 
@@ -252,8 +252,8 @@ function DosesSection({ today, t }: { today: IvfDoseDay; t: T }) {
       <SectionTitle
         id="ivf-doses-title"
         title={t('doses.title')}
-        actionLabel={IVF_SCREENS_READY.meds ? t('doses.plan') : undefined}
-        onAction={IVF_SCREENS_READY.meds ? () => router.push('/ivf/meds') : undefined}
+        actionLabel={t('doses.plan')}
+        onAction={() => router.push('/ivf/meds')}
       />
       {today.doses.length === 0 ? (
         <Card className="ivf-empty-line">
@@ -265,7 +265,7 @@ function DosesSection({ today, t }: { today: IvfDoseDay; t: T }) {
             <DoseRow
               key={`${dose.medId}-${dose.slot}`}
               dose={dose}
-              busy={busy}
+              busy={busy || waitsForSite(dose, meds.isPending)}
               t={t}
               onToggle={() => {
                 const input = { medId: dose.medId, date: dose.date, slot: dose.slot };
@@ -376,13 +376,11 @@ function CompanionCard({ companion, t }: { companion: IvfCompanion; t: T }) {
 }
 
 // ── Quick actions (scan / two-week wait) ───────────────────────
-/** Shown as CB-IVF-04/05 land their routes (IVF_SCREENS_READY) — never a 404 link. */
 function QuickActions({ t }: { t: T }) {
   const actions = [
-    IVF_SCREENS_READY.scan ? { href: '/ivf/scan', id: 'scan', icon: 'note' as const, label: t('actions.scan') } : null,
-    IVF_SCREENS_READY.tww ? { href: '/ivf/tww', id: 'tww', icon: 'clock' as const, label: t('actions.tww') } : null,
-  ].filter((a) => a !== null);
-  if (actions.length === 0) return null;
+    { href: '/ivf/scan', id: 'scan', icon: 'note' as const, label: t('actions.scan') },
+    { href: '/ivf/tww', id: 'tww', icon: 'clock' as const, label: t('actions.tww') },
+  ];
   return (
     <div className="ivf-actions">
       {actions.map((a) => (

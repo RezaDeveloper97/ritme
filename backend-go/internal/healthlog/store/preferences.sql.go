@@ -12,17 +12,6 @@ import (
 	"github.com/ritme/backend-go/db"
 )
 
-const countActiveLogCustomItems = `-- name: CountActiveLogCustomItems :one
-SELECT COUNT(*) FROM ` + "`" + `health_log_custom_items` + "`" + ` WHERE user_id = ? AND deleted_at IS NULL
-`
-
-func (q *Queries) CountActiveLogCustomItems(ctx context.Context, userID uint64) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countActiveLogCustomItems, userID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const deleteLogPreferences = `-- name: DeleteLogPreferences :exec
 DELETE FROM ` + "`" + `health_log_preferences` + "`" + ` WHERE user_id = ? AND mode = ?
 `

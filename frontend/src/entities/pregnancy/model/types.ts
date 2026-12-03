@@ -133,8 +133,7 @@ export interface OnboardingInput {
 /**
  * The `dating` block of POST /pregnancy/onboarding (T-M10-18b, deviation D-169):
  * the basis in effect and the ACOG LMP-vs-scan comparison the server made. Kept
- * in the server's snake_case so it passes straight to `DatingResultLine`
- * (features/track-pregnancy), which reads the same block.
+ * in the server's snake_case, as the server sends it.
  */
 export interface OnboardingDating {
   basis: string | null;
@@ -204,14 +203,6 @@ export interface WeeklyLogInput {
 }
 
 // ── Fetal movement ─────────────────────────────────────────────
-export type MovementStatus =
-  | 'not_felt_yet'
-  | 'felt'
-  | 'normal'
-  | 'reduced'
-  | 'increased'
-  | 'none';
-
 /** POST /pregnancy/fetal-movement body (upserts by date). */
 export interface FetalMovementInput {
   log_date: string;

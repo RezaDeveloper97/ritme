@@ -45,7 +45,9 @@ export function HomeLabFormPage({ serviceId }: { serviceId: number | null }) {
 
   const set = <K extends keyof LabFormState>(key: K, value: LabFormState[K]) => setState((s) => ({ ...s, [key]: value }));
   const back = () => router.back('/services/home-lab');
-  const service = services.data?.services.find((s) => s.id === serviceId) ?? services.data?.services[0] ?? null;
+  const list = services.data?.services;
+  // Only a link with no `?service=` falls back to the first service; a stale id must not book another one.
+  const service = (serviceId === null ? list?.[0] : list?.find((s) => s.id === serviceId)) ?? null;
 
   const onSubmit = () => {
     setFormError(null);

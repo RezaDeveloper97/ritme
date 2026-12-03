@@ -58,37 +58,6 @@ func (q *Queries) DeleteStaleShareLinks(ctx context.Context, before sql.NullTime
 	return result.RowsAffected()
 }
 
-const getShareLinkByHash = `-- name: GetShareLinkByHash :one
-SELECT id, payload, expires_at, revoked_at, created_at, range_from, range_to
-FROM ` + "`" + `health_share_links` + "`" + `
-WHERE token_hash = ? LIMIT 1
-`
-
-type GetShareLinkByHashRow struct {
-	ID        uint64
-	Payload   sql.NullString
-	ExpiresAt sql.NullTime
-	RevokedAt sql.NullTime
-	CreatedAt sql.NullTime
-	RangeFrom civildate.Date
-	RangeTo   civildate.Date
-}
-
-func (q *Queries) GetShareLinkByHash(ctx context.Context, tokenHash string) (GetShareLinkByHashRow, error) {
-	row := q.db.QueryRowContext(ctx, getShareLinkByHash, tokenHash)
-	var i GetShareLinkByHashRow
-	err := row.Scan(
-		&i.ID,
-		&i.Payload,
-		&i.ExpiresAt,
-		&i.RevokedAt,
-		&i.CreatedAt,
-		&i.RangeFrom,
-		&i.RangeTo,
-	)
-	return i, err
-}
-
 const getShareLinkMeta = `-- name: GetShareLinkMeta :one
 SELECT id, sections, include_losses, range_from, range_to, expires_at, revoked_at, view_count, last_viewed_at, created_at
 FROM ` + "`" + `health_share_links` + "`" + `

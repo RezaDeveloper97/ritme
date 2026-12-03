@@ -36,6 +36,20 @@ describe('client classification mirrors thresholds.go', () => {
     expect(classifyGlucose(100, 'fasting', th)?.code).toBe('high');
   });
 
+  it('SPEC v6 rule reads "low" from lowBelow like the server, the legacy rule from targetMin', () => {
+    const split = { ...DEFAULT_THRESHOLDS.glucose, lowBelow: 72 };
+    const spec = { ...DEFAULT_THRESHOLDS, glucose: { ...split, contextsSpec: true } };
+    expect(classifyGlucose(71, 'after_meal', spec, 'glucometer')?.code).toBe('low');
+    expect(classifyGlucose(72, 'after_meal', spec, 'glucometer')?.code).toBe('in_range');
+    expect(classifyGlucose(71, 'random', spec)?.code).toBe('low');
+    // fasting / lab post-meal stay on the legacy rule (band targetMin 70)
+    expect(classifyGlucose(71, 'fasting', spec)?.code).toBe('in_range');
+    expect(classifyGlucose(71, 'after_meal', spec, 'lab')?.code).toBe('in_range');
+    // legacy rule everywhere when the spec switch is off
+    const legacy = { ...DEFAULT_THRESHOLDS, glucose: { ...split, contextsSpec: false } };
+    expect(classifyGlucose(71, 'after_meal', legacy, 'glucometer')?.code).toBe('in_range');
+  });
+
   it('heart rate: resting range only for resting / after waking', () => {
     expect(classifyHr(72, 'resting')?.code).toBe('normal');
     expect(classifyHr(100, 'after_waking')?.code).toBe('normal');

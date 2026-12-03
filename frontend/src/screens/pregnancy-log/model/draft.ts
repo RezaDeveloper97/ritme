@@ -84,6 +84,11 @@ export function parseWeight(text: string): number | null {
   return Number.isFinite(n) && n >= 20 && n <= 300 ? n : null;
 }
 
+/** Text was typed but is not a usable weight (it would be saved as «no weight»). */
+export function isWeightInvalid(text: string): boolean {
+  return text.trim() !== "" && parseWeight(text) === null;
+}
+
 /**
  * The weight field's text as the user should see it: locale digits and, in fa,
  * «٫» instead of an ASCII dot, so «۶۲٫۵» in the field matches «آخرین ثبت: ۶۲٫۵»

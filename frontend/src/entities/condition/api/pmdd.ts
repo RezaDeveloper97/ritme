@@ -150,7 +150,8 @@ const pmddKeys = {
   all: () => [...conditionKeys.all, 'pmdd'] as const,
   items: (locale: string) => [...pmddKeys.all(), 'items', locale] as const,
   day: (date: string) => [...pmddKeys.all(), 'day', date] as const,
-  chart: (locale: string) => [...pmddKeys.all(), 'chart', locale] as const,
+  chartAll: () => [...pmddKeys.all(), 'chart'] as const,
+  chart: (locale: string) => [...pmddKeys.chartAll(), locale] as const,
 };
 
 /** GET /catalog/pmdd_items — the questions in catalog order (content, not health data). */
@@ -198,7 +199,7 @@ export function useSavePmddDay() {
       ),
     onSuccess: (day) => {
       queryClient.setQueryData(pmddKeys.day(day.date), day);
-      void queryClient.invalidateQueries({ queryKey: [...pmddKeys.all(), 'chart'] });
+      void queryClient.invalidateQueries({ queryKey: pmddKeys.chartAll() });
     },
   });
 }

@@ -5,11 +5,9 @@ import "slices"
 // Hormonal contraception for the cycle engine (DECISIONS.md I-03, T-M9-25): the engine suppresses fertility and
 // reads the cycle as withdrawal bleeds while it is on (engine.Input.Hormonal).
 
-// Onboarding «داروی دائمی یا روش پیشگیری» answers (enums.MedicationValues) that I-03 maps.
-const (
-	MedicationContraceptivePill = "contraceptive_pill" // hormonal
-	MedicationIUD               = "iud"                // type unknown → not hormonal (the user picks copper/hormonal later)
-)
+// Onboarding «داروی دائمی یا روش پیشگیری» answers (enums.MedicationValues) that I-03 maps. The other answer, "iud",
+// is not hormonal (type unknown: the user picks copper/hormonal later).
+const MedicationContraceptivePill = "contraceptive_pill" // hormonal
 
 // IsHormonal reports whether a saved contraception method is hormonal: combined_pill, progestin_pill, hormonal_iud,
 // injection and implant. copper_iud, condom, other and unknown spellings are not.

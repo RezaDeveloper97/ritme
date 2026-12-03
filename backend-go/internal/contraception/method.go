@@ -3,6 +3,7 @@ package contraception
 import (
 	"database/sql"
 
+	"github.com/ritme/backend-go/internal/checkups/engine"
 	"github.com/ritme/backend-go/internal/contraception/store"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
@@ -101,7 +102,7 @@ func (m Method) IUDReplaceOn() civildate.Date {
 	if !IsIUD(m.Method) || m.InsertedOn.IsZero() || m.IUDLifetimeYears <= 0 {
 		return civildate.Date{}
 	}
-	return addMonths(m.InsertedOn, 12*m.IUDLifetimeYears)
+	return engine.AddMonths(m.InsertedOn, 12*m.IUDLifetimeYears)
 }
 
 // NextInjectionOn is the last injection + 12 weeks (zero without one).

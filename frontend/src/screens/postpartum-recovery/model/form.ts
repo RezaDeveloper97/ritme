@@ -36,6 +36,14 @@ export function roundTemperature(value: number, min: number, max: number): numbe
   return Math.min(max, Math.max(min, Math.round(value * 10) / 10));
 }
 
+/**
+ * Key of the mounted form: the recovery day only. A save or refetch rewrites the cached record (new
+ * `dataUpdatedAt`) but must not remount the form, or the urgent-alert card and typed answers are lost.
+ */
+export function recoveryFormKey(r: PostpartumRecovery): string {
+  return r.date;
+}
+
 export function formFrom(r: PostpartumRecovery | undefined): RecoveryForm {
   return {
     lochiaAmount: r?.lochiaAmount ?? null,

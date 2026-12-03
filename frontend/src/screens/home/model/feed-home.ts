@@ -32,7 +32,3 @@ export function usableLink(target: FeedLinkTarget | null, modules: AppModules): 
   return target;
 }
 
-/** The urgent modal stays up until the server stops serving it (acknowledged). */
-export function urgentToShow(items: readonly FeedItem[]): FeedItem | null {
-  return items[0] ?? null;
-}

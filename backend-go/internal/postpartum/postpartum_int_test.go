@@ -474,6 +474,34 @@ func TestPostpartum_EPDSSafetyPath(t *testing.T) {
 	assert.NotContains(t, h.raw, "q10")
 }
 
+// BE05-9: an earlier birth's checks neither drive this birth's schedule nor show in its history.
+func TestPostpartum_EPDSScopedToTheBirth(t *testing.T) {
+	e := setup(t)
+	id, tok := e.activated(t, "09120000031", "2026-09-28") // day 3 on `now`
+	// An elevated short check of an earlier birth, with no full check after it.
+	e.exec(t, `INSERT INTO epds_checks (user_id, kind, taken_on, answers, total, urgent, created_at, updated_at)
+		VALUES (?, 'short', '2025-06-01', '{"q3":3,"q4":3,"q5":3}', 9, 0, NOW(), NOW())`, id)
+
+	r := e.do(t, http.MethodGet, "/api/v1/postpartum", tok, "en", "")
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	checkin := r.data()["checkin"].(map[string]any)
+	assert.Equal(t, "short", checkin["due"], "the old elevated short check does not make the full check due on day 3")
+	assert.Nil(t, checkin["last"])
+
+	r = e.do(t, http.MethodGet, "/api/v1/postpartum/epds", tok, "en", "")
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.Empty(t, r.data()["checks"])
+
+	// Boundary: a check on the birth day itself belongs to this birth.
+	e.exec(t, `INSERT INTO epds_checks (user_id, kind, taken_on, answers, total, urgent, created_at, updated_at)
+		VALUES (?, 'short', '2026-09-28', '{"q3":0,"q4":0,"q5":0}', 0, 0, NOW(), NOW())`, id)
+	r = e.do(t, http.MethodGet, "/api/v1/postpartum/epds", tok, "en", "")
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.Len(t, r.data()["checks"], 1)
+	r = e.do(t, http.MethodGet, "/api/v1/postpartum", tok, "en", "")
+	assert.NotNil(t, r.data()["checkin"].(map[string]any)["last"])
+}
+
 func TestPostpartum_EPDSValidation(t *testing.T) {
 	e := setup(t)
 	_, tok := e.activated(t, "09120000010", "2026-09-01")

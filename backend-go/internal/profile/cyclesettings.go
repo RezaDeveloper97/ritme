@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -174,8 +173,8 @@ func engineMetrics(es *engine.State) cyclemetrics.Metrics {
 		}
 	}
 	m := cyclemetrics.Metrics{
-		CalculatedCycleLength:     medianOf(cyc),
-		CalculatedPeriodDuration:  medianOf(per),
+		CalculatedCycleLength:     engine.MedianOf(cyc),
+		CalculatedPeriodDuration:  engine.MedianOf(per),
 		ValidCyclesCount:          es.ValidCycleCount(),
 		ValidPeriodDurationsCount: es.ValidPeriodCount(),
 	}
@@ -189,21 +188,6 @@ func engineMetrics(es *engine.State) cyclemetrics.Metrics {
 		m.ProfilePeriodDuration = &v
 	}
 	return m
-}
-
-// medianOf is the engine's §2.9 median (an even count averages the middle two and rounds half up); nil for none.
-func medianOf(v []int) *int {
-	if len(v) == 0 {
-		return nil
-	}
-	s := slices.Clone(v)
-	slices.Sort(s)
-	mid := len(s) / 2
-	out := s[mid]
-	if len(s)%2 == 0 {
-		out = (s[mid-1] + s[mid] + 1) / 2
-	}
-	return &out
 }
 
 // cycleProfile / cycleHistories map the profile store rows onto the engine's pure inputs (the same casts as
@@ -421,22 +405,30 @@ func (h *CycleSettingsHandlers) Update(c fiber.Ctx) error {
 		}
 	}
 
-	cur, err := notifications.Load(c, h.q, u.ID)
-	if err != nil {
-		return err
-	}
-	if next, changed := applyReminders(cur, body); changed {
-		if err := h.q.UpsertReminderPreferences(c, store.UpsertReminderPreferencesParams{
-			UserID:            u.ID,
-			Categories:        db.NullRawJSON{V: next.CategoriesJSON(), Valid: true},
-			Schedule:          db.NullRawJSON{V: next.ScheduleJSON(), Valid: true},
-			QuietHoursEnabled: next.QuietEnabled,
-			QuietStart:        notifications.DBClock(next.QuietStart),
-			QuietEnd:          notifications.DBClock(next.QuietEnd),
-			NeutralCopy:       next.NeutralCopy,
-			Now:               at,
+	if _, changed := applyReminders(notifications.Defaults(), body); changed {
+		// BE08-7: the stored settings are read and written back whole under the per-user lock, so two quick toggles
+		// cannot each start from the same old row (the later one would undo the first).
+		if err := h.svc.UserTx(c, u.ID, func(t *Service) error {
+			cur, err := notifications.Load(c, t.Q, u.ID)
+			if err != nil {
+				return err
+			}
+			next, _ := applyReminders(cur, body)
+			if err := t.Q.UpsertReminderPreferences(c, store.UpsertReminderPreferencesParams{
+				UserID:            u.ID,
+				Categories:        db.NullRawJSON{V: next.CategoriesJSON(), Valid: true},
+				Schedule:          db.NullRawJSON{V: next.ScheduleJSON(), Valid: true},
+				QuietHoursEnabled: next.QuietEnabled,
+				QuietStart:        notifications.DBClock(next.QuietStart),
+				QuietEnd:          notifications.DBClock(next.QuietEnd),
+				NeutralCopy:       next.NeutralCopy,
+				Now:               at,
+			}); err != nil {
+				return fmt.Errorf("profile: save reminder preferences: %w", err)
+			}
+			return nil
 		}); err != nil {
-			return fmt.Errorf("profile: save reminder preferences: %w", err)
+			return err
 		}
 	}
 

@@ -74,6 +74,9 @@ export function IvfScanPage({ date: param }: { date?: string }) {
   const query = useIvfScans();
   // The device's today (Tehran wall clock in practice); a future or malformed `?date=` falls back to it.
   const date = scanDate(param, toApiDate(today()));
+  // Lives above the keyed form: a save/delete rewrites the cached scan, which remounts the form.
+  const [statusFor, setStatusFor] = useState<{ date: string; value: 'saved' | 'deleted' | null }>({ date, value: null });
+  const status = statusFor.date === date ? statusFor.value : null;
 
   if (!mounted || query.isPending) {
     return (
@@ -133,17 +136,38 @@ export function IvfScanPage({ date: param }: { date?: string }) {
   return (
     <Shell date={date} stimDay={saved?.stimDay ?? stimDayOn(date, view.stimStartedOn)}>
       {/* Remount on a different saved answer, so the form restarts from it. */}
-      <ScanFormView key={`${date}:${saved ? JSON.stringify(saved) : 'new'}`} date={date} saved={saved} view={view} t={t} />
+      <ScanFormView
+        key={`${date}:${saved ? JSON.stringify(saved) : 'new'}`}
+        date={date}
+        saved={saved}
+        view={view}
+        t={t}
+        status={status}
+        onStatus={(value) => setStatusFor({ date, value })}
+      />
     </Shell>
   );
 }
 
-function ScanFormView({ date, saved, view, t }: { date: string; saved: IvfScan | undefined; view: IvfScansView; t: T }) {
+function ScanFormView({
+  date,
+  saved,
+  view,
+  t,
+  status,
+  onStatus,
+}: {
+  date: string;
+  saved: IvfScan | undefined;
+  view: IvfScansView;
+  t: T;
+  status: 'saved' | 'deleted' | null;
+  onStatus: (value: 'saved' | 'deleted' | null) => void;
+}) {
   const locale = useLocale() as Locale;
   const base = formFrom(saved, (v) => formatDecimal(v, locale));
   const [form, setForm] = useState<ScanForm>(base);
   const [tried, setTried] = useState(false);
-  const [status, setStatus] = useState<'saved' | 'deleted' | null>(null);
   const save = useSaveIvfScan();
   const remove = useDeleteIvfScan();
 
@@ -153,19 +177,19 @@ function ScanFormView({ date, saved, view, t }: { date: string; saved: IvfScan |
 
   const edit = (next: ScanForm) => {
     setForm(next);
-    setStatus(null);
+    onStatus(null);
   };
 
   const submit = () => {
     setTried(true);
     if (!check.input || busy) return;
-    save.mutate(check.input, { onSuccess: () => setStatus('saved') });
+    save.mutate(check.input, { onSuccess: () => onStatus('saved') });
   };
 
   const onDelete = () => {
     if (busy) return;
     save.reset();
-    remove.mutate(date, { onSuccess: () => setStatus('deleted') });
+    remove.mutate(date, { onSuccess: () => onStatus('deleted') });
   };
 
   const saveError = save.isError ? (ivfScanErrorMessage(save.error) ?? getApiSaveErrorMessage(save.error, t('scan.saveError'))) : null;

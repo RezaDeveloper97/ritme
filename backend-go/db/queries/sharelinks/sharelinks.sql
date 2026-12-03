@@ -33,11 +33,6 @@ UPDATE `health_share_links`
 SET revoked_at = COALESCE(revoked_at, sqlc.arg(now)), payload = NULL, code_payload = NULL, updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND kind = 'report';
 
--- name: GetShareLinkByHash :one
-SELECT id, payload, expires_at, revoked_at, created_at, range_from, range_to
-FROM `health_share_links`
-WHERE token_hash = sqlc.arg(token_hash) LIMIT 1;
-
 -- name: CountShareLinkView :exec
 UPDATE `health_share_links`
 SET view_count = view_count + 1, last_viewed_at = sqlc.arg(now)

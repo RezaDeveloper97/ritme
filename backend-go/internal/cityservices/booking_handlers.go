@@ -69,7 +69,7 @@ func (h *Handlers) StoreBooking(c fiber.Ctx) error {
 		return err
 	}
 	v := validation.Make(lang.Default(), locale, data, bookingRules(), validation.Now(now),
-		validation.Attributes(attributes[locale]...))
+		validation.Attributes(attributes(locale)...))
 	if v.Fails() {
 		return httpx.Fail(fiber.StatusUnprocessableEntity, msg("validation_failed", locale), "errors", v.ErrorBag())
 	}
@@ -323,7 +323,7 @@ func (h *Handlers) RescheduleBooking(c fiber.Ctx) error {
 	locale, now := i18n.Locale(c), h.now(c)
 	v := validation.Make(lang.Default(), locale, validation.Input(c), validation.Rules{
 		validation.F("slot_id", "required", "integer", "min:1"),
-	}, validation.Now(now), validation.Attributes(attributes[locale]...))
+	}, validation.Now(now), validation.Attributes(attributes(locale)...))
 	if v.Fails() {
 		return httpx.Fail(fiber.StatusUnprocessableEntity, msg("validation_failed", locale), "errors", v.ErrorBag())
 	}
@@ -360,6 +360,8 @@ func (h *Handlers) RescheduleBooking(c fiber.Ctx) error {
 		}
 	}
 	switch err := h.store.Reschedule(c, userID, b, slot, now); {
+	case errors.Is(err, ErrSlotTaken):
+		return fieldFail(c, "slot_id", msg("slot_taken", locale))
 	case errors.Is(err, ErrSlotFull):
 		return fieldFail(c, "slot_id", msg("slot_full", locale))
 	case errors.Is(err, ErrSlotUnavailable):
@@ -372,7 +374,7 @@ func (h *Handlers) RescheduleBooking(c fiber.Ctx) error {
 	if b, err = h.store.UserBooking(c, userID, b.ID); err != nil {
 		return err
 	}
-	h.notify(c, b, nil)
+	h.notify(c, b, b.BookedChild())
 	return httpx.OK(c, jsonx.Obj("booking", h.labeler(c).BookingJSON(b)), msg("rescheduled", locale))
 }
 
@@ -403,7 +405,7 @@ func (h *Handlers) ReviewBooking(c fiber.Ctx) error {
 		}
 	}
 	v := validation.Make(lang.Default(), locale, data, reviewRules(), validation.Now(now),
-		validation.Attributes(attributes[locale]...))
+		validation.Attributes(attributes(locale)...))
 	if v.Fails() {
 		return httpx.Fail(fiber.StatusUnprocessableEntity, msg("validation_failed", locale), "errors", v.ErrorBag())
 	}
@@ -462,7 +464,7 @@ func (h *Handlers) ReportListing(c fiber.Ctx) error {
 	v := validation.Make(lang.Default(), locale, data, validation.Rules{
 		validation.F("reason", "required", validation.In(ReportReasons...)),
 		validation.F("note", "nullable", "string", "max:500"),
-	}, validation.Now(now), validation.Attributes(attributes[locale]...))
+	}, validation.Now(now), validation.Attributes(attributes(locale)...))
 	if v.Fails() {
 		return httpx.Fail(fiber.StatusUnprocessableEntity, msg("validation_failed", locale), "errors", v.ErrorBag())
 	}

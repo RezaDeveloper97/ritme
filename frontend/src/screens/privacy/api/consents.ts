@@ -58,6 +58,8 @@ export function useUpdateConsent() {
     onSuccess: (saved, { code }) => {
       if (code === 'anonymous_stats') analyticsConsentChanged();
       if (queryClient.isMutating({ mutationKey: [...key, 'update'] }) <= 1) queryClient.setQueryData(key, saved);
+      // Per-feature entries (['consents', code], read by lab / documents / assistant) must not keep a revoked grant.
+      void queryClient.invalidateQueries({ queryKey: key, predicate: (q) => q.queryKey.length > 1 });
     },
   });
 }

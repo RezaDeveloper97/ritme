@@ -22,9 +22,12 @@ export function checkNamespace(ns, { base = 'HEAD', glossary, faDir = FA_DIR, en
   if (baseText !== null) {
     baseObj = JSON.parse(baseText);
     // A key added since <base> is legitimate when en carries it too (uncommitted feature work in the
-    // tree); a rewrite never adds keys, so only keys unknown to en are flagged.
+    // tree); a rewrite never adds keys, so only keys unknown to en are flagged. The same holds the other way:
+    // a key gone from fa AND en is a deliberate removal of a dead key (T-M13-31), not a rewrite that lost it.
     const vsBase = compareStructure(cur, baseObj, base).filter(
-      (e) => !(e.rule.startsWith('structure: extra key') && e.key in enFlat),
+      (e) =>
+        !(e.rule.startsWith('structure: extra key') && e.key in enFlat) &&
+        !(enObj && e.rule.startsWith('structure: key missing') && !(e.key in enFlat)),
     );
     push(vsBase, 'error', 'structure');
   }

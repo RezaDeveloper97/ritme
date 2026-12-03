@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { aiCreditKeys } from '@/entities/ai-credit';
 import {
   plusKeys,
   storeIntentSchema,
@@ -84,6 +85,8 @@ export function useStorePurchase() {
     onSuccess: (result) => {
       queryClient.setQueryData(plusKeys.status(), result.status);
       void queryClient.invalidateQueries({ queryKey: plusKeys.all });
+      // The subscription changed, so did the AI credit balance the gate reads (FE20-5).
+      void queryClient.invalidateQueries({ queryKey: aiCreditKeys.all });
       if (result.invoice?.status === 'paid' && !result.alreadyVerified) {
         track({
           name: 'plus_purchase',

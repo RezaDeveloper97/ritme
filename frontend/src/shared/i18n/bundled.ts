@@ -16,7 +16,6 @@ import enChildren from '../../../messages/en/children.json'; // B-N5-05
 import enCommon from '../../../messages/en/common.json';
 import enContraception from '../../../messages/en/contraception.json';
 import enCycle from '../../../messages/en/cycle.json';
-import enDayTasks from '../../../messages/en/day-tasks.json';
 import enFertility from '../../../messages/en/fertility.json';
 import enHome from '../../../messages/en/home.json';
 import enLog from '../../../messages/en/log.json';
@@ -92,7 +91,6 @@ import faChildren from '../../../messages/fa/children.json'; // B-N5-05
 import faCommon from '../../../messages/fa/common.json';
 import faContraception from '../../../messages/fa/contraception.json';
 import faCycle from '../../../messages/fa/cycle.json';
-import faDayTasks from '../../../messages/fa/day-tasks.json';
 import faFertility from '../../../messages/fa/fertility.json';
 import faHome from '../../../messages/fa/home.json';
 import faLog from '../../../messages/fa/log.json';
@@ -219,7 +217,6 @@ const bundled = {
     calendar: faCalendar,
     cycle: faCycle,
     challenge: faChallenge,
-    dayTasks: faDayTasks,
     profile: faProfile,
     profileEdit: faProfileEdit,
     profileInfo: faProfileInfo,
@@ -297,7 +294,6 @@ const bundled = {
     calendar: enCalendar,
     cycle: enCycle,
     challenge: enChallenge,
-    dayTasks: enDayTasks,
     profile: enProfile,
     profileEdit: enProfileEdit,
     profileInfo: enProfileInfo,

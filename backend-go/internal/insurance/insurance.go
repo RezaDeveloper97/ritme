@@ -174,6 +174,7 @@ var (
 	ErrEventLast    = errors.New("insurance: the first event cannot be removed")
 	ErrReadOnly     = errors.New("insurance: past policy is read-only")
 	ErrRenewed      = errors.New("insurance: only the newest policy can be renewed")
+	ErrBadPeriod    = errors.New("insurance: the period ends before it starts")
 )
 
 // Controller messages, validation lines and attribute names are data: lang/<code>/insurance.json (English fallback).

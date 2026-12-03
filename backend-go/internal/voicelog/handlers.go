@@ -43,12 +43,6 @@ const (
 	durationSlackMs = 1_500
 )
 
-// Error codes of the 503 envelope.
-const (
-	CodeAIUnavailable = "ai_unavailable"
-	CodeAIFailed      = "ai_failed"
-)
-
 // AcceptedFormats are the sniffed container types (browser MediaRecorder: Chrome/Edge webm, Firefox ogg,
 // Safari mp4) plus wav / mp3, listed in the validation message.
 const AcceptedFormats = "webm, ogg, m4a, wav, mp3"
@@ -67,10 +61,10 @@ func NewHandlers(svc *Service, bundles *i18n.TranslationStore, langs *i18n.Regis
 }
 
 // Voice is POST /logs/voice (multipart: audio file ≤ 2 MB, optional duration_ms ≤ 60000). Behind the AI gate
-// (running subscription + credits, docs/ai-credits.md). B-N6-05b: the use is reserved by the AI gate before the handler runs (access.Guard.Chain,
-// reserve-first) and given back when this handler fails; a silent recording (empty transcript) keeps it — the
-// provider was paid for it. Without a reservation on the context (a route mounted without the gate) the use is
-// counted here after success, as before. Returns
+// (running subscription + credits, docs/ai-credits.md): the use's credits are reserved before the handler runs
+// (access.Guard.Chain, reserve-first) and given back when this handler fails; a silent recording (empty transcript)
+// keeps them — the provider was paid for it. Nothing is metered here: a route mounted without the gate would be
+// free AI, so it must never be mounted that way. Returns
 // {transcript, language, mode, suggestions:[{target, category, param, item, value, confidence, label, options}]};
 // never saves.
 func (h *Handlers) Voice(c fiber.Ctx) error {
@@ -113,18 +107,21 @@ func (h *Handlers) Voice(c fiber.Ctx) error {
 	))
 }
 
-// aiError maps a failed AI call to its envelope (an error answer gives the reserved credits back).
+// aiError maps a failed AI call to its envelope (an error answer gives the reserved credits back): access.Error,
+// the same status, error_code and Retry-After as every AI route, with voice logging's own wording of the two 503s.
 func aiError(err error, locale string) error {
+	out := access.Error(err, locale)
+	var fe *httpx.FailError
+	if !errors.As(out, &fe) {
+		return out
+	}
 	switch {
 	case errors.Is(err, ai.ErrUnavailable):
-		return httpx.Fail(fiber.StatusServiceUnavailable, T("messages.ai_unavailable", locale, nil), "error_code", CodeAIUnavailable)
+		fe.Msg = T("messages.ai_unavailable", locale, nil)
 	case errors.Is(err, ai.ErrUpstream), errors.Is(err, context.DeadlineExceeded):
-		return httpx.Fail(fiber.StatusServiceUnavailable, T("messages.ai_failed", locale, nil), "error_code", CodeAIFailed).
-			WithHeader("Retry-After", "10")
-	case errors.Is(err, ai.ErrBudgetExceeded), errors.Is(err, ai.ErrUserBudgetExceeded), errors.Is(err, ai.ErrInvalidRequest):
-		return access.Error(err, locale) // B-N6-05: a cost cap reached between the gate and the call
+		fe.Msg = T("messages.ai_failed", locale, nil)
 	}
-	return err
+	return out
 }
 
 // Pilot is POST /logs/voice/pilot (multipart: audio file ≤ 2 MB, manifest — the autopilot manifest of the log
@@ -175,8 +172,8 @@ const MaxCommitItems = MaxSuggestions
 
 // Commit is POST /logs/voice/commit {date, items:[{category, param, value}]} (CB-VOICE-01): saves the reviewed
 // canvas suggestions of one recording through their own services (hot flashes, pain diary, pill, bladder diary).
-// Taxonomy suggestions are not accepted here (PUT /logs/days/{date} with voice_params). Not Plus-gated: it runs no
-// AI. Returns {date, saved:[{target, category, param, item, value, label}]}.
+// Taxonomy suggestions are not accepted here (PUT /logs/days/{date} with voice_params). Not behind the AI gate (no
+// credits): it runs no AI. Returns {date, saved:[{target, category, param, item, value, label}]}.
 func (h *Handlers) Commit(c fiber.Ctx) error {
 	userID, ok := auth.CurrentUserID(c)
 	if !ok {
@@ -387,14 +384,12 @@ func Sniff(data []byte) string {
 	return ""
 }
 
-// Throttles of POST /logs/voice per user (cost control on top of Plus): a burst limit and an hourly one. They are
-// mounted by the AI gate right after auth (access policy of ai.FeatureVoiceLog, B-N6-05b) with Throttled as the 429.
-const (
-	BurstMax  = access.VoiceBurstMax  // per minute
-	HourlyMax = access.VoiceHourlyMax // per hour
-)
+// The throttles of POST /logs/voice per user (a burst limit and an hourly one, access.VoiceBurstMax /
+// access.VoiceHourlyMax) are mounted by the AI gate right after auth (access policy of ai.FeatureVoiceLog, B-N6-05b)
+// with Throttled as the 429.
 
-// ErrorCodeTooMany is the throttle 429's error_code (distinct from plus_quota_exceeded).
+// ErrorCodeTooMany is the throttle 429's error_code (distinct from the gate's credit refusals, 402
+// ai_credits_exhausted / ai_subscription_required).
 const ErrorCodeTooMany = "too_many_requests"
 
 // Throttled answers a rejected recording with the localized controller envelope and the throttle headers.

@@ -391,8 +391,36 @@ func (s *Service) History(ctx context.Context, userID uint64, limit int) ([]Chec
 	return out, nil
 }
 
-// LastChecks are the latest check of any kind and the latest full check (nil when none).
-func (s *Service) LastChecks(ctx context.Context, userID uint64) (last, lastFull *Check, err error) {
+// LastChecks are the latest check of any kind and the latest full check of the birth on birth (nil when
+// none): a check taken before birth belongs to an earlier birth and does not drive this one's schedule
+// (audit 2026-12 BE05-9).
+func (s *Service) LastChecks(ctx context.Context, userID uint64, birth civildate.Date) (last, lastFull *Check, err error) {
+	last, lastFull, err = s.lastChecks(ctx, userID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return checkSince(last, birth), checkSince(lastFull, birth), nil
+}
+
+// ChecksSince drops the checks taken before birth (an earlier birth's history).
+func ChecksSince(checks []Check, birth civildate.Date) []Check {
+	out := checks[:0:0]
+	for _, c := range checks {
+		if !c.TakenOn.Before(birth) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func checkSince(c *Check, birth civildate.Date) *Check {
+	if c == nil || c.TakenOn.Before(birth) {
+		return nil
+	}
+	return c
+}
+
+func (s *Service) lastChecks(ctx context.Context, userID uint64) (last, lastFull *Check, err error) {
 	r, err := s.q.GetLastEpdsCheck(ctx, userID)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -434,7 +462,7 @@ func (s *Service) SignalsOn(ctx context.Context, userID uint64, date civildate.D
 		b := p.BirthDate
 		sig.BirthDate = &b
 		sig.DeliveryType = p.DeliveryType.String
-		last, lastFull, err := s.LastChecks(ctx, userID)
+		last, lastFull, err := s.LastChecks(ctx, userID, b)
 		if err != nil {
 			return sig, err
 		}
@@ -464,7 +492,7 @@ func (s *Service) AlertInput(ctx context.Context, userID uint64, day civildate.D
 	if err != nil {
 		return nil, err
 	}
-	last, lastFull, err := s.LastChecks(ctx, userID)
+	last, lastFull, err := s.LastChecks(ctx, userID, st.Profile.BirthDate)
 	if err != nil {
 		return nil, err
 	}

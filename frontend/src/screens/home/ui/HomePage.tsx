@@ -149,9 +149,7 @@ function useEverOpened(open: boolean): boolean {
   return ever;
 }
 
-const FA = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
-const faNum = (n: string | number) => String(n).replace(/[0-9]/g, d => FA[Number(d)]);
-const localizeNum = (n: string | number, loc: Locale) => (loc === 'fa' ? faNum(n) : String(n));
+const localizeNum = formatNumber;
 
 type T = ReturnType<typeof useTranslations>;
 

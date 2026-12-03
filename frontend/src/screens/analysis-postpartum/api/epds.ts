@@ -31,7 +31,7 @@ const checkSchema = z
     (d): EpdsPoint => ({ kind: d.kind, takenOn: d.taken_on, week: d.week, total: d.total, max: d.max, urgent: d.urgent }),
   );
 
-export const epdsHistorySchema = z
+const epdsHistorySchema = z
   .object({
     checks: z
       .array(z.unknown())

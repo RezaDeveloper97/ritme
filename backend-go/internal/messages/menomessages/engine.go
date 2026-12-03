@@ -17,6 +17,7 @@ import (
 	"github.com/ritme/backend-go/internal/messages/facts"
 	"github.com/ritme/backend-go/internal/messages/rules"
 	"github.com/ritme/backend-go/internal/messages/store"
+	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 )
 
@@ -79,7 +80,7 @@ type Result struct {
 // Evaluate runs the meno.* rules for userID at now (the alerts through her inbox) and resolves the texts of the hits;
 // loc picks the texts (request locale, then the default language).
 func (e *Engine) Evaluate(ctx context.Context, userID uint64, now time.Time, loc catalog.Localizer) (Result, error) {
-	sig, err := e.src.Signals(ctx, userID, now)
+	sig, err := e.src.Signals(ctx, userID, signalsAt(now))
 	if err != nil {
 		return Result{}, err
 	}
@@ -120,6 +121,17 @@ func (e *Engine) Evaluate(ctx context.Context, userID uint64, now time.Time, loc
 		res.Messages = append(res.Messages, m)
 	}
 	return res, nil
+}
+
+// signalsAt is the instant the signals are read at for the user-local now: the signals take the Tehran day of their
+// instant, so a local day that differs from Tehran's is read at noon Tehran of that day (as the feed's
+// StoreSource.MenopauseInput does).
+func signalsAt(now time.Time) time.Time {
+	day := civildate.FromTime(now)
+	if civildate.InTehran(now) == day {
+		return now
+	}
+	return day.TehranMidnight().Add(12 * time.Hour)
 }
 
 // itemTexts are a catalog item's title, body and meta.cta (action) in the request locale.

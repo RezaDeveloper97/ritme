@@ -61,8 +61,8 @@ const (
 	independenceWindow = 30 * 24 * time.Hour // no account change of the approver by the requester in this window
 )
 
-// exportMaxRows caps one CSV export.
-const exportMaxRows = 10000
+// exportMaxRows caps one CSV export (a var only so a test can lower it).
+var exportMaxRows = 10000
 
 // Handlers serves the endpoints.
 type Handlers struct {
@@ -145,7 +145,7 @@ func (h *Handlers) ListRoles(c fiber.Ctx) error {
 func (h *Handlers) editableRole(c fiber.Ctx) (string, error) {
 	role := c.Params("role")
 	if !httpadmin.EditableRole(role) {
-		if role == httpadmin.RoleSuper || role == httpadmin.RoleEditor {
+		if role == httpadmin.RoleSuper { // the only fixed role (editor is editable since B-N9-02b)
 			return "", httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeRoleLocked, "This role's permissions are fixed.")
 		}
 		return "", httpadmin.NotFound("Role")
@@ -344,9 +344,13 @@ func (h *Handlers) ExportAudit(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	rows, err := h.q.ListAdminAuditLogs(c.Context(), f.list(exportMaxRows, 0))
+	rows, err := h.q.ListAdminAuditLogs(c.Context(), f.list(exportMaxRows+1, 0)) // one more: was the file cut?
 	if err != nil {
 		return err
+	}
+	truncated := len(rows) > exportMaxRows
+	if truncated {
+		rows = rows[:exportMaxRows]
 	}
 	var b strings.Builder
 	w := csv.NewWriter(&b)
@@ -374,6 +378,9 @@ func (h *Handlers) ExportAudit(c fiber.Ctx) error {
 	httpadmin.Audit(c, h.logger, "audit_log.export", "audit_log", 0, slog.Int("rows", len(rows)))
 	c.Set(fiber.HeaderContentType, "text/csv; charset=utf-8")
 	c.Set(fiber.HeaderContentDisposition, `attachment; filename="audit-log.csv"`)
+	if truncated {
+		c.Set("X-Truncated", "1") // at most exportMaxRows rows: narrow the filters for the rest
+	}
 	return c.SendString(b.String())
 }
 

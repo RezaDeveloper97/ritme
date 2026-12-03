@@ -180,68 +180,102 @@ func (s *Service) Withdraw(ctx context.Context, userID uint64, code string, now 
 // force can be accepted (ErrStaleVersion otherwise: the client showed an old text). The grant event and the projection
 // are written in one transaction; accepting the version already accepted is a no-op (no second event).
 func (s *Service) AcceptFrom(ctx context.Context, userID uint64, code string, version int, source string, now time.Time) error {
-	d, ok := Lookup(code)
-	if !ok {
-		return ErrUnknown
-	}
-	if version != d.Version {
-		return ErrStaleVersion
-	}
-	if !validSource(source) {
-		return fmt.Errorf("consent: accept %s: unknown source %q", code, source)
-	}
-	at := sql.NullTime{Time: now, Valid: true}
-	return s.write(ctx, userID, func(q Store) error {
-		cur, err := current(ctx, q, userID, d)
-		if err != nil {
-			return err
-		}
-		if cur.Granted && cur.Version == version {
-			return nil
-		}
-		if err := q.InsertConsentEvent(ctx, store.InsertConsentEventParams{
-			UserID: userID, Consent: code, Version: uint32(version), Action: ActionGrant, Source: source, Now: at, //nolint:gosec // G115: small catalog version
-		}); err != nil {
-			return fmt.Errorf("consent: accept %s: event: %w", code, err)
-		}
-		if err := q.GrantConsent(ctx, store.GrantConsentParams{
-			UserID: userID, Consent: code, Version: sql.NullInt16{Int16: int16(version), Valid: true}, Now: at, //nolint:gosec // G115: small catalog version
-		}); err != nil {
-			return fmt.Errorf("consent: accept %s: %w", code, err)
-		}
-		return nil
-	})
+	return s.ApplyFrom(ctx, userID, []Change{{Code: code, Grant: true, Version: version}}, source, now)
 }
 
 // WithdrawFrom records the user's withdrawal of code at now, from source. A withdrawal of a granted consent writes a
 // revoke event (the version last accepted; 0 for a grant from before versioned texts) with the projection; answering
 // «no» to what was never granted only stores the explicit «no» (no event: nothing was withdrawn).
 func (s *Service) WithdrawFrom(ctx context.Context, userID uint64, code string, source string, now time.Time) error {
-	d, ok := Lookup(code)
-	if !ok {
-		return ErrUnknown
+	return s.ApplyFrom(ctx, userID, []Change{{Code: code}}, source, now)
+}
+
+// Change is one consent answer: a grant of Version (AcceptFrom) or, with Grant false, a withdrawal (WithdrawFrom).
+type Change struct {
+	Code    string
+	Grant   bool
+	Version int // grants only: the version shown, which must be the one in force
+}
+
+// ApplyFrom records several answers of the user at once, from source, with AcceptFrom / WithdrawFrom semantics, all
+// in one transaction: every change is checked before anything is written, and a failed write leaves none of them
+// (BE08-6: a settings save granting one consent and withdrawing another is never half applied).
+func (s *Service) ApplyFrom(ctx context.Context, userID uint64, changes []Change, source string, now time.Time) error {
+	defs := make([]Definition, len(changes))
+	for i, c := range changes {
+		d, ok := Lookup(c.Code)
+		if !ok {
+			return ErrUnknown
+		}
+		if c.Grant && c.Version != d.Version {
+			return ErrStaleVersion
+		}
+		defs[i] = d
 	}
 	if !validSource(source) {
-		return fmt.Errorf("consent: withdraw %s: unknown source %q", code, source)
+		return fmt.Errorf("consent: unknown source %q", source)
+	}
+	if len(changes) == 0 {
+		return nil
 	}
 	at := sql.NullTime{Time: now, Valid: true}
 	return s.write(ctx, userID, func(q Store) error {
-		cur, err := current(ctx, q, userID, d)
-		if err != nil {
-			return err
-		}
-		if cur.Granted {
-			if err := q.InsertConsentEvent(ctx, store.InsertConsentEventParams{
-				UserID: userID, Consent: code, Version: uint32(cur.Version), Action: ActionRevoke, Source: source, Now: at, //nolint:gosec // G115: small catalog version
-			}); err != nil {
-				return fmt.Errorf("consent: withdraw %s: event: %w", code, err)
+		for i, c := range changes {
+			var err error
+			if c.Grant {
+				err = accept(ctx, q, userID, defs[i], c.Version, source, at)
+			} else {
+				err = withdraw(ctx, q, userID, defs[i], source, at)
 			}
-		}
-		if err := q.RevokeConsent(ctx, store.RevokeConsentParams{UserID: userID, Consent: code, Now: at}); err != nil {
-			return fmt.Errorf("consent: withdraw %s: %w", code, err)
+			if err != nil {
+				return err
+			}
 		}
 		return nil
 	})
+}
+
+// accept is AcceptFrom's write on q (inside write).
+func accept(ctx context.Context, q Store, userID uint64, d Definition, version int, source string, at sql.NullTime) error {
+	code := d.Code
+	cur, err := current(ctx, q, userID, d)
+	if err != nil {
+		return err
+	}
+	if cur.Granted && cur.Version == version {
+		return nil
+	}
+	if err := q.InsertConsentEvent(ctx, store.InsertConsentEventParams{
+		UserID: userID, Consent: code, Version: uint32(version), Action: ActionGrant, Source: source, Now: at, //nolint:gosec // G115: small catalog version
+	}); err != nil {
+		return fmt.Errorf("consent: accept %s: event: %w", code, err)
+	}
+	if err := q.GrantConsent(ctx, store.GrantConsentParams{
+		UserID: userID, Consent: code, Version: sql.NullInt16{Int16: int16(version), Valid: true}, Now: at, //nolint:gosec // G115: small catalog version
+	}); err != nil {
+		return fmt.Errorf("consent: accept %s: %w", code, err)
+	}
+	return nil
+}
+
+// withdraw is WithdrawFrom's write on q (inside write).
+func withdraw(ctx context.Context, q Store, userID uint64, d Definition, source string, at sql.NullTime) error {
+	code := d.Code
+	cur, err := current(ctx, q, userID, d)
+	if err != nil {
+		return err
+	}
+	if cur.Granted {
+		if err := q.InsertConsentEvent(ctx, store.InsertConsentEventParams{
+			UserID: userID, Consent: code, Version: uint32(cur.Version), Action: ActionRevoke, Source: source, Now: at, //nolint:gosec // G115: small catalog version
+		}); err != nil {
+			return fmt.Errorf("consent: withdraw %s: event: %w", code, err)
+		}
+	}
+	if err := q.RevokeConsent(ctx, store.RevokeConsentParams{UserID: userID, Consent: code, Now: at}); err != nil {
+		return fmt.Errorf("consent: withdraw %s: %w", code, err)
+	}
+	return nil
 }
 
 // current is the projection row of d read inside a write (under the user lock).

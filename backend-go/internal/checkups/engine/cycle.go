@@ -59,6 +59,10 @@ func CycleFromEngine(es *cycleengine.State, today civildate.Date) Cycle {
 
 // startAfter is the predicted cycle start following the cycle that starts at s.
 func (c Cycle) startAfter(s civildate.Date) civildate.Date {
+	if s.Before(c.Start) {
+		// Before Start the rule is Start + k·Length; the chain only covers the cycles after Start (BE07-1).
+		return s.AddDays(c.Length)
+	}
 	for _, f := range c.Future {
 		if f.After(s) {
 			return f

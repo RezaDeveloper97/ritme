@@ -263,7 +263,8 @@ type RBACStore interface {
 	GetAdminRolePermissions(ctx context.Context, role string) (string, error)
 }
 
-// PermissionsFor resolves role's matrix: the fixed super / editor sets, the admin_roles row, else the defaults.
+// PermissionsFor resolves role's matrix: the fixed super set, the admin_roles row of any other role, else its
+// defaults.
 func (k *Kit) PermissionsFor(ctx context.Context, role string) (Permissions, error) {
 	if !EditableRole(role) || k.rbac == nil {
 		return DefaultPermissions(role), nil

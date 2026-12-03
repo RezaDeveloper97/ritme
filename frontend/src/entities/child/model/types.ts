@@ -11,7 +11,6 @@ export const CHILD_DELIVERY_TYPES = ['vaginal', 'cesarean'] as const;
 export type ChildDeliveryType = (typeof CHILD_DELIVERY_TYPES)[number];
 
 /** Validation mirrors of `internal/children/service.go` (the API decides). */
-export const MAX_CHILDREN = 10;
 export const MAX_CHILD_NAME = 64;
 export const MAX_CHILD_AGE_YEARS = 18;
 export const BIRTH_RANGES = {

@@ -12,12 +12,12 @@ import (
 )
 
 type Querier interface {
-	CountActiveLogCustomItems(ctx context.Context, userID uint64) (int64, error)
 	// Total of the index paginator; a NULL bound (?from_date= present but empty) matches nothing.
 	CountDailyHealthLogs(ctx context.Context, arg CountDailyHealthLogsParams) (int64, error)
 	// T-M9-28 (I-02): a bleeding_log period with no bleeding day left is deleted (never a button row).
 	DeleteBleedingLogPeriod(ctx context.Context, arg DeleteBleedingLogPeriodParams) error
-	DeleteDailyHealthLog(ctx context.Context, id uint64) error
+	// Always scoped by user_id (BE07-8).
+	DeleteDailyHealthLog(ctx context.Context, arg DeleteDailyHealthLogParams) error
 	DeleteLogEntriesOn(ctx context.Context, arg DeleteLogEntriesOnParams) error
 	// One param of a day (every item of a multi / items / text_items param).
 	DeleteLogEntryParam(ctx context.Context, arg DeleteLogEntryParamParams) error
@@ -31,7 +31,6 @@ type Querier interface {
 	// B-N3-14b (D-55): the first period that starts after a bleeding day (it may start a day or two later).
 	// Estimates are no periods for the bridge (T-M9-28).
 	GetCycleHistoryAfter(ctx context.Context, arg GetCycleHistoryAfterParams) (CycleHistory, error)
-	GetCycleHistoryByStart(ctx context.Context, arg GetCycleHistoryByStartParams) (CycleHistory, error)
 	// B-N3-14b (D-55): the period that starts on or before a back-dated bleeding day (it may contain the day).
 	// Estimates are no periods for the bridge (T-M9-28).
 	GetCycleHistoryOnOrBefore(ctx context.Context, arg GetCycleHistoryOnOrBeforeParams) (CycleHistory, error)
@@ -39,14 +38,13 @@ type Querier interface {
 	//
 	// Date filters that Laravel passes through as raw request strings (whereDate with a query or
 	// route value) are bound as strings too, so MariaDB coerces them exactly as it does for Laravel.
-	GetDailyHealthLog(ctx context.Context, id uint64) (DailyHealthLog, error)
+	// Always scoped by user_id (BE07-8): a foreign id reads nothing.
+	GetDailyHealthLog(ctx context.Context, arg GetDailyHealthLogParams) (DailyHealthLog, error)
 	// $user->dailyHealthLogs()->whereDate('log_date', $date)->first() with the raw route value.
 	GetDailyHealthLogByDateString(ctx context.Context, arg GetDailyHealthLogByDateStringParams) (DailyHealthLog, error)
 	// DailyHealthLog::where(['user_id' => $u, 'log_date' => $d])->first() /
 	// $user->dailyHealthLogs()->whereDate('log_date', $carbon)->first().
 	GetDailyHealthLogOn(ctx context.Context, arg GetDailyHealthLogOnParams) (DailyHealthLog, error)
-	// CycleHistory::where('user_id', $u)->orderBy('period_start_date', 'desc')->first().
-	GetLatestCycleHistory(ctx context.Context, userID uint64) (CycleHistory, error)
 	GetLogCustomItem(ctx context.Context, arg GetLogCustomItemParams) (HealthLogCustomItem, error)
 	// enums.ResolveLifeMode input: the stored life mode (no row / NULL = legacy detection).
 	GetLogLifeMode(ctx context.Context, userID uint64) (sql.NullString, error)
@@ -96,9 +94,6 @@ type Querier interface {
 	SoftDeleteLogCustomItem(ctx context.Context, arg SoftDeleteLogCustomItemParams) error
 	// T-M9-28 (I-02): the bridge rewrites only its own rows (source bleeding_log); a button row is never touched.
 	UpdateBleedingLogPeriod(ctx context.Context, arg UpdateBleedingLogPeriodParams) error
-	UpdateCycleHistoryEnd(ctx context.Context, arg UpdateCycleHistoryEndParams) error
-	// B-N3-14b (D-55): a bleeding day logged right before a period moves its start back.
-	UpdateCycleHistoryStart(ctx context.Context, arg UpdateCycleHistoryStartParams) error
 	// fill($validated)->save() when an attribute is dirty (the full row is written back).
 	UpdateDailyHealthLog(ctx context.Context, arg UpdateDailyHealthLogParams) error
 	// CycleHistoryService::updateProfileLMP ($profile->update(['last_period_start' => …]) when dirty).

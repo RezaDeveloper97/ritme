@@ -18,7 +18,6 @@
       "2": "Second trimester",
       "3": "Third trimester"
     },
-    "trimesterWeek": "{trimester} · week {week, number} of {total, number}",
     "dateRange": "{from} to {to}",
     "confidence": {
       "label": "Estimate accuracy: {level}",
@@ -30,11 +29,7 @@
       }
     },
     "dueDate": "Estimated due date",
-    "estimateNote": "This is an estimate, not a medical diagnosis.",
-    "datingResult": {
-      "replaced": "Your due date was updated from the ultrasound.",
-      "kept": "The difference was within the limit, so your date stays based on your last period."
-    }
+    "estimateNote": "This is an estimate, not a medical diagnosis."
   },
   "nav": {
     "label": "Main menu",
@@ -126,10 +121,6 @@
   "today": {
     "alerts": "Alerts",
     "newAlerts": "{count, plural, =0 {Alerts} one {Alerts, # new message} other {Alerts, # new messages}}",
-    "prevWeek": "Previous week",
-    "nextWeek": "Next week",
-    "backToToday": "Back to today",
-    "browseWeeks": "Browse weeks",
     "daysToDue": "{days, plural, =0 {Your estimated due date is today} one {# day to go} other {# days to go}}",
     "usualRange": "usual range {from} to {to}",
     "percentDone": "{percent, number}% of the way there",
@@ -175,12 +166,6 @@
   },
   "week": {
     "stripLabel": "Pregnancy weeks",
-    "chipWeek": "Week",
-    "legend": {
-      "past": "Past",
-      "current": "This week",
-      "future": "Ahead"
-    },
     "sizePill": "About the size of a {item}",
     "stats": {
       "cm": "cm",
@@ -252,6 +237,7 @@
     "weight": "Weight",
     "weightLast": "Last entry: {value, number} · {date}",
     "weightNone": "No weight logged yet",
+    "weightInvalid": "Weight must be a number between 20 and 300 kg.",
     "kg": "kg",
     "note": "Note for your next visit",
     "notePlaceholder": "e.g. I've had a mild headache since yesterday",

@@ -123,6 +123,39 @@ func TestCache_SingleflightPerKey(t *testing.T) {
 	assert.LessOrEqual(t, calls.Load(), int32(2), "concurrent misses of one key compute once (a late arrival may hit Redis)")
 }
 
+func TestCache_LeaderCancelDoesNotFailFollower(t *testing.T) {
+	c, _ := miniCache(t)
+	leaderCtx, cancelLeader := context.WithCancel(context.Background())
+	started, release := make(chan struct{}), make(chan struct{})
+	compute := func(ctx context.Context) (any, error) {
+		close(started)
+		<-release
+		if err := ctx.Err(); err != nil {
+			return nil, err // a DB read on a cancelled context
+		}
+		return 1, nil
+	}
+	leaderDone := make(chan error, 1)
+	go func() {
+		_, err := c.Body(leaderCtx, testKey(1), compute)
+		leaderDone <- err
+	}()
+	<-started
+	followerDone := make(chan error, 1)
+	go func() {
+		_, err := c.Body(context.Background(), testKey(1), func(context.Context) (any, error) {
+			return nil, errors.New("follower must share the leader's flight")
+		})
+		followerDone <- err
+	}()
+	time.Sleep(50 * time.Millisecond) //nolint:sleep // lets the follower join the flight
+	cancelLeader()
+	close(release)
+	require.NoError(t, <-followerDone, "the leader giving up must not fail the follower")
+	require.NoError(t, <-leaderDone)
+	assert.True(t, c.Cached(context.Background(), testKey(1)))
+}
+
 func TestEntitlements_PlusPart(t *testing.T) {
 	assert.Equal(t, "d0l0p0", entitlements{}.plusPart())
 }

@@ -28,6 +28,7 @@ import {
   monthName,
   partsToDate,
   toApiDate,
+  today,
   toParts,
 } from '@/shared/lib/date';
 import { clearHandoff, readHandoff } from '@/shared/lib/handoff';
@@ -49,7 +50,6 @@ import {
   type AppointmentPrefill,
   formFromAppointment,
   formFromPrefill,
-  isoDay,
   prefillFromHandoff,
   prepFromText,
   returnPathFor,
@@ -184,7 +184,7 @@ function AppointmentForm({
   const forOwner = delegatedEdit || (!existing && recordFor.target !== null);
 
   const [form, setForm] = useState<AppointmentFormState>(() =>
-    existing ? formFromAppointment(existing) : formFromPrefill(prefill ?? {}, isoDay(new Date())),
+    existing ? formFromAppointment(existing) : formFromPrefill(prefill ?? {}, toApiDate(today())),
   );
   const [error, setError] = useState<FormError | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -204,7 +204,7 @@ function AppointmentForm({
   useEffect(() => {
     if (existing) return;
     const handed = readHandoff(searchParams.get('prefill'));
-    if (handed) setForm(formFromPrefill({ ...prefill, ...prefillFromHandoff(handed) }, isoDay(new Date())));
+    if (handed) setForm(formFromPrefill({ ...prefill, ...prefillFromHandoff(handed) }, toApiDate(today())));
     // Once, on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -213,7 +213,7 @@ function AppointmentForm({
     if (picker === 'date') setDraftDate(form.date ? toParts(fromApiDate(form.date), locale) : null);
     if (picker === 'time') {
       const [h = '10', m = '00'] = form.time ? form.time.split(':') : [];
-      setDraftTime([Number(h), Math.round(Number(m) / 5) % 12]);
+      setDraftTime([Number(h), Math.floor(Number(m) / 5)]);
     }
     // Only when a picker opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps

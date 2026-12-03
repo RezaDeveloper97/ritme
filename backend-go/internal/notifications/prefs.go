@@ -8,8 +8,8 @@
 //	    …
 //	}
 //
-// «متن خنثی» is also CB-PRIV-01's discreet flag (Preferences.Discreet): SMS senders go through RenderSMS (free text)
-// or SMSTemplate (gateway templates, e.g. internal/sms's companion invite).
+// «متن خنثی» is also CB-PRIV-01's discreet flag (Preferences.Discreet): SMS senders go through SMSTemplate (gateway
+// templates, e.g. internal/sms's companion invite and internal/remindersms).
 //
 // Rows live in `notification_preferences` (goose 00011); queries are in db/queries/profile (profile store).
 package notifications
@@ -207,6 +207,25 @@ func ParseClock(s string) (int, bool) {
 	h, err1 := strconv.Atoi(parts[0])
 	m, err2 := strconv.Atoi(parts[1])
 	if err1 != nil || err2 != nil || h < 0 || h > 23 || m < 0 || m > 59 {
+		return 0, false
+	}
+	return h*60 + m, true
+}
+
+// ParseHHMM reads a strict "HH:MM" (two digits, a colon, two digits, 00:00–23:59) into minutes since midnight: the
+// one reader of stored slots and due times (care medication slots, todo due times). ParseClock is the lenient reader
+// of TIME columns and settings values.
+func ParseHHMM(s string) (int, bool) {
+	if len(s) != 5 || s[2] != ':' {
+		return 0, false
+	}
+	for _, i := range []int{0, 1, 3, 4} {
+		if s[i] < '0' || s[i] > '9' {
+			return 0, false
+		}
+	}
+	h, m := int(s[0]-'0')*10+int(s[1]-'0'), int(s[3]-'0')*10+int(s[4]-'0')
+	if h > 23 || m > 59 {
 		return 0, false
 	}
 	return h*60 + m, true

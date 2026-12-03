@@ -99,7 +99,6 @@ type Querier interface {
 	CreateReturn(ctx context.Context, arg CreateReturnParams) (int64, error)
 	CreateShipment(ctx context.Context, arg CreateShipmentParams) (int64, error)
 	CreateUserProductReview(ctx context.Context, arg CreateUserProductReviewParams) (int64, error)
-	DecrementVariantStock(ctx context.Context, arg DecrementVariantStockParams) (int64, error)
 	DeleteAddressForUser(ctx context.Context, arg DeleteAddressForUserParams) (int64, error)
 	DeleteCartItem(ctx context.Context, arg DeleteCartItemParams) error
 	DeleteCustomChecklistItem(ctx context.Context, arg DeleteCustomChecklistItemParams) (int64, error)
@@ -160,11 +159,6 @@ type Querier interface {
 	// "Catalog product" = an internal product: active, in an active category, with at least one active variant, and no
 	// inactive seller. Link-out rows (no variants) stay on bloom's /shop/products (internal/shop). No health table here.
 	ListActiveCategories(ctx context.Context) ([]ShopCategory, error)
-	// Layette checklist template + the user's own checklist state, and the period-supply reminder opt-in (CB-SHOP-01).
-	// The reminder's timing comes from cycle predictions through a Go interface; no query here joins a health table.
-	ListActiveLayetteItems(ctx context.Context) ([]ShopLayetteItem, error)
-	ListActiveSellers(ctx context.Context) ([]ShopSeller, error)
-	ListActiveVariantsByProduct(ctx context.Context, productID uint64) ([]ShopProductVariant, error)
 	ListActiveVariantsByProducts(ctx context.Context, productIds []uint64) ([]ShopProductVariant, error)
 	ListAddressesByUser(ctx context.Context, userID uint64) ([]ShopAddress, error)
 	// Products that share orders with sqlc.arg(product_id), most shared first (order lines only; no user column read).
@@ -186,7 +180,6 @@ type Querier interface {
 	// when one order is cancelled.
 	ListOtherOpenOrderCategories(ctx context.Context, arg ListOtherOpenOrderCategoriesParams) ([]ListOtherOpenOrderCategoriesRow, error)
 	ListProductImages(ctx context.Context, ids []uint64) ([]ListProductImagesRow, error)
-	ListPublishedReviews(ctx context.Context, arg ListPublishedReviewsParams) ([]ShopProductReview, error)
 	ListPublishedReviewsPage(ctx context.Context, arg ListPublishedReviewsPageParams) ([]ShopProductReview, error)
 	ListReturnsByOrderForUser(ctx context.Context, arg ListReturnsByOrderForUserParams) ([]ShopReturn, error)
 	ListReturnsByUser(ctx context.Context, userID uint64) ([]ShopReturn, error)
@@ -196,6 +189,8 @@ type Querier interface {
 	ListShipmentsByOrder(ctx context.Context, orderID uint64) ([]ShopOrderShipment, error)
 	ListShipmentsByUser(ctx context.Context, userID uint64) ([]ShopOrderShipment, error)
 	ListSubCategories(ctx context.Context, parentID sql.NullInt64) ([]ShopCategory, error)
+	// Layette checklist template + the user's own checklist state, and the period-supply reminder opt-in (CB-SHOP-01).
+	// The reminder's timing comes from cycle predictions through a Go interface; no query here joins a health table.
 	ListUserChecklistItems(ctx context.Context, userID uint64) ([]ShopUserChecklistItem, error)
 	LockCartByUser(ctx context.Context, userID uint64) (ShopCart, error)
 	LockOrder(ctx context.Context, id uint64) (ShopOrder, error)

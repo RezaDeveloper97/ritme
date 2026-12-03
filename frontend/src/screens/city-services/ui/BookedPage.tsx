@@ -12,7 +12,7 @@ import { pilot } from '@/shared/pilot';
 import { Icon, InfoNote, PrimaryButton, ScreenHeader, SecondaryButton, SkyLayer, StatusPill } from '@/shared/ui';
 
 import { bookingWhen } from '../model/book';
-import { neshanHref, slotParts } from '../model/place';
+import { neshanHref, slotParts, tehranMs } from '../model/place';
 import { CsError, CsSkeleton } from './ListSkeleton';
 import { usePrice } from './PlaceSections';
 import '@/shared/ui/styles/page.css';
@@ -27,7 +27,7 @@ import '@/shared/ui/styles/cdb.css';
 /** CB-DIR-13: «free cancellation until …» is only said while it is still true — not for a completed / cancelled booking or a window that already closed. */
 function freeCancelOpen(status: string, until: string): boolean {
   if (status !== 'requested' && status !== 'confirmed') return false;
-  const t = Date.parse(until.replace(' ', 'T'));
+  const t = tehranMs(until);
   return Number.isNaN(t) || t > Date.now();
 }
 

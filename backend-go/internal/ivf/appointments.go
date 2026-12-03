@@ -73,7 +73,7 @@ func syncAppointments(ctx context.Context, q *store.Queries, cq *carestore.Queri
 		want[s.Kind] = s
 	}
 	have := map[string]bool{}
-	ts := sql.NullTime{Time: now, Valid: true}
+	at := ts(now)
 	for _, l := range links {
 		row := l.Appt.Row
 		s, ok := want[l.Kind]
@@ -87,8 +87,15 @@ func syncAppointments(ctx context.Context, q *store.Queries, cq *carestore.Queri
 		if row.ScheduledAt.Valid && row.ScheduledAt.Time.Equal(s.At) {
 			continue
 		}
+		if l.Appt.Meta.Status == care.StatusCancelled {
+			// A new date re-opens an appointment she cancelled in /care (as loss does); her edits stay.
+			if err := reopenAppointment(ctx, cq, userID, l.Appt, s.At, at); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := q.MoveAppointment(ctx, store.MoveAppointmentParams{
-			ScheduledAt: sql.NullTime{Time: s.At, Valid: true}, Now: ts, ID: row.ID, UserID: userID,
+			ScheduledAt: sql.NullTime{Time: s.At, Valid: true}, Now: at, ID: row.ID, UserID: userID,
 		}); err != nil {
 			return fmt.Errorf("ivf: move appointment: %w", err)
 		}
@@ -106,16 +113,35 @@ func syncAppointments(ctx context.Context, q *store.Queries, cq *carestore.Queri
 		}
 		id, err := cq.InsertAppointment(ctx, carestore.InsertAppointmentParams{
 			UserID: userID, Title: T("reminders."+s.Kind, locale), ScheduledAt: sql.NullTime{Time: s.At, Valid: true},
-			IsActive: true, Meta: db.NullRawJSON{V: meta, Valid: true}, CreatedAt: ts, UpdatedAt: ts,
+			IsActive: true, Meta: db.NullRawJSON{V: meta, Valid: true}, CreatedAt: at, UpdatedAt: at,
 		})
 		if err != nil {
 			return fmt.Errorf("ivf: insert appointment: %w", err)
 		}
 		if err := q.InsertReminderLink(ctx, store.InsertReminderLinkParams{
-			UserID: userID, CycleID: cycleID, Kind: s.Kind, ReminderID: uint64(id), Now: ts, //nolint:gosec // G115: auto-increment id
+			UserID: userID, CycleID: cycleID, Kind: s.Kind, ReminderID: uint64(id), Now: at, //nolint:gosec // G115: auto-increment id
 		}); err != nil {
 			return fmt.Errorf("ivf: link appointment: %w", err)
 		}
+	}
+	return nil
+}
+
+// reopenAppointment moves a cancelled linked appointment to `when` and sets it back to scheduled; the user's title,
+// notes, details and switch stay.
+func reopenAppointment(ctx context.Context, cq *carestore.Queries, userID uint64, a care.Appointment, when time.Time, now sql.NullTime) error {
+	m := a.Meta
+	m.Status = care.StatusScheduled
+	meta, err := json.Marshal(m)
+	if err != nil {
+		return fmt.Errorf("ivf: encode appointment: %w", err)
+	}
+	row := a.Row
+	if err := cq.UpdateAppointment(ctx, carestore.UpdateAppointmentParams{
+		Title: row.Title, Subtitle: row.Subtitle, Notes: row.Notes, ScheduledAt: sql.NullTime{Time: when, Valid: true},
+		IsActive: row.IsActive, Meta: db.NullRawJSON{V: meta, Valid: true}, UpdatedAt: now, ID: row.ID, UserID: userID,
+	}); err != nil {
+		return fmt.Errorf("ivf: reopen appointment: %w", err)
 	}
 	return nil
 }

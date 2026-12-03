@@ -38,6 +38,13 @@ func TestModuleOf(t *testing.T) {
 		"/api/v1/todos":                             "",
 		"/api/v1/care/today":                        "",
 		"/api/v1/reminders":                         "",
+		// Fiber routes case-insensitively and ignores repeated/trailing slashes (BE13-1).
+		"/api/v1/IVF/cycles/current":           IVF,
+		"/API/V1/Telemed/doctors":              Doctors,
+		"/api/v1//shop/cart":                   Shop,
+		"/api/v1/insurance/":                   Insurance,
+		"/api/v1/Health-Record/Emergency-Card": "",
+		"/api/v1/IVFX":                         "",
 	}
 	for path, want := range cases {
 		assert.Equal(t, want, ModuleOf(path), path)

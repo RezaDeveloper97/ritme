@@ -57,6 +57,7 @@ describe('ivf scan form', () => {
     expect(scanDate('2026-10-09', '2026-10-04')).toBe('2026-10-04');
     expect(scanDate('2026-10-01', '2026-10-04')).toBe('2026-10-01');
     expect(scanDate('nope', '2026-10-04')).toBe('2026-10-04');
+    expect(scanDate('2026-02-31', '2026-10-04')).toBe('2026-10-04');
   });
 
   it('keeps the last six growth points, oldest first', () => {

@@ -302,7 +302,7 @@ func (s *Service) update(ctx context.Context, row store.DailyHealthLog, attrs ph
 			return nil, fmt.Errorf("healthlog: update: %w", err)
 		}
 	}
-	fresh, err := s.q.GetDailyHealthLog(ctx, row.ID)
+	fresh, err := s.q.GetDailyHealthLog(ctx, store.GetDailyHealthLogParams{ID: row.ID, UserID: row.UserID})
 	if err != nil {
 		return nil, fmt.Errorf("healthlog: reload: %w", err)
 	}
@@ -348,13 +348,21 @@ func (s *Service) Find(ctx context.Context, userID uint64, date string) (*model.
 // write — custom items, pain scores… — stay); a deleted flow day rebuilds its bleeding_log period (T-M9-28).
 func (s *Service) Delete(ctx context.Context, l *model.DailyHealthLog, now time.Time) error {
 	return s.inTxLocked(ctx, l.Row.UserID, func(t *Service) error {
-		if err := t.q.DeleteDailyHealthLog(ctx, l.Row.ID); err != nil {
+		// Re-read under the lock: l was found outside it, and a concurrent write may have changed the flow (BE07-7).
+		row, err := t.q.GetDailyHealthLogOn(ctx, store.GetDailyHealthLogOnParams{UserID: l.Row.UserID, LogDate: l.Row.LogDate})
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("healthlog: find log: %w", err)
+		}
+		if err := t.q.DeleteDailyHealthLog(ctx, store.DeleteDailyHealthLogParams{ID: row.ID, UserID: row.UserID}); err != nil {
 			return fmt.Errorf("healthlog: delete: %w", err)
 		}
-		if err := t.deleteLegacySlots(ctx, l.Row.UserID, l.Row.LogDate, nil); err != nil {
+		if err := t.deleteLegacySlots(ctx, row.UserID, row.LogDate, nil); err != nil {
 			return err
 		}
-		_, err := t.bridge(ctx, l.Row.UserID, bleedingChange{date: l.Row.LogDate, before: strVal(l.BleedingIntensity())}, "", dbNow(now))
+		_, err = t.bridge(ctx, row.UserID, bleedingChange{date: row.LogDate, before: row.BleedingIntensity.String}, "", dbNow(now))
 		return err
 	})
 }

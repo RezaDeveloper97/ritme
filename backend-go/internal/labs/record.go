@@ -2,7 +2,9 @@ package labs
 
 import (
 	"context"
+	"fmt"
 
+	"github.com/ritme/backend-go/internal/labs/store"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 )
 
@@ -13,9 +15,10 @@ const RecordAttentionNames = 3
 // labs, newest sheet first, with their counts and the names + states of the markers that need attention. Read-only;
 // every query is scoped by userID.
 func (s *Service) RecordLabs(ctx context.Context, userID uint64, locale, def string, limit int) ([]*jsonx.OrderedMap, error) {
-	labs, err := s.List(ctx, userID)
+	// Read at least `limit` sheets: List's GET /labs cap (100) would hide older sheets from the record (BE07-16).
+	labs, err := s.q.ListLabReports(ctx, store.ListLabReportsParams{UserID: userID, Limit: int32(max(limit, MaxLabsListed))}) //nolint:gosec // small caps
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("labs: list: %w", err)
 	}
 	cat, err := s.Catalog(ctx)
 	if err != nil {

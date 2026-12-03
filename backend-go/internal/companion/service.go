@@ -406,18 +406,10 @@ func (s *Service) Revoke(ctx context.Context, actorID, companionID uint64) error
 		if n == 0 {
 			return ErrNotFound // already revoked
 		}
-		if err := q.RevokeOpenInvites(ctx, store.RevokeOpenInvitesParams{CompanionID: c.ID, Now: nt(now)}); err != nil {
-			return fmt.Errorf("companion: revoke invites: %w", err)
-		}
-		if err := q.DeleteGrants(ctx, c.ID); err != nil {
-			return fmt.Errorf("companion: delete grants: %w", err)
-		}
-		if err := q.DeleteFamilyByCompanion(ctx, c.ID); err != nil {
-			return fmt.Errorf("companion: delete family: %w", err)
-		}
-		// CB-LOSS-01: the one-line pregnancy notice the companion got does not outlive the link.
-		if err := q.DeletePregnancyNoticesForLink(ctx, int64(c.ID)); err != nil { //nolint:gosec // auto-increment id
-			return fmt.Errorf("companion: delete notices: %w", err)
+		// The one revoke cleanup (BE09-3): open invites, grants, the spouse family, open share requests, the linked
+		// member notices and the CB-LOSS-01 pregnancy notice do not outlive the link.
+		if err := invites.CleanupLink(ctx, q, c.ID, now); err != nil {
+			return err
 		}
 		return audit(ctx, q, c.OwnerID, actorID, c.ID, "", ActionRevoked, now)
 	})
@@ -589,18 +581,6 @@ func (s *Service) access(ctx context.Context, ownerID, viewerID uint64, section 
 	return l, snap.LinkID, nil
 }
 
-// CanRead reports whether viewerID may read the section of ownerID's data.
-func (s *Service) CanRead(ctx context.Context, ownerID, viewerID uint64, section Section) (bool, error) {
-	l, err := s.Level(ctx, ownerID, viewerID, section)
-	return l.CanRead(), err
-}
-
-// CanWrite reports whether viewerID may write the section of ownerID's data («ثبت برای …»).
-func (s *Service) CanWrite(ctx context.Context, ownerID, viewerID uint64, section Section) (bool, error) {
-	l, err := s.Level(ctx, ownerID, viewerID, section)
-	return l.CanWrite(), err
-}
-
 // Audit records that actorID read or wrote a section of ownerID's data (no payload). The owner acting on her own
 // data is not recorded. companionID may be 0 when unknown to the caller.
 func (s *Service) Audit(ctx context.Context, ownerID, actorID, companionID uint64, section Section, action Action) error {
@@ -614,47 +594,14 @@ func (s *Service) Audit(ctx context.Context, ownerID, actorID, companionID uint6
 	if action != ActionRead {
 		return audit(ctx, q, ownerID, actorID, companionID, section, action, now)
 	}
-	// One read row per (owner, member, section) per ReadAuditWindow: Redis SET NX first, the DB window on a Redis
-	// error or without Redis (F-16, D-203).
-	// A claimed window still checks the DB (cheap, indexed): reads through a path without Redis (the companion home)
-	// share the same window.
+	// One read row per (owner, member, section) per family.ReadAuditWindow, through the one coalescer the v6
+	// projections use too (BE09-13). The Redis key is the v6 domain name (cycle → cycle_phase, L6); the row keeps the
+	// legacy section name, which is what projections record as well.
 	key := string(section)
 	if d, ok := sectionDomain(section); ok {
-		key = d.String() // v6 domain name (cycle → cycle_phase), the same key family.ReadAudit uses everywhere (L6)
+		key = d.String()
 	}
-	claim := s.readAudit.Claim(ctx, ownerID, actorID, key, now)
-	if claim == family.ClaimSkip {
-		return nil
-	}
-	if seen, err := readAuditedRecently(ctx, q, ownerID, actorID, companionID, section, now); err != nil || seen {
-		return err
-	}
-	if err := audit(ctx, q, ownerID, actorID, companionID, section, action, now); err != nil {
-		if claim == family.ClaimRecord {
-			s.readAudit.Release(ctx, ownerID, actorID, key)
-		}
-		return err
-	}
-	return nil
-}
-
-// AuditTrail returns the owner's latest audit entries, newest first.
-func (s *Service) AuditTrail(ctx context.Context, ownerID uint64, limit int) ([]AuditEntry, error) {
-	if limit <= 0 || limit > 500 {
-		limit = 100
-	}
-	rows, err := store.New(s.conn).ListOwnerAudit(ctx, store.ListOwnerAuditParams{OwnerID: ownerID, Limit: int32(limit)}) //nolint:gosec // ≤ 500
-	if err != nil {
-		return nil, fmt.Errorf("companion: audit: %w", err)
-	}
-	out := make([]AuditEntry, 0, len(rows))
-	for _, r := range rows {
-		out = append(out, AuditEntry{
-			ID: r.ID, ActorID: uint64(r.ActorID.Int64), CompanionID: uint64(r.CompanionID.Int64), //nolint:gosec // positive ids
-			Section: Section(r.Section.String), Action: Action(r.Action), At: r.CreatedAt.Time,
-		})
-	}
-	return out, nil
+	return family.RecordRead(ctx, s.conn, s.readAudit, ownerID, actorID, companionID, key, string(section), now)
 }
 
 func audit(ctx context.Context, q *store.Queries, ownerID, actorID, companionID uint64, section Section, action Action, now time.Time) error {

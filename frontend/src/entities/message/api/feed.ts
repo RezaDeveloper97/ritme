@@ -88,23 +88,41 @@ const alertRowsSchema = z.object({
   next_cursor: z.string().nullish(),
 });
 
+/** Upper bound on the `GET /alerts` pages the ack fallback reads (the server sends urgent rows first). */
+export const ALERT_LOOKUP_MAX_PAGES = 20;
+
 /**
- * The inbox row id of an open alert opened for rule `ruleId`. The feed's `id` is the *rule* id, while
- * `/alerts/{id}/ack` takes the inbox row id, so the row is looked up in `GET /alerts` (at most 3 pages).
+ * Pages `fetchPage` until the active row of rule `ruleId` turns up. Null only when every page was read
+ * (`next_cursor` empty) without it — the alert was acknowledged elsewhere. Running out of pages before the end
+ * throws, so the caller keeps the urgent modal (and its retry) instead of treating an unsent ack as done.
  */
-export async function findAlertRowId(ruleId: number): Promise<number | null> {
+export async function lookupAlertRowId(
+  ruleId: number,
+  fetchPage: (cursor: string | undefined) => Promise<unknown>,
+  maxPages: number = ALERT_LOOKUP_MAX_PAGES,
+): Promise<number | null> {
   let cursor: string | undefined;
-  for (let page = 0; page < 3; page += 1) {
-    const { data } = await apiClient.get<ApiEnvelope<unknown>>('/alerts', {
-      params: { state: 'open', ...(cursor ? { cursor } : {}) },
-    });
-    const parsed = alertRowsSchema.parse(data.data);
+  for (let page = 0; page < maxPages; page += 1) {
+    const parsed = alertRowsSchema.parse(await fetchPage(cursor));
     const row = parsed.items.find((r) => r.rule_id === ruleId && r.state === 'active');
     if (row) return row.id;
     if (!parsed.next_cursor) return null;
     cursor = parsed.next_cursor;
   }
-  return null;
+  throw new Error('alert_row_lookup_incomplete');
+}
+
+/**
+ * The inbox row id of an open alert opened for rule `ruleId`. The feed's `id` is the *rule* id, while
+ * `/alerts/{id}/ack` takes the inbox row id, so the row is looked up in `GET /alerts` (see {@link lookupAlertRowId}).
+ */
+export async function findAlertRowId(ruleId: number): Promise<number | null> {
+  return lookupAlertRowId(ruleId, async (cursor) => {
+    const { data } = await apiClient.get<ApiEnvelope<unknown>>('/alerts', {
+      params: { state: 'open', ...(cursor ? { cursor } : {}) },
+    });
+    return data.data;
+  });
 }
 
 /**

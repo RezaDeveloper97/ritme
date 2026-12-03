@@ -47,7 +47,6 @@
       "hormonal_medication": "داروی هورمونی"
     }
   },
-  "dayCount": "{days, plural, other {# روز}}",
   "flow": {
     "continue": "ادامه",
     "notNow": "الان نه",

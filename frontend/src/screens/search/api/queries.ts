@@ -21,7 +21,7 @@ export function searchableQuery(raw: string): string | null {
   return [...q].length >= SEARCH_MIN_LENGTH ? q : null;
 }
 
-export async function fetchSearch(query: string, scope: SearchScope): Promise<SearchResults> {
+async function fetchSearch(query: string, scope: SearchScope): Promise<SearchResults> {
   const { data } = await apiClient.get<ApiEnvelope<unknown>>('/search', { params: { q: query, scope } });
   return searchResultsSchema.parse(data.data);
 }

@@ -512,9 +512,10 @@ func ownerNotTeen(ctx context.Context, q *store.Queries, ownerID uint64) error {
 	return nil
 }
 
-// cleanupLink ends what an ended link leaves behind: open invites, grants, the spouse family, open share requests and
-// the linked member notices (the link row itself stays for the audit trail).
-func cleanupLink(ctx context.Context, q *store.Queries, linkID uint64, now time.Time) error {
+// CleanupLink ends what an ended link leaves behind: open invites, grants, the spouse family, open share requests and
+// the linked member notices (the link row itself stays for the audit trail). It is the one revoke cleanup: every path
+// that ends a link (decline, cancel, sweep, companion.Service.Revoke) runs it inside its transaction (BE09-3).
+func CleanupLink(ctx context.Context, q *store.Queries, linkID uint64, now time.Time) error {
 	if err := q.RevokeOpenInvites(ctx, store.RevokeOpenInvitesParams{CompanionID: linkID, Now: nt(now)}); err != nil {
 		return fmt.Errorf("family invites: revoke invites: %w", err)
 	}

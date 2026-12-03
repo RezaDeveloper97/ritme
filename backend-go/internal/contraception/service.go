@@ -3,11 +3,14 @@ package contraception
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/ritme/backend-go/db"
+	"github.com/ritme/backend-go/internal/care"
+	carestore "github.com/ritme/backend-go/internal/care/store"
 	"github.com/ritme/backend-go/internal/contraception/store"
 	"github.com/ritme/backend-go/internal/cycle/revision"
 	"github.com/ritme/backend-go/internal/notifications"
@@ -164,7 +167,7 @@ func methodFrom(in Input, today civildate.Date) Method {
 func (s *Service) SaveMethod(ctx context.Context, userID uint64, in Input, now time.Time, locale string) error {
 	today := civildate.InTehran(now)
 	m := methodFrom(in, today)
-	return s.inTx(ctx, userID, func(q *store.Queries, pq *profilestore.Queries) error {
+	return s.inTx(ctx, userID, func(q *store.Queries, pq *profilestore.Queries, cq *carestore.Queries) error {
 		if err := q.UpsertMethod(ctx, m.params(userID, tehranNow(now))); err != nil {
 			return fmt.Errorf("contraception: save method: %w", err)
 		}
@@ -177,14 +180,14 @@ func (s *Service) SaveMethod(ctx context.Context, userID uint64, in Input, now t
 		if err := setPillReminder(ctx, pq, userID, on, in.ReminderMinute, now); err != nil {
 			return err
 		}
-		return syncReminders(ctx, q, userID, Plan(m, today), now, locale)
+		return syncReminders(ctx, q, cq, userID, Plan(m, today), now, locale)
 	})
 }
 
 // Stop is DELETE /contraception/method: the method and its care reminders go, the switch and the pill reminder
 // are turned off. The pill log stays (the user's own history).
 func (s *Service) Stop(ctx context.Context, userID uint64, now time.Time) error {
-	return s.inTx(ctx, userID, func(q *store.Queries, pq *profilestore.Queries) error {
+	return s.inTx(ctx, userID, func(q *store.Queries, pq *profilestore.Queries, cq *carestore.Queries) error {
 		if err := q.DeleteMethod(ctx, userID); err != nil {
 			return fmt.Errorf("contraception: delete method: %w", err)
 		}
@@ -196,19 +199,19 @@ func (s *Service) Stop(ctx context.Context, userID uint64, now time.Time) error 
 		if err := setPillReminder(ctx, pq, userID, false, nil, now); err != nil {
 			return err
 		}
-		return syncReminders(ctx, q, userID, nil, now, "")
+		return syncReminders(ctx, q, cq, userID, nil, now, "")
 	})
 }
 
 // inTx runs one method write of userID. The method and the «track contraception» switch are engine inputs, so the
 // engine revision is bumped in the same transaction (T-M9-30).
-func (s *Service) inTx(ctx context.Context, userID uint64, fn func(q *store.Queries, pq *profilestore.Queries) error) error {
+func (s *Service) inTx(ctx context.Context, userID uint64, fn func(q *store.Queries, pq *profilestore.Queries, cq *carestore.Queries) error) error {
 	tx, err := s.conn.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("contraception: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := fn(store.New(tx), profilestore.New(tx)); err != nil {
+	if err := fn(store.New(tx), profilestore.New(tx), carestore.New(tx)); err != nil {
 		return err
 	}
 	if err := revision.Bump(ctx, tx, userID); err != nil {
@@ -250,8 +253,9 @@ func setPillReminder(ctx context.Context, pq *profilestore.Queries, userID uint6
 }
 
 // syncReminders makes the linked care reminders match specs: a kind no longer wanted is deleted, a kept one gets
-// its new date (the user's switch, notes and appointment details stay), a new one is created and linked.
-func syncReminders(ctx context.Context, q *store.Queries, userID uint64, specs []Spec, now time.Time, locale string) error {
+// its new date (the user's title, switch, notes and appointment details stay; an appointment she cancelled is
+// re-opened when its date changes), a new one is created (titled in locale) and linked.
+func syncReminders(ctx context.Context, q *store.Queries, cq *carestore.Queries, userID uint64, specs []Spec, now time.Time, locale string) error {
 	links, err := q.ListReminderLinks(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("contraception: load reminders: %w", err)
@@ -273,11 +277,14 @@ func syncReminders(ctx context.Context, q *store.Queries, userID uint64, specs [
 		have[l.Kind] = true
 		c := s.Columns()
 		if err := q.UpdateReminderSchedule(ctx, store.UpdateReminderScheduleParams{
-			Title: reminderTitle(s.Kind, locale, l.Reminder.Title), ScheduledAt: nullTime(c.ScheduledAt),
+			Title: l.Reminder.Title, ScheduledAt: nullTime(c.ScheduledAt),
 			Recurrence: c.Recurrence, RecurrenceTime: nullString(c.RecurrenceTime), StartsOn: nullDatePtr(c.StartsOn),
 			Now: at, ID: l.Reminder.ID, UserID: userID,
 		}); err != nil {
 			return fmt.Errorf("contraception: update reminder: %w", err)
+		}
+		if err := reopenMoved(ctx, cq, userID, l.Reminder, c.ScheduledAt, at); err != nil {
+			return err
 		}
 	}
 	for _, s := range specs {
@@ -286,7 +293,7 @@ func syncReminders(ctx context.Context, q *store.Queries, userID uint64, specs [
 		}
 		c := s.Columns()
 		params := store.InsertReminderParams{
-			UserID: userID, Type: s.Type, Title: reminderTitle(s.Kind, locale, ""), ScheduledAt: nullTime(c.ScheduledAt),
+			UserID: userID, Type: s.Type, Title: T("reminders."+s.Kind, locale), ScheduledAt: nullTime(c.ScheduledAt),
 			Recurrence: c.Recurrence, RecurrenceTime: nullString(c.RecurrenceTime), StartsOn: nullDatePtr(c.StartsOn),
 			Now: at,
 		}
@@ -306,12 +313,28 @@ func syncReminders(ctx context.Context, q *store.Queries, userID uint64, specs [
 	return nil
 }
 
-// reminderTitle is the kind's title in locale; without a locale (stop) the current title is kept.
-func reminderTitle(kind, locale, current string) string {
-	if locale == "" {
-		return current
+// reopenMoved sets a linked appointment she cancelled back to scheduled when its date moved to `to` (a new
+// injection, insertion or replacement date); an unchanged date keeps her cancel. Custom reminders have no status.
+func reopenMoved(ctx context.Context, cq *carestore.Queries, userID uint64, r store.Reminder, to *time.Time, now sql.NullTime) error {
+	if r.Type != TypeAppointment || to == nil || (r.ScheduledAt.Valid && r.ScheduledAt.Time.Equal(*to)) {
+		return nil
 	}
-	return T("reminders."+kind, locale)
+	a := care.ParseAppointment(carestore.Reminder(r))
+	if a.Meta.Status != care.StatusCancelled {
+		return nil
+	}
+	a.Meta.Status = care.StatusScheduled
+	meta, err := json.Marshal(a.Meta)
+	if err != nil {
+		return fmt.Errorf("contraception: encode appointment: %w", err)
+	}
+	if err := cq.UpdateAppointment(ctx, carestore.UpdateAppointmentParams{
+		Title: r.Title, Subtitle: r.Subtitle, Notes: r.Notes, ScheduledAt: sql.NullTime{Time: *to, Valid: true},
+		IsActive: r.IsActive, Meta: db.NullRawJSON{V: meta, Valid: true}, UpdatedAt: now, ID: r.ID, UserID: userID,
+	}); err != nil {
+		return fmt.Errorf("contraception: reopen appointment: %w", err)
+	}
+	return nil
 }
 
 func nullTime(t *time.Time) sql.NullTime {

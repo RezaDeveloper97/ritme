@@ -58,7 +58,7 @@ export const PROGRESS: Record<'phone' | 'otp' | Exclude<FlowStep, 'ready'>, numb
 };
 
 /** The goal's own branch screen. */
-export function branchStep(goal: OnboardingGoal): FlowStep {
+function branchStep(goal: OnboardingGoal): FlowStep {
   if (goal === 'pregnancy') return 'pregnancy';
   if (goal === 'menopause') return 'menopause';
   return 'cycle';

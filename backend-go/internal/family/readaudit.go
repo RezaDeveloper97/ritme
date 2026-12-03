@@ -2,9 +2,12 @@ package family
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/ritme/backend-go/internal/companion/store"
 	"github.com/ritme/backend-go/internal/platform/cache"
 )
 
@@ -71,4 +74,39 @@ func (r *ReadAudit) Release(ctx context.Context, ownerID, memberID uint64, domai
 		return
 	}
 	_ = r.cache.Redis().Del(ctx, r.key(ownerID, memberID, domain)).Err()
+}
+
+// RecordRead is the one coalesced read audit (BE09-13): both the /companions section reads (companion.Service.Audit)
+// and the v6 projections (projections.Auditor) write their `read` row here. key is the Redis domain key (the v6 domain
+// code), section the companion_audit_logs.section value. One row per (owner, member, key) per ReadAuditWindow: Redis
+// SET NX first, then the DB window (always checked, so paths without Redis share it); linkID 0 always records (there is
+// no link to coalesce on). ra may be nil.
+func RecordRead(ctx context.Context, db store.DBTX, ra *ReadAudit, ownerID, actorID, linkID uint64, key, section string,
+	now time.Time) error {
+	claim := ra.Claim(ctx, ownerID, actorID, key, now)
+	if claim == ClaimSkip {
+		return nil
+	}
+	q := store.New(db)
+	sec := sql.NullString{String: section, Valid: true}
+	actor := sql.NullInt64{Int64: int64(actorID), Valid: actorID != 0} //nolint:gosec // ids fit
+	link := sql.NullInt64{Int64: int64(linkID), Valid: linkID != 0}    //nolint:gosec // ids fit
+	if linkID != 0 {
+		_, err := q.RecentReadAudit(ctx, store.RecentReadAuditParams{OwnerID: ownerID, ActorID: actor, CompanionID: link,
+			Section: sec, Since: sql.NullTime{Time: now.Add(-ReadAuditWindow), Valid: true}})
+		switch {
+		case err == nil:
+			return nil
+		case !errors.Is(err, sql.ErrNoRows):
+			return fmt.Errorf("family: recent read audit: %w", err)
+		}
+	}
+	if err := q.InsertAudit(ctx, store.InsertAuditParams{OwnerID: ownerID, ActorID: actor, CompanionID: link,
+		Section: sec, Action: "read", Now: sql.NullTime{Time: now, Valid: true}}); err != nil {
+		if claim == ClaimRecord {
+			ra.Release(ctx, ownerID, actorID, key)
+		}
+		return fmt.Errorf("family: read audit: %w", err)
+	}
+	return nil
 }

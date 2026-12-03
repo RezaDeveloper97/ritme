@@ -25,14 +25,3 @@ ORDER BY `day`;
 -- MAU: distinct users with at least one session in [from_day, to_day].
 SELECT COUNT(DISTINCT `user_id`) FROM `user_activity_days`
 WHERE `day` BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day) AND `session` = 1;
-
--- name: CountDistinctActiveUsers :one
--- Distinct users with a session or a log in [from_day, to_day] (A-06 "active user", sessions and logs part).
-SELECT COUNT(DISTINCT `user_id`) FROM `user_activity_days`
-WHERE `day` BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day);
-
--- name: ListUserActivityDays :many
--- One user's days in [from_day, to_day] (the activity projection, T-M10-32).
-SELECT `day`, `session`, `logged` FROM `user_activity_days`
-WHERE `user_id` = sqlc.arg(user_id) AND `day` BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day)
-ORDER BY `day`;

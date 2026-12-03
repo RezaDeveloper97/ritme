@@ -1,5 +1,6 @@
 import type { Locale } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
+import { toAsciiDigits } from '@/shared/lib/phone';
 
 /*
  * Basal body temperature helpers (°C). Values are handled in hundredths
@@ -57,14 +58,6 @@ export function formatBbt(value: number | null, locale: Locale, fractionDigits =
   const fixed = value.toFixed(fractionDigits);
   if (locale !== 'fa') return fixed;
   return formatNumber(fixed, locale).replace('.', FA_DECIMAL_SEPARATOR);
-}
-
-/** Persian (U+06F0…) and Arabic-Indic (U+0660…) digits → ASCII. */
-function toAsciiDigits(value: string): string {
-  return value.replace(/[۰-۹٠-٩]/g, (d) => {
-    const code = d.charCodeAt(0);
-    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
-  });
 }
 
 /**

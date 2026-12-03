@@ -262,6 +262,9 @@ function LogForm({ day, date, focus }: { day: FertilityDay; date: string; focus:
   const dirty = isDirty(day, state);
   const bbtCheck = checkBbt(state.bbtText);
   const leavingRef = useRef(false);
+  const leaveTimer = useRef<number | null>(null);
+  // The delayed leave after a save must not fire once the user already went back.
+  useEffect(() => () => { if (leaveTimer.current != null) window.clearTimeout(leaveTimer.current); }, []);
 
   // `focus` scrolls to and briefly highlights that section.
   useEffect(() => {
@@ -311,7 +314,7 @@ function LogForm({ day, date, focus }: { day: FertilityDay; date: string; focus:
         onSuccess: () => {
           leavingRef.current = true;
           setToast(tl('saved'));
-          window.setTimeout(() => router.push(BACK_HREF), 900);
+          leaveTimer.current = window.setTimeout(() => router.push(BACK_HREF), 900);
         },
         // 429 = the per-user write limit (60/min): say so, in the user's language,
         // instead of the generic failure (the API body is the framework's English).

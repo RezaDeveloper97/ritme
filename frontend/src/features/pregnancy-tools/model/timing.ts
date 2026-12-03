@@ -54,6 +54,19 @@ export function isoDay(iso: string): string {
   return iso.slice(0, 10);
 }
 
+/** Iran has kept a fixed +03:30 since it dropped daylight saving (2022). */
+const TEHRAN_OFFSET_MS = 210 * 60_000;
+const DAY_MS = 86_400_000;
+
+/**
+ * Today and yesterday on the Tehran calendar — the calendar `isoDay` reads the
+ * server's timestamps in — so «امروز» / «دیروز» don't depend on the device zone.
+ */
+export function tehranDays(nowMs: number = Date.now()): { today: string; yesterday: string } {
+  const day = (ms: number) => new Date(ms + TEHRAN_OFFSET_MS).toISOString().slice(0, 10);
+  return { today: day(nowMs), yesterday: day(nowMs - DAY_MS) };
+}
+
 // ── kick counter ───────────────────────────────────────────────
 
 export interface KickView {

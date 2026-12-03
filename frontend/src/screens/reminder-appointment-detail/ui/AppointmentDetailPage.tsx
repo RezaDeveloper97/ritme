@@ -12,6 +12,7 @@ import {
   useTogglePrepItem,
   useUpdateAppointment,
 } from '@/features/manage-appointment';
+import { getApiErrorStatus } from '@/shared/api';
 import { type Locale, useRouter } from '@/shared/i18n';
 import { pilot } from '@/shared/pilot';
 import {
@@ -50,6 +51,7 @@ import './apd.css';
 export function AppointmentDetailPage({ id }: { id: number }) {
   const t = useTranslations('care');
   const query = useAppointment(Number.isFinite(id) ? id : null);
+  const missing = getApiErrorStatus(query.error) === 404 || !Number.isFinite(id);
 
   if (!query.data) {
     return (
@@ -60,10 +62,12 @@ export function AppointmentDetailPage({ id }: { id: number }) {
           <div className="rmd-body">
             {query.isError || !Number.isFinite(id) ? (
               <div className="rmd-state">
-                <p className="rmd-empty">{t('loadError')}</p>
-                <button type="button" className="rmd-retry" onClick={() => void query.refetch()}>
-                  {t('retry')}
-                </button>
+                <p className="rmd-empty">{missing ? t('appointmentDetail.notFound') : t('loadError')}</p>
+                {missing ? null : (
+                  <button type="button" className="rmd-retry" onClick={() => void query.refetch()}>
+                    {t('retry')}
+                  </button>
+                )}
               </div>
             ) : (
               <SkeletonGroup label={t('appointmentDetail.loading')} className="rmd-form-skel">

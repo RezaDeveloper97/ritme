@@ -43,25 +43,37 @@ func (q *Queries) CountDailyHealthLogs(ctx context.Context, arg CountDailyHealth
 }
 
 const deleteDailyHealthLog = `-- name: DeleteDailyHealthLog :exec
-DELETE FROM ` + "`" + `daily_health_logs` + "`" + ` WHERE id = ?
+DELETE FROM ` + "`" + `daily_health_logs` + "`" + ` WHERE id = ? AND user_id = ?
 `
 
-func (q *Queries) DeleteDailyHealthLog(ctx context.Context, id uint64) error {
-	_, err := q.db.ExecContext(ctx, deleteDailyHealthLog, id)
+type DeleteDailyHealthLogParams struct {
+	ID     uint64
+	UserID uint64
+}
+
+// Always scoped by user_id (BE07-8).
+func (q *Queries) DeleteDailyHealthLog(ctx context.Context, arg DeleteDailyHealthLogParams) error {
+	_, err := q.db.ExecContext(ctx, deleteDailyHealthLog, arg.ID, arg.UserID)
 	return err
 }
 
 const getDailyHealthLog = `-- name: GetDailyHealthLog :one
 
-SELECT id, user_id, log_date, bleeding_intensity, blood_color, has_clots, clots_amount, spotting, bleeding_smell, headache_intensity, stomach_ache_intensity, pelvic_pain_intensity, breast_pain_intensity, back_pain_intensity, ovarian_pain_intensity, nausea_intensity, bloating_intensity, diarrhea, constipation, appetite_change, food_craving, breast_sensitivity_intensity, vaginal_dryness, vaginal_burning, vaginal_burning_intensity, vaginal_itching, vaginal_itching_intensity, vaginal_smell_change, urination_change, urination_burning_intensity, acne, oily_skin, hair_loss, swelling, fatigue, dizziness, hot_flashes, chills, moods, sleep_duration, sleep_quality, exercise_type, exercise_duration, exercise_intensity, sexual_activities, sexual_desire, intercourse_type, weight, basal_body_temperature, heart_rate, systolic_pressure, diastolic_pressure, blood_sugar, energy_level, discharge_color, discharge_texture, discharge_amount, discharge_smell, discharge_itching, discharge_burning, frequent_urination, medications, notes, created_at, updated_at FROM ` + "`" + `daily_health_logs` + "`" + ` WHERE id = ? LIMIT 1
+SELECT id, user_id, log_date, bleeding_intensity, blood_color, has_clots, clots_amount, spotting, bleeding_smell, headache_intensity, stomach_ache_intensity, pelvic_pain_intensity, breast_pain_intensity, back_pain_intensity, ovarian_pain_intensity, nausea_intensity, bloating_intensity, diarrhea, constipation, appetite_change, food_craving, breast_sensitivity_intensity, vaginal_dryness, vaginal_burning, vaginal_burning_intensity, vaginal_itching, vaginal_itching_intensity, vaginal_smell_change, urination_change, urination_burning_intensity, acne, oily_skin, hair_loss, swelling, fatigue, dizziness, hot_flashes, chills, moods, sleep_duration, sleep_quality, exercise_type, exercise_duration, exercise_intensity, sexual_activities, sexual_desire, intercourse_type, weight, basal_body_temperature, heart_rate, systolic_pressure, diastolic_pressure, blood_sugar, energy_level, discharge_color, discharge_texture, discharge_amount, discharge_smell, discharge_itching, discharge_burning, frequent_urination, medications, notes, created_at, updated_at FROM ` + "`" + `daily_health_logs` + "`" + ` WHERE id = ? AND user_id = ? LIMIT 1
 `
+
+type GetDailyHealthLogParams struct {
+	ID     uint64
+	UserID uint64
+}
 
 // Daily health logs (App\Models\DailyHealthLog, DailyHealthLogController).
 //
 // Date filters that Laravel passes through as raw request strings (whereDate with a query or
 // route value) are bound as strings too, so MariaDB coerces them exactly as it does for Laravel.
-func (q *Queries) GetDailyHealthLog(ctx context.Context, id uint64) (DailyHealthLog, error) {
-	row := q.db.QueryRowContext(ctx, getDailyHealthLog, id)
+// Always scoped by user_id (BE07-8): a foreign id reads nothing.
+func (q *Queries) GetDailyHealthLog(ctx context.Context, arg GetDailyHealthLogParams) (DailyHealthLog, error) {
+	row := q.db.QueryRowContext(ctx, getDailyHealthLog, arg.ID, arg.UserID)
 	var i DailyHealthLog
 	err := row.Scan(
 		&i.ID,
@@ -621,7 +633,7 @@ UPDATE ` + "`" + `daily_health_logs` + "`" + ` SET
     ` + "`" + `blood_sugar` + "`" + ` = ?, ` + "`" + `energy_level` + "`" + ` = ?, ` + "`" + `discharge_color` + "`" + ` = ?, ` + "`" + `discharge_texture` + "`" + ` = ?, 
     ` + "`" + `discharge_amount` + "`" + ` = ?, ` + "`" + `discharge_smell` + "`" + ` = ?, ` + "`" + `discharge_itching` + "`" + ` = ?, ` + "`" + `discharge_burning` + "`" + ` = ?, 
     ` + "`" + `frequent_urination` + "`" + ` = ?, ` + "`" + `medications` + "`" + ` = ?, ` + "`" + `notes` + "`" + ` = ?, ` + "`" + `updated_at` + "`" + ` = ?
-WHERE id = ?
+WHERE id = ? AND user_id = ?
 `
 
 type UpdateDailyHealthLogParams struct {
@@ -688,6 +700,7 @@ type UpdateDailyHealthLogParams struct {
 	Notes                      sql.NullString
 	UpdatedAt                  sql.NullTime
 	ID                         uint64
+	UserID                     uint64
 }
 
 // fill($validated)->save() when an attribute is dirty (the full row is written back).
@@ -756,6 +769,7 @@ func (q *Queries) UpdateDailyHealthLog(ctx context.Context, arg UpdateDailyHealt
 		arg.Notes,
 		arg.UpdatedAt,
 		arg.ID,
+		arg.UserID,
 	)
 	return err
 }

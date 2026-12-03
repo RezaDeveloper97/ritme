@@ -21,8 +21,6 @@ type Querier interface {
 	// labs never resets the daily cap or the refund allowance.
 	CountLabExtractCallsSince(ctx context.Context, arg CountLabExtractCallsSinceParams) (int64, error)
 	CountLabMarkers(ctx context.Context, arg CountLabMarkersParams) (int64, error)
-	// Uploads of the user since a time (kept for reads; the daily cap counts ai_usage_logs, CountLabExtractCallsSince).
-	CountLabReportsSince(ctx context.Context, arg CountLabReportsSinceParams) (int64, error)
 	// The sweep refuses to run against an empty users table (a wrong database must never wipe lab files).
 	CountLabUsers(ctx context.Context) (int64, error)
 	CountUserLabFiles(ctx context.Context, userID uint64) (int64, error)

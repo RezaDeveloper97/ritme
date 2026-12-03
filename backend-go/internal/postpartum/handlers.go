@@ -105,7 +105,7 @@ func (h *Handlers) overview(c fiber.Ctx, userID uint64, st State, now time.Time)
 	status := guide.StatusOn(birth, today)
 	out.Set("status", StatusJSON(status, locale))
 
-	last, lastFull, err := h.svc.LastChecks(ctx, userID)
+	last, lastFull, err := h.svc.LastChecks(ctx, userID, birth)
 	if err != nil {
 		return nil, err
 	}
@@ -373,11 +373,11 @@ func (h *Handlers) SaveCheck(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	last, lastFull, err := h.svc.LastChecks(c, userID)
+	birth := st.Profile.BirthDate
+	last, lastFull, err := h.svc.LastChecks(c, userID, birth)
 	if err != nil {
 		return err
 	}
-	birth := st.Profile.BirthDate
 	var followUp any
 	if res.FollowUp != "" {
 		followUp = res.FollowUp
@@ -413,6 +413,7 @@ func (h *Handlers) History(c fiber.Ctx) error {
 	if st.Profile != nil {
 		b := st.Profile.BirthDate
 		birth = &b
+		checks = ChecksSince(checks, b) // this birth's checks only (audit 2026-12 BE05-9)
 	}
 	list := make([]*jsonx.OrderedMap, 0, len(checks))
 	for _, ch := range checks {

@@ -419,7 +419,7 @@ export function CompanionHomePage() {
   let body: React.ReactNode;
   if (!mounted || home.isPending || notCompanion) {
     body = <HomeSkeleton t={t} />;
-  } else if (home.isError || !data) {
+  } else if (!data) {
     body = (
       <div className="cmh-body">
         <EmptyState

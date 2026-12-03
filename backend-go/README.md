@@ -84,11 +84,11 @@ Same variable names as the Laravel backend, so both can share one `.env`:
 
 | Group | Variables |
 |---|---|
-| App | `APP_NAME`, `APP_ENV` (default `production`), `APP_DEBUG`, `APP_URL`, `APP_TIMEZONE` (`Asia/Tehran`), `APP_LOCALE` |
+| App | `APP_ENV` (default `production`), `APP_DEBUG`, `APP_URL`, `APP_TIMEZONE` (`Asia/Tehran`) |
 | DB | `DB_HOST`\*, `DB_PORT` (3306), `DB_DATABASE`\*, `DB_USERNAME`\*, `DB_PASSWORD` |
 | Redis | `REDIS_HOST`\*, `REDIS_PORT` (6379), `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_DB` (0) |
 | CORS | `CORS_ALLOWED_ORIGINS` (comma list; default web.ritme.app + localhost:3000) |
-| Sessions | `PASSPORT_TOKEN_LIFETIME_DAYS` (365), `PASSPORT_REFRESH_WINDOW_DAYS` (30), `PASSPORT_PASSWORD_CLIENT_ID/SECRET` |
+| Sessions | `PASSPORT_TOKEN_LIFETIME_DAYS` (365), `PASSPORT_REFRESH_WINDOW_DAYS` (30) |
 | SMS | `SMS_PROVIDER`, `KAVENEGAR_API_KEY`, `KAVENEGAR_SENDER`, `KAVENEGAR_TEMPLATE_LOGIN_OTP`, `SMSIR_API_KEY`, `SMSIR_TEMPLATE_ID`, `SMSIR_LINE_NUMBER` |
 | Other | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_TIMEOUT`, `SWAGGER_USER`, `SWAGGER_PASSWORD` |
 | Go only | `HTTP_ADDR` (`:8020`, image `:80`), `STORAGE_PATH`\* (the mounted Laravel `storage/`), `REDIS_PREFIX` (`ritme-go:`) |

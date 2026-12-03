@@ -294,6 +294,35 @@ func TestCommit_DayFlashBeforeNoon(t *testing.T) {
 	assert.True(t, commitNow.Add(-5*time.Minute).Equal(*w.flashes[0].StartedAt), "noon is still ahead → it ended now")
 }
 
+// BE06-6: flashes said in one sentence stay on the day they are logged for.
+func TestFlashStarts_StayOnTheDay(t *testing.T) {
+	d := day("2026-09-23")
+	midnight := d.TehranMidnight()
+	past := time.Date(2026, 9, 24, 10, 0, 0, 0, civildate.Tehran)
+
+	// «۴ بار گرگرفتگی شبانه هر کدام یک ساعت»: 4 × 61 min does not fit before 03:00 → the gap shrinks.
+	got := flashStarts(d, nightFlashHour, 3600, 4, past)
+	require.Len(t, got, 4)
+	assert.True(t, got[0].Equal(midnight), "earliest at midnight, not the day before: %s", got[0])
+	assert.True(t, got[3].Equal(midnight.Add(3*time.Hour)), "latest still at 03:00: %s", got[3])
+	for i := 1; i < len(got); i++ {
+		assert.True(t, got[i].After(got[i-1]), "oldest first")
+	}
+
+	// Commit for today just after midnight: now − dur is the day before → clamped to midnight.
+	got = flashStarts(d, dayFlashHour, 600, 2, midnight.Add(5*time.Minute))
+	for _, st := range got {
+		assert.False(t, st.Before(midnight), "%s", st)
+	}
+
+	// Enough room: unchanged spacing (duration + 1 min), latest at the hour.
+	got = flashStarts(d, nightFlashHour, DefaultFlashSeconds, 3, past)
+	assert.True(t, got[0].Equal(midnight.Add(3*time.Hour-8*time.Minute)), "%s", got[0])
+	assert.True(t, got[2].Equal(midnight.Add(3*time.Hour)))
+	// One flash: no step at all.
+	assert.Len(t, flashStarts(d, nightFlashHour, 3600, 1, past), 1)
+}
+
 func TestCommit_Refusals(t *testing.T) {
 	cases := []struct {
 		name  string

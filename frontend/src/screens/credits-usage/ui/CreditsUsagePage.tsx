@@ -248,7 +248,7 @@ export function CreditsUsagePage() {
           <SkeletonGroup label={t('loading')}>
             <Skeleton shape="card" />
           </SkeletonGroup>
-        ) : usage.isError || !usage.data ? (
+        ) : !usage.data ? (
           <EmptyState
             icon="warning"
             title={t('error.title')}

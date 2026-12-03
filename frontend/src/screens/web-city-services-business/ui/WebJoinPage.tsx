@@ -161,6 +161,13 @@ function JoinFlow() {
               loading={list.isFetching || app.isFetching}
               onClick={() => {
                 asked.current = false;
+                if (open.isError) {
+                  open.reset();
+                  if (picked?.kind === 'none') {
+                    asked.current = true;
+                    open.mutate();
+                  }
+                }
                 void list.refetch();
                 void app.refetch();
               }}

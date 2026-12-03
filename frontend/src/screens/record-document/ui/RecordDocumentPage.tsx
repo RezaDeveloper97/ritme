@@ -37,7 +37,7 @@ import { pilot } from '@/shared/pilot';
 
 import { type ExtractErrorKind, extractErrorOf } from '../model/errors';
 import { useSignedBlob } from '../model/use-signed-blob';
-import { DETAIL_KEYS, detailValue, sizeOf } from '../model/format';
+import { DETAIL_KEYS, detailValue, fileExtension, sizeOf } from '../model/format';
 import { ConfirmSheet, DocConsentSheet, EditSheet } from './DocumentSheets';
 import { ReadSection } from './ReadSection';
 import '@/shared/ui/styles/has.css';
@@ -50,7 +50,7 @@ type SheetId = 'edit' | 'consent' | 'delete' | 'dating' | 'preview';
 const POLL_LIMIT_MS = 3 * 60_000;
 
 const fileName = (docId: number, f: DocumentFile, n: number) =>
-  `ritme-document-${docId}-${n}.${f.mime === 'application/pdf' ? 'pdf' : f.mime === 'image/webp' ? 'webp' : 'img'}`;
+  `ritme-document-${docId}-${n}.${fileExtension(f.mime)}`;
 
 /**
  * `/record/documents/[id]` (CB-REC-04, nbl_Rec_Doc): preview through the 5-minute signed links, the AI reading

@@ -1,7 +1,6 @@
 package todo
 
 import (
-	"strconv"
 	"time"
 
 	"github.com/ritme/backend-go/internal/notifications"
@@ -20,18 +19,8 @@ type Occurrence struct {
 	Message  notifications.Message
 }
 
-// minuteOf parses HH:MM.
-func minuteOf(hhmm string) (int, bool) {
-	if len(hhmm) != 5 || hhmm[2] != ':' {
-		return 0, false
-	}
-	h, err1 := strconv.Atoi(hhmm[:2])
-	m, err2 := strconv.Atoi(hhmm[3:])
-	if err1 != nil || err2 != nil || h < 0 || h > 23 || m < 0 || m > 59 {
-		return 0, false
-	}
-	return h*60 + m, true
-}
+// minuteOf parses HH:MM (strict, notifications.ParseHHMM).
+func minuteOf(hhmm string) (int, bool) { return notifications.ParseHHMM(hhmm) }
 
 // PlanReminders lists the reminders of day: open tasks with remind on, due that day at a time. Each goes through
 // notifications.Decide (switched-off category, quiet hours) and its copy is rendered later through

@@ -1,7 +1,6 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
 
 import { appInviteUrl, type CompanionInvite, hoursUntil } from '@/entities/companion';
 import type { Locale } from '@/shared/i18n';
@@ -9,6 +8,7 @@ import { formatNumber } from '@/shared/lib/date';
 import { Icon, PrimaryButton, SecondaryButton } from '@/shared/ui';
 
 import { copyText, shareText } from '../lib/share';
+import { useFlash } from '../model/use-flash';
 import '@/shared/ui/styles/cmp.css';
 
 interface InviteCodeBoxProps {
@@ -25,18 +25,7 @@ interface InviteCodeBoxProps {
 export function InviteCodeBox({ invite, className }: InviteCodeBoxProps) {
   const t = useTranslations('companions.code');
   const locale = useLocale() as Locale;
-  const [feedback, setFeedback] = useState<'copied' | 'shared' | 'failed' | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-
-  const flash = (value: 'copied' | 'shared' | 'failed') => {
-    setFeedback(value);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setFeedback(null), 2500);
-  };
+  const [feedback, flash] = useFlash();
 
   const { code } = invite;
   const hours = hoursUntil(invite.expiresAt);

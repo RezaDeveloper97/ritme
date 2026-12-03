@@ -254,6 +254,11 @@ func (h *Handlers) resolve(c fiber.Ctx, data phpval.Map) (audience, error) {
 		if !ok {
 			return a, httpadmin.FieldError("segment_id", "The selected segment id is invalid.")
 		}
+		if f.Status == "blocked" {
+			// A broadcast never reaches a blocked account (the audience queries keep blocked_at IS NULL), so a
+			// blocked-users segment would silently turn into every unblocked user. Refuse it instead.
+			return a, httpadmin.FieldError("segment_id", "A segment of blocked users cannot receive a broadcast.")
+		}
 		a.filters = f
 		a.meta = meta{SegmentID: s.ID, SegmentName: s.Name, Filters: filterMap(f)}
 	}

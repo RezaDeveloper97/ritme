@@ -399,7 +399,7 @@ func bleedingOf(day []taxonomy.Entry) string {
 		if e.Param == "flow" && e.Code.Valid {
 			return e.Code.String
 		}
-		if e.Param == "spotting" || (e.Param == "presence" && e.Code.Valid && e.Code.String != "none") {
+		if (e.Param == "spotting" && e.Code.String == taxonomy.Yes) || (e.Param == "presence" && e.Code.Valid && e.Code.String != "none") {
 			spotting = true
 		}
 	}

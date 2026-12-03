@@ -141,9 +141,12 @@ export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent }
   };
 
   const busy = reconcile.isPending || spotting.isPending;
+  // The reconcile diffs against the logged history: until it has loaded, an
+  // empty list would turn every overlap into a duplicate create and skip deletes.
+  const historyReady = historyQuery.isSuccess;
 
   const onSave = () => {
-    if (busy) return;
+    if (busy || !historyReady) return;
     reconcile.mutate(
       { segments: toSegments(union), existing: historyQuery.data ?? [], periodDuration },
       {
@@ -180,7 +183,7 @@ export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent }
         <button
           type="button"
           onClick={() => toggle(iso)}
-          disabled={locked || busy}
+          disabled={locked || busy || !historyReady}
           aria-pressed={isSelected || isSuggested}
           {...pilot(`period.day:${iso}`)}
           aria-current={iso === todayIso ? 'date' : undefined}
@@ -213,12 +216,17 @@ export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent }
       className="epd-sheet"
       footer={
         <div className="epd-foot">
+          {historyQuery.isError ? (
+            <p className="epd-error" role="alert">
+              {t('dateEditor.loadError')}
+            </p>
+          ) : null}
           {reconcile.isError || spotting.isError ? (
             <p className="epd-error" role="alert">
               {spotting.isError ? t('dateEditor.spottingError') : t('dateEditor.error')}
             </p>
           ) : null}
-          <PrimaryButton onClick={onSave} loading={reconcile.isPending} disabled={busy} {...pilot('period.save')}>
+          <PrimaryButton onClick={onSave} loading={reconcile.isPending} disabled={busy || !historyReady} {...pilot('period.save')}>
             {reconcile.isPending ? t('dateEditor.saving') : t('dateEditor.save')}
           </PrimaryButton>
           {mode === 'start' ? (

@@ -174,9 +174,3 @@ func (h *Handlers) Action(c fiber.Ctx) error {
 	}
 	return httpx.OK(c, out, T("messages.action_done", l.Locale))
 }
-
-// AfterSave is the hook the v1 log-save handlers call (errors bubble up as 500).
-func (e *Engine) AfterSave(ctx context.Context, userID uint64, locale, defaultLocale string, now time.Time) error {
-	_, err := e.Evaluate(ctx, userID, now, v2.Lang{Locale: locale, Default: defaultLocale})
-	return err
-}

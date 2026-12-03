@@ -10,6 +10,7 @@ import (
 	"time"
 
 	rootdb "github.com/ritme/backend-go/db"
+	"github.com/ritme/backend-go/internal/cycle/periods"
 	"github.com/ritme/backend-go/internal/healthlog/taxonomy"
 	"github.com/ritme/backend-go/internal/menopause/store"
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -140,17 +141,61 @@ func durationOf(d *int) sql.NullInt32 {
 
 // StartFlash starts the timer, or logs a finished flash when a duration is sent. Starting while a timer runs
 // returns that timer (created = false); a timer forgotten for longer than MaxFlashSeconds is closed at that length
-// first.
+// first. It runs in one transaction on the locked user row, so two starts at once (a double tap, a retry) never
+// both find no timer and create two.
 func (s *Service) StartFlash(ctx context.Context, userID uint64, in FlashInput, now time.Time) (Flash, bool, error) {
+	var (
+		f       Flash
+		created bool
+	)
+	err := s.lockedTx(ctx, userID, func(q *store.Queries) error {
+		var err error
+		f, created, err = startFlash(ctx, q, userID, in, now)
+		return err
+	})
+	if err != nil {
+		return Flash{}, false, err
+	}
+	return f, created, nil
+}
+
+// lockedTx runs fn in a transaction that first locks the user row (periods.LockUser: the per-user lock every
+// writer of one user shares). On a transaction already (tests) it locks and runs on it.
+func (s *Service) lockedTx(ctx context.Context, userID uint64, fn func(q *store.Queries) error) error {
+	conn, ok := s.db.(Conn)
+	if !ok {
+		if err := periods.LockUser(ctx, s.db, userID); err != nil {
+			return err
+		}
+		return fn(s.q)
+	}
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("menopause: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := periods.LockUser(ctx, tx, userID); err != nil {
+		return err
+	}
+	if err := fn(store.New(tx)); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("menopause: commit: %w", err)
+	}
+	return nil
+}
+
+func startFlash(ctx context.Context, q *store.Queries, userID uint64, in FlashInput, now time.Time) (Flash, bool, error) {
 	if in.Duration == nil {
-		run, err := s.q.GetRunningHotFlash(ctx, userID)
+		run, err := q.GetRunningHotFlash(ctx, userID)
 		switch {
 		case err == nil:
 			f := flashOf(run)
 			if now.Sub(f.StartedAt) < MaxFlashSeconds*time.Second {
 				return f, false, nil
 			}
-			if err := s.update(ctx, userID, f, intPtr(MaxFlashSeconds), now); err != nil {
+			if err := updateFlash(ctx, q, userID, f, intPtr(MaxFlashSeconds), now); err != nil {
 				return Flash{}, false, err
 			}
 		case !errors.Is(err, sql.ErrNoRows):
@@ -171,7 +216,7 @@ func (s *Service) StartFlash(ctx context.Context, userID uint64, in FlashInput, 
 	if in.Sweat != nil {
 		f.Sweat = *in.Sweat
 	}
-	id, err := s.q.CreateHotFlash(ctx, store.CreateHotFlashParams{
+	id, err := q.CreateHotFlash(ctx, store.CreateHotFlashParams{
 		UserID: userID, StartedAt: f.StartedAt, DurationS: durationOf(f.Duration), Severity: severityOf(f.Severity),
 		Night: f.Night, Sweat: f.Sweat, Triggers: triggersJSON(f.Triggers), Now: tehranNow(now),
 	})
@@ -188,7 +233,11 @@ func (s *Service) StartFlash(ctx context.Context, userID uint64, in FlashInput, 
 func intPtr(n int) *int { return &n }
 
 func (s *Service) update(ctx context.Context, userID uint64, f Flash, duration *int, now time.Time) error {
-	if err := s.q.UpdateHotFlash(ctx, store.UpdateHotFlashParams{
+	return updateFlash(ctx, s.q, userID, f, duration, now)
+}
+
+func updateFlash(ctx context.Context, q *store.Queries, userID uint64, f Flash, duration *int, now time.Time) error {
+	if err := q.UpdateHotFlash(ctx, store.UpdateHotFlashParams{
 		ID: f.ID, UserID: userID, DurationS: durationOf(duration), Severity: severityOf(f.Severity),
 		Night: f.Night, Sweat: f.Sweat, Triggers: triggersJSON(f.Triggers), Now: tehranNow(now),
 	}); err != nil {

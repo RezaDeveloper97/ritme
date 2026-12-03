@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import { useTelemedError } from '@/entities/doctor';
 import { useVerifyBooking } from '@/features/book-visit';
@@ -38,14 +38,19 @@ export function DoctorReturnPage() {
   const started = useRef(false);
   const valid = reference !== '' && authority !== '';
 
-  useEffect(() => {
-    if (!valid || started.current) return;
-    started.current = true;
+  // One callback for the first run AND «تلاش دوباره»: a retry that succeeds must open the booking too.
+  const run = useCallback(() => {
     verify.mutate(
       { reference, authority },
       { onSuccess: (r) => router.replace(r.booking.status === 'confirmed' || r.booking.status === 'completed' ? `/services/bookings/${r.booking.id}?new=1` : '/services/bookings') },
     );
-  }, [valid, reference, authority, verify, router]);
+  }, [verify, reference, authority, router]);
+
+  useEffect(() => {
+    if (!valid || started.current) return;
+    started.current = true;
+    run();
+  }, [valid, run]);
 
   if (!valid) {
     return (
@@ -66,7 +71,7 @@ export function DoctorReturnPage() {
           action={
             <div className="dr-actions">
               {canRetry ? (
-                <PrimaryButton icon="refresh" loading={verify.isPending} onClick={() => verify.mutate({ reference, authority })}>
+                <PrimaryButton icon="refresh" loading={verify.isPending} onClick={run}>
                   {t('common.retry')}
                 </PrimaryButton>
               ) : null}

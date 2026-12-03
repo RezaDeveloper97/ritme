@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ritme/backend-go/internal/care/store"
+	"github.com/ritme/backend-go/internal/notifications"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 )
@@ -91,16 +92,7 @@ func FormOfDoseUnit(unit string) string {
 	return "tablet"
 }
 
-func slotMinutes(slot string) (int, bool) {
-	if len(slot) != 5 || slot[2] != ':' {
-		return 0, false
-	}
-	h, m := int(slot[0]-'0')*10+int(slot[1]-'0'), int(slot[3]-'0')*10+int(slot[4]-'0')
-	if h < 0 || h > 23 || m < 0 || m > 59 {
-		return 0, false
-	}
-	return h*60 + m, true
-}
+func slotMinutes(slot string) (int, bool) { return notifications.ParseHHMM(slot) }
 
 func minutesSlot(min int) string {
 	min = ((min % 1440) + 1440) % 1440
@@ -201,6 +193,17 @@ func (m MedicationMeta) RecurrenceTime() sql.NullString {
 // Subtitle is the legacy reminders.subtitle, "dose unit" in the locale ("۴۰۰ میکروگرم");
 // a known unit shows its label, a free-text unit as typed. NULL without dose and unit.
 func (m MedicationMeta) Subtitle(locale string) sql.NullString {
+	if s := m.Strength(locale); s.Valid {
+		return s
+	}
+	if len(m.Doses) > 0 { // interval schedule without a strength: the first dose, «۱ قرص»
+		return sql.NullString{String: DoseLabel(m.Doses[0], locale), Valid: true}
+	}
+	return sql.NullString{}
+}
+
+// Strength is the medication's "dose unit" alone («۴۰۰ میکروگرم»), never a dose amount; NULL without dose and unit.
+func (m MedicationMeta) Strength(locale string) sql.NullString {
 	var parts []string
 	if m.Dose != nil && *m.Dose != "" {
 		parts = append(parts, LocalizeDigits(*m.Dose, locale))
@@ -213,9 +216,6 @@ func (m MedicationMeta) Subtitle(locale string) sql.NullString {
 		parts = append(parts, unit)
 	}
 	if len(parts) == 0 {
-		if len(m.Doses) > 0 { // interval schedule without a strength: the first dose, «۱ قرص»
-			return sql.NullString{String: DoseLabel(m.Doses[0], locale), Valid: true}
-		}
 		return sql.NullString{}
 	}
 	return sql.NullString{String: strings.Join(parts, " "), Valid: true}
@@ -225,11 +225,21 @@ func (m MedicationMeta) Subtitle(locale string) sql.NullString {
 type Medication struct {
 	Row  store.Reminder
 	Meta MedicationMeta
+	// legacy is the schedule of a row without a v1 meta read from its legacy recurrence (BE10-10); zero = none.
+	legacy legacySchedule
+}
+
+// legacySchedule narrows the days of a legacy (no v1 meta) medication to what its recurrence says: once on a date
+// (recurrence none) or on one day of the month (monthly). Weekly narrows Meta.Weekdays instead.
+type legacySchedule struct {
+	once     civildate.NullDate
+	monthDay int  // 1–31; 0 = not monthly
+	never    bool // recurrence none without a date: nothing to announce
 }
 
 // ParseMedication reads a medication row. Rows without a valid v1 meta (created through the
 // legacy POST /reminders) get a meta derived from the columns: one slot at recurrence_time,
-// every weekday, amount 1, duration until_date when ends_on is set (else ongoing).
+// amount 1, duration until_date when ends_on is set (else ongoing), on the days their recurrence says (legacyDays).
 func ParseMedication(r store.Reminder) Medication {
 	var m MedicationMeta
 	if r.Meta.Valid && json.Unmarshal(r.Meta.V, &m) == nil && m.V == MetaVersion {
@@ -263,7 +273,43 @@ func ParseMedication(r store.Reminder) Medication {
 	if r.EndsOn.Valid {
 		m.Duration = DurationUntilDate
 	}
-	return Medication{Row: r, Meta: m}
+	med := Medication{Row: r, Meta: m}
+	med.legacyDays()
+	return med
+}
+
+// legacyDays reads a legacy row's recurrence (BE10-10): daily = every day; weekly = the weekday of its anchor
+// (scheduled_at, else starts_on); monthly = the day of month of its anchor; none = once, on the scheduled_at date at
+// recurrence_time (or the scheduled_at time), and never without a scheduled_at. Without an anchor weekly and monthly
+// stay every day, as before. Dates and times are the stored Tehran wall-clock values.
+func (m *Medication) legacyDays() {
+	r := m.Row
+	anchor := civildate.NullDate{}
+	switch {
+	case r.ScheduledAt.Valid:
+		anchor = civildate.NullDate{Date: civildate.InTehran(r.ScheduledAt.Time), Valid: true}
+	case r.StartsOn.Valid:
+		anchor = r.StartsOn
+	}
+	switch r.Recurrence {
+	case "none":
+		if !r.ScheduledAt.Valid {
+			m.legacy.never = true
+			return
+		}
+		m.legacy.once = anchor
+		if len(m.Meta.Times) == 0 {
+			m.Meta.Times = []string{r.ScheduledAt.Time.In(civildate.Tehran).Format("15:04")}
+		}
+	case "weekly":
+		if anchor.Valid {
+			m.Meta.Weekdays = []int{SaturdayWeekday(anchor.Date)}
+		}
+	case "monthly":
+		if anchor.Valid {
+			m.legacy.monthDay = anchor.Date.Day
+		}
+	}
 }
 
 // Covers reports whether the medication is scheduled on d: d inside [starts_on, ends_on]
@@ -274,6 +320,14 @@ func (m Medication) Covers(d civildate.Date) bool {
 	}
 	if m.Row.EndsOn.Valid && d.After(m.Row.EndsOn.Date) {
 		return false
+	}
+	switch l := m.legacy; {
+	case l.never:
+		return false
+	case l.once.Valid:
+		return d == l.once.Date
+	case l.monthDay > 0:
+		return d.Day == l.monthDay
 	}
 	if f := m.Meta.Frequency; f != nil {
 		if f.Unit == FrequencyDay && f.Every > 1 && m.Row.StartsOn.Valid {

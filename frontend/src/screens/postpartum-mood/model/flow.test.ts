@@ -62,6 +62,12 @@ describe('EPDS flow paging', () => {
 describe('EPDS result routing', () => {
   const submitted = flowReducer(answerAll(initialFlow, FULL, 0), { type: 'submit' });
 
+  it('a late success after restart does not overwrite the fresh questionnaire', () => {
+    const restarted = flowReducer(submitted, { type: 'restart' });
+    expect(flowReducer(restarted, { type: 'success', result: result() })).toBe(restarted);
+    expect(flowReducer(initialFlow, { type: 'success', result: result() })).toBe(initialFlow);
+  });
+
   it('a calm result goes to the result screen and drops the answers', () => {
     const s = flowReducer(submitted, { type: 'success', result: result() });
     expect(s.step).toBe('result');

@@ -4,9 +4,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import type { Locale } from '@/shared/i18n';
-import { addDays, formatDayMonth, formatNumber, fromApiDate, toApiDate, today } from '@/shared/lib/date';
+import { formatDayMonth, formatNumber, fromApiDate } from '@/shared/lib/date';
 
-import { clockTime, formatDuration, isoDay } from '../model/timing';
+import { clockTime, formatDuration, isoDay, tehranDays } from '../model/timing';
 
 /** `m:ss` / `HH:mm` stay left-to-right inside RTL text (LRI … PDI isolate). */
 const isolate = (text: string) => `⁦${text}⁩`;
@@ -22,11 +22,11 @@ export function useToolFormat() {
     /** «امروز · ۲۱:۱۵», «دیروز · …» or «۱۲ مهر · …». */
     const dayTime = (iso: string) => {
       const day = isoDay(iso);
-      const now = today();
+      const days = tehranDays();
       const date =
-        day === toApiDate(now)
+        day === days.today
           ? t('today')
-          : day === toApiDate(addDays(now, -1))
+          : day === days.yesterday
             ? t('yesterday')
             : formatDayMonth(fromApiDate(day), locale);
       return t('dateTime', { date, time: time(iso) });

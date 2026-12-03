@@ -100,6 +100,20 @@ func NullString(s sql.NullString) any {
 	return s.String
 }
 
+// MaskMobile is the one admin mask of a user's mobile number: the first four and last four digits,
+// 09121234567 → 0912•••4567. A number too short to keep 4 + 4 digits is fully hidden («•••»); a missing or empty
+// one is null. (Companion links keep only the last two digits on purpose, CMP-L6 — not this mask.)
+func MaskMobile(m sql.NullString) any {
+	if !m.Valid || m.String == "" {
+		return nil
+	}
+	r := []rune(m.String)
+	if len(r) < 9 {
+		return "•••"
+	}
+	return string(r[:4]) + "•••" + string(r[len(r)-4:])
+}
+
 // AdminJSON is the public shape of an admin account (never the password hash or remember token).
 func AdminJSON(a *store.Admin) *jsonx.OrderedMap {
 	return jsonx.Obj(

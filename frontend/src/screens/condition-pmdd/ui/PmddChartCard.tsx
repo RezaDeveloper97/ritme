@@ -1,9 +1,10 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import type { PmddChart } from '@/entities/condition';
-import { useDirection } from '@/shared/i18n';
+import { type Locale, useDirection } from '@/shared/i18n';
+import { formatNumber } from '@/shared/lib/date';
 import { Card, Skeleton } from '@/shared/ui';
 
 import { chartGeometry, pmddNotes } from '../model/chart';
@@ -19,6 +20,7 @@ const PAD = 8;
  */
 export function PmddChartCard({ chart, loading }: { chart: PmddChart | undefined; loading: boolean }) {
   const t = useTranslations('conditions.pmdd');
+  const locale = useLocale() as Locale;
   const rtl = useDirection() === 'rtl';
 
   if (loading) return <Skeleton shape="card" className="cpm-chart-skel" />;
@@ -55,7 +57,7 @@ export function PmddChartCard({ chart, loading }: { chart: PmddChart | undefined
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={t('chartLabel', { days: g.points.length })}
+          aria-label={t('chartLabel', { days: formatNumber(g.points.length, locale) })}
         >
           {g.period ? <rect className="cpm-band is-period" y={0} height={H} {...band(g.period)} /> : null}
           {g.lateLuteal ? <rect className="cpm-band is-luteal" y={0} height={H} {...band(g.lateLuteal)} /> : null}

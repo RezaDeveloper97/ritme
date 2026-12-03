@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type ChildMeasurement, childKeys } from '@/entities/child';
 import { type ApiEnvelope, apiClient, getApiErrorCode } from '@/shared/api';
@@ -50,6 +50,8 @@ export function useGrowthSeries(id: number, indicator: GrowthIndicator) {
     enabled: enabled(id),
     staleTime: 60_000,
     retry: 1,
+    // Switching the indicator tab keeps the previous chart on screen instead of swapping the page for a skeleton.
+    placeholderData: keepPreviousData,
   });
 }
 

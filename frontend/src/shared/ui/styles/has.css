@@ -13,8 +13,6 @@
 
 .fld-card-hd.has-hint { margin-bottom: 4px; }
 
-.dt-add-row.has-items { margin-bottom: 14px; }
-
 .onb2-daterow.has-icon { border-radius: var(--r-card); padding: 16px; min-height: 76px; }
 
 .onb2-daterow.has-icon .onb2-daterow-text { flex-direction: column; align-items: flex-start; gap: 2px; }

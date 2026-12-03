@@ -27,7 +27,7 @@ import { Card, ChipGroup, Icon, IconCircle, PillChip, PrimaryButton, SecondaryBu
 import { pilot, pilotOption } from '@/shared/pilot';
 
 import type { ExtractErrorKind } from '../model/errors';
-import { confirmedRows } from '../model/format';
+import { capGaField, confirmedRows } from '../model/format';
 import { TextField } from './DocumentSheets';
 import '@/shared/ui/styles/hrec.css';
 import '@/shared/ui/styles/rec.css';
@@ -35,7 +35,7 @@ import '@/shared/ui/styles/rec.css';
 type T = ReturnType<typeof useTranslations<'record.doc'>>;
 
 /** A read / confirmed value as the user reads it (dates in the locale's calendar, study kinds by name). */
-export function fieldText(key: string, value: string | number, t: T, locale: Locale): string {
+function fieldText(key: string, value: string | number, t: T, locale: Locale): string {
   if (isDateField(key) && typeof value === 'string') return formatLongDate(fromApiDate(value), locale);
   if (key === 'kind' && typeof value === 'string') {
     return (IMAGING_STUDIES as readonly string[]).includes(value) ? t(`studies.${value as (typeof IMAGING_STUDIES)[number]}`) : value;
@@ -252,7 +252,7 @@ function ReviewForm({ doc }: { doc: RecordDocument }) {
                 value={draft[key] ? formatNumber(draft[key]!, locale) : ''}
                 maxLength={2}
                 {...pilot(`recd.readnum:${key}`, 'number')}
-                onChange={(e) => set(key, e.target.value.replace(/[^\d۰-۹٠-٩]/g, ''))}
+                onChange={(e) => set(key, capGaField(key, e.target.value.replace(/[^\d۰-۹٠-٩]/g, '')))}
               />
               {low(key) ? <span className="rec-low">{low(key)}</span> : null}
             </label>

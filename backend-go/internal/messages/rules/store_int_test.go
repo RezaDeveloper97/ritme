@@ -45,12 +45,6 @@ func (d *countingDB) PrepareContext(ctx context.Context, q string) (*sql.Stmt, e
 	return d.DB.PrepareContext(ctx, q)
 }
 
-// legacyHistory is the pre-T-M9-13 DBHistory: two probes per rule (no Prefetch).
-type legacyHistory struct{ h rules.DBHistory }
-
-func (l legacyHistory) Count(r uint64, e string, s time.Time) (int, error) { return l.h.Count(r, e, s) }
-func (l legacyHistory) Last(r uint64, e string) (time.Time, bool, error)   { return l.h.Last(r, e) }
-
 func insertRule(t *testing.T, db *sql.DB, prio, capCount int, period string, cooldown int) uint64 {
 	t.Helper()
 	res, err := db.Exec(`INSERT INTO message_rules (title, level, kind, priority, placement, content, conditions, exceptions,
@@ -73,8 +67,9 @@ func ensureUsers(t *testing.T, db *sql.DB, ids ...uint64) {
 	}
 }
 
-// /messages/selected's history read is constant: 50 active rules, every one capped or cooling down, cost one query.
-func TestSelect_FiftyRulesOneHistoryQuery(t *testing.T) {
+// The grouped history read filtered on rule ids (the duplicate-impression check without Redis) carries the windowed
+// counts and the last dismissal per rule.
+func TestEventStats_RuleIDs(t *testing.T) {
 	db := testdb.New(t)
 	ctx := context.Background()
 	now := time.Date(2026, 10, 21, 12, 0, 0, 0, noon.Location())
@@ -103,25 +98,6 @@ func TestSelect_FiftyRulesOneHistoryQuery(t *testing.T) {
 	// only this test's rules: the migrations seed the status banner rules (00112, T-M10-06)
 	rows = slices.DeleteFunc(rows, func(r store.MessageRule) bool { return !mine[r.ID] })
 	require.Len(t, rows, 50)
-	all := make([]rules.Rule, 0, len(rows))
-	for i := range rows {
-		all = append(all, rules.FromRow(&rows[i]))
-	}
-	facts := rules.Facts{"cycle_length": 28.0}
-
-	counter := &countingDB{DB: db}
-	h := rules.DBHistory{Ctx: ctx, Q: store.New(counter), UserID: uid}
-	got, err := rules.Select(all, facts, uid, now, h)
-	require.NoError(t, err)
-	require.NotNil(t, got)
-	assert.Equal(t, int64(1), counter.n.Load(), "one grouped history query for 50 rules")
-
-	counter.n.Store(0)
-	want, err := rules.Select(all, facts, uid, now, legacyHistory{rules.DBHistory{Ctx: ctx, Q: store.New(counter), UserID: uid}})
-	require.NoError(t, err)
-	assert.Equal(t, want.Rule.ID, got.Rule.ID, "same pick as the per-rule probes")
-	assert.Greater(t, counter.n.Load(), int64(50), "the old path probed every rule")
-
 	// The grouped row also carries the last dismissal.
 	st, err := store.New(db).ListUserMessageEventStats(ctx, store.ListUserMessageEventStatsParams{
 		DaySince: sql.NullTime{Time: now.Add(-24 * time.Hour), Valid: true}, WeekSince: sql.NullTime{Time: now, Valid: true},
@@ -218,14 +194,4 @@ func TestLoadHistory_OneQuery(t *testing.T) {
 	assert.Equal(t, rules.WindowCounts{Day: 1, Week: 1}, h.Slots["urgent_modal"])
 	assert.True(t, h.LastSafetyShown.Equal(berlinNow.Add(-3*time.Hour)), h.LastSafetyShown.String())
 
-	// The legacy prefetch still filters on its candidate ids and folds the slots of a rule together.
-	st, err := rules.DBHistory{Ctx: ctx, Q: store.New(db), UserID: uid}.Prefetch([]uint64{tip}, rules.Windows(berlinNow, nil))
-	require.NoError(t, err)
-	last, ok, err := st.Last(tip, "impression")
-	require.NoError(t, err)
-	assert.True(t, ok)
-	assert.True(t, last.Equal(berlinNow.Add(-time.Hour)))
-	n, err := st.Count(tip, "impression", rules.Windows(berlinNow, nil)[1])
-	require.NoError(t, err)
-	assert.Equal(t, 2, n, "the week count adds the rule's smart_tip and push rows")
 }

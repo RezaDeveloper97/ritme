@@ -3,8 +3,10 @@ package insurance
 import (
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 
+	"github.com/ritme/backend-go/internal/checkups/engine"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
@@ -261,11 +263,69 @@ func RenewalPeriod(old Period, today civildate.Date) Period {
 	if old.To.Valid {
 		from = old.To.Date.AddDays(1)
 	}
-	to := civildate.New(from.Year+1, from.Month, from.Day).AddDays(-1)
-	if old.From.Valid && old.To.Valid {
-		to = from.AddDays(old.From.Date.DiffDays(old.To.Date))
+	return Period{From: civildate.NullDate{Date: from, Valid: true},
+		To: civildate.NullDate{Date: renewalEnd(old, from), Valid: true}}
+}
+
+// RenewalPeriodFor is the period of a renewal from her input: a side she leaves out comes from the default — with
+// only valid_from the old length runs from that day, with only valid_to the default start stays. ok is false when
+// the end falls before the start (BE04-6).
+func RenewalPeriodFor(old Period, today civildate.Date, from, to civildate.NullDate) (Period, bool) {
+	p := RenewalPeriod(old, today)
+	if from.Valid {
+		p.From = from
+		p.To = civildate.NullDate{Date: renewalEnd(old, from.Date), Valid: true}
 	}
-	return Period{From: civildate.NullDate{Date: from, Valid: true}, To: civildate.NullDate{Date: to, Valid: true}}
+	if to.Valid {
+		p.To = to
+	}
+	return p, !p.To.Date.Before(p.From.Date)
+}
+
+// renewalEnd is the last day of a renewal starting on from with the old period's length (one year when it is open).
+// A whole number of Jalali or calendar months (To = From + n months - 1 day, e.g. one year) keeps that many months,
+// so a leap day entering or leaving the window does not move the end by a day (BE04-7); any other length keeps its
+// number of days. A period that is whole months in both calendars (most years, 365 days each) follows the calendar
+// whose month it starts on the 1st of — Gregorian for 1 January, Jalali for 1 Farvardin — and Jalali otherwise.
+func renewalEnd(old Period, from civildate.Date) civildate.Date {
+	if !old.From.Valid || !old.To.Valid {
+		return civildate.New(from.Year+1, from.Month, from.Day).AddDays(-1)
+	}
+	f, t := old.From.Date, old.To.Date
+	if t.Before(f) {
+		return civildate.New(from.Year+1, from.Month, from.Day).AddDays(-1)
+	}
+	fy, fm, fd := engine.ToJalali(f)
+	ty, tm, _ := engine.ToJalali(t)
+	ny, nm, nd := engine.ToJalali(from)
+	jn, gn := 0, 0
+	if nd == fd {
+		for n := max(1, (ty-fy)*12+tm-fm); n <= (ty-fy)*12+tm-fm+1; n++ {
+			if addJalaliMonths(fy, fm, fd, n).AddDays(-1) == t {
+				jn = n
+			}
+		}
+	}
+	if from.Day == f.Day {
+		for n := max(1, (t.Year-f.Year)*12+int(t.Month-f.Month)); n <= (t.Year-f.Year)*12+int(t.Month-f.Month)+1; n++ {
+			if civildate.New(f.Year, f.Month+time.Month(n), f.Day).AddDays(-1) == t {
+				gn = n
+			}
+		}
+	}
+	switch {
+	case jn > 0 && (gn == 0 || fd == 1 || f.Day != 1):
+		return addJalaliMonths(ny, nm, nd, jn).AddDays(-1)
+	case gn > 0:
+		return civildate.New(from.Year, from.Month+time.Month(gn), from.Day).AddDays(-1)
+	}
+	return from.AddDays(f.DiffDays(t))
+}
+
+// addJalaliMonths is the Gregorian day n Jalali months after jy/jm/jd.
+func addJalaliMonths(jy, jm, jd, n int) civildate.Date {
+	m := jm - 1 + n
+	return engine.FromJalali(jy+m/12, m%12+1, jd)
 }
 
 // MatchesQuery is the list search over the claim's own visible text.

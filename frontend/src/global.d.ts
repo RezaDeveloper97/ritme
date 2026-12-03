@@ -11,7 +11,6 @@ import type enChallenge from '../messages/en/challenge.json';
 import type enCommon from '../messages/en/common.json';
 import type enContraception from '../messages/en/contraception.json';
 import type enCycle from '../messages/en/cycle.json';
-import type enDayTasks from '../messages/en/day-tasks.json';
 import type enHome from '../messages/en/home.json';
 import type enCare from '../messages/en/care.json';
 import type enCheckups from '../messages/en/checkups.json';
@@ -112,7 +111,6 @@ type Messages = {
   calendar: typeof enCalendar;
   cycle: typeof enCycle;
   challenge: typeof enChallenge;
-  dayTasks: typeof enDayTasks;
   profile: typeof enProfile;
   profileEdit: typeof enProfileEdit;
   profileInfo: typeof enProfileInfo;

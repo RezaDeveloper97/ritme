@@ -144,6 +144,8 @@ export function useGrantConsent(code: string) {
     },
     onSuccess: (c) => {
       client.setQueryData(assistantKeys.consent(code), c);
+      // the privacy screen lists consents under ['consents']; every other consent entry stays coherent too
+      void client.invalidateQueries({ queryKey: ['consents'], predicate: (q) => q.queryKey[1] !== code });
       void client.invalidateQueries({ queryKey: assistantKeys.profile() });
       void client.invalidateQueries({ queryKey: assistantKeys.hub() });
     },

@@ -45,6 +45,14 @@ describe('chooseMethod', () => {
     expect(d.iudYears).toBe(5);
     expect(chooseMethod(d, 'copper_iud', null).iudYears).toBe(10);
   });
+
+  it('returning to the saved device restores its saved lifetime', () => {
+    const saved: ContraceptionMethod = { ...savedPill, method: 'copper_iud', iudLifetimeYears: 8 };
+    const d = initialDraft(saved, TODAY);
+    const away = chooseMethod(d, 'hormonal_iud', saved);
+    expect(away.iudYears).toBe(5);
+    expect(chooseMethod(away, 'copper_iud', saved).iudYears).toBe(8);
+  });
 });
 
 describe('draftProblems', () => {

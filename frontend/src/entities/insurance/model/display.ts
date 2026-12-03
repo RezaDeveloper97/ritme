@@ -27,8 +27,10 @@ export type CompactAmount =
 
 /** Board style: «۱٫۸ میلیون», «۹۵۰ هزار»; below a thousand the plain amount. */
 export function compactAmount(toman: number): CompactAmount {
-  if (toman >= TOMAN_MILLION) return { unit: 'million', value: inMillions(toman) };
-  if (toman >= TOMAN_THOUSAND) return { unit: 'thousand', value: Math.round(toman / TOMAN_THOUSAND) };
+  // Round before picking the unit: 999 600 rounds to 1000 thousand, which reads as «۱ میلیون».
+  const thousands = Math.round(toman / TOMAN_THOUSAND);
+  if (toman >= TOMAN_MILLION || thousands >= TOMAN_THOUSAND) return { unit: 'million', value: inMillions(toman) };
+  if (toman >= TOMAN_THOUSAND) return { unit: 'thousand', value: thousands };
   return { unit: 'toman', value: toman };
 }
 

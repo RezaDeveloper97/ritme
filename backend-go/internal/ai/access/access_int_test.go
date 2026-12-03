@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	fiberrecover "github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -136,7 +137,7 @@ func setupWith(t *testing.T, provider string, capUSD, userCapUSD float64, maxCon
 	app.Get("/api/v1/consents", locale, guard, ch.List)
 	app.Get("/api/v1/consents/:code", locale, guard, ch.Show)
 	app.Put("/api/v1/consents/:code", locale, guard, ch.Update)
-	ph := profile.NewPrivacyHandlers(profile.PrivacyOptions{Store: profilestore.New(db), Logger: quiet})
+	ph := profile.NewPrivacyHandlers(profile.PrivacyOptions{Store: profile.WithConsentLedger(profilestore.New(db), consents), Logger: quiet})
 	app.Put("/api/v1/profile/consents", locale, guard, ph.UpdateConsents)
 
 	// A minimal feature route: the gate, then a chat through the client with the request context.
@@ -164,6 +165,10 @@ func setupWith(t *testing.T, provider string, capUSD, userCapUSD float64, maxCon
 	// A handler that answers an error status without returning an error (an invalid upload, …).
 	app.Post("/test/assistant-invalid", locale, append(append([]any{guard}, g.Chain(ai.FeatureAssistant)...), func(c fiber.Ctx) error {
 		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"success": false})
+	})...)
+	// A handler that panics after the reservation (BE06-12); the global recover answers 500.
+	app.Post("/test/assistant-panic", fiberrecover.New(), append(append([]any{locale, guard}, g.Chain(ai.FeatureAssistant)...), func(fiber.Ctx) error {
+		panic("handler bug")
 	})...)
 	// Gate: the subscription is required, nothing is spent (assistant summaries).
 	app.Post("/test/gate", locale, append(append([]any{guard}, g.Gate(ai.FeatureAssistant)...), chat(ai.FeatureAssistant))...)
@@ -457,11 +462,14 @@ func TestGate_ReserveFirstCredits(t *testing.T) {
 	r = e.do(t, "POST", "/test/assistant-invalid", tok, "fa", "hi")
 	require.Equal(t, 422, r.status, r.raw)
 	assert.Equal(t, uint32(5), e.balance(t, uid).PlanRemaining, "an error status gives the credit back")
-	assert.Equal(t, 2, e.count(t, "SELECT COUNT(*) FROM ai_credit_spends WHERE user_id = ? AND status = 'refunded'", uid))
+	r = e.do(t, "POST", "/test/assistant-panic", tok, "fa", "hi")
+	require.Equal(t, 500, r.status, r.raw)
+	assert.Equal(t, uint32(5), e.balance(t, uid).PlanRemaining, "a handler panic gives the credit back (BE06-12)")
+	assert.Equal(t, 3, e.count(t, "SELECT COUNT(*) FROM ai_credit_spends WHERE user_id = ? AND status = 'refunded'", uid))
 
 	var wg sync.WaitGroup
 	results := make(chan resp, 8)
-	for range 7 { // 2 + 7 stays under the assistant burst throttle (10/min)
+	for range 6 { // 3 + 6 stays under the assistant burst throttle (10/min)
 		wg.Go(func() { results <- e.do(t, "POST", "/test/assistant", tok, "fa", "hi") })
 	}
 	wg.Wait()
@@ -482,7 +490,7 @@ func TestGate_ReserveFirstCredits(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 5, ok, "never more than the credits, however parallel")
-	assert.Equal(t, 2, refused)
+	assert.Equal(t, 1, refused)
 	assert.Zero(t, e.balance(t, uid).PlanRemaining)
 	assert.Equal(t, 5, e.count(t, "SELECT COUNT(*) FROM ai_credit_spends WHERE user_id = ? AND status = 'spent'", uid))
 	assert.Equal(t, 5+1, e.spy.calls(), "refused requests never reach the provider")

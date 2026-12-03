@@ -20,11 +20,20 @@ export function targetRows(targets: GlucoseTargets): GlucoseTargetInput[] {
   });
 }
 
-/** A typed number field: '' → null, else an integer. */
-export function parseTarget(raw: string): number | null {
+const toLatinDigits = (s: string) =>
+  s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
+/** Whether a typed field is empty or digits only (Latin, Persian or Arabic-Indic). Anything else is a typo, not "no target". */
+export function isTargetText(raw: string): boolean {
   const s = raw.trim();
+  return s === '' || /^\d+$/.test(toLatinDigits(s));
+}
+
+/** A typed number field: '' → null, else an integer (non-numeric text → null too; check `isTargetText` first). */
+export function parseTarget(raw: string): number | null {
+  const s = toLatinDigits(raw.trim());
   if (!s) return null;
-  const n = Number(s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))));
+  const n = Number(s);
   return Number.isFinite(n) ? Math.round(n) : null;
 }
 

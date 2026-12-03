@@ -222,7 +222,13 @@ export function useRuleEnums() {
 
 function useWrite<V>(fn: (v: V) => Promise<unknown>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: fn, onSuccess: () => client.invalidateQueries({ queryKey: keys.all }) });
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.all });
+      void client.invalidateQueries({ queryKey: ['message-atlas'] });
+    },
+  });
 }
 
 export const useCreateRule = () =>
@@ -279,53 +285,10 @@ const engineSchema = z.object({
 });
 export type EngineView = z.infer<typeof engineSchema>;
 
-const simulationSchema = z.object({
-  at: z.string(),
-  placements: z.array(
-    z.object({
-      placement: z.string(),
-      winner: z
-        .object({
-          rule_id: z.number(),
-          title: z.string(),
-          variant: z.string(),
-          level: z.string(),
-          kind: z.string(),
-          priority: z.number(),
-          message_title: z.string(),
-          message_body: z.string(),
-        })
-        .nullable(),
-      trace: z.array(
-        z.object({
-          rule_id: z.number(),
-          title: z.string(),
-          kind: z.string(),
-          level: z.string(),
-          priority: z.number(),
-          eligible: z.boolean(),
-          reason: z.string(),
-          failed_groups: z.array(z.number()),
-          variant: z.string(),
-          winner: z.boolean(),
-        }),
-      ),
-    }),
-  ),
-});
-export type Simulation = z.infer<typeof simulationSchema>;
-
 export function useEngineView() {
   return useQuery({
     queryKey: ['message-rules', 'engine'],
     queryFn: ({ signal }) => api.get('/messages/rules/engine', { schema: engineSchema, signal }),
-  });
-}
-
-export function useSimulate() {
-  return useMutation({
-    mutationFn: (body: { facts: Record<string, unknown>; at?: string; user_id?: number }) =>
-      api.post('/messages/rules/simulate', body, { schema: simulationSchema }),
   });
 }
 

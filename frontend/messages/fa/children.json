@@ -144,10 +144,7 @@
     "growth": "رشد {name}",
     "vaccines": "واکسن‌های {name}",
     "milestones": "مراحل رشد",
-    "learn": "آموزش و نکات",
-    "soonTitle": "این بخش به‌زودی",
-    "soonBody": "این صفحه در حال ساخت است.",
-    "toChild": "بازگشت به پروفایل"
+    "learn": "آموزش و نکات"
   },
   "companion": {
     "title": "فرزند",

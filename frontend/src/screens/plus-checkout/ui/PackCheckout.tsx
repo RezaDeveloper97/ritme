@@ -151,7 +151,7 @@ export function PackCheckout({ packId }: { packId: number }) {
               {payError}
             </p>
           ) : null}
-          <PrimaryButton loading={checkout.isPending || checkout.isSuccess} onClick={onPay}>
+          <PrimaryButton loading={checkout.isPending} onClick={onPay}>
             {t('checkout.pay')}
           </PrimaryButton>
         </div>

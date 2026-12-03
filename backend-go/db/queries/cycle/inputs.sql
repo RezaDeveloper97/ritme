@@ -4,7 +4,7 @@
 
 -- name: ListEngineInputProfiles :many
 -- 1/4 — one row per existing user: the declared data of user_profiles, the «خودکار از داده‌ها» switch
--- (no cycle_preferences row = automatic), the stored life mode and onboarding medications, the active pregnancy
+-- (no cycle_preferences row = manual, 0), the stored life mode and onboarding medications, the active pregnancy
 -- (pregnancy_mode = 1 wins the mode), the postpartum delivery date and breastfeeding flag (I-04), the active
 -- contraception method (a row exists only while tracking, I-03) with the dates its start is taken from (E-13,
 -- T-M9-48d: created_at and the method's own pack/insertion/injection date) and the teen age band. Every table holds

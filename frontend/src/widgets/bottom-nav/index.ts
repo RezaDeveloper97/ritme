@@ -5,15 +5,12 @@ export { useNavMode, type NavModeState } from './model/use-nav-mode';
 export {
   activeTabKey,
   isRootRetap,
-  IVF_TREATMENT_FALLBACK,
   modeTab,
-  NAV_READY,
   navConfig,
   resolveNavMode,
   todayHref,
   type NavConfig,
   type NavKey,
   type NavMode,
-  type NavReady,
   type NavTab,
 } from './model/nav-items';

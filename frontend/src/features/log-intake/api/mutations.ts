@@ -32,9 +32,9 @@ export function useLogIntake() {
       if (taken) {
         await apiClient.post(path, { date, slot });
       } else {
-        // The contract puts `{date, slot}` in the DELETE body, but the shared
-        // client sends DELETE without one (shared/api is outside this slice),
-        // so they ride as query params — dates already do on /health-logs/{date}.
+        // The contract puts `{date, slot}` in the DELETE body; this sends them as
+        // query params, which the API also reads (dates already ride that way on
+        // /health-logs/{date}). `apiClient.delete(path, { data })` can send the body.
         await apiClient.delete(path, { params: { date, slot } });
       }
     },

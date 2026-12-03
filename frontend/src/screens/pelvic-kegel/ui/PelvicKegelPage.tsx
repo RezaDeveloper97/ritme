@@ -36,6 +36,7 @@ type Status = 'ready' | 'running' | 'finished' | 'stopped';
  */
 export function PelvicKegelPage() {
   const t = useTranslations('pelvic.kegel');
+  const tp = useTranslations('pelvic');
   const router = useRouter();
   const query = usePelvic();
   const level = query.data?.program?.level ?? null;
@@ -47,7 +48,19 @@ export function PelvicKegelPage() {
         <Skeleton shape="circle" className="pkg-skel-ring" />
       </SkeletonGroup>
     );
-  } else if (query.isError || !level) {
+  } else if (query.isError) {
+    body = (
+      <EmptyState
+        icon="target"
+        title={tp('loadError')}
+        action={
+          <SecondaryButton block={false} loading={query.isFetching} onClick={() => void query.refetch()}>
+            {tp('retry')}
+          </SecondaryButton>
+        }
+      />
+    );
+  } else if (!level) {
     body = (
       <EmptyState
         icon="target"
@@ -73,14 +86,17 @@ function Trainer({ level }: { level: PelvicLevel }) {
   const [status, setStatus] = useState<Status>('ready');
   const [index, setIndex] = useState(0);
   const startedAt = useRef(0);
+  const endedAt = useRef(0);
   const total = phaseCount(level);
   const n = (value: number) => formatNumber(value, locale);
 
   useWakeLock(status === 'running');
 
-  const record = (sets: number) => {
+  // The end time is frozen when the session ends, so a retry later does not count the waiting as exercise.
+  const record = (sets: number, retry = false) => {
     if (sets < 1) return;
-    save.mutate({ setsCompleted: sets, durationSec: durationSeconds(startedAt.current, Date.now()) });
+    if (!retry) endedAt.current = Date.now();
+    save.mutate({ setsCompleted: sets, durationSec: durationSeconds(startedAt.current, endedAt.current) });
   };
   const begin = () => {
     startedAt.current = Date.now();
@@ -174,7 +190,7 @@ function Trainer({ level }: { level: PelvicLevel }) {
                 </p>
               ) : null}
               {save.isError ? (
-                <SecondaryButton icon="refresh" loading={save.isPending} onClick={() => record(setsDone(index, level))}>
+                <SecondaryButton icon="refresh" loading={save.isPending} onClick={() => record(setsDone(index, level), true)}>
                   {t('retrySave')}
                 </SecondaryButton>
               ) : null}

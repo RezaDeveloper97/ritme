@@ -47,6 +47,10 @@ type Engine struct {
 	tips   recommendation.Source
 	pool   *shadow.Pool
 	build  string
+
+	// monthSlots / monthJobs bound and track the shadow month comparisons (monthShadowSubmit); shadow mode only.
+	monthSlots chan struct{}
+	monthJobs  sync.WaitGroup
 }
 
 // EngineDeps are NewEngine's inputs. States is required for shadow and v6; Redis (samples) may be nil.
@@ -72,6 +76,7 @@ func NewEngine(d EngineDeps, pool func(shadow.Compute) *shadow.Pool) (*Engine, e
 			pool = func(c shadow.Compute) *shadow.Pool { return shadow.New(c, d.Redis, nil) }
 		}
 		e.pool = pool(e.shadowCompute)
+		e.monthSlots = make(chan struct{}, shadow.PoolSize)
 	}
 	return e, nil
 }

@@ -256,22 +256,34 @@ func (s *Service) ListSummaries(ctx context.Context, userID uint64, now time.Tim
 
 // RevokeSummary ends a summary of userID now and wipes its report and wrapped token (ErrNotFound for a foreign or
 // unknown id, or the id of a report link).
+// Revoking twice keeps the first revocation time and answers the revoked summary again (BE08-3: existence is read
+// first; the UPDATE's affected-row count is 0 for a repeat within the same second on MariaDB).
 func (s *Service) RevokeSummary(ctx context.Context, userID, id uint64, now time.Time) (Summary, error) {
-	n, err := s.q.RevokeSummaryLink(ctx, store.RevokeSummaryLinkParams{ID: id, UserID: userID, Now: stamp(now)})
+	var r store.GetSummaryLinkMetaRow
+	err := s.inTx(ctx, func(q store.Querier) error {
+		if _, err := q.GetSummaryLinkMeta(ctx, store.GetSummaryLinkMetaParams{ID: id, UserID: userID}); errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return fmt.Errorf("sharelinks: get summary: %w", err)
+		}
+		if _, err := q.RevokeSummaryLink(ctx, store.RevokeSummaryLinkParams{ID: id, UserID: userID, Now: stamp(now)}); err != nil {
+			return fmt.Errorf("sharelinks: revoke summary: %w", err)
+		}
+		var err error
+		if r, err = q.GetSummaryLinkMeta(ctx, store.GetSummaryLinkMetaParams{ID: id, UserID: userID}); err != nil {
+			return fmt.Errorf("sharelinks: get summary: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
-		return Summary{}, fmt.Errorf("sharelinks: revoke summary: %w", err)
-	}
-	if n == 0 {
-		return Summary{}, ErrNotFound
-	}
-	r, err := s.q.GetSummaryLinkMeta(ctx, store.GetSummaryLinkMetaParams{ID: id, UserID: userID})
-	if err != nil {
-		return Summary{}, fmt.Errorf("sharelinks: get summary: %w", err)
+		return Summary{}, err
 	}
 	return summaryOf(store.ListSummaryLinksRow(r)), nil
 }
 
-// OpenAs is Open with the viewer's access log entry.
+// OpenAs decrypts the report behind token, counts the view and writes v's access log entry: ErrNotFound for an
+// unknown token, ErrRevoked / ErrExpired for a report link that stopped working (a 24h summary link answers
+// ErrNotFound then, CB-REC-03).
 func (s *Service) OpenAs(ctx context.Context, token string, now time.Time, v Viewer) (Opened, error) {
 	if !ValidToken(token) {
 		return Opened{}, ErrNotFound

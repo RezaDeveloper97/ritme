@@ -24,6 +24,8 @@ export function CompanionLearnPage() {
   const articles = home.data?.articles ?? [];
 
   const open = (tp: LearnTopic) => {
+    // Until the home answers there are no articles to match, so a tap would open the fallback copy by mistake.
+    if (home.isPending) return;
     const article = matchArticle(tp, articles);
     if (article) openSheet('article', article.slug);
     else setTopic(tp.id);

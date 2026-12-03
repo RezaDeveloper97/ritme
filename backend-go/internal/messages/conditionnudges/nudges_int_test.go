@@ -276,13 +276,13 @@ func TestEngine_NoPeriodUsesProfileCycleLength(t *testing.T) {
 	today, err := civildate.Parse("2026-09-20")
 	require.NoError(t, err)
 
-	res, err := conditionnudges.NewEngine(e.db, nil).Evaluate(context.Background(), uid, today, "en")
+	res, err := conditionnudges.NewEngine(e.db, nil).EvaluateAt(context.Background(), uid, today.TehranMidnight().Add(12*time.Hour), "en")
 	require.NoError(t, err)
 	assert.Equal(t, "2026-08-22", res.From.String())
 	assert.Empty(t, res.Nudges)
 
 	e.flowDay(t, uid, "2026-09-19", "heavy")
-	res, err = conditionnudges.NewEngine(e.db, nil).Evaluate(context.Background(), uid, today, "en")
+	res, err = conditionnudges.NewEngine(e.db, nil).EvaluateAt(context.Background(), uid, today.TehranMidnight().Add(12*time.Hour), "en")
 	require.NoError(t, err)
 	require.Len(t, res.Nudges, 1)
 	assert.Equal(t, conditionnudges.RuleHeavyBleeding, res.Nudges[0].Rule)
@@ -303,7 +303,7 @@ func TestEngine_DoctorLinkOnlyWithDirectory(t *testing.T) {
 	today, err := civildate.Parse("2026-09-20")
 	require.NoError(t, err)
 
-	res, err := conditionnudges.NewEngine(e.db, fakeDoctors{}).Evaluate(context.Background(), uid, today, "en")
+	res, err := conditionnudges.NewEngine(e.db, fakeDoctors{}).EvaluateAt(context.Background(), uid, today.TehranMidnight().Add(12*time.Hour), "en")
 	require.NoError(t, err)
 	require.Len(t, res.Nudges, 1)
 	require.NotNil(t, res.Nudges[0].DoctorLink)

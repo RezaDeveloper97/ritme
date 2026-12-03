@@ -200,7 +200,8 @@ func (c *Calculator) EDD() *DueDate {
 }
 
 // ConceptionDate is calculateConceptionDate(): today − (total_days − 14); nil without a
-// gestational age. JSON: {date, formatted{en, fa}}.
+// gestational age. JSON: {date, formatted{en, fa}}. Laravel-port helper kept for its tests (Status computes the
+// conception date inline; no production caller — audit 2026-12 BE05-17).
 func (c *Calculator) ConceptionDate() any {
 	ga := c.GestationalAge()
 	if !ga.Valid {
@@ -223,10 +224,11 @@ func (c *Calculator) CurrentWeek() int {
 	return min(40, max(1, weeks+1))
 }
 
-// FetalMovementTrackingActive is isFetalMovementTrackingActive() (week ≥ 18).
+// FetalMovementTrackingActive is isFetalMovementTrackingActive() (week ≥ 18). Laravel-port helper kept for its
+// tests; Status computes it inline (BE05-17).
 func (c *Calculator) FetalMovementTrackingActive() bool { return c.CurrentWeek() >= 18 }
 
-// FetalMovementRequired is isFetalMovementRequired() (week ≥ 24).
+// FetalMovementRequired is isFetalMovementRequired() (week ≥ 24). Laravel-port helper kept for its tests (BE05-17).
 func (c *Calculator) FetalMovementRequired() bool { return c.CurrentWeek() >= 24 }
 
 // highRiskConditions are the pre-existing conditions that make a pregnancy high risk.

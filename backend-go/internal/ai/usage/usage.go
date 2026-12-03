@@ -194,9 +194,6 @@ func (b *Budget) WithUserCap(usd float64) *Budget {
 	return b
 }
 
-// UserCapMicros is the per-user daily cap in micro-USD.
-func (b *Budget) UserCapMicros() uint64 { return b.userCapMicros }
-
 // SpentBy is the estimated cost of the user's calls today (micro-USD).
 func (b *Budget) SpentBy(ctx context.Context, userID uint64) (uint64, error) {
 	if userID > math.MaxInt64 {

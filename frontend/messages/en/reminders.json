@@ -2,6 +2,7 @@
   "title": "Reminders",
   "back": "Back",
   "loading": "Loading your reminders…",
+  "actionError": "That did not go through. Check your connection and try again.",
   "loadError": "Couldn't load reminders. Please try again later.",
   "empty": {
     "title": "No reminders yet",

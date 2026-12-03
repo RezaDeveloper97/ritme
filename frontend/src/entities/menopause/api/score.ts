@@ -189,7 +189,7 @@ export function useSaveMenopauseScore() {
       return menopauseScoreEntrySchema.parse(data.data);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [...menopauseKeys.all, 'scores'] });
+      void queryClient.invalidateQueries({ queryKey: menopauseKeys.scoresAll() });
       void queryClient.invalidateQueries({ queryKey: menopauseKeys.today() });
       void queryClient.invalidateQueries({ queryKey: menopauseKeys.messages() });
     },

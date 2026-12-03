@@ -2,13 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 
-import { Link } from '@/shared/i18n';
+import { Link, useDirection } from '@/shared/i18n';
 import { Icon, IconCircle, type IconName, type Tone } from '@/shared/ui';
 import { pilot } from '@/shared/pilot';
 import '@/shared/ui/styles/rad.css';
-
-/** Registry id of this sheet (`app/sheets/registry.tsx`). */
-export const VITALS_CHOOSER_SHEET = 'vitals-add';
 
 /*
  * The add forms (routes.md `/vitals/<slug>/new`) with the hub's look (entities/vital VITAL_LOOK). Spelled out here
@@ -28,6 +25,7 @@ const CHOICES: ReadonlyArray<{ key: 'bp' | 'hr' | 'glucose'; href: string; icon:
  */
 export function VitalsChooserSheet() {
   const t = useTranslations('nav.vitalsChooser');
+  const chev = useDirection() === 'rtl' ? 'chevronLeft' : 'chevronRight';
 
   return (
     <div className="rad-list">
@@ -38,7 +36,7 @@ export function VitalsChooserSheet() {
             <span className="rad-title">{t(`${c.key}.title`)}</span>
             <span className="rad-desc">{t(`${c.key}.sub`)}</span>
           </span>
-          <Icon name="chevronLeft" size={18} strokeWidth={2} className="rad-chev" />
+          <Icon name={chev} size={18} strokeWidth={2} className="rad-chev" />
         </Link>
       ))}
       <Link href="/vitals" className="rad-row" {...pilot('vt.choice:hub')}>
@@ -47,7 +45,7 @@ export function VitalsChooserSheet() {
           <span className="rad-title">{t('hub.title')}</span>
           <span className="rad-desc">{t('hub.sub')}</span>
         </span>
-        <Icon name="chevronLeft" size={18} strokeWidth={2} className="rad-chev" />
+        <Icon name={chev} size={18} strokeWidth={2} className="rad-chev" />
       </Link>
     </div>
   );

@@ -3,10 +3,11 @@
 //
 //   - Every key of internal/clinicalconfig with its version in force today, the next approved version (if any) and
 //     the pending proposal. Version 1 is the code default and is never stored.
-//   - A change is a proposal (value, effective date ≥ today, source, note) by an admin with the config capability
-//     (manage). It becomes approved after two DISTINCT medical advisors approve it; the proposer can never approve.
-//     One pending proposal per key. A proposal whose effective date passed before its second approval cannot be
-//     approved (history would change) — it must be re-proposed.
+//   - A change is a proposal (value, effective date ≥ today, source, note) by an admin with the thresholds capability
+//     (manage; every route here is gated by thresholds). One approval publishes it (RequiredApprovals, D-215), given
+//     by an admin with the clinical capability at manage; the proposer may approve their own proposal.
+//     One pending proposal per key. A proposal whose effective date passed before its approval cannot be approved
+//     (history would change) — it must be re-proposed.
 //   - The engines read the approved version valid at their target date (clinicalconfig.At), so historic outputs are
 //     reproducible. GET /clinical-config/resolve shows what the server reads for a key on a date.
 //
@@ -95,8 +96,9 @@ func Loader(db *sql.DB) clinicalconfig.Loader {
 	}
 }
 
-// Routes registers the endpoints (paths under httpadmin.Prefix). The config capability gates them (view for GET,
-// manage for writes); approve / reject additionally need the medical-advisor role.
+// Routes registers the endpoints (paths under httpadmin.Prefix). The thresholds capability gates them (view for GET,
+// manage for writes); approve additionally needs the clinical capability at manage (canApprove, D-215), and so does
+// reject unless the proposer withdraws their own proposal.
 func (h *Handlers) Routes(add func(method, path string, chain httpadmin.Chain), kit *httpadmin.Kit) {
 	get, post := fiber.MethodGet, fiber.MethodPost
 	add(get, "/clinical-config", kit.Admin(h.List))
@@ -576,7 +578,8 @@ func (h *Handlers) versionJSON(c fiber.Ctx, def *clinicalconfig.Def, id uint64) 
 	return storedVersionJSON(def, versionRow{r, name}, aps[id]), nil
 }
 
-// decision loads a pending version for a medical advisor who is not its proposer, inside tx.
+// decision loads a pending version for approve / reject, inside tx. The callers check who may decide (canApprove;
+// the proposer may approve their own proposal, D-215, and may always withdraw it).
 func (h *Handlers) decision(c fiber.Ctx, q *store.Queries) (store.ClinicalConfigVersion, *clinicalconfig.Def, error) {
 	var zero store.ClinicalConfigVersion
 	id, ok := httpadmin.ID(c, "id")

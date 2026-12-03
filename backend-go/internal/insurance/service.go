@@ -463,12 +463,9 @@ func (s *Service) Renew(ctx context.Context, userID, id uint64, in RenewInput, n
 		case len(h.Items) >= MaxPolicies:
 			return ErrTooMany
 		}
-		period := RenewalPeriod(periodOfRow(*src), today)
-		if in.ValidFrom.Valid {
-			period.From = in.ValidFrom
-		}
-		if in.ValidTo.Valid {
-			period.To = in.ValidTo
+		period, ok := RenewalPeriodFor(periodOfRow(*src), today, in.ValidFrom, in.ValidTo)
+		if !ok {
+			return ErrBadPeriod
 		}
 		nid, err := q.CreatePolicy(ctx, store.CreatePolicyParams{UserID: userID, InsurerID: src.InsurerID,
 			InsurerName: src.InsurerName, PlanName: src.PlanName, NumberLast4: src.NumberLast4, ValidFrom: period.From,
@@ -770,7 +767,7 @@ func (s *Service) AddEvent(ctx context.Context, userID, claimID uint64, in Event
 	}
 	ts := dbTime(now)
 	return s.tx(ctx, func(q *store.Queries) error {
-		if _, err := q.GetUserClaim(ctx, store.GetUserClaimParams{ID: claimID, UserID: userID}); err != nil {
+		if _, err := q.LockUserClaim(ctx, store.LockUserClaimParams{ID: claimID, UserID: userID}); err != nil {
 			return notFound(err)
 		}
 		evs, err := q.ListClaimEvents(ctx, claimID)
@@ -792,7 +789,7 @@ func (s *Service) AddEvent(ctx context.Context, userID, claimID uint64, in Event
 func (s *Service) DeleteEvent(ctx context.Context, userID, claimID, eventID uint64, now time.Time) error {
 	ts := dbTime(now)
 	return s.tx(ctx, func(q *store.Queries) error {
-		if _, err := q.GetUserClaim(ctx, store.GetUserClaimParams{ID: claimID, UserID: userID}); err != nil {
+		if _, err := q.LockUserClaim(ctx, store.LockUserClaimParams{ID: claimID, UserID: userID}); err != nil {
 			return notFound(err)
 		}
 		evs, err := q.ListClaimEvents(ctx, claimID)

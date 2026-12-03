@@ -522,3 +522,106 @@ func TestMedicationDose_QuietHoursBoundaries(t *testing.T) {
 		})
 	}
 }
+
+// Occurrences is OccurrencesIn on the Asia/Tehran clock (a user without a stored zone).
+func Occurrences(rows []store.Reminder, from, to time.Time) []Occurrence {
+	return OccurrencesIn(rows, from, to, civildate.Tehran)
+}
+
+// BE10-10: a legacy row (no v1 meta) is scheduled by its recurrence, not every day whatever it says.
+func TestParseMedication_LegacyRecurrence(t *testing.T) {
+	at := func(s string) sql.NullTime {
+		tm, err := time.ParseInLocation("2006-01-02 15:04", s, civildate.Tehran)
+		require.NoError(t, err)
+		return sql.NullTime{Time: tm, Valid: true}
+	}
+	legacy := func(recurrence, clock string, scheduled sql.NullTime, starts string) Medication {
+		r := store.Reminder{Type: TypeMedication, Title: "x", IsActive: true, Recurrence: recurrence, ScheduledAt: scheduled}
+		if clock != "" {
+			r.RecurrenceTime = sql.NullString{String: clock, Valid: true}
+		}
+		if starts != "" {
+			r.StartsOn = civildate.NullDate{Date: civildate.MustParse(starts), Valid: true}
+		}
+		return ParseMedication(r)
+	}
+	day := civildate.MustParse
+
+	once := legacy("none", "09:00:00", at("2026-12-05 09:00"), "")
+	assert.Equal(t, []string{"09:00"}, once.SlotsOn(day("2026-12-05")), "once, on its date")
+	assert.Empty(t, once.SlotsOn(day("2026-12-06")), "not the day after")
+	assert.Empty(t, once.SlotsOn(day("2026-12-04")))
+	assert.Equal(t, []string{"07:30"}, legacy("none", "", at("2026-12-05 07:30"), "").SlotsOn(day("2026-12-05")),
+		"no recurrence_time: the scheduled_at time")
+	assert.Empty(t, legacy("none", "09:00:00", sql.NullTime{}, "").SlotsOn(day("2026-12-05")), "none without a date: never")
+
+	weekly := legacy("weekly", "09:00:00", sql.NullTime{}, "2026-12-05") // a Saturday
+	assert.Equal(t, []int{0}, weekly.Meta.Weekdays)
+	assert.True(t, weekly.Covers(day("2026-12-12")))
+	assert.False(t, weekly.Covers(day("2026-12-13")))
+
+	monthly := legacy("monthly", "09:00:00", at("2026-12-05 09:00"), "")
+	assert.True(t, monthly.Covers(day("2027-01-05")))
+	assert.False(t, monthly.Covers(day("2027-01-06")))
+
+	for _, r := range []string{"daily", "", "weekly", "monthly"} { // no anchor: every day, as before
+		assert.True(t, legacy(r, "09:00:00", sql.NullTime{}, "").Covers(day("2026-12-09")), r)
+	}
+
+	got := OccurrencesIn([]store.Reminder{once.Row}, at("2026-12-04 00:00").Time, at("2026-12-08 00:00").Time, civildate.Tehran)
+	require.Len(t, got, 1, "the sender announces a one-off dose once")
+	assert.Equal(t, "2026-12-05", got[0].Day.String())
+}
+
+// BE10-16: stored slots are read strictly as HH:MM digits; "0;:00" is ignored, not read as 11:00.
+func TestSlotMinutes_Strict(t *testing.T) {
+	for _, bad := range []string{"0;:00", "1a:00", "08:6x", "24:00", "08:60", "8:00", "08:00:00", " 8:00", "+8:00", ""} {
+		_, ok := slotMinutes(bad)
+		assert.False(t, ok, bad)
+	}
+	for in, want := range map[string]int{"00:00": 0, "08:05": 485, "23:59": 1439} {
+		got, ok := slotMinutes(in)
+		assert.True(t, ok, in)
+		assert.Equal(t, want, got, in)
+	}
+	assert.Equal(t, []string{"08:00"}, TimesOf(Frequency{Every: 1, Unit: FrequencyDay},
+		[]DoseSpec{{Time: "0;:00"}, {Time: "08:00"}}), "the bad slot is left out")
+}
+
+// BE10-19: leaving an interval schedule (`doses: null`) drops its derived times and frequency; the PUT must bring
+// its own times instead of failing on the up-to-24 stored slots.
+func TestPickMedication_LeavingIntervalSchedule(t *testing.T) {
+	now := time.Date(2026, 11, 10, 9, 0, 0, 0, civildate.Tehran)
+	stored := ParseMedication(store.Reminder{
+		ID: 1, Type: TypeMedication, Title: "آهن", IsActive: true,
+		StartsOn: civildate.NullDate{Date: civildate.MustParse("2026-11-01"), Valid: true},
+		Meta: rootdb.NullRawJSON{Valid: true, V: []byte(`{"v":1,"form":"drops","times":[],"weekdays":[0,1,2,3,4,5,6],"amount":1,` +
+			`"duration":"ongoing","notify":true,"frequency":{"every":2,"unit":"hour"},"doses":[{"time":"08:00","amount":1,"unit":"drop","meal":null}]}`)},
+	})
+	stored.Meta.Times = TimesOf(*stored.Meta.Frequency, stored.Meta.Doses)
+	require.Len(t, stored.Meta.Times, 12)
+	put := func(body string) phpval.Map {
+		raw, err := phpval.Decode([]byte(body))
+		require.NoError(t, err)
+		m, ok := raw.(phpval.Map)
+		require.True(t, ok)
+		return pickMedication(storedMedication(stored), m)
+	}
+
+	picked := put(`{"doses":null,"frequency":null}`)
+	_, hasTimes := picked.Get("times")
+	assert.False(t, hasTimes, "the 12 derived slots are not carried into the weekday form")
+	_, err := validateMedication("fa", picked, now)
+	require.Error(t, err, "no times sent: the weekday form needs its own (required, not max:4)")
+
+	in, err := validateMedication("fa", put(`{"doses":null,"times":["09:00","21:00"]}`), now)
+	require.NoError(t, err)
+	assert.Nil(t, in.Meta.Frequency)
+	assert.Equal(t, []string{"09:00", "21:00"}, in.Meta.Times)
+
+	// A weekday-schedule medication with `doses: null` in the body keeps its stored times.
+	stored = ParseMedication(medRow(2, "2026-11-01", "08:00"))
+	in, err = validateMedication("fa", put(`{"doses":null,"title":"آهن ۲"}`), now)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"08:00"}, in.Meta.Times)
+}

@@ -31,15 +31,16 @@ import (
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 )
 
-const exportMaxRows = 5000
+// exportMaxRows caps one directory CSV export (a var only so a test can lower it).
+var exportMaxRows = 5000
 
-// MaskMobile keeps the first four and last four digits: 09121234567 -> 0912•••4567.
+// MaskMobile is httpadmin.MaskMobile as a string: the directory's mobile_masked is never null (admin-web reads a
+// string), so a missing or empty number shows as «•••».
 func MaskMobile(m string) string {
-	r := []rune(m)
-	if len(r) < 9 {
-		return "•••"
+	if v, ok := httpadmin.MaskMobile(sql.NullString{String: m, Valid: true}).(string); ok {
+		return v
 	}
-	return string(r[:4]) + "•••" + string(r[len(r)-4:])
+	return "•••"
 }
 
 // refOf is the stored reference code (null until the signup hook or the backfill wrote it).
@@ -152,7 +153,7 @@ func (h *Handlers) ExportDirectory(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	rows, _, err := h.DirectoryPage(c.Context(), f, httpadmin.Now(c), exportMaxRows, 0)
+	rows, total, err := h.DirectoryPage(c.Context(), f, httpadmin.Now(c), exportMaxRows, 0)
 	if err != nil {
 		return err
 	}
@@ -176,6 +177,12 @@ func (h *Handlers) ExportDirectory(c fiber.Ctx) error {
 	c.Set(fiber.HeaderContentType, "text/csv; charset=utf-8")
 	c.Set(fiber.HeaderContentDisposition, `attachment; filename="users-anonymised.csv"`)
 	c.Set(fiber.HeaderCacheControl, "no-store")
+	// The file holds at most exportMaxRows rows: say how many matched and that it was cut, so a short file is not
+	// read as the whole segment.
+	c.Set("X-Total-Count", strconv.FormatInt(total, 10))
+	if total > int64(len(rows)) {
+		c.Set("X-Truncated", "1")
+	}
 	return c.SendString(b.String())
 }
 

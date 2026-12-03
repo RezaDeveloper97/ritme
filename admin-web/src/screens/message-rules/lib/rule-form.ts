@@ -105,8 +105,8 @@ export function kindOfPriority(p: number): string | null {
 }
 
 /** Medical messages (clinical kinds, the two follow-up levels) need the medical advisor's approval. */
-export function needsApproval(level: string, kind: string): boolean {
-  return level === 'worth_followup' || level === 'follow_soon' || kind === 'safety' || kind === 'clinical';
+export function needsApproval(level: string, kind: string, approvalKinds: readonly string[] = ['safety', 'clinical', 'content']): boolean {
+  return level === 'worth_followup' || level === 'follow_soon' || approvalKinds.includes(kind);
 }
 
 export const emptyRow = (key: string, weight = '50'): VariantRow => ({ key, weight, title: '', body: '', cta_label: '', cta_target: '' });
@@ -217,8 +217,7 @@ function legacyVariantsFit(f: RuleForm): boolean {
 }
 
 /** Topics sent: the fertility topic is added whenever a fertility fact is read (M-06). */
-export function topicsOut(f: RuleForm, facts: readonly FactDef[], fertilityFacts: readonly string[]): string[] {
-  void facts;
+export function topicsOut(f: RuleForm, fertilityFacts: readonly string[]): string[] {
   return usesFertilityFact(f.conditions, fertilityFacts) && !f.topics.includes(FERTILE_TOPIC) ? [...f.topics, FERTILE_TOPIC] : f.topics;
 }
 
@@ -277,7 +276,7 @@ export function toPayload(f: RuleForm, facts: readonly FactDef[], fertilityFacts
     out.hours_to = null;
   }
   const stored = toStored(f.conditions, facts);
-  const topics = topicsOut(f, facts, fertilityFacts);
+  const topics = topicsOut(f, fertilityFacts);
   return {
     ...out,
     title: f.title.trim(),

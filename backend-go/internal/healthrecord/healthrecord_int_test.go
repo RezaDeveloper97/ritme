@@ -237,6 +237,33 @@ func TestHealthRecord_AggregatesSources(t *testing.T) {
 	assert.NotContains(t, r.raw, "private note", "checkup notes are not part of the record")
 }
 
+// BE07-14: the vitals section classes pregnancy readings against the record's day (opts.Today), not the real clock:
+// a pregnancy dated after the real today still marks its readings pregnant (GDM fasting target 95, not ADA 100).
+func TestHealthRecord_VitalsPregnancyUsesRecordDay(t *testing.T) {
+	e := setup(t)
+	uid, _ := e.user(t, "09120000041")
+	e.exec(t, `INSERT INTO pregnancy_profiles (user_id, pregnancy_mode, age_source, lmp_date, created_at, updated_at)
+		VALUES (?, 1, 'lmp', '2099-03-01', NOW(), NOW())`, uid)
+	for _, v := range []struct{ at, mgdl string }{{"2099-05-30 07:30:00", "97"}, {"2099-05-31 07:30:00", "90"}} {
+		e.exec(t, `INSERT INTO vital_readings (user_id, type, measured_at, glucose_mg_dl, glucose_unit, context, created_at, updated_at)
+			VALUES (?, 'glucose', ?, ?, 'mg_dl', 'fasting', NOW(), NOW())`, uid, v.at, v.mgdl)
+	}
+	rec, err := e.svc.Build(context.Background(), uid, healthrecord.AudienceOwner,
+		healthrecord.Options{Today: civildate.MustParse("2099-06-01"), Locale: "en", DefaultLocale: "fa",
+			Sections: []string{healthrecord.SectionVitals}})
+	require.NoError(t, err)
+	sec, ok := rec.Section(healthrecord.SectionVitals)
+	require.True(t, ok)
+	b, err := json.Marshal(sec.Data)
+	require.NoError(t, err)
+	var out struct {
+		Fasting map[string]any `json:"glucose_fasting"`
+	}
+	require.NoError(t, json.Unmarshal(b, &out))
+	assert.EqualValues(t, 2, out.Fasting["readings"])
+	assert.EqualValues(t, 1, out.Fasting["in_target"], "97 mg/dL is high against the GDM target; 90 is in range")
+}
+
 func TestHealthRecord_ShareAudienceDropsNotesAndEditable(t *testing.T) {
 	e := setup(t)
 	uid, _ := e.user(t, "09120000001")

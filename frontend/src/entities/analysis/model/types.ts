@@ -13,10 +13,6 @@ export const HUB_RANGES = ['3m', '6m', '1y'] as const satisfies readonly Analysi
 export type HubRangeKey = (typeof HUB_RANGES)[number];
 export const DEFAULT_RANGE: HubRangeKey = '6m';
 
-export function isAnalysisRange(value: unknown): value is AnalysisRangeKey {
-  return typeof value === 'string' && (ANALYSIS_RANGES as readonly string[]).includes(value);
-}
-
 /** The window every report carries. */
 export interface AnalysisRange {
   key: AnalysisRangeKey;

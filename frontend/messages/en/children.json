@@ -144,10 +144,7 @@
     "growth": "{name}'s growth",
     "vaccines": "{name}'s vaccines",
     "milestones": "Milestones",
-    "learn": "Learn & tips",
-    "soonTitle": "Coming soon",
-    "soonBody": "This page is being built and will be added soon.",
-    "toChild": "Back to the profile"
+    "learn": "Learn & tips"
   },
   "companion": {
     "title": "Child",

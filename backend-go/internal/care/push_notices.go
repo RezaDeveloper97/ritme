@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ritme/backend-go/internal/care/store"
+	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/notifications"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
@@ -33,16 +34,17 @@ const (
 	noticeFallbackPath = "/home"
 )
 
-// noticeText picks the text of a {lang: text} JSON column for locale: that language, else fa, else en, else the
-// first language in code order. A bare JSON string is taken as is; anything else is "".
-func noticeText(raw json.RawMessage, locale string) string {
+// noticeText picks the text of a {lang: text} JSON column for locale: that language, else the default language def
+// (the languages table, never a list in code), else the first language in code order. A bare JSON string is taken as
+// is; anything else is "".
+func noticeText(raw json.RawMessage, locale, def string) string {
 	var byLang map[string]string
 	if json.Unmarshal(raw, &byLang) != nil {
 		var s string
 		_ = json.Unmarshal(raw, &s)
 		return strings.TrimSpace(s)
 	}
-	for _, code := range []string{locale, "fa", "en"} {
+	for _, code := range []string{locale, def} {
 		if s := strings.TrimSpace(byLang[code]); s != "" {
 			return s
 		}
@@ -70,11 +72,17 @@ func noticeURL(action sql.NullString, locale string) string {
 	return "/" + locale + path
 }
 
-// noticeMessage is what the push of row says in locale, before RenderNotice.
+// noticeMessage is noticeMessageIn with the bootstrap default language, for a caller that has no languages registry
+// at hand (the native poll; it should pass the request's default through noticeMessageIn).
 func noticeMessage(row store.ListUnpushedNotificationsRow, locale string) notifications.Message {
-	m := notifications.Message{Title: noticeText(row.Title, locale), URL: noticeURL(row.ActionUrl, locale)}
+	return noticeMessageIn(row, locale, i18n.Bootstrap.DefaultCode())
+}
+
+// noticeMessageIn is what the push of row says in locale (def = the default language), before RenderNotice.
+func noticeMessageIn(row store.ListUnpushedNotificationsRow, locale, def string) notifications.Message {
+	m := notifications.Message{Title: noticeText(row.Title, locale, def), URL: noticeURL(row.ActionUrl, locale)}
 	if row.Body.Valid {
-		m.Body = noticeText(row.Body.V, locale)
+		m.Body = noticeText(row.Body.V, locale, def)
 	}
 	return m
 }
@@ -186,8 +194,12 @@ func (p *Pusher) noticeUser(ctx context.Context, users map[uint64]*noticeUser, u
 // pushNotice sends the claimed row (tries = its earlier failed tries, by any process) and reports whether a browser
 // accepted it.
 func (p *Pusher) pushNotice(ctx context.Context, u *noticeUser, row store.ListUnpushedNotificationsRow, tries int) (bool, error) {
-	res, err := p.deliver(ctx, u.subs, fmt.Sprintf("n:%d", row.ID), func(locale string) notifications.Push {
-		return notifications.RenderNotice(u.prefs, noticeMessage(row, locale), locale)
+	def := ""
+	if p.langs != nil {
+		def = p.langs.DefaultCode(ctx)
+	}
+	res, err := p.deliver(ctx, &u.subs, fmt.Sprintf("n:%d", row.ID), func(locale string) notifications.Push {
+		return notifications.RenderNotice(u.prefs, noticeMessageIn(row, locale, def), locale)
 	})
 	if err != nil {
 		return false, err

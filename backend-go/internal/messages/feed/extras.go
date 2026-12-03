@@ -43,16 +43,6 @@ func extrasOf(ctx context.Context, q store.Querier, comp *compiled.Compiled) *ex
 	}
 	x := &extras{comp: comp, parsed: map[string][]rules.Rule{}, vars: map[string][]string{},
 		translations: map[uint64]map[string]rules.Content{}}
-	for slot, list := range comp.BySlot {
-		ps := make([]rules.Rule, 0, len(list))
-		var vars []string
-		for _, r := range list {
-			ps = append(ps, *r.Src)
-			vars = append(vars, rules.Placeholders(contentTexts(&r.Src.Content)...)...)
-		}
-		slices.Sort(vars)
-		x.parsed[slot], x.vars[slot] = ps, slices.Compact(vars)
-	}
 	// The translations live in the raw content JSON (rules.Content does not carry them); the rows come from the same
 	// process snapshot compiled.Load read, so this costs no query once warm.
 	rows, err := comp.Rows, error(nil)
@@ -65,6 +55,19 @@ func extrasOf(ctx context.Context, q store.Querier, comp *compiled.Compiled) *ex
 				x.translations[rows[i].ID] = t
 			}
 		}
+	}
+	for slot, list := range comp.BySlot {
+		ps := make([]rules.Rule, 0, len(list))
+		var vars []string
+		for _, r := range list {
+			ps = append(ps, *r.Src)
+			vars = append(vars, rules.Placeholders(contentTexts(&r.Src.Content)...)...)
+			for _, t := range x.translations[r.Src.ID] { // a translation may read a variable the base text does not
+				vars = append(vars, rules.Placeholders(contentTexts(&t)...)...)
+			}
+		}
+		slices.Sort(vars)
+		x.parsed[slot], x.vars[slot] = ps, slices.Compact(vars)
 	}
 	current.Store(x)
 	return x
@@ -80,7 +83,7 @@ func parseTranslations(raw string) map[string]rules.Content {
 	return c.Translations
 }
 
-// contentTexts are every text of a content (base variants; translations use the same variables).
+// contentTexts are every text of a content's variants (base or one translation).
 func contentTexts(c *rules.Content) []string {
 	out := []string{c.A.Title, c.A.Body, c.A.CTALabel}
 	if c.B != nil {

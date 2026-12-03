@@ -9,7 +9,6 @@ import {
   formatDayMonth,
   formatDecimal,
   formatLongDate,
-  formatNumericDate,
   formatWeekday,
   formatWeekdayDayMonth,
   monthMatrix,
@@ -51,16 +50,6 @@ describe('formatDayMonth', () => {
   it('drops the year in each calendar', () => {
     expect(formatDayMonth(new Date(2024, 2, 20), 'fa')).toBe('۱ فروردین');
     expect(formatDayMonth(new Date(2024, 2, 20), 'en')).toBe('20 March');
-  });
-});
-
-describe('formatNumericDate', () => {
-  it('zero-pads and uses Persian digits for fa', () => {
-    expect(formatNumericDate(new Date(2024, 2, 20), 'fa')).toBe('۱۴۰۳/۰۱/۰۱');
-  });
-
-  it('zero-pads a Gregorian date for en', () => {
-    expect(formatNumericDate(new Date(2020, 11, 31), 'en')).toBe('2020/12/31');
   });
 });
 

@@ -98,7 +98,6 @@ func TestRunWorkers_OffStartsNoHook(t *testing.T) {
 	q := auth.Jobs(app, nil, quiet)
 	starts, stops := counted(app)
 	auth.SetRunWorkers(app, on)
-	assert.False(t, auth.RunsWorkers(app))
 
 	listenOnce(t, app)
 	assert.Zero(t, starts.Load(), "no poller started")

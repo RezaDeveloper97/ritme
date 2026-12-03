@@ -4,11 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -32,43 +30,6 @@ const ListWindowDays = v2.AlertsWindowDays
 
 //go:embed lang/*/*.json
 var langFS embed.FS
-
-// emergencyFS is the embedded copy of the EmergencyRules (one payload per rule in the row shape, plus `variants`),
-// used when a rule's message_contents row is missing or disabled and for copy variants a row does not carry.
-//
-//go:embed emergency/*.json
-var emergencyFS embed.FS
-
-// emergencyCopy is locale → rule → payload of the embedded emergency copy.
-var emergencyCopy = sync.OnceValue(func() map[string]map[string]map[string]any {
-	out := map[string]map[string]map[string]any{}
-	entries, err := emergencyFS.ReadDir("emergency")
-	if err != nil {
-		panic(err)
-	}
-	for _, en := range entries {
-		b, err := emergencyFS.ReadFile("emergency/" + en.Name())
-		if err != nil {
-			panic(err)
-		}
-		var m map[string]map[string]any
-		if err := json.Unmarshal(b, &m); err != nil {
-			panic(fmt.Errorf("pregnancy alerts: emergency copy %s: %w", en.Name(), err))
-		}
-		out[strings.TrimSuffix(en.Name(), ".json")] = m
-	}
-	return out
-})
-
-// EmbeddedRule is the embedded payload of rule in locale (the fallback locale when the locale has none; nil when
-// the rule has no embedded copy).
-func EmbeddedRule(rule, locale string) map[string]any {
-	c := emergencyCopy()
-	if m, ok := c[locale][rule]; ok {
-		return m
-	}
-	return c[lang.FallbackLocale][rule]
-}
 
 var translator = sync.OnceValue(func() *lang.Translator {
 	sub, err := fs.Sub(langFS, "lang")
@@ -375,9 +336,6 @@ func (e *Engine) EvaluateDaily(ctx context.Context, userID uint64, now time.Time
 	_, err = b.Evaluate(ctx, e.q, userID, now, l, EvalOptions{Daily: true, Due: &due})
 	return due, err
 }
-
-// TimeRules are the calendar alerts (legacy keys): returned by the daily evaluation only.
-var TimeRules = []string{"weight_missing_week", "week_entered", "next_visit"}
 
 // EvaluateReadings hands vitals readings of a pregnant user to the BP and GDM rules (T-M9-05) and returns the alerts
 // of the readings rendered in l (raised now, or still open for the same reading). A user without an active pregnancy

@@ -21,7 +21,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -279,15 +278,13 @@ func init() {
 	metrics.Registry().MustRegister(monthShadowDiff, monthShadowJobs)
 }
 
-// monthShadow bounds the month comparisons like the day pool (shadow.PoolSize at once, a busy pool drops the job):
-// shadow mode never queues work and never adds latency to a request. One per process (one engine per process).
-var monthShadow = struct {
-	slots chan struct{}
-	wg    sync.WaitGroup
-}{slots: make(chan struct{}, shadow.PoolSize)}
-
-// WaitMonthShadow blocks until the running month comparisons finish (tests, shutdown).
-func WaitMonthShadow() { monthShadow.wg.Wait() }
+// WaitMonthShadow blocks until the running month comparisons finish. Only tests call it: cmd/api does not drain the
+// shadow jobs on shutdown (they are best-effort comparisons and are cut).
+func (e *Engine) WaitMonthShadow() {
+	if e != nil {
+		e.monthJobs.Wait()
+	}
+}
 
 // v1MonthDay is the part of a served legacy month day the comparison reads.
 type v1MonthDay struct {
@@ -351,13 +348,16 @@ func ClassifyMonthDay(v1 *v1MonthDay, s *engine.Status) []shadow.Class {
 }
 
 // monthShadowSubmit hands the served v1 month calculations to a month comparison after the response. The job context
-// carries the request's zone and clock only (the fiber context is recycled); a busy pool drops the job.
+// carries the request's zone and clock only (the fiber context is recycled). The comparisons are bounded like the day
+// pool (shadow.PoolSize at once, Engine.monthSlots): a busy pool drops the job, so shadow mode never queues work and
+// never adds latency to a request.
 func (h *Handlers) monthShadowSubmit(c fiber.Ctx, uid uint64, year, month int, today civildate.Date, v1Calcs []byte) {
 	if h.eng.Shadow() == nil {
 		return
 	}
+	e := h.eng
 	select {
-	case monthShadow.slots <- struct{}{}:
+	case e.monthSlots <- struct{}{}:
 	default:
 		monthShadowJobs.WithLabelValues("dropped").Inc()
 		return
@@ -367,12 +367,11 @@ func (h *Handlers) monthShadowSubmit(c fiber.Ctx, uid uint64, year, month int, t
 	ctx = civildate.WithZone(ctx, func(context.Context) *time.Location { return loc })
 	rev := revision(c)
 	v1 := append([]byte(nil), v1Calcs...)
-	e := h.eng
-	monthShadow.wg.Add(1)
+	e.monthJobs.Add(1)
 	go func() {
 		defer func() {
-			<-monthShadow.slots
-			monthShadow.wg.Done()
+			<-e.monthSlots
+			e.monthJobs.Done()
 		}()
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()

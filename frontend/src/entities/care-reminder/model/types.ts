@@ -13,10 +13,6 @@
 export const MEDICATION_FORMS = ['tablet', 'capsule', 'syrup', 'injection', 'drops'] as const;
 export type MedicationForm = (typeof MEDICATION_FORMS)[number];
 
-/** Suggested units; the API also accepts free text, so `unit` stays a string. */
-export const MEDICATION_UNITS = ['mg', 'mcg', 'ml', 'iu', 'drop'] as const;
-export type MedicationUnit = (typeof MEDICATION_UNITS)[number];
-
 /** Dose units of the dose-block flow (API `doses[].unit`). */
 export const DOSE_UNITS = ['pill', 'capsule', 'drop', 'ml', 'spoon', 'puff', 'injection'] as const;
 export type DoseUnit = (typeof DOSE_UNITS)[number];

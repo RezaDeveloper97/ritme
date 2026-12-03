@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/ritme/backend-go/internal/enums"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 	"github.com/ritme/backend-go/internal/pregnancy/calc"
@@ -13,8 +12,8 @@ import (
 )
 
 // Ultrasound dating from a record document (canvas-build CB-REC-02): a confirmed imaging document with a gestational
-// age offers «سن بارداری را از این سند به‌روز کنم؟»; only the user's explicit confirm calls ApplyUltrasoundDating —
-// never a silent update. It writes what PUT /pregnancy/profile writes for age_source=ultrasound (confidence, ±1 day,
+// age offers «سن بارداری را از این سند به‌روز کنم؟»; only the user's explicit confirm calls
+// ApplyUltrasoundDatingByRule — never a silent update. It writes what PUT /pregnancy/profile writes for age_source=ultrasound (confidence, ±1 day,
 // then the recomputed due date).
 
 // ErrNotPregnant: the user has no pregnancy profile in pregnancy mode.
@@ -44,23 +43,15 @@ func CurrentDue(p *store.PregnancyProfile, today civildate.Date) (civildate.Date
 	return calc.New(p, "en", today).EDDDate()
 }
 
-// ApplyUltrasoundDating dates the user's active pregnancy from a scan the user explicitly chose as the basis and
-// returns the updated profile (the age source becomes ultrasound whatever the LMP says).
-func ApplyUltrasoundDating(ctx context.Context, q store.Querier, userID uint64, d UltrasoundDating, now time.Time,
-) (*store.PregnancyProfile, error) {
-	p, _, err := applyScan(ctx, q, userID, d, true, now)
-	return p, err
-}
-
 // ApplyUltrasoundDatingByRule saves a scan onto the user's active pregnancy and lets the ACOG re-dating rule pick the
 // basis (ApplyScanRule, D-169): with an LMP the scan replaces it only when the discrepancy is more than the band's
 // limit. It returns the updated profile and the decision (the `dating` block).
 func ApplyUltrasoundDatingByRule(ctx context.Context, q store.Querier, userID uint64, d UltrasoundDating, now time.Time,
 ) (*store.PregnancyProfile, calc.Redating, error) {
-	return applyScan(ctx, q, userID, d, false, now)
+	return applyScan(ctx, q, userID, d, now)
 }
 
-func applyScan(ctx context.Context, q store.Querier, userID uint64, d UltrasoundDating, explicit bool, now time.Time,
+func applyScan(ctx context.Context, q store.Querier, userID uint64, d UltrasoundDating, now time.Time,
 ) (*store.PregnancyProfile, calc.Redating, error) {
 	p, err := ActiveProfile(ctx, q, userID)
 	if err != nil {
@@ -71,14 +62,8 @@ func applyScan(ctx context.Context, q store.Querier, userID uint64, d Ultrasound
 		"ultrasound_weeks", int64(d.Weeks),
 		"ultrasound_days", int64(d.Days),
 	)
-	if explicit {
-		conf, unc, _ := confidenceFor(string(enums.PregnancyAgeSourceUltrasound))
-		attrs.Set("age_source", string(enums.PregnancyAgeSourceUltrasound)).
-			Set("confidence_level", string(conf)).
-			Set("uncertainty_days", int64(unc))
-	}
 	var decision calc.Redating
-	if r := ApplyScanRule(p, attrs, explicit); r != nil {
+	if r := ApplyScanRule(p, attrs, false); r != nil {
 		decision = *r
 	}
 	if err := saveProfile(ctx, q, userID, p, attrs, now); err != nil {

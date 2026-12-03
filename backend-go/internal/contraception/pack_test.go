@@ -129,6 +129,31 @@ func TestStatusOn(t *testing.T) {
 	assert.Equal(t, 0, p.MissedCount(start, today, logs))
 }
 
+// Break days before tracking began don't count (BE12-6): a 21+7 pack started 28 days ago, set up today with today's
+// pill taken, is a 1-day streak, not 8.
+func TestStreakBreakDaysBeforeTracking(t *testing.T) {
+	p := Pack{Length: 28, Active: 21}
+	start := d("2026-09-06")
+	today := d("2026-10-04") // pack 2, day 1; Sep 27 – Oct 3 were pack 1's break days
+	logs := NewLogs(today)
+	logs.Days[today] = StatusTaken
+	assert.Equal(t, 1, p.Streak(start, today, logs))
+
+	// Tracked since the break began: the 7 break days count, then the untracked day 21 ends the run.
+	logs.Since = d("2026-09-27")
+	assert.Equal(t, 8, p.Streak(start, today, logs))
+
+	// Day 21 logged afterwards (missed): the break days behind today are anchored and count.
+	logs.Since = today
+	logs.Days[d("2026-09-26")] = StatusMissed
+	assert.Equal(t, 8, p.Streak(start, today, logs))
+	delete(logs.Days, d("2026-09-26"))
+
+	// Unknown start of tracking (zero Since): break days count as before.
+	logs.Since = civildate.Date{}
+	assert.Equal(t, 8, p.Streak(start, today, logs))
+}
+
 func TestRefillAt(t *testing.T) {
 	p := Pack{Length: 28, Active: 21}
 	start := d("2026-09-27")
@@ -142,6 +167,19 @@ func TestRefillAt(t *testing.T) {
 	// Never below zero.
 	r = p.RefillAt(start, d("2027-03-01"), 1, start)
 	assert.Equal(t, 0, r.PacksLeft)
+}
+
+// Month steps clamp to the month's end like every other screen (BE12-9): no skipped February, no 1 March.
+func TestPlanMonthClamp(t *testing.T) {
+	today := d("2026-01-31")
+	specs := Plan(Method{Method: MethodCopperIUD, InsertedOn: d("2026-01-31"), IUDLifetimeYears: 5, FollowupDone: true}, today)
+	require.Len(t, specs, 2)
+	assert.Equal(t, d("2026-02-28"), specs[0].Due, "31 Jan + 1 month")
+	assert.Equal(t, d("2031-01-31"), specs[1].Due)
+
+	leap := Method{Method: MethodHormonalIUD, InsertedOn: d("2024-02-29"), IUDLifetimeYears: 5}
+	assert.Equal(t, d("2029-02-28"), leap.IUDReplaceOn(), "29 Feb + 5 years")
+	assert.Equal(t, d("2024-03-29"), Plan(leap, d("2024-02-29"))[0].Due, "an ordinary day stays")
 }
 
 func TestPlan(t *testing.T) {

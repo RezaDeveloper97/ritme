@@ -135,11 +135,6 @@ func TooManyRequests(retryAfter, limit, remaining int, reset int64) *HTTPError {
 	}
 }
 
-// ServiceUnavailable is the maintenance-mode 503.
-func ServiceUnavailable() *HTTPError {
-	return &HTTPError{Status: fiber.StatusServiceUnavailable, Message: "Service Unavailable"}
-}
-
 // ServerError is the production (APP_DEBUG=false) 500 body.
 func ServerError() *HTTPError {
 	return &HTTPError{Status: fiber.StatusInternalServerError, Message: "Server Error"}

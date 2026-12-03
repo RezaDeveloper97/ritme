@@ -93,6 +93,12 @@ function createHand(): Hand {
   };
 }
 
+/** Does the current URL carry every key/value of `query`? */
+function queryApplied(query: Record<string, string> | undefined): boolean {
+  const search = new URLSearchParams(window.location.search);
+  return Object.entries(query ?? {}).every(([key, value]) => search.get(key) === value);
+}
+
 export function createBrowserEnv(runtime: PilotRuntime): PilotEnv {
   const hand = createHand();
   const store = () => useAutopilotStore.getState();
@@ -107,9 +113,7 @@ export function createBrowserEnv(runtime: PilotRuntime): PilotEnv {
     surfaceOpen: (surface) => {
       if (surface.sheet) return sheets().some((s) => s.id === surface.sheet);
       if (!surface.route) return true;
-      if (runtime.path() !== surface.route) return false;
-      const search = new URLSearchParams(window.location.search);
-      return Object.entries(surface.query ?? {}).every(([key, value]) => search.get(key) === value);
+      return runtime.path() === surface.route && queryApplied(surface.query);
     },
 
     open: async (where, ctx) => {
@@ -119,9 +123,14 @@ export function createBrowserEnv(runtime: PilotRuntime): PilotEnv {
         const top = topOf(sheets());
         if (top?.id === where.sheet && (top.arg ?? undefined) === (where.arg ?? undefined)) return OK;
         openSheet(where.sheet, where.arg);
+        // The host's panel must show THIS sheet: "some sheet is visible" is already true when the new one
+        // replaces another, before React has swapped the content.
+        const arg = where.arg ?? null;
         const shown = await until(() => {
-          const panel = document.querySelector('.osheet');
-          return panel !== null && isVisible(panel);
+          const panels = Array.from(document.querySelectorAll<HTMLElement>('.osheet[data-sheet]'));
+          return panels.some(
+            (p) => p.getAttribute('data-sheet') === where.sheet && p.getAttribute('data-sheet-arg') === arg && isVisible(p),
+          );
         }, ctx.config.timeouts.navigationMs);
         if (!shown) return fail('navigation_failed');
         await ctx.wait(ctx.timing.afterSheetMs);
@@ -130,7 +139,11 @@ export function createBrowserEnv(runtime: PilotRuntime): PilotEnv {
       const query = where.query ? new URLSearchParams(where.query).toString() : '';
       if (runtime.path() === where.route && !query) return OK;
       runtime.push(query ? `${where.route}?${query}` : where.route);
-      const arrived = await until(() => runtime.path() === where.route, ctx.config.timeouts.navigationMs);
+      // Same path with a new query: the path matches before the router has applied the query (tab, date).
+      const arrived = await until(
+        () => runtime.path() === where.route && queryApplied(where.query),
+        ctx.config.timeouts.navigationMs,
+      );
       if (!arrived) return fail('navigation_failed');
       await ctx.wait(ctx.timing.afterNavigateMs);
       return OK;

@@ -37,8 +37,8 @@ interface PlusGateProps {
  * Plus gating as UI (B-N2-08). A pure primitive: it knows nothing about the
  * plus entity or routing — callers pass the state (`locked` from the status
  * entitlements, or a `denial` mapped from a 402/429 by `plusDenialOf`), the
- * copy and the unlock action. `entities/plus` has the wired wrapper
- * (`PlusFeatureGate`).
+ * copy and the unlock action. `entities/plus` supplies the lock state
+ * (`usePlusLocked`).
  *
  * - open → `children` unchanged;
  * - locked / free quota spent (402) → the blurred teaser behind the «پلاس» lock;

@@ -8,6 +8,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log/slog"
 	"slices"
 	"strconv"
 	"time"
@@ -152,6 +153,7 @@ func (s *Service) Build(ctx context.Context, req Request) (*Result, error) {
 		if evaluate {
 			if o, err := s.sync(ctx, in, req, comp, f, res.Alerts.Open); err != nil {
 				inboxErrors.Inc()
+				slog.WarnContext(ctx, "messages feed: inbox evaluation skipped", "user_id", req.UserID, "error", err)
 			} else {
 				open, res.Alerts = o, countOpen(o)
 			}

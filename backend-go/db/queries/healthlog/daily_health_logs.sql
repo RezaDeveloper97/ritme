@@ -4,7 +4,8 @@
 -- route value) are bound as strings too, so MariaDB coerces them exactly as it does for Laravel.
 
 -- name: GetDailyHealthLog :one
-SELECT * FROM `daily_health_logs` WHERE id = ? LIMIT 1;
+-- Always scoped by user_id (BE07-8): a foreign id reads nothing.
+SELECT * FROM `daily_health_logs` WHERE id = ? AND user_id = ? LIMIT 1;
 
 -- name: GetDailyHealthLogOn :one
 -- DailyHealthLog::where(['user_id' => $u, 'log_date' => $d])->first() /
@@ -71,10 +72,11 @@ UPDATE `daily_health_logs` SET
     `blood_sugar` = ?, `energy_level` = ?, `discharge_color` = ?, `discharge_texture` = ?, 
     `discharge_amount` = ?, `discharge_smell` = ?, `discharge_itching` = ?, `discharge_burning` = ?, 
     `frequent_urination` = ?, `medications` = ?, `notes` = ?, `updated_at` = ?
-WHERE id = ?;
+WHERE id = ? AND user_id = ?;
 
 -- name: DeleteDailyHealthLog :exec
-DELETE FROM `daily_health_logs` WHERE id = ?;
+-- Always scoped by user_id (BE07-8).
+DELETE FROM `daily_health_logs` WHERE id = ? AND user_id = ?;
 
 -- name: LastBleedingDateBetween :one
 -- CycleHistoryService::updatePreviousPeriodEndDate: the last bleeding day in [from, before).

@@ -97,14 +97,14 @@ func stored(t *testing.T, db *sql.DB) []string {
 func projected(t *testing.T, db *sql.DB) []string {
 	t.Helper()
 	q := store.New(db)
-	ids, err := db.Query("SELECT id FROM daily_health_logs")
+	ids, err := db.Query("SELECT id, user_id FROM daily_health_logs")
 	require.NoError(t, err)
 	defer func() { _ = ids.Close() }()
 	var out []string
 	for ids.Next() {
-		var id uint64
-		require.NoError(t, ids.Scan(&id))
-		row, err := q.GetDailyHealthLog(context.Background(), id)
+		var id, userID uint64
+		require.NoError(t, ids.Scan(&id, &userID))
+		row, err := q.GetDailyHealthLog(context.Background(), store.GetDailyHealthLogParams{ID: id, UserID: userID})
 		require.NoError(t, err)
 		for _, e := range healthlog.ProjectLegacyRow(row) {
 			out = append(out, entryLine(row.UserID, row.LogDate.String(), e.Slot(), e.Code, e.Num, e.Text))

@@ -115,7 +115,8 @@ func (p *Pool) Submit(j Job) bool {
 	return true
 }
 
-// Wait blocks until every started job has finished (tests, shutdown).
+// Wait blocks until every started job has finished. Only tests call it: cmd/api does not drain the pool on shutdown
+// (the comparisons are best-effort and are cut).
 func (p *Pool) Wait() { p.wg.Wait() }
 
 func (p *Pool) run(j Job) {

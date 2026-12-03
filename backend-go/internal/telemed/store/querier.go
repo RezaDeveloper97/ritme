@@ -27,7 +27,6 @@ type Querier interface {
 	CountAdminReviews(ctx context.Context, arg CountAdminReviewsParams) (int64, error)
 	// Visits the FK cascade would destroy: open, done, or with money still to settle.
 	CountDoctorLiveBookings(ctx context.Context, doctorID uint64) (int64, error)
-	CountDoctorTimeOff(ctx context.Context, arg CountDoctorTimeOffParams) (int64, error)
 	CountListedByCity(ctx context.Context) ([]CountListedByCityRow, error)
 	CountListedByInsurer(ctx context.Context) ([]CountListedByInsurerRow, error)
 	CountListedBySpecialty(ctx context.Context) ([]CountListedBySpecialtyRow, error)
@@ -115,12 +114,11 @@ type Querier interface {
 	ListMessages(ctx context.Context, arg ListMessagesParams) ([]TelemedMessage, error)
 	ListOwnedChildrenForBooking(ctx context.Context, ownerID uint64) ([]ListOwnedChildrenForBookingRow, error)
 	ListPrescriptionItems(ctx context.Context, bookingID uint64) ([]TelemedPrescriptionItem, error)
-	// Paid bookings whose refund an admin still has to make (newest first; the admin list of B-N7-08).
-	ListRefundPendingBookings(ctx context.Context, arg ListRefundPendingBookingsParams) ([]TelemedBooking, error)
 	ListRulesByDoctors(ctx context.Context, doctorIds []uint64) ([]TelemedAvailabilityRule, error)
 	// Absences overlapping [from, to).
 	ListTimeOffByDoctors(ctx context.Context, arg ListTimeOffByDoctorsParams) ([]TelemedTimeOff, error)
-	// The user's bookings that matter to her (no lapsed holds or failed payments), soonest first.
+	// The user's bookings that matter to her (no lapsed holds or failed payments), latest first: the 500 cap keeps her
+	// upcoming and newest past bookings (audit 2026-12 BE11-12); Bookings.List puts them back in soonest-first order.
 	ListUserBookings(ctx context.Context, userID uint64) ([]TelemedBooking, error)
 	// ---------------------------------------------------------------------------
 	// Reviews

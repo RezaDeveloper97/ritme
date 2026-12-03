@@ -108,6 +108,7 @@ export function AddVitalForm({ type, latest, header, onDone }: AddVitalFormProps
     note,
     tried,
     server: fieldErrors(create.error),
+    sent: create.variables,
     commonErrors: { ...validateMeasuredAt(at, Date.now()), ...validateNote(note) },
     input: { measuredAt: measuredAtBody(at), note: note.trim() || null },
   };
@@ -159,6 +160,8 @@ interface Common {
   note: string;
   tried: boolean;
   server: Record<string, string>;
+  /** The input the last POST sent: its 422 field errors only apply while the form still holds it. */
+  sent: ReadingInput | undefined;
   commonErrors: FormErrors;
   input: { measuredAt: string | null; note: string | null };
 }
@@ -172,11 +175,14 @@ interface SubFormProps {
   submit: (input: ReadingInput | null, errors: FormErrors) => void;
 }
 
-function useErr(common: Common) {
+/** `input` is read when an error is shown: once she edits a field, the server's old message gives way to the live check. */
+function useErr(common: Common, input: () => ReadingInput | null) {
   const t = useTranslations('vitals');
   const f = useVitalFormat();
-  return (errors: FormErrors, field: keyof FormErrors): string | undefined =>
-    common.server[field] ?? (common.tried ? errorText(t, errors[field], f) : undefined);
+  return (errors: FormErrors, field: keyof FormErrors): string | undefined => {
+    const server = JSON.stringify(input()) === JSON.stringify(common.sent) ? common.server[field] : undefined;
+    return server ?? (common.tried ? errorText(t, errors[field], f) : undefined);
+  };
 }
 
 function NoteField({ type, value, onChange }: { type: VitalType; value: string; onChange: (v: string) => void }) {
@@ -212,7 +218,7 @@ function BpForm({ latest, header, tail, common, footer, submit }: SubFormProps) 
   const t = useTranslations('vitals');
   const locale = useLocale() as Locale;
   const th = useVitalThresholds();
-  const err = useErr(common);
+  const err = useErr(common, () => input);
   const last = latest?.bloodPressure;
   const [sys, setSys] = useState<number | null>(last?.systolic ?? 120);
   const [dia, setDia] = useState<number | null>(last?.diastolic ?? 80);
@@ -314,7 +320,7 @@ function GlucoseForm({ latest, header, tail, common, footer, submit }: SubFormPr
   const locale = useLocale() as Locale;
   const f = useVitalFormat();
   const th = useVitalThresholds();
-  const err = useErr(common);
+  const err = useErr(common, () => input);
   const last = latest?.glucose;
   const [unit, setUnit] = useState<GlucoseUnit>(last?.unit ?? 'mg_dl');
   const [value, setValue] = useState<number | null>(last ? last.value : unit === 'mmol_l' ? 5.3 : 95);
@@ -436,7 +442,7 @@ function HrForm({ latest, header, tail, common, footer, submit }: SubFormProps) 
   const locale = useLocale() as Locale;
   const f = useVitalFormat();
   const th = useVitalThresholds();
-  const err = useErr(common);
+  const err = useErr(common, () => input);
   const [bpm, setBpm] = useState<number | null>(latest?.heartRate?.bpm ?? 72);
   const [context, setContext] = useState<HrContext>('resting');
   const errors = { ...validateHr(bpm), ...common.commonErrors };

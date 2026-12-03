@@ -149,3 +149,25 @@ func TestVitalsSummary(t *testing.T) {
 	_, has = VitalsSummary(nil, from, to)
 	assert.False(t, has)
 }
+
+// BE07-2: a diabetic user's glucose readings are classed in_target / below_target / above_target, never in_range.
+func TestVitalsSummary_DiabeticInTarget(t *testing.T) {
+	from, to := d("2026-09-07"), d("2026-10-06")
+	rs := []vitals.Reading{
+		{Type: vitals.TypeGlucose, Date: d("2026-10-05"), MgDl: 90, Context: vitals.ContextFasting, Diabetic: true},
+		{Type: vitals.TypeGlucose, Date: d("2026-10-04"), MgDl: 120, Context: vitals.ContextFasting, Diabetic: true},
+		{Type: vitals.TypeGlucose, Date: d("2026-10-03"), MgDl: 160, Context: vitals.ContextFasting, Diabetic: true}, // above target
+	}
+	require.Equal(t, vitals.ClassInTarget, rs[0].Class())
+	require.Equal(t, vitals.ClassAboveTarget, rs[2].Class())
+	m, has := VitalsSummary(rs, from, to)
+	require.True(t, has)
+	b, err := json.Marshal(m)
+	require.NoError(t, err)
+	var out struct {
+		Fasting map[string]any `json:"glucose_fasting"`
+	}
+	require.NoError(t, json.Unmarshal(b, &out))
+	assert.EqualValues(t, 2, out.Fasting["in_target"])
+	assert.EqualValues(t, 67, out.Fasting["in_target_percent"])
+}

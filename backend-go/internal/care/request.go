@@ -76,6 +76,14 @@ func pickMedication(base, in phpval.Map) phpval.Map {
 			base.Set("frequency", nil)
 		}
 	}
+	// `doses: null` switches a stored interval schedule back to the weekday form: its frequency and the slots derived
+	// from it (up to 24 for an hourly chain) are not the user's times, so the body must bring its own (BE10-19).
+	if d, ok := in.Get("doses"); ok && d == nil {
+		if stored, _ := base.Get("doses"); stored != nil {
+			base.Set("frequency", nil)
+			base.Delete("times")
+		}
+	}
 	for _, k := range medicationFields {
 		v, ok := in.Get(k)
 		if !ok {

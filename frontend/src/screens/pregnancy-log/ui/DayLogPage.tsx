@@ -54,6 +54,7 @@ import {
   stepWater,
   toggleSymptom,
   inputFromDraft,
+  isWeightInvalid,
 } from "../model/draft";
 import { isConfirmedSave } from "../model/save-status";
 import { useSaveDay } from "../model/use-save-day";
@@ -99,6 +100,7 @@ export function DayLogPage({ date: rawDate }: { date?: string }) {
   };
 
   const selected = selectedSymptoms(draft.symptoms);
+  const weightInvalid = isWeightInvalid(draft.weight);
   const day = query.data;
   const dateLabel = formatWeekdayDayMonth(fromApiDate(date), locale);
   const subtitle =
@@ -306,6 +308,7 @@ export function DayLogPage({ date: rawDate }: { date?: string }) {
               onChange={(e) => edit({ weight: e.target.value })}
               className="pgn-weight-input"
               aria-describedby="plog-weight-last"
+              aria-invalid={weightInvalid || undefined}
             />
             <span id="plog-weight-last" className="pgn-caption">
               {t("log.kg")}
@@ -318,6 +321,11 @@ export function DayLogPage({ date: rawDate }: { date?: string }) {
                 : t("log.weightNone")}
             </span>
           </div>
+          {weightInvalid && (
+            <p role="alert" className="pgn-error-text">
+              {t("log.weightInvalid")}
+            </p>
+          )}
         </Card>
 
         <button
@@ -399,6 +407,7 @@ export function DayLogPage({ date: rawDate }: { date?: string }) {
               className={clsx(saved && "pgn-saved")}
               icon={saved ? "check" : undefined}
               loading={status === "saving"}
+              disabled={weightInvalid}
               {...pilot("preg.save")}
               onClick={() => void submit(date, inputFromDraft(draft))}
             >

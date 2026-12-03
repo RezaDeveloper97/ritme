@@ -9,7 +9,7 @@ import {
   fertilityDaySchema,
   fertilityKeys,
 } from '@/entities/fertility';
-import { healthLogKeys } from '@/entities/health-log';
+import { healthLogKeys, logKeys } from '@/entities/health-log';
 
 import { toFertilityDayBody } from '../model/body';
 
@@ -23,7 +23,8 @@ import { toFertilityDayBody } from '../model/body';
  *   - every fertility read (tiles, day, BBT chart, insights);
  *   - the cycle / home reads (`cycleKeys`, the daily message) — the chance
  *     level and the home ring come from the cycle view;
- *   - the health-log caches, which read the same columns on the legacy log page.
+ *   - the health-log caches, which read the same columns on the legacy log page,
+ *     and the v2 log days (the log sheet and the calendar's log markers).
  *
  * Privacy (§11): the day is health data — API only, never logged.
  */
@@ -49,6 +50,7 @@ export function useSaveFertilityDay() {
       queryClient.setQueryData(fertilityKeys.day(date), day);
       invalidateCycleDependents(queryClient);
       void queryClient.invalidateQueries({ queryKey: healthLogKeys.all });
+      void queryClient.invalidateQueries({ queryKey: logKeys.days() });
     },
   });
 }

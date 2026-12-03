@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/ritme/backend-go/internal/companion/store"
+	"github.com/ritme/backend-go/internal/family"
 )
 
 // Family scope of the health record (canvas-build CB-REC-03, nbl_Rec_Share «همدم و خانواده — داروها و نوبت‌ها · بدون
@@ -58,8 +59,14 @@ func (s *Service) RecordScope(ctx context.Context, ownerID uint64) ([]RecordAcce
 		suspended := teen && l.Type != TypeParent // B-N4-08b: a teen owner's partner / spouse link grants nothing
 		effective := l.Status == StatusActive && !suspended
 		if effective {
+			// The levels the member really has right now (family.Decide: expiry before the sweep, the mode epoch pause,
+			// a blocked or male owner, nudge), not the stored rows (BE09-9).
+			granted, err := s.effectiveLinkGrants(ctx, l)
+			if err != nil {
+				return nil, err
+			}
 			for _, sec := range RecordSections {
-				lv := l.Grants.Of(sec)
+				lv := granted.Of(sec)
 				if !sec.AllowedFor(l.Type) {
 					lv = LevelNone
 				}
@@ -73,4 +80,18 @@ func (s *Service) RecordScope(ctx context.Context, ownerID uint64) ([]RecordAcce
 		out = append(out, a)
 	}
 	return out, nil
+}
+
+// effectiveLinkGrants is what an active link's member is allowed right now, decided over the pair snapshot the way
+// CompanionLink does: none when the snapshot names another link, the owner is blocked or the link has expired.
+func (s *Service) effectiveLinkGrants(ctx context.Context, l Link) (Grants, error) {
+	snap, err := family.Request(ctx, s.conn, s.now).Pair(ctx, l.OwnerID, l.CompanionUserID)
+	if err != nil {
+		return nil, err
+	}
+	now := s.now()
+	if !snap.HasLink || snap.LinkID != l.ID || snap.OwnerBlocked || (!snap.ExpiresAt.IsZero() && !now.Before(snap.ExpiresAt)) {
+		return Grants{}, nil
+	}
+	return effectiveGrants(snap, l.Type, now), nil
 }

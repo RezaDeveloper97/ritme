@@ -20,9 +20,6 @@ export interface LogPreferencesChanges {
   pinned?: string[] | null;
 }
 
-/** The categories that take custom items (POST /logs/custom-items `category`). */
-export type LogCustomHost = 'custom' | 'symptoms' | 'mood' | 'activity' | 'appetite_energy' | 'urogenital' | 'skin_hair';
-
 const modeParams = (mode?: string) => (mode ? { mode } : undefined);
 
 const customItemSchema = z

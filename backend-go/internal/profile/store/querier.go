@@ -232,9 +232,6 @@ type Querier interface {
 	// unknown → Asia/Tehran.
 	// The stored zone, read lazily by the usertz middleware when a request carries no valid X-Timezone header.
 	GetUserTimezone(ctx context.Context, userID uint64) (sql.NullString, error)
-	// A grant keeps revoked_at (the last withdrawal), stamps granted_at and the version of the consent text in force
-	// (B-N6-05, internal/consent); a repeated grant of the same version leaves the row untouched.
-	GrantUserConsent(ctx context.Context, arg GrantUserConsentParams) error
 	// new UserProfile(['user_id' => …])->save(): the row starts with the DB defaults; the
 	// request's attributes follow in UpdateProfileAttributes inside the same transaction.
 	// T-M9-23 (D-127): user_id is UNIQUE. A concurrent first save that lost the race changes
@@ -246,7 +243,8 @@ type Querier interface {
 	// CycleHistory::where('user_id', …)->get() / ->orderBy('period_start_date') (unique-index order).
 	ListCycleHistories(ctx context.Context, userID uint64) ([]CycleHistory, error)
 	// Consents (B-N1-12, goose 00012): one row per (user, consent) once answered, Go only.
-	// Read and written by GET/PUT /profile/consents. Always scoped by user_id.
+	// Read by GET/PUT /profile/consents; writes go through consent.Service (db/queries/consent, with a consent_events
+	// ledger row). Always scoped by user_id.
 	ListUserConsents(ctx context.Context, userID uint64) ([]ListUserConsentsRow, error)
 	// Screenshot files to remove with the account (the rows go by ON DELETE CASCADE).
 	ListUserSupportScreenshots(ctx context.Context, userID uint64) ([]sql.NullString, error)
@@ -254,9 +252,6 @@ type Querier interface {
 	MarkProfileRecalculated(ctx context.Context, arg MarkProfileRecalculatedParams) error
 	// The legacy mode authority: an active pregnancy profile (pregnancy_mode = 1) wins over the stored life mode.
 	PregnancyModeActive(ctx context.Context, userID uint64) (bool, error)
-	// A withdrawal keeps granted_at (the last grant) and stamps revoked_at; revoking what was never granted stores
-	// an explicit «no» without a revoked_at.
-	RevokeUserConsent(ctx context.Context, arg RevokeUserConsentParams) error
 	// I-01: only profile.Save (the onboarding cycle step and the profile form) writes the declared anchor (T-M9-27,
 	// D-123). user_id is UNIQUE (00096), so a missing profile row is created with the DB defaults and an existing one
 	// keeps everything else.

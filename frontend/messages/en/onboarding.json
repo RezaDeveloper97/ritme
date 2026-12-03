@@ -47,7 +47,6 @@
       "hormonal_medication": "Hormonal medication"
     }
   },
-  "dayCount": "{days, plural, one {# day} other {# days}}",
   "flow": {
     "continue": "Continue",
     "notNow": "Not now",

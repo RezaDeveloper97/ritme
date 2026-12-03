@@ -23,6 +23,7 @@ import (
 	"github.com/ritme/backend-go/internal/care/store"
 	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/i18n/lang"
+	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
 	"github.com/ritme/backend-go/internal/notifications"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/config"
@@ -33,7 +34,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
 )
 
-// Medication reminders reach the user at the dose time on two channels, both fed by Occurrences and both gated by
+// Medication reminders reach the user at the dose time on two channels, both fed by OccurrencesIn and both gated by
 // notifications.Decide / Render (category switch, quiet hours, «متن خنثی»):
 //   - Web Push (browsers, installed PWA): Pusher.Loop sends every due dose to the user's push_subscriptions;
 //   - the Android shell, whose WebView has no Push API: the page hands GET /care/upcoming to the native bridge,
@@ -113,12 +114,6 @@ type Occurrence struct {
 // ID is the stable key of the dose: "<reminder>:<Y-m-d>:<HH:MM>".
 func (o Occurrence) ID() string {
 	return fmt.Sprintf("%d:%s:%s", o.Med.Row.ID, o.Day.String(), o.Slot)
-}
-
-// Occurrences is OccurrencesIn on the Asia/Tehran clock (a user without a stored zone; senders that do not resolve
-// one yet, e.g. internal/remindersms).
-func Occurrences(rows []store.Reminder, from, to time.Time) []Occurrence {
-	return OccurrencesIn(rows, from, to, civildate.Tehran)
 }
 
 // OccurrencesIn are the doses of the active, notifying medications in rows with from ≤ At < to, sorted by time. The
@@ -473,6 +468,7 @@ type Pusher struct {
 	zones  *usertz.Zones // each user's stored zone: doses and quiet hours are on her clock (T-M12-21c)
 	logger *slog.Logger
 	send   PushSender
+	langs  *i18n.Registry // the default language: the fallback of an inbox row's text (noticeText)
 
 	mu     sync.Mutex // guards pruned: one Pusher may tick from several goroutines
 	pruned time.Time
@@ -498,7 +494,8 @@ func NewPusher(db store.DBTX, prefs PrefsGetter, cfg config.Push, logger *slog.L
 		_ = resp.Body.Close()
 		return resp.StatusCode, nil
 	}
-	return &Pusher{q: store.New(db), prefs: prefs, zones: usertz.NewZones(prefs), logger: logger, send: send}
+	return &Pusher{q: store.New(db), prefs: prefs, zones: usertz.NewZones(prefs), logger: logger, send: send,
+		langs: i18n.NewRegistry(i18nstore.New(db), nil, logger)}
 }
 
 // WithSender replaces the delivery (tests).
@@ -583,9 +580,18 @@ func (p *Pusher) Tick(ctx context.Context, now time.Time) (int, error) {
 		if n == 0 {
 			continue
 		}
-		ok, err := p.pushDose(ctx, users, o, tries)
+		u, err := p.doseUserFor(ctx, users, o)
 		if err != nil {
-			return sent, err
+			// A failed read must neither keep the dose claimed for good nor stop the other users' doses (BE10-8):
+			// it is given back like a passing push failure, so a later tick inside PushLookback tries it again.
+			p.logger.WarnContext(ctx, "care: push dose not read", slog.Uint64("reminder", o.Med.Row.ID), slog.String("error", err.Error()))
+			p.releaseDose(ctx, o, tries)
+			continue
+		}
+		ok, err := p.pushDose(ctx, u, o, tries)
+		if err != nil {
+			p.logger.WarnContext(ctx, "care: push dose failed", slog.Uint64("reminder", o.Med.Row.ID), slog.String("error", err.Error()))
+			continue
 		}
 		if ok {
 			sent++
@@ -628,44 +634,62 @@ type doseUser struct {
 	taken map[civildate.Date][]store.ListIntakesOnDateRow
 }
 
-// pushDose announces the claimed dose o (tries = its earlier failed tries, by any process) unless it is switched off, in
-// quiet hours or already ticked, and reports whether a browser accepted it.
-func (p *Pusher) pushDose(ctx context.Context, users map[uint64]*doseUser, o Occurrence, tries int) (bool, error) {
+// doseUserFor is the state of dose o's user, read once per tick (the ticks once per day): her settings on her zone,
+// her browsers and the doses she ticked on o.Day.
+func (p *Pusher) doseUserFor(ctx context.Context, users map[uint64]*doseUser, o Occurrence) (*doseUser, error) {
 	userID := o.Med.Row.UserID
 	u := users[userID]
 	if u == nil {
 		u = &doseUser{taken: map[civildate.Date][]store.ListIntakesOnDateRow{}}
 		var err error
 		if u.prefs, err = notifications.Load(ctx, p.prefs, userID); err != nil {
-			return false, err
+			return nil, err
 		}
 		loc, err := p.zones.For(ctx, userID)
 		if err != nil {
-			return false, fmt.Errorf("care: push zone: %w", err)
+			return nil, fmt.Errorf("care: push zone: %w", err)
 		}
 		u.prefs = u.prefs.InZone(loc)
 		if u.subs, err = p.q.ListPushSubscriptions(ctx, userID); err != nil {
-			return false, fmt.Errorf("care: push subscriptions: %w", err)
+			return nil, fmt.Errorf("care: push subscriptions: %w", err)
 		}
 		users[userID] = u
 	}
-	if !notifications.Decide(u.prefs, notifications.Medications, o.At, time.Time{}).Send {
-		return false, nil
-	}
-	taken, ok := u.taken[o.Day]
-	if !ok {
-		var err error
-		if taken, err = p.q.ListIntakesOnDate(ctx, store.ListIntakesOnDateParams{UserID: userID, IntakeDate: o.Day}); err != nil {
-			return false, fmt.Errorf("care: push intakes: %w", err)
+	if _, ok := u.taken[o.Day]; !ok {
+		taken, err := p.q.ListIntakesOnDate(ctx, store.ListIntakesOnDateParams{UserID: userID, IntakeDate: o.Day})
+		if err != nil {
+			return nil, fmt.Errorf("care: push intakes: %w", err)
 		}
 		u.taken[o.Day] = taken
 	}
-	if slices.ContainsFunc(taken, func(t store.ListIntakesOnDateRow) bool {
+	return u, nil
+}
+
+// releaseDose gives the claimed dose o back for a later tick after its (tries+1)-th failed try, unless that was the
+// last one (push_retry.go). A failed release is logged: the dose then stays claimed.
+func (p *Pusher) releaseDose(ctx context.Context, o Occurrence, tries int) {
+	if tries+1 >= PushAttempts {
+		return
+	}
+	if err := p.q.ReleaseReminderPush(ctx, store.ReleaseReminderPushParams{
+		ReleasedAt: releasedAt(tries + 1), ReminderID: o.Med.Row.ID, IntakeDate: o.Day, Slot: o.Slot,
+	}); err != nil {
+		p.logger.WarnContext(ctx, "care: release push", slog.Uint64("reminder", o.Med.Row.ID), slog.String("error", err.Error()))
+	}
+}
+
+// pushDose announces the claimed dose o (tries = its earlier failed tries, by any process) unless it is switched off, in
+// quiet hours or already ticked, and reports whether a browser accepted it. u is the user's state (doseUserFor).
+func (p *Pusher) pushDose(ctx context.Context, u *doseUser, o Occurrence, tries int) (bool, error) {
+	if !notifications.Decide(u.prefs, notifications.Medications, o.At, time.Time{}).Send {
+		return false, nil
+	}
+	if slices.ContainsFunc(u.taken[o.Day], func(t store.ListIntakesOnDateRow) bool {
 		return t.ReminderID == o.Med.Row.ID && t.Slot == o.Slot
 	}) {
 		return false, nil
 	}
-	res, err := p.deliver(ctx, u.subs, o.ID(), func(locale string) notifications.Push {
+	res, err := p.deliver(ctx, &u.subs, o.ID(), func(locale string) notifications.Push {
 		return notifications.Render(u.prefs, o.Message(locale), locale)
 	})
 	if err != nil {
@@ -695,11 +719,17 @@ const (
 
 // deliver sends one message to every subscription, rendered in the subscription's language. At least one push
 // service accepting it is delivered (the others are not tried again: the browser that has it must not get it
-// twice). A subscription the push service calls gone (404 / 410) is deleted; other refusals are logged without the
-// text.
-func (p *Pusher) deliver(ctx context.Context, subs []store.PushSubscription, tag string, render func(locale string) notifications.Push) (deliveryResult, error) {
+// twice). A subscription the push service calls gone (404 / 410) is deleted and dropped from *subs, so later sends of
+// the same tick skip it (BE10-12); other refusals are logged without the text.
+func (p *Pusher) deliver(ctx context.Context, subs *[]store.PushSubscription, tag string, render func(locale string) notifications.Push) (deliveryResult, error) {
 	accepted, passing := false, false
-	for _, sub := range subs {
+	var gone []uint64
+	defer func() {
+		if len(gone) > 0 {
+			*subs = slices.DeleteFunc(slices.Clone(*subs), func(s store.PushSubscription) bool { return slices.Contains(gone, s.ID) })
+		}
+	}()
+	for _, sub := range *subs {
 		msg := render(sub.Locale)
 		payload, err := json.Marshal(map[string]string{"title": msg.Title, "body": msg.Body, "url": msg.URL, "tag": tag})
 		if err != nil {
@@ -714,6 +744,7 @@ func (p *Pusher) deliver(ctx context.Context, subs []store.PushSubscription, tag
 			if err := p.q.DeletePushSubscriptionByID(ctx, sub.ID); err != nil {
 				return notDelivered, fmt.Errorf("care: drop push subscription: %w", err)
 			}
+			gone = append(gone, sub.ID)
 		case status == nethttp.StatusTooManyRequests || status >= 500:
 			passing = true
 			p.logger.WarnContext(ctx, "care: push refused for now", slog.Uint64("subscription", sub.ID), slog.Int("status", status))

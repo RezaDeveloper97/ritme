@@ -226,17 +226,7 @@
     "history": "History"
   },
   "detail": {
-    "back": "Back to analysis",
-    "soonTitle": "This report is coming soon",
-    "soonBody": "You can already see its summary on the analysis page.",
-    "toHub": "Go to analysis",
     "titles": {
-      "cycle": "Cycle analysis",
-      "period": "Periods & history",
-      "symptoms": "Symptom pattern",
-      "correlations": "Correlations",
-      "body": "Body & lifestyle",
-      "labs": "Lab trends",
       "monthly": "Monthly report"
     }
   },

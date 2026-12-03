@@ -11,6 +11,7 @@ import { formatLongDate, fromApiDate } from '@/shared/lib/date';
 import { AppSheet } from '@/shared/sheet';
 import { Art3d, IconCircle, PrimaryButton, SecondaryButton } from '@/shared/ui';
 
+import { renewalDay } from '../model/renewal';
 import { openAiGate, useAiGateStore } from '../model/store';
 import './aigate.css';
 
@@ -79,7 +80,8 @@ function GateBody({ denial, onClose }: { denial: AiGateDenial; onClose: () => vo
     );
   }
 
-  const renews = denial.periodEndsAt ? formatLongDate(fromApiDate(denial.periodEndsAt.slice(0, 10)), locale) : null;
+  const renewsOn = renewalDay(denial.periodEndsAt);
+  const renews = renewsOn ? formatLongDate(fromApiDate(renewsOn), locale) : null;
   return (
     <div className="aigate">
       <Art3d name="credits" size={88} />

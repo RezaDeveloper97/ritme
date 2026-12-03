@@ -4,4 +4,4 @@
 // slot from the screen. Import only from here (CLAUDE.md §3.3).
 export { VoiceLogPanel, type VoiceLogPanelProps } from './ui/VoiceLogPanel';
 export { logSheetManifest } from './model/pilot';
-export { postVoicePilot, useVoicePilot, type VoicePilotResult } from './api/voice';
+export type { VoicePilotResult } from './api/voice';

@@ -1,0 +1,11 @@
+{
+    "slots_invalid": "جایگاه نامعتبر است",
+    "placement_invalid": "جایگاه نامعتبر است",
+    "body_invalid": "درخواست نامعتبر است",
+    "rule_id_required": "شناسه قاعده الزامی است",
+    "event_invalid": "رویداد نامعتبر است",
+    "variant_invalid": "نسخه نامعتبر است",
+    "version_invalid": "شماره نسخه نامعتبر است",
+    "slot_invalid": "جایگاه نامعتبر است",
+    "not_found": "پیام پیدا نشد"
+}

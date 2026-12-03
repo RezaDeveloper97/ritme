@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { toTargetsBody, type GlucoseTargets } from '@/entities/vital';
 
-import { parseTarget, targetIssues, targetRows } from './targets';
+import { isTargetText, parseTarget, targetIssues, targetRows } from './targets';
 
 const targets: GlucoseTargets = {
   diabetic: true,
@@ -28,6 +28,14 @@ describe('glucose targets form', () => {
     expect(parseTarget('۱۳۰')).toBe(130);
     expect(parseTarget(' 95 ')).toBe(95);
     expect(parseTarget('')).toBeNull();
+  });
+
+  it('reads Arabic-Indic digits and rejects mixed text', () => {
+    expect(parseTarget('١٢٠')).toBe(120);
+    expect(isTargetText('١٢٠')).toBe(true);
+    expect(isTargetText('')).toBe(true);
+    expect(isTargetText('12o')).toBe(false);
+    expect(isTargetText('1 2')).toBe(false);
   });
 
   it('flags a low ≥ high and values outside the bounds', () => {

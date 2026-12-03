@@ -216,6 +216,7 @@
     }
   },
   "appointmentDetail": {
+    "notFound": "این نوبت پیدا نشد؛ شاید حذف شده باشد.",
     "title": "جزئیات نوبت",
     "daysUntil": "{days, plural, =0 {امروز} =1 {فردا} other {# روز دیگر}}",
     "pregnancyWeek": "هفتهٔ {week} بارداری",

@@ -8,7 +8,7 @@ import { pilot, pilotOption } from '@/shared/pilot';
 import { AppSheet } from '@/shared/sheet';
 import { Card, ChipGroup, EmptyState, Icon, PillChip, PrimaryButton, SecondaryButton, Skeleton, SkeletonGroup } from '@/shared/ui';
 
-import { parseTarget, targetIssues, targetRows } from '../model/targets';
+import { isTargetText, parseTarget, targetIssues, targetRows } from '../model/targets';
 import '@/shared/ui/styles/vt.css';
 
 type T = ReturnType<typeof useTranslations<'vitals'>>;
@@ -68,13 +68,24 @@ function TargetsSheet({ targets, onClose }: { targets: GlucoseTargets; onClose: 
   );
 }
 
-export function TargetsForm({ targets, onClose }: { targets: GlucoseTargets; onClose: () => void }) {
+function TargetsForm({ targets, onClose }: { targets: GlucoseTargets; onClose: () => void }) {
   const t = useTranslations('vitals');
   const f = useVitalFormat();
   const save = useSaveTargets();
   const [rows, setRows] = useState<GlucoseTargetInput[]>(() => targetRows(targets));
   const [tried, setTried] = useState(false);
+  // The raw typed text is kept so a typo never wipes the field; it is parsed into `rows` on every change.
+  const [texts, setTexts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(rows.flatMap((r) => [[`${r.context}.low`, r.lowMgDl?.toString() ?? ''], [`${r.context}.high`, r.highMgDl?.toString() ?? '']])),
+  );
   const issues = targetIssues(rows, targets.bounds);
+  for (const r of rows) {
+    if (!isTargetText(texts[`${r.context}.low`] ?? '') || !isTargetText(texts[`${r.context}.high`] ?? '')) issues[r.context] = 'bounds';
+  }
+  const type = (context: TargetContext, end: 'low' | 'high', raw: string) => {
+    setTexts((m) => ({ ...m, [`${context}.${end}`]: raw }));
+    update(context, end === 'low' ? { lowMgDl: parseTarget(raw) } : { highMgDl: parseTarget(raw) });
+  };
   const update = (context: TargetContext, patch: Partial<GlucoseTargetInput>) =>
     setRows((list) => list.map((r) => (r.context === context ? { ...r, ...patch } : r)));
   const submit = () => {
@@ -105,9 +116,9 @@ export function TargetsForm({ targets, onClose }: { targets: GlucoseTargets; onC
                     inputMode="numeric"
                     dir="ltr"
                     aria-label={t('targets.lowAria', { context: name })}
-                    value={row.lowMgDl ?? ''}
+                    value={texts[`${row.context}.low`] ?? ''}
                     {...pilot(`vt.target-low:${row.context}`, 'number')}
-                    onChange={(e) => update(row.context, { lowMgDl: parseTarget(e.target.value) })}
+                    onChange={(e) => type(row.context, 'low', e.target.value)}
                   />
                 </label>
                 <label className="fld-label">
@@ -117,9 +128,9 @@ export function TargetsForm({ targets, onClose }: { targets: GlucoseTargets; onC
                     inputMode="numeric"
                     dir="ltr"
                     aria-label={t('targets.highAria', { context: name })}
-                    value={row.highMgDl ?? ''}
+                    value={texts[`${row.context}.high`] ?? ''}
                     {...pilot(`vt.target-high:${row.context}`, 'number')}
-                    onChange={(e) => update(row.context, { highMgDl: parseTarget(e.target.value) })}
+                    onChange={(e) => type(row.context, 'high', e.target.value)}
                   />
                 </label>
                 <span className="vt-unit-text" dir="ltr">

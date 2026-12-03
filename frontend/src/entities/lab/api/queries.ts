@@ -7,6 +7,7 @@ import { isAuthenticated } from '@/shared/session';
 
 import { nextPollDelay } from '../model/status';
 import { LAB_CONSENT_CODE, type Lab, type MarkerInput } from '../model/types';
+import { confirmMarkersInOrder } from './confirm';
 import { labKeys } from './keys';
 import {
   catalogSchema,
@@ -178,15 +179,15 @@ export function useUpdateLabMarker(id: number) {
 export function useConfirmLabMarker(id: number) {
   const store = useStoreLab();
   return useMutation<Lab, unknown, number[]>({
-    mutationFn: async (markerIds) => {
-      let lab: Lab | null = null;
-      for (const markerId of markerIds) {
-        const { data } = await apiClient.post<ApiEnvelope<unknown>>(`/labs/${id}/markers/${markerId}/confirm`);
-        lab = labSchema.parse(data.data);
-      }
-      if (lab === null) throw new Error('no marker to confirm');
-      return lab;
-    },
+    mutationFn: (markerIds) =>
+      confirmMarkersInOrder(
+        markerIds,
+        async (markerId) => {
+          const { data } = await apiClient.post<ApiEnvelope<unknown>>(`/labs/${id}/markers/${markerId}/confirm`);
+          return labSchema.parse(data.data);
+        },
+        store,
+      ),
     onSuccess: store,
   });
 }

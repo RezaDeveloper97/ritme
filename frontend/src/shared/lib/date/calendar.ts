@@ -120,13 +120,6 @@ export function formatLongDate(date: Date, locale: Locale): string {
   return localizeDigits(`${day} ${monthNames(locale)[month - 1]} ${year}`, locale);
 }
 
-/** Numeric date, e.g. «۱۴۰۵/۰۳/۰۹» (fa) or "2026/06/09" (en). */
-export function formatNumericDate(date: Date, locale: Locale): string {
-  const { year, month, day } = toParts(date, locale);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return localizeDigits(`${year}/${pad(month)}/${pad(day)}`, locale);
-}
-
 /**
  * Short date without the year, e.g. «۹ خرداد» (fa) or "9 June" (en).
  * Used where the year is implied by surrounding context (e.g. the calendar).
@@ -378,16 +371,6 @@ export function convertParts(parts: DateParts, from: Locale, to: Locale): DatePa
 export function birthYearRange(locale: Locale): { min: number; max: number } {
   const max = todayParts(locale).year - 6;
   return { min: max - 59, max };
-}
-
-/**
- * Selectable year span for a "last period" wheel in the locale's calendar:
- * this year and the previous one. A start date older than that is not a last
- * period any more, and a future year would only invite an invalid answer.
- */
-export function recentYearRange(locale: Locale): { min: number; max: number } {
-  const max = todayParts(locale).year;
-  return { min: max - 1, max };
 }
 
 /** A new date `days` days after `date` (use a negative number to subtract). */

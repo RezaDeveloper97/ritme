@@ -336,7 +336,7 @@ export function InsuranceClaimPage({ id }: { id: number }) {
         <Skeleton shape="card" />
       </SkeletonGroup>
     );
-  } else if (query.isError || !claim) {
+  } else if (!claim) {
     body = (
       <EmptyState
         icon="fileDoc"

@@ -18,8 +18,8 @@ import (
 //   - the usage is never lost: providers attach their latest cumulative usage to every chunk, and when none was
 //     reported (or the stream was cut short) the Client records a conservative estimate from the request size and
 //     the text already delivered — an interrupted stream is never recorded as free;
-//   - Plus quota is reserved by the HTTP gate before the stream starts (internal/ai/access); the feature refunds
-//     it (access.ReservationFrom(ctx).Refund) only when the stream failed before its first delta.
+//   - the use's credits are reserved by the HTTP gate before the stream starts (internal/ai/access); the feature
+//     refunds them (access.ReservationFrom(ctx).Refund) only when the stream failed before its first delta.
 //
 //	stream, err := client.Chat(ctx, ai.FeatureAssistant, req) // ErrUnavailable / ErrBudgetExceeded / ErrUserBudgetExceeded / ErrInvalidRequest / ErrUpstream
 //	if err != nil { … }

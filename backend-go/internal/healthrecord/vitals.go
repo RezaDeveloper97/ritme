@@ -113,7 +113,7 @@ func VitalsSummary(rs []vitals.Reading, from, to civildate.Date) (*jsonx.Ordered
 				g = VitalsGlucoseMeal
 			}
 			glucose[g] = append(glucose[g], r.MgDl)
-			if r.Class() == vitals.ClassInRange {
+			if c := r.Class(); c == vitals.ClassInRange || c == vitals.ClassInTarget { // diabetic readings: target classes (BE07-2)
 				inTarget[g]++
 			}
 		}

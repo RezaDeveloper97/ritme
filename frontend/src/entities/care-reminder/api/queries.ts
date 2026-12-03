@@ -8,14 +8,12 @@ import { isAuthenticated } from '@/shared/session';
 import type {
   Appointment,
   AppointmentScope,
-  CareEnums,
   CareToday,
   Medication,
 } from '../model/types';
 import {
   appointmentListSchema,
   appointmentSchema,
-  careEnumsSchema,
   careTodaySchema,
   medicationListSchema,
   medicationSchema,
@@ -105,22 +103,6 @@ export function useCareToday(date?: string) {
     queryKey: careKeys.today(date),
     queryFn: () => fetchCareToday(date),
     enabled: isAuthenticated(),
-    retry: false,
-  });
-}
-
-/** GET /care/enums — localized option labels for the forms. */
-export async function fetchCareEnums(): Promise<CareEnums> {
-  const { data } = await apiClient.get<ApiEnvelope<unknown>>('/care/enums');
-  return careEnumsSchema.parse(data.data ?? {});
-}
-
-export function useCareEnums() {
-  return useQuery({
-    queryKey: careKeys.enums(),
-    queryFn: fetchCareEnums,
-    enabled: isAuthenticated(),
-    staleTime: 30 * 60_000,
     retry: false,
   });
 }

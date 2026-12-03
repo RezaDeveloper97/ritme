@@ -24,7 +24,7 @@ type seedRow struct {
 	conditions string // "" = NULL
 }
 
-// sqlStrings returns the single-quoted SQL literals of one line ('' is an escaped quote).
+// sqlStrings returns the single-quoted SQL literals of one line (two single quotes are an escaped quote).
 func sqlStrings(line string) []string {
 	var out []string
 	for i := 0; i < len(line); i++ {

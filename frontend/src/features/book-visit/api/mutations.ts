@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { careKeys } from '@/entities/care-reminder';
 import {
   bookResultSchema,
   bookingKeys,
@@ -126,7 +127,7 @@ export function useAddPrescriptionReminder(id: number) {
     },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: bookingKeys.prescription(id) });
-      void client.invalidateQueries({ queryKey: ['care'] });
+      void client.invalidateQueries({ queryKey: careKeys.all });
     },
   });
 }

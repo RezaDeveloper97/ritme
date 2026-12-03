@@ -34,7 +34,7 @@ func (h *Handlers) Index(c fiber.Ctx) error {
 	}
 	langs := i18n.LanguagesOf(c)
 	loc := catalog.Localizer{Locale: i18n.Locale(c), Default: langs.DefaultCode(), Langs: langs}
-	now := clock.FromContext(c, h.clock).Now().In(civildate.Tehran).Truncate(time.Second)
+	now := civildate.LocalNow(c, clock.FromContext(c, h.clock)).Truncate(time.Second) // her local clock (D-126), as the feed
 	res, err := h.eng.Evaluate(c.Context(), uid, now, loc)
 	if err != nil {
 		return err

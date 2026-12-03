@@ -4,11 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ritme/backend-go/internal/enums"
+	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
 	"github.com/ritme/backend-go/internal/profile/model"
@@ -60,16 +62,29 @@ func TestBmi(t *testing.T) {
 }
 
 func TestAttributeDirty(t *testing.T) {
-	assert.False(t, attributeDirty("60.50", "60.5", model.CastFloat))
-	assert.True(t, attributeDirty("60.50", 61.0, model.CastFloat))
-	assert.False(t, attributeDirty(int64(165), "165", model.CastInteger))
-	assert.False(t, attributeDirty("2026-09-10", "2026-09-10", model.CastDateYMD))
-	assert.True(t, attributeDirty("2026-09-10", "2026-09-11", model.CastDateYMD))
-	assert.True(t, attributeDirty("non_ttc", nil, ""))
-	assert.False(t, attributeDirty(`["pcos"]`, []any{"pcos"}, model.CastArray))
-	assert.True(t, attributeDirty(nil, []any{}, model.CastArray))
-	assert.False(t, attributeDirty("Sara", "Sara", ""))
-	assert.True(t, attributeDirty(nil, "Sara", ""))
+	now := time.Date(2026, 9, 23, 10, 0, 0, 0, civildate.Tehran)
+	assert.False(t, attributeDirty("60.50", "60.5", model.CastFloat, now))
+	assert.True(t, attributeDirty("60.50", 61.0, model.CastFloat, now))
+	assert.False(t, attributeDirty(int64(165), "165", model.CastInteger, now))
+	assert.False(t, attributeDirty("2026-09-10", "2026-09-10", model.CastDateYMD, now))
+	assert.True(t, attributeDirty("2026-09-10", "2026-09-11", model.CastDateYMD, now))
+	assert.True(t, attributeDirty("non_ttc", nil, "", now))
+	assert.False(t, attributeDirty(`["pcos"]`, []any{"pcos"}, model.CastArray, now))
+	assert.True(t, attributeDirty(nil, []any{}, model.CastArray, now))
+	assert.False(t, attributeDirty("Sara", "Sara", "", now))
+	assert.True(t, attributeDirty(nil, "Sara", "", now))
+
+	// BE08-9: a relative date resolves against the request clock, not the wall clock.
+	assert.False(t, attributeDirty("2026-09-22", "yesterday", model.CastDateYMD, now))
+	assert.True(t, attributeDirty("2026-09-23", "yesterday", model.CastDateYMD, now))
+	assert.False(t, attributeDirty("2026-09-24", "tomorrow", model.CastDateYMD, now))
+}
+
+// BE08-8: the DELETE /account message is per-locale data with the English fallback, the strings unchanged.
+func TestAccountDeletedMessage(t *testing.T) {
+	assert.Equal(t, "Your account and all associated data have been deleted", PT("messages.account_deleted", "en"))
+	assert.Equal(t, "حساب کاربری و همه داده\u200cهای شما حذف شد", PT("messages.account_deleted", "fa"))
+	assert.Equal(t, PT("messages.account_deleted", "en"), PT("messages.account_deleted", "ar"), "a language without the line falls back to English")
 }
 
 func TestCycleFieldsChanged(t *testing.T) {

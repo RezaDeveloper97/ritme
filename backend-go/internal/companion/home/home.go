@@ -24,6 +24,7 @@ import (
 	"github.com/ritme/backend-go/internal/content"
 	"github.com/ritme/backend-go/internal/content/sanitizer"
 	"github.com/ritme/backend-go/internal/enums"
+	"github.com/ritme/backend-go/internal/family"
 	"github.com/ritme/backend-go/internal/family/projections"
 	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/platform/clock"
@@ -97,6 +98,8 @@ func (h *Handlers) Show(c fiber.Ctx) error {
 		return companion.NonCompanionForbidden(locale)
 	}
 	clk := clock.FromContext(c, h.base)
+	// One family loader for the whole page: the member load of ListForCompanion covers every section read (BE09-14).
+	ctx = family.RequestContext(c, h.conn, clk.Now)
 	data, err := h.build(ctx, u, locale, i18n.LanguagesOf(c).DefaultCode(), clk)
 	if err != nil {
 		return err

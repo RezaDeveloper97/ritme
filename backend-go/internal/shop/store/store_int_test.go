@@ -51,14 +51,6 @@ func TestShopCommerceSchema(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, n)
 
-	// Stock never goes negative.
-	rows, err := q.DecrementVariantStock(ctx, store.DecrementVariantStockParams{Quantity: 3, UpdatedAt: now, ID: variant})
-	require.NoError(t, err)
-	assert.Zero(t, rows)
-	rows, err = q.DecrementVariantStock(ctx, store.DecrementVariantStockParams{Quantity: 2, UpdatedAt: now, ID: variant})
-	require.NoError(t, err)
-	assert.EqualValues(t, 1, rows)
-
 	// One cart per user; a variant appears once per cart.
 	cartID, err := q.CreateCart(ctx, store.CreateCartParams{UserID: userID, CreatedAt: now, UpdatedAt: now})
 	require.NoError(t, err)
@@ -72,7 +64,7 @@ func TestShopCommerceSchema(t *testing.T) {
 
 	// Slot capacity is a hard ceiling.
 	slot := exec(t, db, "INSERT INTO shop_delivery_slots (seller_id, slot_date, starts_at, ends_at, capacity) VALUES (?, '2026-10-12', '09:00', '13:00', 1)", seller)
-	rows, err = q.BookDeliverySlot(ctx, store.BookDeliverySlotParams{UpdatedAt: now, ID: slot})
+	rows, err := q.BookDeliverySlot(ctx, store.BookDeliverySlotParams{UpdatedAt: now, ID: slot})
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, rows)
 	rows, err = q.BookDeliverySlot(ctx, store.BookDeliverySlotParams{UpdatedAt: now, ID: slot})

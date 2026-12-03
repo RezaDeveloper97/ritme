@@ -86,10 +86,6 @@ SELECT * FROM `message_rules`
 WHERE is_active = 1 AND (sqlc.arg(placement) = '' OR placement = sqlc.arg(placement))
 ORDER BY priority DESC, id ASC;
 
--- name: InsertMessageEvent :exec
-INSERT INTO `message_events` (rule_id, user_id, variant, event, created_at)
-VALUES (sqlc.arg(rule_id), sqlc.arg(user_id), sqlc.arg(variant), sqlc.arg(event), sqlc.arg(now));
-
 -- name: CountUserMessageEvents :one
 SELECT COUNT(*) FROM `message_events`
 WHERE user_id = ? AND rule_id = ? AND event = ? AND created_at >= ?;
@@ -98,22 +94,14 @@ WHERE user_id = ? AND rule_id = ? AND event = ? AND created_at >= ?;
 SELECT created_at FROM `message_events`
 WHERE user_id = ? AND rule_id = ? AND event = ? ORDER BY created_at DESC LIMIT 1;
 
--- name: MessageRuleEventStats :many
-SELECT rule_id, event, COUNT(*) AS total FROM `message_events`
-WHERE created_at >= ? GROUP BY rule_id, event;
-
--- name: MessageRuleVariantStats :many
-SELECT variant, event, COUNT(*) AS total FROM `message_events`
-WHERE rule_id = ? AND created_at >= ? GROUP BY variant, event;
-
 -- name: GetMessageUserName :one
 SELECT name FROM `users` WHERE id = ? LIMIT 1;
 
 -- name: ListUserMessageEventStats :many
 -- One grouped read of a user's history (T-M9-13, replaces the per-rule LastUserMessageEvent + CountUserMessageEvents
 -- probes; extended in T-M10-04): the latest event and the counts in the three cap windows (day, week, cycle) per rule,
--- event and slot, with the rule's kind. rules.Select (legacy) reads its candidate rules (`all_rules` = 0); selection v6
--- reads every rule of the user (`all_rules` = 1) for the per-slot counts and the last safety message shown. A legacy
+-- event and slot, with the rule's kind. One rule's history reads `all_rules` = 0 with its id (messages/v2.go);
+-- selection v6 reads every rule of the user (`all_rules` = 1) for the per-slot counts and the last safety message shown. A legacy
 -- event without a slot counts for the rule's placement; a deleted rule has kind ''.
 SELECT e.rule_id, e.event,
   COALESCE(e.slot, r.placement, '') AS slot,

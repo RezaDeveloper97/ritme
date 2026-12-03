@@ -127,6 +127,7 @@ export function OtpPage() {
     if (sendOtp.isPending || !phone) return;
     sendOtp.mutate(phone, {
       onSuccess: () => {
+        verifyOtp.reset();
         setSeconds(RESEND_SECONDS);
         setDigits(empty());
         focusBox(0);

@@ -238,6 +238,16 @@ func median(v []int) int {
 	return int(phpround.Round(float64(v[mid-1]+v[mid])/2, 0))
 }
 
+// MedianOf is the §2.9 median of a copy of values (nil for none): the one median the metrics, insights, analysis
+// and cycle-settings packages share with the engine, so a change to the rule lands everywhere.
+func MedianOf(values []int) *int {
+	if len(values) == 0 {
+		return nil
+	}
+	m := median(slices.Clone(values))
+	return &m
+}
+
 // Params is the parameter set the state was prepared with.
 func (s *State) Params() Params { return s.p }
 

@@ -152,19 +152,6 @@
       "someone": "Your child",
       "readOnly": "View only",
       "footer": "{name} chooses what you can see."
-    },
-    "code": {
-      "title": "Got a sharing code from your child?",
-      "lead": "Enter the 6-character code you received by SMS and their card will appear on your Today.",
-      "label": "6-character sharing code",
-      "connect": "Connect",
-      "success": "You're connected to {name}.",
-      "successNoName": "You're connected.",
-      "errors": {
-        "invalid": "This code isn't right, has expired, or is for another number. Ask for a new one.",
-        "throttled": "Too many tries in a row. Try again in a little while.",
-        "generic": "Couldn't connect. Try again."
-      }
     }
   }
 }

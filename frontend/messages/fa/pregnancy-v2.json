@@ -18,7 +18,6 @@
       "2": "سه‌ماههٔ دوم",
       "3": "سه‌ماههٔ سوم"
     },
-    "trimesterWeek": "{trimester} · هفتهٔ {week, number} از {total, number}",
     "dateRange": "{from} تا {to}",
     "confidence": {
       "label": "دقت تخمین: {level}",
@@ -30,11 +29,7 @@
       }
     },
     "dueDate": "تاریخ تقریبی زایمان",
-    "estimateNote": "این یک تخمین است، نه تشخیص پزشکی.",
-    "datingResult": {
-      "replaced": "تاریخ زایمانت بر اساس سونوگرافی به‌روز شد.",
-      "kept": "اختلاف در حد مجاز بود؛ تاریخ همچنان بر اساس آخرین پریودت است."
-    }
+    "estimateNote": "این یک تخمین است، نه تشخیص پزشکی."
   },
   "nav": {
     "label": "منوی اصلی",
@@ -126,10 +121,6 @@
   "today": {
     "alerts": "هشدارها",
     "newAlerts": "{count, plural, =0 {هشدارها} other {هشدارها، # پیام تازه}}",
-    "prevWeek": "هفتهٔ قبل",
-    "nextWeek": "هفتهٔ بعد",
-    "backToToday": "بازگشت به امروز",
-    "browseWeeks": "مرور هفته‌ها",
     "daysToDue": "{days, plural, =0 {امروز تاریخ تقریبی زایمان است} other {# روز تا زایمان}}",
     "usualRange": "بازهٔ معمول {from} تا {to}",
     "percentDone": "{percent, number}٪ از راه را آمده‌ای",
@@ -175,12 +166,6 @@
   },
   "week": {
     "stripLabel": "هفته‌های بارداری",
-    "chipWeek": "هفته",
-    "legend": {
-      "past": "گذشته",
-      "current": "این هفته",
-      "future": "پیش‌بینی"
-    },
     "sizePill": "تقریباً هم‌اندازهٔ یک {item}",
     "stats": {
       "cm": "سانتی‌متر",
@@ -252,6 +237,7 @@
     "weight": "وزن",
     "weightLast": "آخرین ثبت: {value, number}، {date}",
     "weightNone": "هنوز وزنی ثبت نشده",
+    "weightInvalid": "وزن باید عددی بین ۲۰ تا ۳۰۰ کیلوگرم باشد.",
     "kg": "کیلوگرم",
     "note": "یادداشت برای ویزیت بعدی",
     "notePlaceholder": "مثلاً: از دیروز سردرد خفیف دارم",

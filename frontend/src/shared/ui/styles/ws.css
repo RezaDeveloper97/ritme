@@ -1,35 +1,5 @@
 /* `ws-` styles — moved out of src/app/globals.css (T-M12-27) so only routes that render them download them. */
 
-.ws-card { background: var(--surface); border: 1px solid var(--teal-soft); border-radius: 12px; padding: 14px 12px; transition: opacity .15s ease; }
-
-.ws-card[aria-busy="true"] { opacity: .6; }
-
-.ws-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-
-.ws-title { flex: 1; font-size: 14px; font-weight: 800; color: var(--ink); text-align: start; }
-
-.ws-link { font-size: 12px; font-weight: 700; color: var(--brand); text-decoration: none; }
-
-.ws-sub { font-size: 12px; color: var(--muted); font-weight: 600; text-align: start; margin: -4px 2px 12px; }
-
-.ws-tiles { display: flex; gap: 12px; }
-
-.ws-tile { flex: 1; background: var(--surface-3); border-radius: 12px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-
-.ws-tile-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; }
-
-.ws-tile-l { font-size: 12px; color: var(--ink); font-weight: 700; }
-
-.ws-tile-v { font-size: 14px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-
-.ws-trend { display: flex; }
-
-.ws-trend.is-up { transform: rotate(180deg); }
-
-.ws-note { margin-top: 12px; background: linear-gradient(90deg, var(--pink-bg), var(--violet-soft)); border-radius: 12px; padding: 10px 12px; text-align: center; font-size: 12px; font-weight: 600; color: var(--steel); }
-
-.ws-note-cta { color: var(--brand); font-weight: 800; text-decoration: none; }
-
 .stage:has(.ws-root) { display: block; }
 
 .app-shell:has(.ws-root) { max-width: none; height: auto; min-block-size: var(--app-vh, 100dvh); overflow: visible; box-shadow: none; padding-top: 0; }

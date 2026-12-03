@@ -230,14 +230,6 @@ func (h *Admin) UpdateService(c fiber.Ctx) error {
 	return h.saveService(c, id)
 }
 
-func maskMobile(s sql.NullString) any {
-	m := s.String
-	if !s.Valid || len(m) < 8 {
-		return nil
-	}
-	return m[:4] + "•••" + m[len(m)-4:]
-}
-
 // Requests is GET /partners/lab-requests?status=&q=<reference>&page= : the queue, newest first. Unknown status = all.
 func (h *Admin) Requests(c fiber.Ctx) error {
 	status := c.Query("status")
@@ -264,7 +256,7 @@ func (h *Admin) Requests(c fiber.Ctx) error {
 			}
 		}
 		items = append(items, jsonx.Obj("id", r.ID, "reference", r.Reference, "user_id", r.UserID,
-			"user_mobile", maskMobile(r.UserMobile), "status", r.Status, "service", PickText(r.ServiceTitle, "fa", "fa"),
+			"user_mobile", httpadmin.MaskMobile(r.UserMobile), "status", r.Status, "service", PickText(r.ServiceTitle, "fa", "fa"),
 			"service_code", r.ServiceCode, "partner_name", r.PartnerName, "preferred_date", r.PreferredDate.String(),
 			"preferred_window", r.PreferredWindow, "consent_import", r.ConsentImport, "imported", r.ImportedLabID.Valid,
 			"purged", r.PurgedAt.Valid, "manual_status", manual, "created_at", httpadmin.Time(r.CreatedAt)))

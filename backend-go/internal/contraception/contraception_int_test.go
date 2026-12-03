@@ -379,6 +379,42 @@ func TestLongActing_CareReminders(t *testing.T) {
 	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM contraception_pill_logs WHERE user_id = ?`, uid))
 }
 
+// A saved method keeps the user's own reminder titles (BE12-8), and a new due date re-opens a visit she cancelled
+// in /care while an unchanged date keeps her cancel (BE12-3).
+func TestLinkedReminders_KeepTitleReopenOnNewDate(t *testing.T) {
+	e := setup(t)
+	uid, tok := e.user(t, "09120000009")
+	r := e.do(t, http.MethodPut, "/api/v1/contraception/method", tok, "en", `{"method":"injection","injected_on":"2026-08-04"}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	require.Len(t, r.reminders(), 1)
+
+	// She renames the visit and cancels it in /care.
+	_, err := e.db.Exec(`UPDATE reminders SET title = 'My shot', meta = JSON_SET(meta, '$.status', 'cancelled')
+		WHERE user_id = ? AND type = 'appointment'`, uid)
+	require.NoError(t, err)
+	status := func() string {
+		var s string
+		require.NoError(t, e.db.QueryRow(`SELECT JSON_UNQUOTE(JSON_EXTRACT(meta, '$.status')) FROM reminders
+			WHERE user_id = ? AND type = 'appointment'`, uid).Scan(&s))
+		return s
+	}
+
+	// Saved again in the other language with the same date: her title and her cancel stay.
+	r = e.do(t, http.MethodPut, "/api/v1/contraception/method", tok, "fa", `{"method":"injection","injected_on":"2026-08-04"}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM reminders WHERE user_id = ? AND title = 'My shot'`, uid))
+	assert.Equal(t, "cancelled", status())
+
+	// A new injection: the same row moves 12 weeks on and is scheduled again, her title kept.
+	r = e.do(t, http.MethodPut, "/api/v1/contraception/method", tok, "en", `{"method":"injection","injected_on":"2026-09-20"}`)
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	rem := r.reminders()
+	require.Len(t, rem, 1)
+	assert.Equal(t, "2026-12-13 09:00:00", rem[0]["scheduled_at"])
+	assert.Equal(t, "scheduled", status())
+	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM reminders WHERE user_id = ? AND title = 'My shot'`, uid))
+}
+
 func mustJSON(t *testing.T, v any) string {
 	t.Helper()
 	b, err := json.Marshal(v)

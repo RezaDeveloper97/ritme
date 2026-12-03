@@ -2,11 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { type ApiEnvelope, apiClient, getApiErrorStatus } from '@/shared/api';
+import {
+  type ApiEnvelope,
+  apiClient,
+  getApiErrorStatus,
+  invalidateAlertReaders,
+  invalidateMessages,
+} from '@/shared/api';
 import { isAuthenticated } from '@/shared/session';
 
 import type {
-  AlertSummary,
   FetalMovementInput,
   OnboardingInput,
   OnboardingResult,
@@ -17,22 +22,22 @@ import type {
   PregnancyStatus,
   SymptomEnums,
   SymptomLogInput,
-  WeeklyContent,
   WeeklyEnums,
   WeeklyLogInput,
 } from '../model/types';
 import {
-  alertSummarySchema,
+  fetalMovementSchema,
   onboardingDatingSchema,
-  alertsEnvelopeSchema,
+  pregnancyActivationSchema,
   pregnancyAlertSchema,
   pregnancyEnumsSchema,
   pregnancyProfileEnvelopeSchema,
   pregnancyProfileSchema,
   pregnancyStatusSchema,
   symptomEnumsSchema,
-  weeklyContentEnvelopeSchema,
+  symptomLogSchema,
   weeklyEnumsSchema,
+  weeklyLogSchema,
 } from './schema';
 import { pregnancyKeys } from './keys';
 
@@ -124,47 +129,15 @@ export function useWeeklyEnums() {
   return useQuery(enumsQuery(pregnancyKeys.weeklyEnums(), fetchWeeklyEnums));
 }
 
-// ── Weekly educational content ─────────────────────────────────
-/**
- * GET /pregnancy/content/{week}?locale=… — the week's educational modules.
- * Browsers can't override `Accept-Language`, so we pass the app locale as a
- * query param (the backend prefers it). Returns `null` when a week hasn't been
- * authored yet (the API answers 404) so the UI can degrade gracefully.
- */
-export async function fetchWeeklyContent(
-  week: number,
-  locale: string,
-): Promise<WeeklyContent | null> {
-  try {
-    const { data } = await apiClient.get<ApiEnvelope<unknown>>(`/pregnancy/content/${week}`, {
-      params: { locale },
-    });
-    return weeklyContentEnvelopeSchema.parse(data.data);
-  } catch (error) {
-    if (getApiErrorStatus(error) === 404) return null;
-    throw error;
-  }
-}
-
-export function useWeeklyContent(week: number | null, locale: string) {
-  return useQuery({
-    queryKey: pregnancyKeys.content(week ?? 0, locale),
-    queryFn: () => fetchWeeklyContent(week as number, locale),
-    enabled: isAuthenticated() && week != null && week >= 1 && week <= 40,
-    staleTime: 60 * 60_000,
-    retry: false,
-  });
-}
-
 // ── Daily symptom log ──────────────────────────────────────────
 export async function fetchSymptomLog(date: string): Promise<SymptomLogInput | null> {
   try {
-    const { data } = await apiClient.get<ApiEnvelope<{ log: unknown }>>(
+    const { data } = await apiClient.get<ApiEnvelope<{ log?: unknown }>>(
       `/pregnancy/symptoms/${date}`,
     );
     // The endpoint wraps the row as `{ log, pregnancy_week }`.
-    const raw = (data.data as { log: Record<string, unknown> } | undefined)?.log;
-    return (raw ?? null) as SymptomLogInput | null;
+    const raw = data.data?.log;
+    return raw == null ? null : symptomLogSchema.parse(raw);
   } catch (error) {
     if (getApiErrorStatus(error) === 404) return null;
     throw error;
@@ -195,8 +168,8 @@ export function useSaveSymptomLog() {
     },
     onSuccess: (_alerts, input) => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.symptom(input.log_date) });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alerts() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alertSummary() });
+      // A save can raise an alert, which the server writes as an inbox row: refresh the inbox and the home bell.
+      invalidateAlertReaders(queryClient);
       // v1 logs feed the v2 Today card, day log and alert list (M7).
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.all() });
     },
@@ -206,9 +179,9 @@ export function useSaveSymptomLog() {
 // ── Weekly checkup log ─────────────────────────────────────────
 export async function fetchWeeklyLog(week: number): Promise<WeeklyLogInput | null> {
   try {
-    const { data } = await apiClient.get<ApiEnvelope<{ log: unknown }>>(`/pregnancy/weekly/${week}`);
-    const raw = (data.data as { log: Record<string, unknown> } | undefined)?.log;
-    return (raw ?? null) as WeeklyLogInput | null;
+    const { data } = await apiClient.get<ApiEnvelope<{ log?: unknown }>>(`/pregnancy/weekly/${week}`);
+    const raw = data.data?.log;
+    return raw == null ? null : weeklyLogSchema.parse(raw);
   } catch (error) {
     if (getApiErrorStatus(error) === 404) return null;
     throw error;
@@ -238,8 +211,8 @@ export function useSaveWeeklyLog() {
     },
     onSuccess: (_alerts, input) => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.weeklyLog(input.pregnancy_week) });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alerts() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alertSummary() });
+      // A save can raise an alert, which the server writes as an inbox row: refresh the inbox and the home bell.
+      invalidateAlertReaders(queryClient);
       // v1 logs feed the v2 Today card, day log and alert list (M7).
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.all() });
     },
@@ -253,8 +226,8 @@ export async function fetchFetalMovement(date: string): Promise<FetalMovementInp
       '/pregnancy/fetal-movement',
       { params: { from: date, to: date } },
     );
-    const logs = (data.data as { logs?: unknown[] } | undefined)?.logs ?? [];
-    return (logs[0] ?? null) as FetalMovementInput | null;
+    const first = data.data?.logs?.[0];
+    return first == null ? null : fetalMovementSchema.parse(first);
   } catch (error) {
     if (getApiErrorStatus(error) === 404) return null;
     throw error;
@@ -284,73 +257,8 @@ export function useSaveFetalMovement() {
     },
     onSuccess: (_alerts, input) => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.fetalMovement(input.log_date) });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alerts() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alertSummary() });
-      // v1 logs feed the v2 Today card, day log and alert list (M7).
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.all() });
-    },
-  });
-}
-
-// ── Alerts ─────────────────────────────────────────────────────
-export async function fetchPregnancyAlerts(): Promise<{
-  alerts: PregnancyAlert[];
-  counts: AlertSummary['counts'];
-}> {
-  const { data } = await apiClient.get<ApiEnvelope<unknown>>('/pregnancy/alerts');
-  return alertsEnvelopeSchema.parse(data.data);
-}
-
-export function usePregnancyAlerts() {
-  return useQuery({
-    queryKey: pregnancyKeys.alerts(),
-    queryFn: fetchPregnancyAlerts,
-    enabled: isAuthenticated(),
-    staleTime: 60_000,
-    retry: false,
-  });
-}
-
-export async function fetchAlertSummary(): Promise<AlertSummary> {
-  const { data } = await apiClient.get<ApiEnvelope<unknown>>('/pregnancy/alerts/summary');
-  return alertSummarySchema.parse(data.data);
-}
-
-export function useAlertSummary() {
-  return useQuery({
-    queryKey: pregnancyKeys.alertSummary(),
-    queryFn: fetchAlertSummary,
-    enabled: isAuthenticated(),
-    staleTime: 60_000,
-    retry: false,
-  });
-}
-
-/** POST /pregnancy/alerts/{id}/read and /dismiss share this shape. */
-export function useAlertAction() {
-  const queryClient = useQueryClient();
-  return useMutation<void, unknown, { id: number; action: 'read' | 'dismiss' }>({
-    mutationFn: async ({ id, action }) => {
-      await apiClient.post(`/pregnancy/alerts/${id}/${action}`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alerts() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alertSummary() });
-      // v1 logs feed the v2 Today card, day log and alert list (M7).
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.all() });
-    },
-  });
-}
-
-export function useMarkAllAlertsRead() {
-  const queryClient = useQueryClient();
-  return useMutation<void, unknown, void>({
-    mutationFn: async () => {
-      await apiClient.post('/pregnancy/alerts/read-all');
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alerts() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alertSummary() });
+      // A save can raise an alert, which the server writes as an inbox row: refresh the inbox and the home bell.
+      invalidateAlertReaders(queryClient);
       // v1 logs feed the v2 Today card, day log and alert list (M7).
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.all() });
     },
@@ -363,21 +271,12 @@ export function useActivatePregnancy() {
   const queryClient = useQueryClient();
   return useMutation<PregnancyActivation, unknown, void>({
     mutationFn: async () => {
-      const { data } = await apiClient.post<ApiEnvelope<{
-        pregnancy_mode: boolean;
-        cycle_mode: boolean;
-        onboarding_required: boolean;
-      }>>('/pregnancy/activate');
-      const d = data.data!;
-      return {
-        pregnancyMode: d.pregnancy_mode,
-        cycleMode: d.cycle_mode,
-        onboardingRequired: d.onboarding_required,
-      };
+      const { data } = await apiClient.post<ApiEnvelope<unknown>>('/pregnancy/activate');
+      return pregnancyActivationSchema.parse(data.data);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ['message'] });
+      invalidateMessages(queryClient);
     },
   });
 }
@@ -407,7 +306,7 @@ export function useDeactivatePregnancy() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ['message'] });
+      invalidateMessages(queryClient);
     },
   });
 }
@@ -424,7 +323,7 @@ export function useUpdatePregnancyProfile() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ['message'] });
+      invalidateMessages(queryClient);
     },
   });
 }
@@ -450,7 +349,7 @@ export function useCompleteOnboarding() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ['message'] });
+      invalidateMessages(queryClient);
     },
   });
 }

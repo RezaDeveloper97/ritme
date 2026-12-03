@@ -24,15 +24,8 @@ import (
 	"github.com/ritme/backend-go/internal/postpartum/guide"
 	"github.com/ritme/backend-go/internal/pregnancy/labor"
 	"github.com/ritme/backend-go/internal/pregnancy/store"
-	"github.com/ritme/backend-go/internal/pregnancy/tools"
 	"github.com/ritme/backend-go/internal/vitals"
 )
-
-// ReducedKicks reports a kick session that ended without reaching tools.KickTarget within the counting window
-// (nbl_Log_Kick: «اگر در ۲ ساعت کمتر از ۱۰ حرکت حس کردی …»). The signal count uses the same rule in SQL.
-func ReducedKicks(kicks int, counted time.Duration) bool {
-	return kicks < tools.KickTarget && counted >= tools.KickWindowMinutes*time.Minute
-}
 
 // Scenario kinds.
 const (

@@ -20,13 +20,6 @@ SET calculation_version = calculation_version + 1,
     updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id);
 
--- name: GetCycleHistoryByStart :one
-SELECT * FROM `cycle_histories` WHERE user_id = ? AND period_start_date = ? LIMIT 1;
-
--- name: GetLatestCycleHistory :one
--- CycleHistory::where('user_id', $u)->orderBy('period_start_date', 'desc')->first().
-SELECT * FROM `cycle_histories` WHERE user_id = ? ORDER BY period_start_date DESC LIMIT 1;
-
 -- name: InsertCycleHistory :execlastid
 -- The bleeding-log bridge (engine v6, T-M9-28, DECISIONS.md I-02, D-124 / D-138): a period built from `flow` logs is
 -- actual data — source bleeding_log, confirmed (Laravel's CycleHistory::create wrote an unconfirmed user_logged row,
@@ -37,9 +30,6 @@ INSERT INTO `cycle_histories`
 VALUES
   (sqlc.arg(user_id), sqlc.arg(period_start_date), sqlc.narg(period_end_date), sqlc.narg(cycle_length),
    sqlc.narg(bleeding_length), 1, 'bleeding_log', sqlc.arg(now), sqlc.arg(now));
-
--- name: UpdateCycleHistoryEnd :exec
-UPDATE `cycle_histories` SET period_end_date = ?, bleeding_length = ?, updated_at = ? WHERE id = ?;
 
 -- name: GetCycleHistoryOnOrBefore :one
 -- B-N3-14b (D-55): the period that starts on or before a back-dated bleeding day (it may contain the day).
@@ -54,10 +44,6 @@ ORDER BY period_start_date DESC LIMIT 1;
 SELECT * FROM `cycle_histories` WHERE user_id = sqlc.arg(user_id) AND period_start_date > sqlc.arg(after_date)
   AND is_estimated = 0
 ORDER BY period_start_date ASC LIMIT 1;
-
--- name: UpdateCycleHistoryStart :exec
--- B-N3-14b (D-55): a bleeding day logged right before a period moves its start back.
-UPDATE `cycle_histories` SET period_start_date = ?, bleeding_length = ?, updated_at = ? WHERE id = ?;
 
 -- name: UpdateBleedingLogPeriod :exec
 -- T-M9-28 (I-02): the bridge rewrites only its own rows (source bleeding_log); a button row is never touched.

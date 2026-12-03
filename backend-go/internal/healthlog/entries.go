@@ -349,7 +349,7 @@ func (s *Service) DeleteDay(ctx context.Context, userID uint64, date civildate.D
 		if err != nil {
 			return fmt.Errorf("healthlog: find log: %w", err)
 		}
-		if err := t.q.DeleteDailyHealthLog(ctx, row.ID); err != nil {
+		if err := t.q.DeleteDailyHealthLog(ctx, store.DeleteDailyHealthLogParams{ID: row.ID, UserID: userID}); err != nil {
 			return fmt.Errorf("healthlog: delete: %w", err)
 		}
 		_, err = t.bridge(ctx, userID, bleedingChange{date: date, before: row.BleedingIntensity.String}, "", dbNow(now))

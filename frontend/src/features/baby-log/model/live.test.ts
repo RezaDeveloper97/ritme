@@ -70,9 +70,19 @@ describe('formatting', () => {
 
 describe('manual entries', () => {
   it('puts a sleep that crosses midnight on yesterday', () => {
-    expect(manualSleepRange('22:00', '06:00', '2026-09-23')).toEqual({ startedAt: '2026-09-22 22:00', endedAt: '2026-09-23 06:00' });
-    expect(manualSleepRange('10:00', '11:30', '2026-09-23')).toEqual({ startedAt: '2026-09-23 10:00', endedAt: '2026-09-23 11:30' });
-    expect(manualSleepRange('', '11:30', '2026-09-23')).toBeNull();
+    const now = { date: '2026-09-23', time: '12:00' };
+    expect(manualSleepRange('22:00', '06:00', now)).toEqual({ startedAt: '2026-09-22 22:00', endedAt: '2026-09-23 06:00' });
+    expect(manualSleepRange('10:00', '11:30', now)).toEqual({ startedAt: '2026-09-23 10:00', endedAt: '2026-09-23 11:30' });
+    expect(manualSleepRange('', '11:30', now)).toBeNull();
+  });
+
+  it('puts a sleep that ended later in the day than now on yesterday, never in the future', () => {
+    const now = { date: '2026-09-23', time: '01:30' };
+    expect(manualSleepRange('21:00', '23:00', now)).toEqual({ startedAt: '2026-09-22 21:00', endedAt: '2026-09-22 23:00' });
+    // Crossing midnight while ending yesterday: began the day before that.
+    expect(manualSleepRange('23:00', '01:45', now)).toEqual({ startedAt: '2026-09-21 23:00', endedAt: '2026-09-22 01:45' });
+    // Ending exactly now stays today.
+    expect(manualSleepRange('00:30', '01:30', now)).toEqual({ startedAt: '2026-09-23 00:30', endedAt: '2026-09-23 01:30' });
   });
 
   it('reads a feed time later than now as yesterday', () => {

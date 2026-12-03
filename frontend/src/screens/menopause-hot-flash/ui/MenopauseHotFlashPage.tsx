@@ -144,7 +144,7 @@ function HotFlashBody({ day, fetchedAt }: { day: MenopauseFlashDay; fetchedAt: n
     <>
       <section className="mhf-timer" aria-label={t('ring.label')}>
         {running ? (
-          <RunningRing key={`${running.id}-${fetchedAt}`} flash={running} disabled={busy} onToggle={toggle} />
+          <RunningRing key={`${running.id}-${fetchedAt}`} flash={running} fetchedAt={fetchedAt} disabled={busy} onToggle={toggle} />
         ) : (
           <IdleRing saved={saved} disabled={busy} onToggle={toggle} />
         )}
@@ -213,11 +213,23 @@ function RingFace({
   );
 }
 
-function RunningRing({ flash, disabled, onToggle }: { flash: MenopauseFlash; disabled: boolean; onToggle: () => void }) {
+function RunningRing({
+  flash,
+  fetchedAt,
+  disabled,
+  onToggle,
+}: {
+  flash: MenopauseFlash;
+  fetchedAt: number;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
   const t = useTranslations('menopause.hotFlash');
   const locale = useLocale() as Locale;
   const { elapsedMs } = useTimer({ running: true });
-  const seconds = flashElapsedSeconds(flash.elapsedS, elapsedMs);
+  // A cached answer (staleTime) is older than this mount: count the time since the fetch too.
+  const [sinceFetchMs] = useState(() => Math.max(0, Date.now() - fetchedAt));
+  const seconds = flashElapsedSeconds(flash.elapsedS, sinceFetchMs + elapsedMs);
   const time = isolate(formatNumber(formatClock(seconds * 1000), locale));
   return (
     <RingFace

@@ -37,8 +37,10 @@ func TestClassify(t *testing.T) {
 		{nil, r, StateUnknown},
 		{f(5), Range{}, StateUnknown},
 	}
+	b := borderlineOn(civildate.Date{}) // the production path with no stored registry version
 	for _, c := range cases {
-		assert.Equal(t, c.want, Classify(c.v, c.r), "%v %+v", c.v, c.r)
+		got, _ := classifyRange(c.v, c.r, b)
+		assert.Equal(t, c.want, got, "%v %+v", c.v, c.r)
 	}
 	assert.True(t, Attention(StateBorderlineLow))
 	assert.False(t, Attention(StateUnknown))

@@ -168,8 +168,9 @@ type loaderKey struct{}
 
 const localsLoader = "family.loader"
 
-// Request returns the loader memoised on the request (a fiber.Ctx) or a new one for any other context. A loader is
-// never shared across requests: its snapshots are as fresh as the request.
+// Request returns the loader memoised on the request (a fiber.Ctx, or a context from RequestContext / WithLoader) or a
+// new one for any other context — a bare c.Context() is such an other context. A loader is never shared across
+// requests: its snapshots are as fresh as the request.
 func Request(ctx context.Context, db store.DBTX, now func() time.Time) *Loader {
 	if c, ok := ctx.(fiber.Ctx); ok {
 		if l, ok := c.Locals(localsLoader).(*Loader); ok && l.db == db {
@@ -183,6 +184,12 @@ func Request(ctx context.Context, db store.DBTX, now func() time.Time) *Loader {
 		return l
 	}
 	return NewLoader(db, now)
+}
+
+// RequestContext returns c's plain context (c.Context(), which in Fiber v3 does not carry c's locals) with the
+// request's memoised loader on it, so services handed a context.Context share the request's snapshots (BE09-14).
+func RequestContext(c fiber.Ctx, db store.DBTX, now func() time.Time) context.Context {
+	return context.WithValue(c.Context(), loaderKey{}, Request(c, db, now))
 }
 
 // WithLoader returns ctx carrying a fresh loader (jobs, tests).

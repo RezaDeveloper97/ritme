@@ -165,10 +165,14 @@ func (s *Store) UpdateCategory(ctx context.Context, id uint64, in CategoryInput,
 	return err
 }
 
-// ErrInUse is returned when deleting a category that still has products.
-var ErrInUse = errors.New("shop: category has products")
+// ErrInUse is returned when deleting a category that still has products; ErrHasChildren when it still has
+// sub-categories (they would silently become root categories in bloom's strip, BE04-19).
+var (
+	ErrInUse       = errors.New("shop: category has products")
+	ErrHasChildren = errors.New("shop: category has sub-categories")
+)
 
-// DeleteCategory removes an empty category.
+// DeleteCategory removes an empty category: no products and no sub-categories.
 func (s *Store) DeleteCategory(ctx context.Context, id uint64) error {
 	var n int
 	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM shop_products WHERE category_id = ?", id).Scan(&n); err != nil {
@@ -176,6 +180,12 @@ func (s *Store) DeleteCategory(ctx context.Context, id uint64) error {
 	}
 	if n > 0 {
 		return ErrInUse
+	}
+	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM shop_categories WHERE parent_id = ?", id).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		return ErrHasChildren
 	}
 	res, err := s.db.ExecContext(ctx, "DELETE FROM shop_categories WHERE id = ?", id)
 	if err != nil {

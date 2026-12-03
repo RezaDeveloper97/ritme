@@ -205,27 +205,30 @@ func (s *Service) SetNote(ctx context.Context, userID uint64, note string, now t
 	return nil
 }
 
-// NextStep stores the chosen next step on the newest loss and switches the life-stage mode: ttc → ttc, cycle and
-// nothing → cycle (with nothing, only the medical follow-up reminders remain).
+// NextStep switches the life-stage mode for the chosen next step (ttc → ttc, cycle and nothing → cycle; with
+// nothing, only the medical follow-up reminders remain) and then stores the choice on the newest loss. The mode goes
+// first: a failed switch leaves no next step saved, so the choice is never recorded without its mode.
 func (s *Service) NextStep(ctx context.Context, u *auth.User, choice string, now time.Time) error {
 	q := store.New(s.db)
 	cur, err := latest(ctx, q, u.ID)
 	if err != nil {
 		return err
 	}
+	mode := enums.LifeModeCycle
+	if choice == NextTTC {
+		mode = enums.LifeModeTTC
+	}
+	if s.modes != nil {
+		if err := s.modes.SwitchLifeMode(ctx, u, mode, now); err != nil {
+			return err
+		}
+	}
 	if err := q.SetLossNextStep(ctx, store.SetLossNextStepParams{
 		NextStep: sql.NullString{String: choice, Valid: true}, Now: nt(now), ID: cur.ID, UserID: u.ID,
 	}); err != nil {
 		return fmt.Errorf("loss: next step: %w", err)
 	}
-	mode := enums.LifeModeCycle
-	if choice == NextTTC {
-		mode = enums.LifeModeTTC
-	}
-	if s.modes == nil {
-		return nil
-	}
-	return s.modes.SwitchLifeMode(ctx, u, mode, now)
+	return nil
 }
 
 // DeleteNote erases the newest loss's private note (works even while notes are switched off: nothing is decrypted).

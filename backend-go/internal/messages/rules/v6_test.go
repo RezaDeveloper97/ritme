@@ -203,8 +203,6 @@ func TestBandsAndApproval_V6Kinds(t *testing.T) {
 	assert.Equal(t, []int{1, 99}, []int{lo, hi})
 	assert.True(t, rules.NeedsMedicalApproval(rules.LevelInfo, rules.KindContent))
 	assert.False(t, rules.NeedsMedicalApproval(rules.LevelInfo, rules.KindMarketing))
-	assert.Equal(t, rules.KindClinical, rules.KindOfPriority(300))
-	assert.Equal(t, rules.KindProduct, rules.KindOfPriority(30))
 }
 
 // A row with only the pre-v6 columns loads with the same caps, variants, schedule and hours as before.

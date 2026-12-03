@@ -287,22 +287,6 @@ func scanBooking(s scanner, b *Booking) error {
 	return nil
 }
 
-// CreateBooking stores a request in status requested and returns it.
-func (s *Store) CreateBooking(ctx context.Context, userID uint64, in NewBooking, now time.Time) (Booking, error) {
-	res, err := s.db.ExecContext(ctx, `INSERT INTO city_service_bookings
-		(user_id, listing_id, contact_name, contact_phone, preferred_date, child_age_range, note, status, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, 'requested', ?, ?)`,
-		userID, in.ListingID, in.ContactName, in.ContactPhone, in.PreferredDate, in.ChildAgeRange, in.Note, now, now)
-	if err != nil {
-		return Booking{}, fmt.Errorf("cityservices: create booking: %w", err)
-	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		return Booking{}, err
-	}
-	return s.UserBooking(ctx, userID, uint64(id)) //nolint:gosec // G115: auto-increment ids are positive
-}
-
 // UserBookings lists the user's own bookings, newest first.
 func (s *Store) UserBookings(ctx context.Context, userID uint64) ([]Booking, error) {
 	return s.bookings(ctx, " WHERE b.user_id = ? ORDER BY b.created_at DESC, b.id DESC LIMIT ?", userID, maxBookingsShown)

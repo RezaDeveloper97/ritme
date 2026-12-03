@@ -13,6 +13,7 @@ import (
 
 	"github.com/ritme/backend-go/internal/catalog"
 	"github.com/ritme/backend-go/internal/telemed"
+	"github.com/ritme/backend-go/internal/telemed/store"
 )
 
 // B-N7-03b: booking security fixes.
@@ -120,7 +121,8 @@ func TestBookingSec_RefundOutboxOnce(t *testing.T) {
 	r := be.do(t, http.MethodPost, fmt.Sprintf("/api/v1/telemed/bookings/%d/cancel", bid), tok, "fa", nil)
 	require.Equal(t, http.StatusOK, r.status, r.body)
 	assert.Equal(t, "refund_pending", r.obj("booking")["payment_status"])
-	rows, err := be.bk.RefundPending(context.Background(), 20, 0)
+	rows, err := store.New(be.DB).ListAdminBookings(context.Background(), store.ListAdminBookingsParams{
+		PaymentStatus: telemed.PaymentRefundPending, Pattern: "%", Limit: 20}) // the admin refund list
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	assert.Equal(t, bid, rows[0].ID)

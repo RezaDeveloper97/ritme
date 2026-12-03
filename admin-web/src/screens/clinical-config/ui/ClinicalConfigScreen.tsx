@@ -42,7 +42,7 @@ import { RowsEditor } from './RowsEditor';
 export function ClinicalConfigScreen() {
   const t = useTranslations('clinicalConfig');
   const query = useClinicalConfig();
-  const canPropose = useCan('config', 'manage');
+  const canPropose = useCan('thresholds', 'manage');
   const [group, setGroup] = useState<ConfigGroup | ''>('');
   const [proposing, setProposing] = useState<string | null>(null);
 

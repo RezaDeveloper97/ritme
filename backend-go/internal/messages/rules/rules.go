@@ -1,7 +1,7 @@
 // Package rules is the rule engine of smart messages v2 (bloom B-N9-05, D-86): a message rule has a user level, a
 // priority band, A/B variants, AND/OR condition groups with exceptions, caps, cooldown, hours, a start/end window and
 // an audience share. The package is pure: facts and event history come in through Facts and History, so the same
-// Select runs for a user's request, an admin preview and the conflict check.
+// gates run for a user's request, an admin preview and the conflict check.
 package rules
 
 import (
@@ -62,16 +62,6 @@ func Band(kind string) (lo, hi int) {
 		return 100, 799
 	}
 	return 1, 99
-}
-
-// KindOfPriority is the kind a priority falls in ("" when out of range).
-func KindOfPriority(p int) string {
-	for _, k := range Kinds {
-		if lo, hi := Band(k); p >= lo && p <= hi {
-			return k
-		}
-	}
-	return ""
 }
 
 // NeedsMedicalApproval reports whether a rule must be approved by the medical advisor before it is served.
@@ -231,60 +221,10 @@ type History interface {
 	Last(rule uint64, event string) (time.Time, bool, error)
 }
 
-// Prefetcher is a History that can read every candidate's history in one go (DBHistory: one grouped query instead
-// of two probes per rule). Select calls it once with the rules whose cooldown or cap it may check and the three cap
-// windows of this request (day, week, cycle).
-type Prefetcher interface {
-	Prefetch(rules []uint64, windows [3]time.Time) (History, error)
-}
-
-// Windows are the cap-window starts Eligible asks Count about: now − 1 day, − 7 days, − the cycle length.
-func Windows(now time.Time, facts Facts) [3]time.Time {
-	return [3]time.Time{now.Add(-capWindow("day", facts)), now.Add(-capWindow("week", facts)), now.Add(-capWindow("cycle", facts))}
-}
-
 // Choice is the engine's answer.
 type Choice struct {
 	Rule    *Rule
 	Variant string
-}
-
-// Select picks the message for a placement: the highest priority eligible rule (safety first; ties by lowest id).
-// now is the request time; the hour window and the dates read it in Tehran.
-func Select(all []Rule, facts Facts, userID uint64, now time.Time, h History) (*Choice, error) {
-	cands := slices.Clone(all)
-	slices.SortStableFunc(cands, func(a, b Rule) int {
-		if a.Priority != b.Priority {
-			return b.Priority - a.Priority
-		}
-		return int(a.ID) - int(b.ID) //nolint:gosec // ids are small
-	})
-	if p, ok := h.(Prefetcher); ok {
-		var ids []uint64
-		for i := range cands {
-			if r := &cands[i]; r.Served() && !r.Unlimited() && (r.CooldownDays > 0 || len(r.EffectiveCaps()) > 0) {
-				ids = append(ids, r.ID)
-			}
-		}
-		if len(ids) > 0 {
-			ph, err := p.Prefetch(ids, Windows(now, facts))
-			if err != nil {
-				return nil, err
-			}
-			h = ph
-		}
-	}
-	for i := range cands {
-		r := &cands[i]
-		ok, err := Eligible(r, facts, userID, now, h)
-		if err != nil {
-			return nil, err
-		}
-		if ok {
-			return &Choice{Rule: r, Variant: r.Assign(userID)}, nil
-		}
-	}
-	return nil, nil
 }
 
 // Eligible runs every gate of one rule: served, window, hours, audience, conditions, exceptions, cooldown, caps.

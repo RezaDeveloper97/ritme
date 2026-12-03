@@ -73,7 +73,7 @@ function PlanForm({ id, row, nextSort }: { id: number | null; row: Plan | null; 
         duration_months: monthsN,
         price_rials: priceRials,
         monthly_display_rials: tomanToRials(monthly),
-        ai_credits: toIntOrNull(aiCredits) ?? 0,
+        ai_credits: toIntOrNull(aiCredits),
         sort_order: toIntOrNull(sortOrder),
         is_highlighted: highlighted,
         is_active: active,

@@ -3216,3 +3216,20 @@ Nothing needed fixing.
 - 3 unit + 4 integration tests (attacker net A vs owner net B, global ceilings at cap−1/cap), mutation-checked.
 - Open: effective only where the real client IP arrives (T-M12-02 deploy; prod T-M12-09); carrier NAT shares a /32;
   30 global sends/day is still reachable by a 3-network attacker (raise the env if it happens — guesses stay bounded).
+
+## M13 — code-quality pass 2026-12 (T-M13-01…31)
+- Audit: 429 rows in `docs/quality-2026-12/findings.md` (High 11, Medium 105, Low 313). Outcome: 278 fixed, 110 need
+  the user's decision (`docs/quality-2026-12/decisions.md`), 35 deferred, 6 rejected. Per-row result is in the
+  `Resolution` column.
+- No migrations, no env changes except pass-through `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` for the Go container in
+  the compose files and `.env*.example` (BE13-3). 42 dead sqlc queries removed, 110 dead i18n keys per locale removed,
+  backend translation seed synced, `internal/i18n` bundle golden re-recorded.
+- Behaviour changes worth a look before deploy: AI timeout is 503 `ai_failed` + `Retry-After` (BE06-21); `voice_log`
+  is available only when `voice_stt` is on (BE06-10); the feed omits `alert_id` instead of sending 0 (BE02-5);
+  alert dismiss answers 409 `ack_required` on a state conflict (BE02-6); city-service reschedule answers 422
+  `slot_taken` (BE11-2); a shop category with sub-categories cannot be deleted (BE04-19);
+  `frontend/scripts/copy-fa/check.mjs` now accepts a key removed from both fa and en.
+- Integration tests run 2026-12-03: T-M13-30 packages green; full suite 180 ok, 6 red that are also red on HEAD
+  (findings.md § Outcome); all 25 M13 tasks done.
+- Open: `care/native.go` (user WIP) should call `noticeMessageIn` (BE10-15);
+  v1 onboarding removal needs the WIP `layout.tsx` (FE19-5); nothing committed, nothing deployed.

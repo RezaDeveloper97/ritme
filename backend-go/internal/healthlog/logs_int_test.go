@@ -372,6 +372,9 @@ func TestLogs_Validation(t *testing.T) {
 
 	r = e.do(t, "GET", "/api/v1/logs/days?from=2025-01-01&to=2026-09-01", tok, "en", "")
 	assert.Equal(t, 422, r.status, "range over 366 days")
+	r = e.do(t, "GET", "/api/v1/logs/days?from=2026-01-01&to=2027-01-02", tok, "en", "")
+	assert.Equal(t, 422, r.status, "367 days inclusive (BE07-15)")
+	assert.Equal(t, 200, e.do(t, "GET", "/api/v1/logs/days?from=2026-01-01&to=2027-01-01", tok, "en", "").status, "366 days inclusive")
 	r = e.do(t, "GET", "/api/v1/logs/days?from=2026-09-10&to=2026-09-01", tok, "en", "")
 	assert.Equal(t, 422, r.status)
 	r = e.do(t, "GET", "/api/v1/logs/days", tok, "en", "")

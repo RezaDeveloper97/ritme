@@ -29,7 +29,6 @@ q.Dispatch(ctx, "x", payload)                                    // now
 q.DispatchWith(ctx, "x", payload, queue.Unique(time.Hour))       // dropped (ErrDuplicate) while a twin is locked
 q.DispatchWith(ctx, "x", payload, queue.TaskID("x:2026-10-21"))  // natural-key id (ErrDuplicate while it exists)
 q.DispatchIn(ctx, 10*time.Minute, "x", payload)                  // not before now+10m
-q.DispatchAt(ctx, at, "x", payload)                              // not before at
 
 q.Scheduler().Register("0 3 * * *", "x", payload, queue.Unique(time.Hour), queue.RunAtStart())
 q.RegisterPeriodic(job, handler, "*/10 * * * *", opts...)        // Register + Scheduler().Register with payload {}
@@ -43,7 +42,7 @@ q.RegisterPeriodic(job, handler, "*/10 * * * *", opts...)        // Register + S
   takes over within the TTL when the leader dies. The task runs on whichever worker picks it up.
 - **`RunAtStart`** fires the entry once when a process becomes leader (the old tickers ran at start-up), deduped by
   the entry's `Unique` ttl (1 min without one).
-- **`QUEUE_CONNECTION=sync`** (tests, contract stack, local dev): Dispatch/DispatchIn/DispatchAt run the handler
+- **`QUEUE_CONNECTION=sync`** (tests, contract stack, local dev): Dispatch/DispatchIn run the handler
   inline, now, once; `Unique`/`TaskID` are ignored; the scheduler fires entries from an in-process cron (no leader
   key). Without a cache (unit tests) the queue is always sync. On a router that is not the `*fiber.App`, `auth.Jobs`
   returns a never-started queue: nothing is scheduled.

@@ -461,6 +461,7 @@ function MedForm({ med }: { med?: IvfMed }) {
         <TimeSheet
           title={picker.title}
           value={picker.index === 'trigger' ? draft.triggerTime : (draft.times[picker.index] ?? '08:00')}
+          takenTimes={picker.index === 'trigger' ? [] : draft.times.filter((_, i) => i !== picker.index)}
           onClose={() => setPicker(null)}
           onPick={(clock) => {
             const index = picker.index;

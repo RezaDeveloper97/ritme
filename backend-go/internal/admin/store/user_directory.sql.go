@@ -9,7 +9,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"strings"
 	"time"
 
 	"github.com/ritme/backend-go/db"
@@ -574,55 +573,6 @@ func (q *Queries) ListAdminSegments(ctx context.Context) ([]AdminSegment, error)
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listAdminUserActivityByIDs = `-- name: ListAdminUserActivityByIDs :many
-SELECT user_id, last_activity_at, log_days_30, log_days_recent14, log_days_prior14, churn, mode, plan, data_quality, main_warning, updated_on FROM ` + "`" + `admin_user_activity` + "`" + ` WHERE ` + "`" + `user_id` + "`" + ` IN (/*SLICE:user_ids*/?)
-`
-
-func (q *Queries) ListAdminUserActivityByIDs(ctx context.Context, userIds []uint64) ([]AdminUserActivity, error) {
-	query := listAdminUserActivityByIDs
-	var queryParams []interface{}
-	if len(userIds) > 0 {
-		for _, v := range userIds {
-			queryParams = append(queryParams, v)
-		}
-		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
-	} else {
-		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
-	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []AdminUserActivity{}
-	for rows.Next() {
-		var i AdminUserActivity
-		if err := rows.Scan(
-			&i.UserID,
-			&i.LastActivityAt,
-			&i.LogDays30,
-			&i.LogDaysRecent14,
-			&i.LogDaysPrior14,
-			&i.Churn,
-			&i.Mode,
-			&i.Plan,
-			&i.DataQuality,
-			&i.MainWarning,
-			&i.UpdatedOn,
 		); err != nil {
 			return nil, err
 		}

@@ -123,8 +123,8 @@ func (h *LogHandlers) Days(c fiber.Ctx) error {
 	if err1 != nil || err2 != nil {
 		return fieldFail(c, "from", "validation.date_format", map[string]string{"format": "Y-m-d"})
 	}
-	if from.DiffDays(to) > MaxRangeDays || to.DiffDays(from) > MaxRangeDays {
-		return fieldFail(c, "to", "validation.before_or_equal", map[string]string{"date": from.AddDays(MaxRangeDays).String()})
+	if from.DiffDays(to)+1 > MaxRangeDays { // inclusive span; after_or_equal already orders from ≤ to (BE07-15)
+		return fieldFail(c, "to", "validation.before_or_equal", map[string]string{"date": from.AddDays(MaxRangeDays - 1).String()})
 	}
 	days, err := h.svc.Range(c.Context(), userID, from, to)
 	if err != nil {

@@ -36,6 +36,12 @@ func (h *Handlers) now(c fiber.Ctx) time.Time {
 	return clock.FromContext(c, h.clock).Now().In(civildate.Tehran).Truncate(time.Second)
 }
 
+// dayOf is now's calendar day on the user's clock (civildate.Zone, Asia/Tehran without one): the board's today, its
+// groups and every task's overdue flag, the same day the suggestion uses (BE10-6).
+func dayOf(c fiber.Ctx, now time.Time) civildate.Date {
+	return civildate.FromTime(now.In(civildate.Zone(c)))
+}
+
 // localToday is the user-local day (engine v6 §2.3) the cycle suggestion is computed for.
 func (h *Handlers) localToday(c fiber.Ctx) civildate.Date {
 	return civildate.LocalToday(c, clock.FromContext(c, h.clock))
@@ -80,12 +86,12 @@ func (h *Handlers) Board(c fiber.Ctx) error {
 		return err
 	}
 	now, locale := h.now(c), i18n.Locale(c)
-	today := civildate.InTehran(now)
+	today := dayOf(c, now)
 	tasks, prefs, err := h.svc.Board(c, userID, today)
 	if err != nil {
 		return err
 	}
-	b := BuildBoard(tasks, today)
+	b := BuildBoard(tasks, today, civildate.Zone(c))
 	suggestion, err := h.suggestionJSON(c, userID, h.localToday(c), locale)
 	if err != nil {
 		return err
@@ -132,7 +138,7 @@ func (h *Handlers) Store(c fiber.Ctx) error {
 	if err != nil {
 		return fail(err, locale)
 	}
-	return httpx.Created(c, jsonx.Obj("task", TaskJSON(t, civildate.InTehran(now))), T("messages.saved", locale))
+	return httpx.Created(c, jsonx.Obj("task", TaskJSON(t, dayOf(c, now))), T("messages.saved", locale))
 }
 
 // Show is GET /todo/tasks/{id}: the task with its list items (Todo_List).
@@ -154,7 +160,7 @@ func (h *Handlers) Show(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return httpx.OK(c, jsonx.Obj("task", TaskJSON(t, civildate.InTehran(now)), "items", ItemsJSON(items)))
+	return httpx.OK(c, jsonx.Obj("task", TaskJSON(t, dayOf(c, now)), "items", ItemsJSON(items)))
 }
 
 // Update is PUT /todo/tasks/{id}: a partial update (missing fields keep their value); `done` ticks / unticks.
@@ -180,7 +186,7 @@ func (h *Handlers) Update(c fiber.Ctx) error {
 	if err != nil {
 		return fail(err, locale)
 	}
-	return httpx.OK(c, jsonx.Obj("task", TaskJSON(t, civildate.InTehran(now))), T("messages.updated", locale))
+	return httpx.OK(c, jsonx.Obj("task", TaskJSON(t, dayOf(c, now))), T("messages.updated", locale))
 }
 
 // Destroy is DELETE /todo/tasks/{id} (its items go with it).
@@ -231,7 +237,7 @@ func (h *Handlers) itemBody(c fiber.Ctx, userID uint64, it Item, now time.Time, 
 	if err != nil {
 		return fail(err, locale)
 	}
-	body := jsonx.Obj("item", ItemJSON(it), "task", TaskJSON(t, civildate.InTehran(now)))
+	body := jsonx.Obj("item", ItemJSON(it), "task", TaskJSON(t, dayOf(c, now)))
 	if status == fiber.StatusCreated {
 		return httpx.Created(c, body, T(msg, locale))
 	}
@@ -291,7 +297,7 @@ func (h *Handlers) DestroyItem(c fiber.Ctx) error {
 	if err != nil {
 		return fail(err, locale)
 	}
-	return httpx.OK(c, jsonx.Obj("task", TaskJSON(t, civildate.InTehran(now))), T("messages.deleted", locale))
+	return httpx.OK(c, jsonx.Obj("task", TaskJSON(t, dayOf(c, now))), T("messages.deleted", locale))
 }
 
 // currentSuggestion is the suggestion of the {key} path parameter when it is the one due today, else 404.

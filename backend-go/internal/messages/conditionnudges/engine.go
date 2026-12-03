@@ -102,16 +102,6 @@ type Result struct {
 	Nudges   []Nudge
 }
 
-// Evaluate runs the rules for userID on today; locale picks the texts. The inbox clock is now when today is the
-// Tehran day of now, else noon of today.
-func (e *Engine) Evaluate(ctx context.Context, userID uint64, today civildate.Date, locale string) (Result, error) {
-	now := time.Now().In(civildate.Tehran)
-	if civildate.FromTime(now) != today {
-		now = today.TehranMidnight().Add(12 * time.Hour)
-	}
-	return e.EvaluateAt(ctx, userID, now, locale)
-}
-
 // EvaluateAt runs the cond.* rules for userID at now (user-local; its day is the target day) through her alerts inbox
 // — a new match opens a row, a new qualifying day merges into it, an ended pattern resolves it — and resolves the
 // texts of the nudges; locale picks the texts.

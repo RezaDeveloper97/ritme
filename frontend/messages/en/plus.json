@@ -217,8 +217,7 @@
   },
   "gate": {
     "label": "Plus",
-    "lockedText": "This opens with Ritme Plus",
-    "exhausted": "This month's allowance is used up; it renews on {date}."
+    "lockedText": "This opens with Ritme Plus"
   },
   "limits": {
     "range": {

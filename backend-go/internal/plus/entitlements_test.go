@@ -120,15 +120,7 @@ func TestResolve_Table(t *testing.T) {
 		got := want{allowed: e.Allowed, unlimited: e.Unlimited, fairUse: e.FairUse, limit: e.Limit, remaining: e.Remaining}
 		assert.Equal(t, tc.want, got, "%s %s used=%d", tc.def.Key, tc.tier, tc.used)
 		assert.Equal(t, tc.used, e.Used)
-		assert.Equal(t, tc.want.fairUse && !tc.want.allowed, e.AtFairUseCap(), "%s %s used=%d", tc.def.Key, tc.tier, tc.used)
 	}
-}
-
-func TestQuota_Cap(t *testing.T) {
-	assert.Equal(t, 10, Quota{Enabled: true, Limit: 10}.Cap())
-	assert.Equal(t, 300, Quota{Enabled: true, FairUse: 300}.Cap())
-	assert.Zero(t, unlimited.Cap())
-	assert.Zero(t, locked.Cap())
 }
 
 func TestResolveAll_UsesTheGivenDefinitions(t *testing.T) {

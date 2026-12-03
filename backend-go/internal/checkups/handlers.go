@@ -416,6 +416,8 @@ func (h *Handlers) UpdateRecord(c fiber.Ctx) error {
 		if kinds := engine.TestKindsOf(t.Key.String, civildate.InTehran(now)); !t.UserID.Valid && len(kinds) > 0 {
 			tk.kinds = kinds
 		}
+	} else if httpx.StatusOf(err) != fiber.StatusNotFound { // only "switched off" (404) falls back (BE07-9)
+		return err
 	} else if f := stringList(storedRecord(rec), "findings"); f != nil {
 		keys = f
 	}

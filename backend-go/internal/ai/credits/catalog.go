@@ -100,6 +100,27 @@ func (c *Catalog) load(ctx context.Context) (snapshot, error) {
 	return s, nil
 }
 
+// Runnable is the slot of key and whether it can run: it and every internal slot it calls into (ai.UsesOf) are
+// switched on and — while calls leave the server (external) — have a model. The in-process fake answers for every
+// slot, so a model-less slot still runs while external is false. A slot without a row is the zero Feature, not runnable.
+func (c *Catalog) Runnable(ctx context.Context, key ai.Feature, external bool) (Feature, bool, error) {
+	s, err := c.cache.Get(ctx)
+	if err != nil {
+		return Feature{}, false, err
+	}
+	return s.byKey[key], runnable(s.byKey, key, external), nil
+}
+
+func runnable(byKey map[ai.Feature]Feature, key ai.Feature, external bool) bool {
+	for _, k := range append([]ai.Feature{key}, ai.UsesOf(key)...) {
+		f, ok := byKey[k]
+		if !ok || !f.Active || (external && len(f.Models) == 0) {
+			return false
+		}
+	}
+	return true
+}
+
 // Features are the slots in display order.
 func (c *Catalog) Features(ctx context.Context) ([]Feature, error) {
 	s, err := c.cache.Get(ctx)

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/ritme/backend-go/internal/care"
+	"github.com/ritme/backend-go/internal/checkups/engine"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
@@ -44,11 +45,6 @@ type Spec struct {
 	Topic string
 }
 
-// addMonths moves d by n calendar months (Go normalisation: 31 Jan + 1 month = 3 Mar).
-func addMonths(d civildate.Date, months int) civildate.Date {
-	return civildate.FromTime(time.Date(d.Year, d.Month+time.Month(months), d.Day, 0, 0, 0, 0, time.UTC))
-}
-
 // Plan is the reminders a saved method wants as of today, in display order.
 func Plan(m Method, today civildate.Date) []Spec {
 	var out []Spec
@@ -65,7 +61,7 @@ func Plan(m Method, today civildate.Date) []Spec {
 		if m.InsertedOn.IsZero() {
 			return nil
 		}
-		out = append(out, Spec{Kind: KindIUDStringCheck, Type: TypeCustom, Due: addMonths(m.InsertedOn, 1), Monthly: true})
+		out = append(out, Spec{Kind: KindIUDStringCheck, Type: TypeCustom, Due: engine.AddMonths(m.InsertedOn, 1), Monthly: true})
 		if !m.FollowupDone {
 			out = append(out, Spec{Kind: KindIUDFollowup, Type: TypeAppointment, Due: m.FollowupOn(), Topic: "checkup"})
 		}

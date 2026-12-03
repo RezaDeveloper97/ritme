@@ -11,6 +11,7 @@ import {
   daysInCalendarMonth,
   type DateParts,
   formatNumber,
+  fromApiDate,
   toApiDate,
   today,
   toParts,
@@ -203,11 +204,11 @@ function QuickEditForm({
   );
   const [birth, setBirth] = useState<DateParts>(() =>
     values.birthday
-      ? toParts(new Date(values.birthday), loc)
+      ? toParts(fromApiDate(values.birthday), loc)
       : { year: now.year - 25, month: 1, day: 1 },
   );
   const [lastPeriod, setLastPeriod] = useState<DateParts>(() =>
-    values.lastPeriodStart ? toParts(new Date(values.lastPeriodStart), loc) : now,
+    values.lastPeriodStart ? toParts(fromApiDate(values.lastPeriodStart), loc) : now,
   );
   const [weight, setWeight] = useState(() => clamp(values.weight ?? 60, WEIGHT_MIN, WEIGHT_MAX));
   const [height, setHeight] = useState(() => clamp(values.height ?? 165, HEIGHT_MIN, HEIGHT_MAX));

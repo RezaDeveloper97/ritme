@@ -68,6 +68,22 @@ func TestResolveItem_States(t *testing.T) {
 	assert.Equal(t, StateBooked, st.State)
 }
 
+// BE05-3: a visit from an earlier pregnancy (dated before this one's start) does not mark the item done/booked.
+func TestResolveItem_IgnoresVisitsBeforePregnancyStart(t *testing.T) {
+	d := dating(t, lmp("2026-07-01"), "2026-09-23") // start 2026-07-01
+	old := []Visit{visit(1, "2025-10-01", "nt", "done"), visit(2, "2026-06-30", "nt", "")}
+	st := ResolveItem(11, 14, "nt", old, d)
+	assert.Equal(t, StateToBook, st.State)
+	assert.Nil(t, st.Visit)
+	require.NotNil(t, st.Suggested)
+	assert.Equal(t, "2026-09-23", st.Suggested.String())
+
+	// Boundary: a visit on the start day itself belongs to this pregnancy.
+	st = ResolveItem(11, 14, "nt", append(old, visit(3, "2026-07-01", "nt", "done")), d)
+	assert.Equal(t, StateDone, st.State)
+	assert.EqualValues(t, 3, st.Visit.ID)
+}
+
 func TestResolveItem_WindowFollowsDating(t *testing.T) {
 	// LMP says 12w0d on 2026-09-23; the ultrasound says 10w2d → the window moves ~12 days later.
 	a := ResolveItem(11, 14, "nt", nil, dating(t, lmp("2026-07-01"), "2026-09-23"))

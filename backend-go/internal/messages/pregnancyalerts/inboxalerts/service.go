@@ -192,7 +192,8 @@ func (s *source) read(ctx context.Context) error {
 	}
 	ex, err := s.q.GetV2TodayExtras(ctx, pstore.GetV2TodayExtrasParams{UserID: s.userID,
 		AlertsSince: sql.NullTime{Time: s.now, Valid: true}, Now: sql.NullTime{Time: s.now.In(civildate.Tehran), Valid: true},
-		CurrentWeek: uint8(min(max(d.CurrentWeek(), 0), 255))}) //nolint:gosec // 1..42
+		CurrentWeek:    uint8(min(max(d.CurrentWeek(), 0), 255)), //nolint:gosec // 1..42
+		PregnancyStart: sql.NullTime{Time: today.AddDays(-d.TotalDays).TehranMidnight(), Valid: true}})
 	var me *mysql.MySQLError
 	switch {
 	case errors.Is(err, sql.ErrNoRows):

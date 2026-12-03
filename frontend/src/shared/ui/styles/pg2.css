@@ -80,11 +80,6 @@
 
 .pg2-check.is-on { background: var(--brand-fill); border-color: var(--brand-fill); color: var(--on-brand); }
 
-.pg2-hero {
-  background: linear-gradient(to bottom, var(--preg-hero-start), var(--preg-hero-end));
-  color: var(--on-accent); border-radius: 0 0 32px 32px; padding: 14px 16px 18px;
-}
-
 .pg2-hero-pill {
   display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px;
   font-size: 13px; font-weight: 800; background: color-mix(in srgb, var(--on-accent) 16%, transparent);
@@ -115,31 +110,13 @@
 
 .pg2-day:focus-visible { outline: none; box-shadow: var(--ring); }
 
-.pg2-age { font-size: 30px; line-height: 1.35; font-weight: 900; white-space: nowrap; }
-
 .pg2-illu { display: block; flex-shrink: 0; }
-
-.pg2-illu-disc { fill: var(--surface-2); }
 
 .pg2-illu-ring { fill: none; stroke: var(--field-border); }
 
 .pg2-illu-ring-pk { fill: none; stroke: var(--preg-illu-ring); }
 
-.pg2-illu-plate { fill: var(--surface); }
-
-.pg2-illu-body { fill: var(--pink-soft); }
-
 .pg2-illu-halo { fill: var(--pink-soft); opacity: .55; }
-
-.pg2-illu-baby { fill: var(--blush); }
-
-.pg2-illu-head { fill: var(--pink); }
-
-.pg2-illu-shine { fill: var(--on-accent); }
-
-.pg2-illu-arc { fill: none; stroke: var(--brand); }
-
-.pg2-illu-spark { fill: var(--brand); }
 
 .pg2-illu-leaf { fill: var(--green); }
 
@@ -147,10 +124,7 @@
 
 .pg2-illu-gloss { fill: var(--on-accent); opacity: .55; }
 
-.pg2-illu.on-hero .pg2-illu-plate,
 .pg2-illu.on-hero .pg2-illu-halo { fill: var(--on-accent); opacity: .12; }
-
-.pg2-illu.on-hero .pg2-illu-body { fill: color-mix(in srgb, var(--pink) 28%, var(--on-accent)); }
 
 .pg2-illu.on-hero .pg2-illu-ring-pk { stroke: var(--on-accent); opacity: .8; }
 

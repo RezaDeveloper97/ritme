@@ -88,6 +88,8 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
       if (state.step !== 'questions') return state;
       return { step: 'submitting', page: state.page, answers: state.answers };
     case 'success':
+      // A late response after 'restart' must not overwrite the fresh questionnaire.
+      if (state.step !== 'submitting') return state;
       // The answers are dropped here: from now on only totals and the message exist.
       return isUrgent(event.result)
         ? { step: 'safety', safety: event.result.safety, saved: true, answers: null }

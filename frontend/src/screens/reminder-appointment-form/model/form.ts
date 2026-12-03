@@ -55,7 +55,7 @@ export function prefillFromHandoff(data: Readonly<Record<string, string>> | null
 }
 
 /** Local `YYYY-MM-DD` of a Date. */
-export function isoDay(d: Date): string {
+function isoDay(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 

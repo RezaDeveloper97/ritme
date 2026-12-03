@@ -137,7 +137,9 @@ func fanOut(slot string, winners []rules.Choice, texts []rules.Variant, open []O
 			continue
 		}
 		add, addTexts = append(add, ch), append(addTexts, v)
-		ids[o.Rule.ID] = o.ID
+		if o.ID != 0 { // a row whose insert lost to a concurrent request has no id here: no alert_id rather than 0
+			ids[o.Rule.ID] = o.ID
+		}
 	}
 	if len(add) == 0 {
 		return winners, texts, nil

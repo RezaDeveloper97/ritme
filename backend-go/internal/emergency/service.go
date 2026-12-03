@@ -23,6 +23,7 @@ import (
 	"github.com/ritme/backend-go/internal/pregnancy"
 	"github.com/ritme/backend-go/internal/pregnancy/calc"
 	pregstore "github.com/ritme/backend-go/internal/pregnancy/store"
+	pregv2 "github.com/ritme/backend-go/internal/pregnancy/v2"
 )
 
 // ErrNotFound: an unknown, malformed or disabled public token.
@@ -222,7 +223,17 @@ func (s *Service) pregnancy(ctx context.Context, userID uint64, today civildate.
 	if p == nil || !p.PregnancyMode {
 		return nil, nil
 	}
-	return jsonx.Obj("week", calc.New(p, locale, today).CurrentWeek()), nil
+	return jsonx.Obj("week", pregnancyWeek(p, today, locale)), nil
+}
+
+// pregnancyWeek is the week the Go-only screens show (v2 dating, clamped to 42 like Today, the alert engine and
+// analysis; audit 2026-12 BE05-13). calc.CurrentWeek (Laravel's 1..40) stays only for the v1 contract and for an
+// undated profile (week 1).
+func pregnancyWeek(p *pregstore.PregnancyProfile, today civildate.Date, locale string) int {
+	if d, ok := pregv2.Resolve(p, today); ok {
+		return d.CurrentWeek()
+	}
+	return calc.New(p, locale, today).CurrentWeek()
 }
 
 // OwnerJSON is the owner's GET /health-record/emergency-card body.

@@ -204,7 +204,7 @@ func (s *Service) SyncRows(ctx context.Context, comp *compiled.Compiled, userID 
 	if p.Missing > 0 {
 		missingEvidence.Add(float64(p.Missing))
 	}
-	if err := s.apply(ctx, userID, p, now); err != nil {
+	if err := s.apply(ctx, userID, &p, now); err != nil {
 		return nil, err
 	}
 	return p.Open, nil
@@ -389,19 +389,27 @@ func varsOf(raw db.NullRawJSON) rules.Facts {
 	return rules.Facts(d.Vars)
 }
 
-// apply writes the plan; rows a concurrent request already changed are left as that request wrote them.
-func (s *Service) apply(ctx context.Context, userID uint64, p Plan, now time.Time) error {
+// apply writes the plan; rows a concurrent request already changed are left as that request wrote them. A row it
+// inserts gets its new id in p.Open (the feed's alert_id); one a concurrent request opened first keeps id 0.
+func (s *Service) apply(ctx context.Context, userID uint64, p *Plan, now time.Time) error {
 	if !p.Changed() {
 		return nil
 	}
 	ts := sql.NullTime{Time: now, Valid: true}
 	for _, m := range p.Inserts {
-		if _, err := s.q.InsertInboxItem(ctx, store.InsertInboxItemParams{
+		res, err := s.q.InsertInboxItem(ctx, store.InsertInboxItemParams{
 			UserID: userID, RuleID: m.Rule.ID, Version: servedVersion(m.Rule), RuleKey: nullStr(m.Rule.RuleKey),
 			Kind: m.Rule.Kind, Level: m.Rule.Level, EvidenceKey: nullStr(m.Key),
 			Evidence: db.NullRawJSON{V: m.Evidence, Valid: true}, Now: ts,
-		}); err != nil {
+		})
+		if err != nil {
 			return fmt.Errorf("inbox: open row: %w", err)
+		}
+		if n, err := res.RowsAffected(); err != nil || n == 0 { // INSERT IGNORE lost to a concurrent request
+			continue
+		}
+		if id, err := res.LastInsertId(); err == nil && id > 0 {
+			setInsertedID(p.Open, m.Rule.ID, uint64(id)) //nolint:gosec // id > 0
 		}
 	}
 	for _, m := range p.Merges {
@@ -419,6 +427,16 @@ func (s *Service) apply(ctx context.Context, userID uint64, p Plan, now time.Tim
 		}
 	}
 	return nil
+}
+
+// setInsertedID sets id on the open entry Diff added for a new row of ruleID (the one without an id).
+func setInsertedID(open []feed.OpenAlert, ruleID, id uint64) {
+	for i := range open {
+		if open[i].ID == 0 && open[i].Rule != nil && open[i].Rule.ID == ruleID {
+			open[i].ID = id
+			return
+		}
+	}
 }
 
 func servedVersion(r *rules.Rule) uint32 { return uint32(max(feed.ServedVersion(r), 0)) } //nolint:gosec // small

@@ -11,6 +11,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/ritme/backend-go/internal/auth"
+	"github.com/ritme/backend-go/internal/family"
 	"github.com/ritme/backend-go/internal/family/invites"
 	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/i18n/lang"
@@ -564,24 +565,26 @@ func (h *Handlers) Section(c fiber.Ctx) error {
 		return notFoundErr(locale)
 	}
 	svc := h.svc(c)
-	link, err := svc.CompanionLink(c.Context(), viewerID, id)
+	// One pair snapshot for the whole read (CompanionLink, Level and the projection share it, BE09-14).
+	ctx := family.RequestContext(c, h.conn, svc.now)
+	link, err := svc.CompanionLink(ctx, viewerID, id)
 	if err != nil {
 		return mapError(locale, err)
 	}
 	if link.Type == TypeParent || !section.AllowedFor(link.Type) {
 		return notFoundErr(locale)
 	}
-	level, err := svc.Level(c.Context(), link.OwnerID, viewerID, section)
+	level, err := svc.Level(ctx, link.OwnerID, viewerID, section)
 	if err != nil {
 		return err
 	}
 	if !level.CanRead() {
 		return httpx.Fail(fiber.StatusForbidden, T("messages.section_not_shared", locale), "error_code", ErrorCodeSectionNotShared)
 	}
-	if err := svc.Audit(c.Context(), link.OwnerID, viewerID, link.ID, section, ActionRead); err != nil {
+	if err := svc.Audit(ctx, link.OwnerID, viewerID, link.ID, section, ActionRead); err != nil {
 		return err
 	}
-	data, err := h.opt.Reader.ReadFor(c.Context(), link, section, locale, h.now(c))
+	data, err := h.opt.Reader.ReadFor(ctx, link, section, locale, h.now(c))
 	if errors.Is(err, ErrProjectionDenied) {
 		return httpx.Fail(fiber.StatusForbidden, T("messages.section_not_shared", locale), "error_code", ErrorCodeSectionNotShared)
 	}

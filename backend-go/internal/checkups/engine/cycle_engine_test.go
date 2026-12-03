@@ -52,3 +52,17 @@ func TestCycle_FutureChainDrivesTheProjections(t *testing.T) {
 	late := engineCycle(cycleengine.Input{Periods: hist29}, "2026-10-02")
 	assert.True(t, late.startAfter(late.Start).After(civildate.MustParse("2026-10-02")))
 }
+
+// BE07-1: a record done in the previous cycle is next due in the current cycle (Start), not in Future[0].
+func TestNextDueAfter_DoneInPreviousCycleWithChain(t *testing.T) {
+	c := Cycle{Start: d("2026-11-10"), Length: 28, Future: []civildate.Date{d("2026-12-08"), d("2027-01-05")}}
+	due := NextDueAfter(selfExam, d("2026-10-20"), c)
+	assert.Equal(t, d("2026-11-16"), due.From)
+	assert.Equal(t, d("2026-11-19"), due.By)
+	// Same result as without the chain.
+	assert.Equal(t, due, NextDueAfter(selfExam, d("2026-10-20"), Cycle{Start: c.Start, Length: c.Length}))
+	// Two cycles back: still Start + k·Length, never the chain.
+	assert.Equal(t, d("2026-10-19"), NextDueAfter(selfExam, d("2026-09-20"), c).From)
+	// Done in the current cycle (boundary: on Start): the chain's next start.
+	assert.Equal(t, d("2026-12-14"), NextDueAfter(selfExam, d("2026-11-10"), c).From)
+}

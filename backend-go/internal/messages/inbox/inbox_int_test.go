@@ -15,6 +15,7 @@ import (
 	nethttp "net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -461,6 +462,13 @@ func TestAlertsAPI_FanOutAckDismiss(t *testing.T) {
 	code, body, _ = e.call("POST", "/api/v1/alerts/"+id+"/dismiss")
 	assert.Equal(t, 409, code)
 	assert.Equal(t, inbox.CodeAckRequired, body["error_code"])
+	// BE02-6: the write itself refuses an active urgent row (a merge may reopen it after the caller's check).
+	rowID, err := strconv.ParseUint(id, 10, 64)
+	require.NoError(t, err)
+	n, err := store.New(e.db).DismissInboxItem(context.Background(), store.DismissInboxItemParams{
+		Now: sql.NullTime{Time: time.Now(), Valid: true}, ID: rowID, UserID: e.uid})
+	require.NoError(t, err)
+	assert.Zero(t, n, "an unacknowledged urgent row is never archived")
 
 	code, body, _ = e.call("POST", "/api/v1/alerts/"+id+"/ack")
 	require.Equal(t, 200, code, body)

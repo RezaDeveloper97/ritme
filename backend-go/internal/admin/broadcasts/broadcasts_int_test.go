@@ -163,6 +163,21 @@ func TestBroadcasts_AllAndSegment_ChunkedExactlyOnce(t *testing.T) {
 	assert.Equal(t, 12, notices(e, sid))
 	assert.Equal(t, "Plus", s.Obj("segment")["name"])
 
+	// BE01-4: a blocked-users segment is refused (preview and send), never widened to every unblocked user; an
+	// `active` status still works (it is what the audience queries already do).
+	e.Exec(`INSERT INTO admin_segments (id, name, filters, created_at, updated_at) VALUES
+		(9, 'Blocked Plus', '{"status":"blocked","plan":"plus"}', NOW(), NOW()), (10, 'Active Plus', '{"status":"active","plan":"plus"}', NOW(), NOW())`)
+	before := e.Int(`SELECT COUNT(*) FROM user_notifications`)
+	bp := mk.JSON(fiber.MethodPost, "/broadcasts/preview", map[string]any{"audience": "segment", "segment_id": 9})
+	assert.Equal(t, 422, bp.Status)
+	assert.Contains(t, bp.Errors(), "segment_id")
+	bs := mk.JSON(fiber.MethodPost, "/broadcasts", body(map[string]any{"audience": "segment", "segment_id": 9}))
+	assert.Equal(t, 422, bs.Status)
+	assert.Equal(t, before, e.Int(`SELECT COUNT(*) FROM user_notifications`), "nothing sent")
+	ap := mk.JSON(fiber.MethodPost, "/broadcasts/preview", map[string]any{"audience": "segment", "segment_id": 10})
+	require.Equal(t, 200, ap.Status, string(ap.Raw))
+	assert.EqualValues(t, 12, ap.Data()["recipients"])
+
 	// The queue is down: the row says failed and nothing is written.
 	d.fail = true
 	f := mk.JSON(fiber.MethodPost, "/broadcasts", body(map[string]any{"audience": "all"}))

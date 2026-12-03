@@ -118,6 +118,11 @@ func (a *Admin) MoveShipment(c fiber.Ctx) error {
 		}
 	} else {
 		err := a.inTx(c, func(q *store.Queries) error {
+			// The order row serializes this move with a cancel (which locks it first): a cancel that wins turns the
+			// shipment cancelled and the guarded move below changes nothing; one that loses sees the new status (BE04-14).
+			if _, err := q.LockOrder(c, sh.OrderID); err != nil {
+				return err
+			}
 			n, err := q.AdminMoveShipment(c, store.AdminMoveShipmentParams{ToStatus: to, TrackingCode: trimmed(data, "tracking_code"),
 				UpdatedAt: httpadmin.DBTime(now), ID: sh.ID, FromStatus: sh.Status})
 			if err != nil {

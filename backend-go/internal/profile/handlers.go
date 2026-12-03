@@ -364,10 +364,6 @@ func (h *Handlers) DestroyAccount(c fiber.Ctx) error {
 	if err := h.svc.DeleteAccount(ctx, u.ID); err != nil {
 		return err
 	}
-	// Laravel hard-codes this pair (`$locale === 'fa' ? … : …`); ported as is.
-	msg := "Your account and all associated data have been deleted"
-	if locale == "fa" {
-		msg = "حساب کاربری و همه داده‌های شما حذف شد" //nolint:staticcheck // ST1018: Persian text (ZWNJ) verbatim from Laravel
-	}
-	return httpx.Message(c, msg)
+	// Laravel hard-codes an fa/en pair; the copy is data (lang/<code>/privacy.json, English fallback; BE08-8).
+	return httpx.Message(c, PT("messages.account_deleted", locale))
 }

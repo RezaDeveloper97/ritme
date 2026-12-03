@@ -103,8 +103,6 @@ const (
 	MaxReschedules = 2
 	// ShareWindowStart: a doctor may read what the user shared from this long before the visit.
 	ShareWindowStart = 24 * time.Hour
-	// SweepEvery: how often lapsed holds are expired and ended visits completed.
-	SweepEvery = time.Minute
 )
 
 // Booking errors mapped by the handlers.

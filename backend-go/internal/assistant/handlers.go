@@ -40,7 +40,6 @@ import (
 const (
 	CodeDepartmentNotFound   = "assistant_department_not_found"
 	CodeConversationNotFound = "assistant_conversation_not_found"
-	CodePhotoNotFound        = "assistant_photo_not_found"
 	CodeSummaryEmpty         = "summary_empty"
 	CodeSummaryRequired      = "summary_required"
 	CodeSummaryFailed        = "summary_failed"
@@ -723,8 +722,8 @@ const (
 	requestSlack  = 10 * time.Second
 )
 
-// StreamMessage is the model answer of POST /assistant/conversations/{id}/messages, after the AI gate (consent, Plus
-// quota reserved, budgets). SSE events: meta {conversation_id, user_message_id}, delta {text}…, card {message} when
+// StreamMessage is the model answer of POST /assistant/conversations/{id}/messages, after the AI gate (consent, the
+// use's credits reserved, budgets). SSE events: meta {conversation_id, user_message_id}, delta {text}…, card {message} when
 // the model rated the turn an emergency, then done {message, triage_level, emergency} or error {error_code, message}.
 // Control lines and links are stripped from the stream. The AI gate's in-flight slot is held until the stream writer
 // ends (not the handler), and the whole answer is bounded by StreamTimeout.

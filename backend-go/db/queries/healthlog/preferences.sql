@@ -21,9 +21,6 @@ SELECT * FROM `health_log_custom_items` WHERE user_id = ? ORDER BY id;
 -- name: ListActiveLogCustomItems :many
 SELECT * FROM `health_log_custom_items` WHERE user_id = ? AND deleted_at IS NULL ORDER BY id;
 
--- name: CountActiveLogCustomItems :one
-SELECT COUNT(*) FROM `health_log_custom_items` WHERE user_id = ? AND deleted_at IS NULL;
-
 -- name: GetLogCustomItem :one
 SELECT * FROM `health_log_custom_items` WHERE id = ? AND user_id = ? LIMIT 1;
 

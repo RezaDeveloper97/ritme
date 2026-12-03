@@ -8,7 +8,7 @@ import { useUserProfile } from '@/entities/user';
 import { QuickEditSheet, type QuickEditField } from '@/features/edit-profile';
 import { type Locale, useRouter } from '@/shared/i18n';
 import { pilot } from '@/shared/pilot';
-import { formatLongDate, formatNumber } from '@/shared/lib/date';
+import { formatLongDate, formatNumber, fromApiDate } from '@/shared/lib/date';
 import {
   EmptyState,
   ListGroup,
@@ -79,14 +79,26 @@ function LengthsCard({ lengths, save }: { lengths: CycleLengths; save: Save }) {
   useEffect(() => {
     if (!timer.current) setDraft({ cycle: lengths.cycleLength, period: lengths.periodLength });
   }, [lengths.cycleLength, lengths.periodLength]);
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  // Leaving within the debounce window must not drop the change: flush it.
+  const pending = useRef<{ cycle_length: number; period_length: number } | null>(null);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (pending.current) saveRef.current(pending.current);
+    },
+    [],
+  );
 
   const change = (field: 'cycle' | 'period', value: number) => {
     const next = { ...draft, [field]: value };
     setDraft(next);
     if (timer.current) clearTimeout(timer.current);
+    pending.current = { cycle_length: next.cycle, period_length: next.period };
     timer.current = setTimeout(() => {
       timer.current = null;
+      pending.current = null;
       save({ cycle_length: next.cycle, period_length: next.period });
     }, LENGTH_SAVE_DELAY);
   };
@@ -199,7 +211,7 @@ function HealthCard() {
           iconTone="period"
           iconOutlined
           title={th('health.lastPeriod')}
-          value={health.lastPeriodStart ? formatLongDate(new Date(health.lastPeriodStart), loc) : th('health.empty')}
+          value={health.lastPeriodStart ? formatLongDate(fromApiDate(health.lastPeriodStart), loc) : th('health.empty')}
           onClick={() => setEditing('lastPeriod')}
           pilot={pilot('cycle-settings.edit:lastPeriod')}
         />

@@ -20,7 +20,9 @@ import (
 	"github.com/ritme/backend-go/seeds/who"
 )
 
-// Normal band of the screens: P3 to P97 («بازه طبیعی (صدک ۳ تا ۹۷)»).
+// Default normal band of the screens: P3 to P97 («بازه طبیعی (صدک ۳ تا ۹۷)»). The band in force is the admin's
+// child.growth low_pct / high_pct; callers test it with Band (audit 2026-12 BE05-20: Result no longer carries a
+// fixed-band InBand).
 const (
 	BandLowPercentile  = 3.0
 	BandHighPercentile = 97.0
@@ -90,7 +92,6 @@ func ValueAt(ind who.Indicator, p who.LMS, z float64) float64 {
 type Result struct {
 	Z          float64
 	Percentile float64
-	InBand     bool // P3 ≤ percentile ≤ P97
 }
 
 // Assess places y (kg or cm, > 0) for a child of sex aged day days; ok false outside 0–1856 days, for an unknown sex or
@@ -105,7 +106,7 @@ func Assess(ind who.Indicator, sex who.Sex, day int, y float64) (Result, bool) {
 	}
 	z := Z(ind, p, y)
 	pc := Percentile(z)
-	return Result{Z: z, Percentile: pc, InBand: Band(pc, BandLowPercentile, BandHighPercentile)}, true
+	return Result{Z: z, Percentile: pc}, true
 }
 
 // MajorLines are the percentile lines the growth chart draws (P3, P15, P50, P85, P97): a change between two

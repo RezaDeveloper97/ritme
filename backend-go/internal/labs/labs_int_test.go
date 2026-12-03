@@ -891,3 +891,28 @@ func TestSweepFinishesStuckJobsAndLabs(t *testing.T) {
 	_, err = os.Stat(filepath.Join(e.storage, rel))
 	assert.NoError(t, err, "kept: rows still point at it")
 }
+
+// BE07-16: the health record's lab rows are not cut at GET /labs' cap (MaxLabsListed): a caller asking for more
+// sheets gets them; a small limit still returns the newest ready ones.
+func TestRecordLabs_NotCappedByListLimit(t *testing.T) {
+	e := setup(t, true)
+	uid, _ := e.user(t, "09120000951", false, false)
+	n := labs.MaxLabsListed + 2
+	for i := range n {
+		_, err := e.db.Exec(`INSERT INTO lab_reports (user_id, source, category, status, taken_on, interpret_count, created_at, updated_at)
+			VALUES (?, 'upload', 'blood', 'ready', DATE_SUB('2026-09-01', INTERVAL ? DAY), 0, NOW(), NOW())`, uid, i)
+		require.NoError(t, err)
+	}
+	_, err := e.db.Exec(`INSERT INTO lab_reports (user_id, source, category, status, taken_on, interpret_count, created_at, updated_at)
+		VALUES (?, 'upload', 'blood', 'extracting', '2026-09-02', 0, NOW(), NOW())`, uid)
+	require.NoError(t, err)
+
+	rows, err := e.svc.RecordLabs(context.Background(), uid, "en", "fa", 1000)
+	require.NoError(t, err)
+	assert.Len(t, rows, n, "every ready sheet, the processing one left out")
+	few, err := e.svc.RecordLabs(context.Background(), uid, "en", "fa", 5)
+	require.NoError(t, err)
+	require.Len(t, few, 5)
+	date, _ := few[0].Get("date")
+	assert.Equal(t, "2026-09-01", date)
+}

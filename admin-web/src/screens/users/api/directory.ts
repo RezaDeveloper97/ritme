@@ -74,7 +74,7 @@ export async function downloadDirectoryCsv(
   a.href = url;
   a.download = "users-anonymised.csv";
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 const at = z.string().nullable();

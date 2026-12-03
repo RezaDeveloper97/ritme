@@ -2,7 +2,7 @@
 
 import { clsx } from 'clsx';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useModuleEnabled } from '@/entities/app-module';
 import {
@@ -16,6 +16,7 @@ import {
   usePrepareSummary,
   useWhen,
 } from '@/entities/assistant';
+import { useAiGate } from '@/features/ai-gate';
 import { pilot } from '@/shared/pilot';
 import { useRouter } from '@/shared/i18n';
 import { Card, EmptyState, Icon, PrimaryButton, ScreenHeader, SecondaryButton, SkyLayer, InfoNote } from '@/shared/ui';
@@ -34,16 +35,30 @@ export function AssistantSummaryPage({ id }: { id: number }) {
   const doctorsOn = useModuleEnabled('doctors');
   const q = useConversation(id);
   const prepare = usePrepareSummary(id);
+  const gate = useAiGate('assistant');
+  // True when the gate sheet already explained the refusal: then no second, generic error is shown.
+  const [gated, setGated] = useState(false);
   const tried = useRef(false);
   const page = q.data;
   const needs = !!page && page.conversation.message_count > 0 && (!page.summary || !page.summary.up_to_date);
 
+  const { guard, handleError, refresh } = gate;
+  const { mutate } = prepare;
+  const run = useCallback(() => {
+    setGated(false);
+    if (!guard()) return;
+    mutate(undefined, {
+      onSuccess: () => refresh(),
+      onError: (e) => setGated(handleError(e)),
+    });
+  }, [guard, handleError, refresh, mutate]);
+
   useEffect(() => {
     if (needs && !tried.current) {
       tried.current = true;
-      prepare.mutate();
+      run();
     }
-  }, [needs, prepare]);
+  }, [needs, run]);
 
   let body;
   if (q.isPending) body = <BodySkeleton rows={3} />;
@@ -62,8 +77,8 @@ export function AssistantSummaryPage({ id }: { id: number }) {
           <EmptyState
             icon="warning"
             title={t('summary.failedTitle')}
-            body={prepare.isError ? errText(prepare.error) : undefined}
-            action={<PrimaryButton icon="refresh" loading={prepare.isPending} onClick={() => prepare.mutate()}>{t('common.retry')}</PrimaryButton>}
+            body={prepare.isError && !gated ? errText(prepare.error) : undefined}
+            action={<PrimaryButton icon="refresh" loading={prepare.isPending} onClick={run}>{t('common.retry')}</PrimaryButton>}
           />
         </Card>
       </div>

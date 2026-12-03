@@ -66,5 +66,6 @@ func TestCopyFieldsFillsEveryParam(t *testing.T) {
 	assert.NotPanics(t, func() { copyFields(&upd, row) })
 	assert.Equal(t, "n", ins.Notes.String)
 	assert.Equal(t, uint64(9), upd.ID)
+	assert.Equal(t, uint64(1), upd.UserID, "the update is scoped by the row's owner (BE07-8)")
 	assert.Equal(t, row.LogDate, upd.LogDate)
 }

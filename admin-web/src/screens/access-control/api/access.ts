@@ -157,7 +157,7 @@ export async function downloadAuditCsv(query: Record<string, QueryValue>): Promi
   a.href = url;
   a.download = 'audit-log.csv';
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 export function useAccessRequests(query: Record<string, QueryValue>) {

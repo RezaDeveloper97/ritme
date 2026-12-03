@@ -504,7 +504,7 @@ func bladderInput(date civildate.Date, plan commitPlan) pelvic.DiaryInput {
 
 // saveFlashes logs count finished hot flashes on date: each DefaultFlashSeconds long unless a length was said,
 // the latest starting at 03:00 («دیشب», night) or noon of the day — or now when that is still ahead — and each
-// earlier one a minute before the next began.
+// earlier one a minute before the next began. Every start stays on date (flashStarts).
 func (s *Service) saveFlashes(ctx context.Context, userID uint64, date civildate.Date, plan commitPlan, now time.Time) error {
 	count := 1
 	if v, ok := plan.get(TargetHotFlash, "count"); ok {
@@ -530,13 +530,7 @@ func (s *Service) saveFlashes(ctx context.Context, userID uint64, date civildate
 	if v, ok := plan.get(TargetHotFlash, "severity"); ok {
 		in.Severity = v.(string)
 	}
-	latest := date.TehranMidnight().Add(time.Duration(hour) * time.Hour)
-	if limit := now.Add(-time.Duration(dur) * time.Second); latest.After(limit) {
-		latest = limit
-	}
-	step := time.Duration(dur+60) * time.Second
-	for i := count - 1; i >= 0; i-- { // oldest first, so the diary lists them newest first
-		start := latest.Add(-time.Duration(i) * step)
+	for _, start := range flashStarts(date, hour, dur, count, now) {
 		one := in
 		one.StartedAt = &start
 		if _, _, err := s.writers.Flashes.StartFlash(ctx, userID, one, now); err != nil {
@@ -544,6 +538,30 @@ func (s *Service) saveFlashes(ctx context.Context, userID uint64, date civildate
 		}
 	}
 	return nil
+}
+
+// flashStarts places count flashes of dur seconds, oldest first: the latest at hour of date (or ending now when that
+// is still ahead), each earlier one a minute before the next began. The diary files a flash under its start, so no
+// start may fall before date's midnight: the latest is clamped to it, and the gap shrinks when count flashes would
+// not fit between midnight and the latest.
+func flashStarts(date civildate.Date, hour, dur, count int, now time.Time) []time.Time {
+	midnight := date.TehranMidnight()
+	latest := midnight.Add(time.Duration(hour) * time.Hour)
+	if limit := now.Add(-time.Duration(dur) * time.Second); latest.After(limit) {
+		latest = limit
+	}
+	if latest.Before(midnight) {
+		latest = midnight
+	}
+	step := time.Duration(dur+60) * time.Second
+	if count > 1 {
+		step = min(step, (latest.Sub(midnight) / time.Duration(count-1)).Truncate(time.Second))
+	}
+	out := make([]time.Time, 0, count)
+	for i := count - 1; i >= 0; i-- { // oldest first, so the diary lists them newest first
+		out = append(out, latest.Add(-time.Duration(i)*step))
+	}
+	return out
 }
 
 // CommitValue reads a committed value out of a request item (phpval: int64 → float64; float64, string and bool

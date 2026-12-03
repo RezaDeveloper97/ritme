@@ -69,22 +69,6 @@ func (q *Queries) CountAdminReviews(ctx context.Context, arg CountAdminReviewsPa
 	return count, err
 }
 
-const countDoctorTimeOff = `-- name: CountDoctorTimeOff :one
-SELECT COUNT(*) FROM ` + "`" + `telemed_time_off` + "`" + ` WHERE doctor_id = ? AND ends_at > ?
-`
-
-type CountDoctorTimeOffParams struct {
-	DoctorID uint64
-	Since    time.Time
-}
-
-func (q *Queries) CountDoctorTimeOff(ctx context.Context, arg CountDoctorTimeOffParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countDoctorTimeOff, arg.DoctorID, arg.Since)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const countListedByCity = `-- name: CountListedByCity :many
 SELECT d.city, COUNT(*) AS doctors FROM ` + "`" + `telemed_doctors` + "`" + ` d
 WHERE d.is_active = 1 AND d.city IS NOT NULL

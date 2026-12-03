@@ -109,6 +109,18 @@ func (h *Handlers) day(c fiber.Ctx, date, today civildate.Date) error {
 // monthViews are CycleCalculationController::MONTH_VIEWS.
 var monthViews = []string{"full", "calendar"}
 
+// monthParamsError is the 422 message for an out-of-range /cycle/month year or month ("" when both are valid). Years
+// outside 1..9999 have no calendar day in the engine (engine.MakeDay), so v1 and v6 would answer different months.
+func monthParamsError(year, month int) string {
+	if month < 1 || month > 12 {
+		return "Invalid month. Must be between 1 and 12."
+	}
+	if year < 1 || year > 9999 {
+		return "Invalid year. Must be between 1 and 9999."
+	}
+	return ""
+}
+
 // Month is GET /cycle/month/{year}/{month}?view=full|calendar (JSON_UNESCAPED_UNICODE).
 func (h *Handlers) Month(c fiber.Ctx) error {
 	uid, err := userID(c)
@@ -121,8 +133,8 @@ func (h *Handlers) Month(c fiber.Ctx) error {
 	if err1 != nil || err2 != nil {
 		return httpx.NotFound()
 	}
-	if month < 1 || month > 12 {
-		return httpx.Fail(fiber.StatusUnprocessableEntity, "Invalid month. Must be between 1 and 12.")
+	if msg := monthParamsError(year, month); msg != "" {
+		return httpx.Fail(fiber.StatusUnprocessableEntity, msg)
 	}
 	// $request->query('view', 'full'): present-but-empty (null) or an array is not a view either.
 	viewName := "full"

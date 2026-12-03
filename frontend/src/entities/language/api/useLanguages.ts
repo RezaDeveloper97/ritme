@@ -11,11 +11,12 @@ import { fetchLanguages, FALLBACK_LANGUAGES } from './languagesApi';
  *
  * Public and rarely-changing, so it is cached aggressively and never refetched
  * on focus — an admin adding a language is not something the user needs to see
- * mid-session. The bundled locales stand in until the request resolves, so the
- * language picker is never empty.
+ * mid-session. The bundled locales stand in until the request resolves and
+ * after it fails (`placeholderData` alone ends with the pending state, so a
+ * failed read would leave the picker empty).
  */
 export function useLanguages() {
-  return useQuery<Language[]>({
+  const query = useQuery<Language[]>({
     queryKey: ['languages'],
     queryFn: fetchLanguages,
     staleTime: 30 * 60_000,
@@ -23,4 +24,5 @@ export function useLanguages() {
     refetchOnWindowFocus: false,
     placeholderData: FALLBACK_LANGUAGES,
   });
+  return { ...query, data: query.data ?? FALLBACK_LANGUAGES };
 }

@@ -333,6 +333,7 @@ func (h *Playground) Chat(c fiber.Ctx) error {
 		b      strings.Builder
 		finish string
 		failed error
+		done   bool
 	)
 	for ev := range stream.Events {
 		if ev.Err != nil {
@@ -341,7 +342,7 @@ func (h *Playground) Chat(c fiber.Ctx) error {
 		}
 		b.WriteString(ev.Delta)
 		if ev.Done {
-			finish = ev.Finish
+			finish, done = ev.Finish, true
 			break
 		}
 	}
@@ -380,10 +381,7 @@ func (h *Playground) Chat(c fiber.Ctx) error {
 	if chips == nil {
 		chips = []string{}
 	}
-	partial := failed != nil
-	if partial {
-		finish = "error"
-	}
+	partial, finish := playgroundEnd(failed, done, finish)
 	return httpadmin.OK(c, jsonx.Obj(
 		"reply", jsonx.Obj("kind", RoleAssistant, "text", visible, "triage", triage, "chips", chips, "scope", scope,
 			"guardrail", guardrail, "finish", finish, "emergency", ctl.Triage == TriageEmergency, "partial", partial,
@@ -392,4 +390,16 @@ func (h *Playground) Chat(c fiber.Ctx) error {
 			"cost_usd", float64(cost)/1e6, "latency_ms", time.Since(started).Milliseconds()),
 		"prompt", jsonx.Obj("system", req.System, "messages", len(msgs)),
 	))
+}
+
+// playgroundEnd says how a playground answer ended: "error" when the stream failed, "timeout" when it closed without
+// its Done event (PlaygroundTimeout cut it off), else the provider's finish. Both early ends are partial answers.
+func playgroundEnd(failed error, done bool, finish string) (bool, string) {
+	switch {
+	case failed != nil:
+		return true, "error"
+	case !done:
+		return true, "timeout"
+	}
+	return false, finish
 }

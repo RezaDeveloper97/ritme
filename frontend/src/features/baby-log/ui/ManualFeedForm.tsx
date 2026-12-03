@@ -24,7 +24,8 @@ export function ManualFeedForm({
   pending,
 }: {
   type: FeedType;
-  onSave: (input: ManualFeedInput) => void;
+  /** `onSaved` runs once the server accepted the feed; on an error the typed values stay. */
+  onSave: (input: ManualFeedInput, onSaved: () => void) => void;
   pending: boolean;
 }) {
   const t = useTranslations('babyLog');
@@ -39,6 +40,7 @@ export function ManualFeedForm({
   const [invalid, setInvalid] = useState(false);
 
   const save = () => {
+    if (pending) return;
     const now = tehranNow();
     const startedAt = manualStart(time || now.time, now);
     const breastEmpty = type === 'breast' && !(left ?? 0) && !(right ?? 0);
@@ -51,12 +53,14 @@ export function ManualFeedForm({
       type === 'breast'
         ? { type, startedAt, leftMinutes: left ?? 0, rightMinutes: right ?? 0 }
         : { type, startedAt, durationMinutes: minutes ?? 0, amountMl: ml ?? null },
+      () => {
+        setLeft(undefined);
+        setRight(undefined);
+        setMinutes(undefined);
+        setMl(undefined);
+        setOpen(false);
+      },
     );
-    setLeft(undefined);
-    setRight(undefined);
-    setMinutes(undefined);
-    setMl(undefined);
-    setOpen(false);
   };
 
   return (
@@ -121,7 +125,7 @@ export function ManualFeedForm({
               {t(type === 'breast' ? 'manual.needMinutes' : 'manual.needTime')}
             </p>
           ) : null}
-          <SecondaryButton onClick={save} loading={pending} {...pilot('baby.feed-manual-save')}>
+          <SecondaryButton onClick={save} loading={pending} disabled={pending} {...pilot('baby.feed-manual-save')}>
             {t('manual.save')}
           </SecondaryButton>
         </div>

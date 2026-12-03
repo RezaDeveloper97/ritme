@@ -202,10 +202,11 @@ func parseDay(s string) time.Time {
 	return t
 }
 
-// weekStart is the Saturday on or before d (the Iranian week start).
+// weekStart is the Saturday on or before d (the Iranian week start, civildate.Date.StartOfWeek), keeping d's location
+// and clock.
 func weekStart(d time.Time) time.Time {
-	back := (int(d.Weekday()) + 1) % 7 // Saturday(6) → 0, Sunday(0) → 1 … Friday(5) → 6
-	return d.AddDate(0, 0, -back)
+	day := civildate.FromTime(d)
+	return d.AddDate(0, 0, day.DiffDays(day.StartOfWeek()))
 }
 
 func pct(n, of int) *float64 { return fp(round1(100 * float64(n) / float64(of))) }

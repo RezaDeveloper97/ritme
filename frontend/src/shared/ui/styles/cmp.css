@@ -94,31 +94,7 @@
   font-family: inherit; text-align: start; color: var(--text-1);
 }
 
-.cmp-card-head { display: flex; align-items: center; gap: 12px; }
-
-.cmp-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-
-.cmp-card-name { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.cmp-card-sub { font-size: 12px; font-weight: 600; color: var(--text-2); }
-
 .cmp-card-chev { flex-shrink: 0; color: var(--text-2); }
-
-.cmp-card-empty { font-size: var(--fs-md); font-weight: 600; color: var(--text-3); }
-
-.cmp-card-invite { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700; color: var(--warm-deep); }
-
-.cmp-card-invite.is-expired { color: var(--danger-deep); }
-
-.cmp-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-
-.cmp-chip {
-  display: inline-flex; align-items: center; block-size: 28px; padding: 0 10px; border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent); color: var(--text-1);
-  font-size: var(--fs-sm); font-weight: 700; white-space: nowrap;
-}
-
-.cmp-chip.is-edit { border-color: color-mix(in srgb, var(--data-deep) 40%, transparent); }
 
 .cmp-types .nb-rcard { padding: 20px 16px; }
 

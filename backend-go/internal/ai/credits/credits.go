@@ -43,12 +43,11 @@ var (
 	ErrFeatureDisabled = errors.New("credits: AI feature disabled")
 )
 
-// Grant kinds.
+// Grant kinds of a period's own bucket. Every other kind ('extra' from credit packs, 'admin' gifts — written by the
+// SQL) is an extra credit that never expires.
 const (
 	KindPlan  = "plan"
 	KindTrial = "trial"
-	KindExtra = "extra"
-	KindAdmin = "admin"
 )
 
 // Period kinds of a Balance.

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -219,7 +220,10 @@ func (b *Bookings) Create(ctx context.Context, userID uint64, in BookInput, loc 
 		})
 		if err != nil {
 			b.opts.Logger.WarnContext(ctx, "telemed: gateway create failed", "gateway", b.opts.Gateway.Name(), "reference", ref, "error", err.Error())
-			_ = b.q.CloseBooking(ctx, store.CloseBookingParams{Status: StatusFailed, Now: nt(now), ID: id})
+			if cerr := b.q.CloseBooking(ctx, store.CloseBookingParams{Status: StatusFailed, Now: nt(now), ID: id}); cerr != nil {
+				// The hold now blocks the slot until HoldTTL (the sweeper expires it then).
+				b.opts.Logger.ErrorContext(ctx, "telemed: close failed hold", "booking", id, "reference", ref, "error", cerr.Error())
+			}
 			return Created{}, fmt.Errorf("%w: %w", ErrPaymentUnavailable, err)
 		}
 		if err := b.q.SetBookingAuthority(ctx, store.SetBookingAuthorityParams{Authority: ns(sess.Authority), UpdatedAt: nt(now), ID: id}); err != nil {
@@ -547,8 +551,8 @@ func (b *Bookings) queueRefund(ctx context.Context, q *store.Queries, id uint64,
 
 // settleRefund refunds a refund_pending booking through the gateway once (MarkRefunded only moves refund_pending).
 // A provider that cannot refund through the adapter (Zarinpal) or fails leaves it refund_pending for the admins
-// (ListRefundPendingBookings) and logs an error with the booking and reference. Paid telemed must stay off in
-// production until the admin refund list ships (B-N7-08).
+// (GET /api/admin/v1/telemed/bookings/refunds, then POST …/bookings/:id/refunded = BookingsAdmin.MarkRefunded) and
+// logs an error with the booking and reference.
 func (b *Bookings) settleRefund(ctx context.Context, bk store.TelemedBooking) {
 	gw := "none"
 	if b.opts.Gateway != nil {
@@ -569,15 +573,6 @@ func (b *Bookings) settleRefund(ctx context.Context, bk store.TelemedBooking) {
 	if _, err := b.q.MarkRefunded(ctx, store.MarkRefundedParams{RefundID: ns(r.RefundID), RefundedRials: r.AmountRials, Now: nt(now), ID: bk.ID}); err != nil {
 		b.opts.Logger.ErrorContext(ctx, "telemed: refund done but not recorded", "gateway", gw, "booking", bk.ID, "reference", bk.Reference, "refund_id", r.RefundID, "error", err.Error())
 	}
-}
-
-// RefundPending lists the paid bookings an admin still has to refund (newest first).
-func (b *Bookings) RefundPending(ctx context.Context, limit, offset int32) ([]store.TelemedBooking, error) {
-	rows, err := b.q.ListRefundPendingBookings(ctx, store.ListRefundPendingBookingsParams{Limit: limit, Offset: offset})
-	if err != nil {
-		return nil, fmt.Errorf("telemed: refund pending: %w", err)
-	}
-	return rows, nil
 }
 
 // CancelDeadline is the last moment a confirmed booking can be cancelled or moved for free.
@@ -727,6 +722,7 @@ func (b *Bookings) List(ctx context.Context, userID uint64, scope string) ([]sto
 	if err != nil {
 		return nil, fmt.Errorf("telemed: bookings: %w", err)
 	}
+	slices.Reverse(rows) // the query reads the newest 500; soonest first from here on
 	out := make([]store.TelemedBooking, 0, len(rows))
 	for _, r := range rows {
 		up := Upcoming(r, now)

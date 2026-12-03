@@ -14,7 +14,7 @@ export interface BookingFormState {
 
 export const emptyBookingForm = (day: string): BookingFormState => ({ name: '', phone: '', day, age: null, note: '' });
 
-export type BookingFormError = 'required' | 'phoneInvalid';
+type BookingFormError = 'required' | 'phoneInvalid';
 export type BookingFormErrors = Partial<Record<'name' | 'phone', BookingFormError>>;
 
 /** Persian / Arabic digits → ASCII, spaces, dashes and brackets dropped (the server does the same before it checks). */

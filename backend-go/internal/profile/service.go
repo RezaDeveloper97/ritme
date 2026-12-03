@@ -57,7 +57,8 @@ type Service struct {
 	// Cache is the Redis client whose per-user keys DeleteAccount removes (nil = none; T-M12-13).
 	Cache *cache.Client
 
-	tx *sql.Tx // set on a Service bound to a transaction by EngineTx (Q runs on it); nil otherwise
+	tx      *sql.Tx   // set on a Service bound to a transaction by EngineTx (Q runs on it); nil otherwise
+	notices *[]string // on a transaction-bound Service: the admin notices sent once it committed
 }
 
 // SaveResult is what POST /profile answers with.
@@ -69,12 +70,14 @@ type SaveResult struct {
 // Save is the body of ProfileController::store after validation. input is $request->all()
 // (validated); now is the request clock (Carbon::now()). The profile write runs in one transaction that bumps the
 // engine revision (EngineTx, T-M9-30); on a Service already bound to a transaction it joins that one.
+// The name change is part of that transaction (BE08-5): a failed profile write leaves the name as it was, and the
+// admin notice goes out only after the commit.
 func (s *Service) Save(ctx context.Context, u *auth.User, input phpval.Map, now time.Time) (*SaveResult, error) {
-	if err := s.updateName(ctx, u, input, now); err != nil {
-		return nil, err
-	}
 	var res *SaveResult
 	err := s.EngineTx(ctx, u.ID, func(t *Service) error {
+		if err := t.updateName(ctx, u, input, now); err != nil {
+			return err
+		}
 		r, err := t.saveProfile(ctx, u, input, now)
 		res = r
 		return err
@@ -83,6 +86,16 @@ func (s *Service) Save(ctx context.Context, u *auth.User, input phpval.Map, now 
 		return nil, err
 	}
 	return res, nil
+}
+
+// notify sends an admin Telegram notice, or, on a Service bound to a transaction, queues it until that transaction
+// committed (a rolled-back write sends nothing).
+func (s *Service) notify(msg string) {
+	if s.notices != nil {
+		*s.notices = append(*s.notices, msg)
+		return
+	}
+	s.Telegram.SendAsync(msg, nil)
 }
 
 // EngineTx runs fn on a Service bound to one transaction and bumps userID's engine revision before the commit
@@ -104,6 +117,20 @@ func (s *Service) EngineTx(ctx context.Context, userID uint64, fn func(t *Servic
 }
 
 func (s *Service) engineTxOnce(ctx context.Context, userID uint64, fn func(t *Service) error) error {
+	return s.userTx(ctx, userID, true, fn)
+}
+
+// UserTx runs fn on a Service bound to one transaction that holds userID's row lock (the same per-user lock EngineTx
+// takes), without an engine revision bump: for a read-modify-write of a row that is no engine input (BE08-7). On a
+// Service already bound to a transaction fn runs on it.
+func (s *Service) UserTx(ctx context.Context, userID uint64, fn func(t *Service) error) error {
+	if s.tx != nil {
+		return fn(s)
+	}
+	return s.userTx(ctx, userID, false, fn)
+}
+
+func (s *Service) userTx(ctx context.Context, userID uint64, bump bool, fn func(t *Service) error) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return dbErr("begin", err)
@@ -115,15 +142,20 @@ func (s *Service) engineTxOnce(ctx context.Context, userID uint64, fn func(t *Se
 		return dbErr("lock user", err)
 	}
 	t := *s
-	t.Q, t.tx = s.Q.WithTx(tx), tx
+	t.Q, t.tx, t.notices = s.Q.WithTx(tx), tx, new([]string)
 	if err := fn(&t); err != nil {
 		return err
 	}
-	if err := revision.Bump(ctx, tx, userID); err != nil {
-		return dbErr("bump revision", err)
+	if bump {
+		if err := revision.Bump(ctx, tx, userID); err != nil {
+			return dbErr("bump revision", err)
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return dbErr("commit", err)
+	}
+	for _, msg := range *t.notices {
+		s.notify(msg)
 	}
 	return nil
 }
@@ -169,7 +201,7 @@ func (s *Service) saveProfile(ctx context.Context, u *auth.User, input phpval.Ma
 	isPregnant := intention == string(enums.PregnancyIntentionPregnant)
 
 	changed := cycleFieldsChanged(orig, data)
-	declared := declaredLMPChanged(orig, data)
+	declared := declaredLMPChanged(orig, data, now)
 
 	id, err := s.writeOnce(ctx, u.ID, orig, data, now)
 	if err != nil {
@@ -275,7 +307,7 @@ func MarkRecalculated(ctx context.Context, q interface {
 	return nil
 }
 
-// updateName is `$user->update(['name' => $request->name])` + the Telegram notice.
+// updateName is `$user->update(['name' => $request->name])` + the Telegram notice (sent after the commit).
 func (s *Service) updateName(ctx context.Context, u *auth.User, input phpval.Map, now time.Time) error {
 	v, has := input.Get("name")
 	if !has {
@@ -285,7 +317,7 @@ func (s *Service) updateName(ctx context.Context, u *auth.User, input phpval.Map
 	if u.Name.Valid {
 		prev = u.Name.String
 	}
-	if !attributeDirty(prev, v, "") {
+	if !attributeDirty(prev, v, "", now) {
 		return nil
 	}
 	name := sql.NullString{}
@@ -296,7 +328,7 @@ func (s *Service) updateName(ctx context.Context, u *auth.User, input phpval.Map
 		return dbErr("update name", err)
 	}
 	if prev != v {
-		s.Telegram.SendAsync(NameChangedNotice(u.ID, prev, v), nil)
+		s.notify(NameChangedNotice(u.ID, prev, v))
 	}
 	return nil
 }
@@ -334,7 +366,7 @@ func isDeadlock(err error) bool {
 // Racing inserts on the same unique key can still deadlock in InnoDB (1213); EngineTx runs the loser's save again,
 // which re-reads the profile.
 func (s *Service) writeOnce(ctx context.Context, userID uint64, orig *store.UserProfile, data map[string]any, now time.Time) (uint64, error) {
-	params, dirty := updateParams(orig, data)
+	params, dirty := updateParams(orig, data, now)
 	params.UpdatedAt = dbTime(now)
 	if orig != nil {
 		if dirty {
@@ -366,7 +398,7 @@ func (s *Service) writeOnce(ctx context.Context, userID uint64, orig *store.User
 
 // updateParams builds the conditional UPDATE: set_x is true for every dirty attribute
 // (all present ones for a new model), bound as the PDO value Laravel would send.
-func updateParams(orig *store.UserProfile, data map[string]any) (store.UpdateProfileAttributesParams, bool) {
+func updateParams(orig *store.UserProfile, data map[string]any, now time.Time) (store.UpdateProfileAttributesParams, bool) {
 	var p store.UpdateProfileAttributesParams
 	anyDirty := false
 	for _, f := range profileFields {
@@ -374,7 +406,7 @@ func updateParams(orig *store.UserProfile, data map[string]any) (store.UpdatePro
 		if !has {
 			continue
 		}
-		set := orig == nil || attributeDirty(originalAttribute(orig, f), v, model.UserProfileCasts[f])
+		set := orig == nil || attributeDirty(originalAttribute(orig, f), v, model.UserProfileCasts[f], now)
 		anyDirty = anyDirty || set
 		bound := bindValue(f, v)
 		switch f {
@@ -483,8 +515,9 @@ func nullDate(d civildate.NullDate) any {
 	return d.Date.String()
 }
 
-// attributeDirty is !Model::originalIsEquivalent for an attribute with the given cast.
-func attributeDirty(original, value any, cast model.Cast) bool {
+// attributeDirty is !Model::originalIsEquivalent for an attribute with the given cast. now is the request clock (a
+// relative date such as "yesterday" resolves against it, as validation did; BE08-9).
+func attributeDirty(original, value any, cast model.Cast, now time.Time) bool {
 	if original == value {
 		return false
 	}
@@ -496,8 +529,8 @@ func attributeDirty(original, value any, cast model.Cast) bool {
 	}
 	switch cast {
 	case model.CastDateYMD:
-		a, okA := parseDateTime(value)
-		b, okB := parseDateTime(original)
+		a, okA := parseDateTime(value, now)
+		b, okB := parseDateTime(original, now)
 		return !okA || !okB || !a.Equal(b)
 	case model.CastFloat:
 		d := phpval.ToFloat(value) - phpval.ToFloat(original)
@@ -522,8 +555,8 @@ func attributeDirty(original, value any, cast model.Cast) bool {
 }
 
 // parseDateTime is fromDateTime() for comparison: a Y-m-d string is midnight, anything else
-// goes through the lenient Carbon::parse port.
-func parseDateTime(v any) (time.Time, bool) {
+// goes through the lenient Carbon::parse port, relative to now (the request clock).
+func parseDateTime(v any, now time.Time) (time.Time, bool) {
 	s, ok := v.(string)
 	if !ok {
 		return time.Time{}, false
@@ -531,7 +564,7 @@ func parseDateTime(v any) (time.Time, bool) {
 	if d, err := civildate.Parse(s); err == nil {
 		return d.TehranMidnight(), true
 	}
-	t, err := civildate.ParseLenient(s, time.Now(), civildate.Tehran)
+	t, err := civildate.ParseLenient(s, now, civildate.Tehran)
 	return t, err == nil
 }
 
@@ -556,7 +589,7 @@ func cycleFieldsChanged(orig *store.UserProfile, data map[string]any) bool {
 
 // declaredLMPChanged: the request sets last_period_start to a new value (a first value included) — the user
 // declared her last period (onboarding cycle step or the profile form). Re-sending the stored value is no declaration.
-func declaredLMPChanged(orig *store.UserProfile, data map[string]any) bool {
+func declaredLMPChanged(orig *store.UserProfile, data map[string]any, now time.Time) bool {
 	v, has := data["last_period_start"]
 	if !has {
 		return false
@@ -564,7 +597,7 @@ func declaredLMPChanged(orig *store.UserProfile, data map[string]any) bool {
 	if orig == nil {
 		return v != nil
 	}
-	return attributeDirty(originalAttribute(orig, "last_period_start"), v, model.UserProfileCasts["last_period_start"])
+	return attributeDirty(originalAttribute(orig, "last_period_start"), v, model.UserProfileCasts["last_period_start"], now)
 }
 
 // dbTime is a Carbon value as Eloquent writes it: 'Y-m-d H:i:s' in Asia/Tehran.

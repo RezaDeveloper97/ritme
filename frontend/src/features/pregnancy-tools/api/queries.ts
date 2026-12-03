@@ -178,7 +178,6 @@ export function useAckToolAlert() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.all() });
-      void queryClient.invalidateQueries({ queryKey: pregnancyKeys.alertSummary() });
     },
   });
 }

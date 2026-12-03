@@ -68,7 +68,11 @@ export function useCreditPackCheckout() {
 
 function useInvalidatePlus() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: plusKeys.all });
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: plusKeys.all });
+    // A settled checkout starts a subscription, so the AI credit balance changed too.
+    void queryClient.invalidateQueries({ queryKey: aiCreditKeys.all });
+  };
 }
 
 export function useCheckout() {
@@ -110,6 +114,8 @@ function useStatusWrite(path: string) {
     onSuccess: (status) => {
       queryClient.setQueryData(plusKeys.status(), status);
       void queryClient.invalidateQueries({ queryKey: plusKeys.all });
+      // The subscription changed, so did the AI credit balance the gate reads (FE20-5).
+      void queryClient.invalidateQueries({ queryKey: aiCreditKeys.all });
     },
   });
 }
@@ -135,6 +141,8 @@ export function useRestorePlus() {
     onSuccess: (result) => {
       queryClient.setQueryData(plusKeys.status(), result.status);
       void queryClient.invalidateQueries({ queryKey: plusKeys.all });
+      // The subscription changed, so did the AI credit balance the gate reads (FE20-5).
+      void queryClient.invalidateQueries({ queryKey: aiCreditKeys.all });
     },
   });
 }

@@ -24,13 +24,13 @@ export const cycleScreenKeys = {
 };
 
 /** `GET /cycle/history` — the backend computes every number; we only render. */
-export async function fetchCycleHistory(): Promise<CycleHistory> {
+async function fetchCycleHistory(): Promise<CycleHistory> {
   const { data } = await apiClient.get<ApiEnvelope<unknown>>('/cycle/history');
   return cycleHistorySchema.parse(data.data);
 }
 
 /** `GET /cycle/symptom-pattern` — heat strips over the typical cycle. */
-export async function fetchSymptomPattern(): Promise<SymptomPattern> {
+async function fetchSymptomPattern(): Promise<SymptomPattern> {
   const { data } = await apiClient.get<ApiEnvelope<unknown>>('/cycle/symptom-pattern');
   return symptomPatternSchema.parse(data.data);
 }

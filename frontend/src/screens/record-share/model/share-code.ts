@@ -1,4 +1,4 @@
-import { MAX_SHARE_DOCUMENTS, type ReportSection } from '@/entities/health-record';
+import { MAX_SHARE_DOCUMENTS, REPORT_SECTIONS, type ReportSection } from '@/entities/health-record';
 
 /**
  * The URL the QR encodes: the server's `qr_url` only when it is this web app's own origin (same protocol + host, no
@@ -40,7 +40,8 @@ export function codeEntryUrl(origin: string, locale: string): string {
 
 /** Toggles a section, keeping the canonical order. */
 export function toggleSection(current: readonly ReportSection[], section: ReportSection): ReportSection[] {
-  return current.includes(section) ? current.filter((s) => s !== section) : [...current, section];
+  const next = current.includes(section) ? current.filter((s) => s !== section) : [...current, section];
+  return REPORT_SECTIONS.filter((s) => next.includes(s));
 }
 
 /** Toggles a document id; never more than {@link MAX_SHARE_DOCUMENTS}. */

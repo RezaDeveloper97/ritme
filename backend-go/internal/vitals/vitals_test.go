@@ -33,7 +33,7 @@ func TestClassifyBP_ACCAHA2017(t *testing.T) {
 		{150, 121, ClassCrisis},
 	}
 	for _, c := range cases {
-		assert.Equal(t, c.want, ClassifyBP(c.sys, c.dia), "%v/%v", c.sys, c.dia)
+		assert.Equal(t, c.want, v1().ClassifyBP(c.sys, c.dia), "%v/%v", c.sys, c.dia)
 	}
 }
 
@@ -60,26 +60,26 @@ func TestClassifyGlucose_ADA(t *testing.T) {
 		{120, "unknown", ClassInRange}, // random band
 	}
 	for _, c := range cases {
-		assert.Equal(t, c.want, ClassifyGlucose(c.mgdl, c.context), "%v %s", c.mgdl, c.context)
+		assert.Equal(t, c.want, v1().ClassifyGlucose(c.mgdl, c.context), "%v %s", c.mgdl, c.context)
 	}
 }
 
 func TestClassifyHR(t *testing.T) {
-	assert.Equal(t, ClassLow, ClassifyHR(59, HRResting))
-	assert.Equal(t, ClassNormal, ClassifyHR(60, HRResting))
-	assert.Equal(t, ClassNormal, ClassifyHR(100, HRAfterWaking))
-	assert.Equal(t, ClassHigh, ClassifyHR(101, HRResting))
-	assert.Empty(t, ClassifyHR(140, HRAfterExercise), "the resting range does not apply after exercise")
-	assert.Empty(t, ClassifyHR(120, HRStress))
-	assert.Equal(t, ClassNormal, ClassifyHR(72, ""), "log-sheet values (no context) use the resting range")
+	assert.Equal(t, ClassLow, v1().ClassifyHR(59, HRResting))
+	assert.Equal(t, ClassNormal, v1().ClassifyHR(60, HRResting))
+	assert.Equal(t, ClassNormal, v1().ClassifyHR(100, HRAfterWaking))
+	assert.Equal(t, ClassHigh, v1().ClassifyHR(101, HRResting))
+	assert.Empty(t, v1().ClassifyHR(140, HRAfterExercise), "the resting range does not apply after exercise")
+	assert.Empty(t, v1().ClassifyHR(120, HRStress))
+	assert.Equal(t, ClassNormal, v1().ClassifyHR(72, ""), "log-sheet values (no context) use the resting range")
 }
 
 func TestSafetyThresholds(t *testing.T) {
-	assert.False(t, UrgentBP(180, 120))
-	assert.True(t, UrgentBP(181, 80))
-	assert.True(t, UrgentBP(150, 121))
-	assert.False(t, UrgentGlucose(54))
-	assert.True(t, UrgentGlucose(53.9))
+	assert.False(t, v1().UrgentBP(180, 120))
+	assert.True(t, v1().UrgentBP(181, 80))
+	assert.True(t, v1().UrgentBP(150, 121))
+	assert.False(t, v1().UrgentGlucose(54))
+	assert.True(t, v1().UrgentGlucose(53.9))
 
 	assert.Equal(t, RuleBPCrisis, AlertRule(Reading{Type: TypeBP, Systolic: 185, Diastolic: 100}))
 	assert.Equal(t, RuleGlucoseLow, AlertRule(Reading{Type: TypeGlucose, MgDl: MgDlFrom(2.9, UnitMmolL)}))
@@ -351,3 +351,6 @@ func TestLangFilesLoad(t *testing.T) {
 	assert.NotEmpty(t, attributes("fa"))
 	assert.Equal(t, "۵٫۲ mmol/L", Digits("5.2 mmol/L", "fa"))
 }
+
+// v1 is the code default table (version 1): the registry with no stored versions.
+func v1() Thresholds { return ThresholdsOn(civildate.Date{}) }

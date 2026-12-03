@@ -19,6 +19,11 @@ interface LogDraftState {
   setValues: (key: string, next: (current: LogDayValues | undefined) => LogDayValues) => void;
   addVoice: (key: string, keys: readonly string[]) => void;
   clear: (key: string) => void;
+  /**
+   * Clear the draft only if it is still the one that was `sent`. Edits made while the save was in
+   * flight replace the draft object, so they survive and now diff against the newly saved day.
+   */
+  clearIfSent: (key: string, sent: LogDayValues | undefined) => void;
   reset: () => void;
 }
 
@@ -35,6 +40,8 @@ export const useLogDraftStore = create<LogDraftState>((set) => ({
   addVoice: (key, keys) =>
     set((s) => ({ voice: { ...s.voice, [key]: [...new Set([...(s.voice[key] ?? []), ...keys])] } })),
   clear: (key) => set((s) => ({ values: without(s.values, key), voice: without(s.voice, key) })),
+  clearIfSent: (key, sent) =>
+    set((s) => (s.values[key] === sent ? { values: without(s.values, key), voice: without(s.voice, key) } : s)),
   reset: () => set({ values: {}, voice: {} }),
 }));
 

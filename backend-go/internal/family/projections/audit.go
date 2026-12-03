@@ -2,9 +2,6 @@ package projections
 
 import (
 	"context"
-	"database/sql"
-	"errors"
-	"fmt"
 	"time"
 
 	"github.com/ritme/backend-go/internal/companion/store"
@@ -22,8 +19,8 @@ func auditSection(d family.Domain) string {
 }
 
 // Auditor records member reads in the owner's audit trail before any data is built (fail closed: no row → no data),
-// coalesced to one row per (owner, member, domain) per family.ReadAuditWindow (F-16, D-203): Redis SET NX first,
-// the DB window always (paths without Redis share it).
+// coalesced to one row per (owner, member, domain) per family.ReadAuditWindow (F-16, D-203) by family.RecordRead,
+// the same coalescer companion.Service.Audit uses.
 type Auditor struct {
 	db    store.DBTX
 	redis *family.ReadAudit
@@ -39,29 +36,5 @@ func (a *Auditor) Read(ctx context.Context, s family.Snapshot, d family.Domain, 
 	if s.OwnerID == s.ActorID {
 		return nil
 	}
-	key := d.String()
-	claim := a.redis.Claim(ctx, s.OwnerID, s.ActorID, key, now)
-	if claim == family.ClaimSkip {
-		return nil
-	}
-	q := store.New(a.db)
-	sec := sql.NullString{String: auditSection(d), Valid: true}
-	actor := sql.NullInt64{Int64: int64(s.ActorID), Valid: true}        //nolint:gosec // ids fit
-	link := sql.NullInt64{Int64: int64(s.LinkID), Valid: s.LinkID != 0} //nolint:gosec // ids fit
-	_, err := q.RecentReadAudit(ctx, store.RecentReadAuditParams{OwnerID: s.OwnerID, ActorID: actor, CompanionID: link,
-		Section: sec, Since: sql.NullTime{Time: now.Add(-family.ReadAuditWindow), Valid: true}})
-	switch {
-	case err == nil:
-		return nil
-	case !errors.Is(err, sql.ErrNoRows):
-		return fmt.Errorf("projections: recent audit: %w", err)
-	}
-	if err := q.InsertAudit(ctx, store.InsertAuditParams{OwnerID: s.OwnerID, ActorID: actor, CompanionID: link,
-		Section: sec, Action: "read", Now: sql.NullTime{Time: now, Valid: true}}); err != nil {
-		if claim == family.ClaimRecord {
-			a.redis.Release(ctx, s.OwnerID, s.ActorID, key)
-		}
-		return fmt.Errorf("projections: audit: %w", err)
-	}
-	return nil
+	return family.RecordRead(ctx, a.db, a.redis, s.OwnerID, s.ActorID, s.LinkID, d.String(), auditSection(d), now)
 }

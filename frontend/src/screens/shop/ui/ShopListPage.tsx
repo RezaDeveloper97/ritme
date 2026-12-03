@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   NO_LIST_FILTERS,
@@ -175,8 +175,13 @@ export function ShopListPage({ category }: { category: string }) {
   const [qInput, setQInput] = useState(q);
   const [sheet, setSheet] = useState(false);
 
+  // The debounce timer fires later than the render that made it: read the newest URL state from a ref.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  // The query this box itself last put in the URL, so the mirror below does not undo characters typed meanwhile.
+  const lastSent = useRef(q);
   const go = (next: Partial<ShopListState>) => {
-    router.replace(`${pathname}${shopListSearch({ ...state, ...next })}`, { scroll: false });
+    router.replace(`${pathname}${shopListSearch({ ...stateRef.current, ...next })}`, { scroll: false });
   };
   const setPage = (n: number) => go({ page: n });
 
@@ -184,13 +189,18 @@ export function ShopListPage({ category }: { category: string }) {
   useEffect(() => {
     const id = window.setTimeout(() => {
       const next = qInput.trim();
-      if (next !== q) go({ q: next, page: 1 });
+      if (next !== q) {
+        lastSent.current = next;
+        go({ q: next, page: 1 });
+      }
     }, 350);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `go` only closes over the current URL state
   }, [qInput]);
   // The URL changed from outside the box (back, reset): mirror it.
   useEffect(() => {
+    if (q === lastSent.current) return;
+    lastSent.current = q;
     setQInput((cur) => (cur.trim() === q ? cur : q));
   }, [q]);
 

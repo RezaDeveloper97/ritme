@@ -395,7 +395,10 @@ function ImplantSection({ method }: { method: ContraceptionMethod }) {
           value={replaceOn}
           busy={save.isPending}
           error={save.isError ? getApiSaveErrorMessage(save.error, t('other.saveError')) : null}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            save.reset();
+            setOpen(false);
+          }}
           onPick={(date) =>
             save.mutate({ ...methodToPayload(method), replace_on: date }, { onSuccess: () => setOpen(false) })
           }

@@ -95,7 +95,7 @@ function Editor({
   const auth = authorityFor(rule ?? null, canClinical, enums.approval_kinds);
   const payload = () => toPayload(form, registry.facts, registry.fertility_facts);
   const band = BANDS[form.kind];
-  const medical = needsApproval(form.level, form.kind);
+  const medical = needsApproval(form.level, form.kind, enums.approval_kinds);
   const withdraws = rule?.status === 'approved' && medical;
   const structureLocked = auth.readOnly || auth.copyOnly;
   const fertile = usesFertilityFact(form.conditions, registry.fertility_facts);

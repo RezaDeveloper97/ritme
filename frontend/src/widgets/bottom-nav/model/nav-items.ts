@@ -96,35 +96,7 @@ export interface NavOptions {
    * «درمان». Ignored for every other mode; off → the plain TTC nav.
    */
   ivf?: boolean;
-  /** Override {@link NAV_READY} (tests). */
-  ready?: Partial<NavReady>;
 }
-
-export interface NavReady {
-  /** `/postpartum` (the postpartum «امروز», B-N5-04) exists. */
-  postpartum: boolean;
-  /** `/children` (the «کودک» tab, B-N5-05) exists; until then postpartum keeps the «تقویم» tab. */
-  children: boolean;
-  /** `/analysis/*` exists (B-N3-09 — on). The menopause tab no longer depends on it (CB-MENO-08). */
-  analysis: boolean;
-  /**
-   * `/ivf/meds` (the injection schedule, CB-IVF-03) exists. Until then «درمان»
-   * opens the IVF home at its «تزریق‌های امروز» section ({@link IVF_TREATMENT_FALLBACK}).
-   */
-  ivfMeds: boolean;
-}
-
-/**
- * Which nav targets of the per-mode table already have screens. Until they do,
- * a mode whose tab would 404 gets the interim target (B-N2-03, QUESTIONS #60):
- * postpartum → امروز `/home` until `/postpartum` (B-N5-04, on) and the «تقویم»
- * tab until `/children` (B-N5-05).
- * The owning tasks flip their flag — nothing else changes.
- */
-export const NAV_READY: NavReady = { postpartum: true, children: true, analysis: true, ivfMeds: true };
-
-/** «درمان» before CB-IVF-03: the IVF home's today-injections section (`id="ivf-doses"`), never a 404. */
-export const IVF_TREATMENT_FALLBACK = '/ivf#ivf-doses';
 
 // «تحلیل»: the analysis hub + the cycle history (`/cycle` redirects to `/analysis?tab=history`).
 const ANALYSIS: NavTab = { key: 'analysis', href: '/analysis', icon: 'analysis', alsoActive: ['/analysis/', '/cycle', '/cycle/'] };
@@ -144,13 +116,11 @@ const ME: NavTab = { key: 'me', href: '/profile', icon: 'me', alsoActive: ['/tod
 
 /** The second tab, whose label and target follow the mode. */
 export function modeTab(mode: NavMode, options: NavOptions = {}): NavTab | null {
-  const ready = { ...NAV_READY, ...options.ready };
-  if (mode === 'postpartum' && !ready.children) return modeTab('cycle', options);
   if (mode === 'ttc' && options.ivf) {
     // CB-IVF-02: the IVF stage tab «درمان» (syringe) → the injection schedule.
     return {
       key: 'treatment',
-      href: ready.ivfMeds ? '/ivf/meds' : IVF_TREATMENT_FALLBACK,
+      href: '/ivf/meds',
       icon: 'treatment',
       alsoActive: ['/ivf/'],
     };
@@ -191,13 +161,13 @@ export function modeTab(mode: NavMode, options: NavOptions = {}): NavTab | null 
 }
 
 /** «امروز» target per mode (`ivf` = the TTC IVF sub-mode, CB-IVF-02). */
-export function todayHref(mode: NavMode, ready: Partial<NavReady> = {}, ivf = false): string {
+export function todayHref(mode: NavMode, ivf = false): string {
   if (mode === 'ttc' && ivf) return '/ivf';
   switch (mode) {
     case 'pregnancy':
       return '/pregnancy';
     case 'postpartum':
-      return { ...NAV_READY, ...ready }.postpartum ? '/postpartum' : '/home';
+      return '/postpartum';
     case 'companion':
       return '/companion';
     default:
@@ -225,7 +195,7 @@ const COMPANION_NAV: NavConfig = {
 /** Every tab + FAB presence for `mode`. */
 export function navConfig(mode: NavMode, options: NavOptions = {}): NavConfig {
   if (mode === 'companion') return COMPANION_NAV;
-  const today: NavTab = { key: 'today', href: todayHref(mode, options.ready, options.ivf), icon: 'home' };
+  const today: NavTab = { key: 'today', href: todayHref(mode, options.ivf), icon: 'home' };
   const second = modeTab(mode, options);
   return {
     before: second ? [today, second] : [today],
@@ -245,14 +215,15 @@ function matches(pattern: string, path: string): boolean {
 /**
  * Which tab is active on `pathname` (locale stripped), or `null`. The FAB is
  * never "active" — it opens a sheet over the current screen.
- * Services sub-screens (`/services/*`) keep «من» lit (the services hub lives under «من»).
+ * Services sub-screens (`/services/*`) keep the profile tab lit (the services hub lives under «من»), whichever
+ * key that tab has in this nav («من» for an owner, «پروفایل» for a companion).
  */
 export function activeTabKey(config: NavConfig, pathname: string): NavKey | null {
   const path = stripSlash(pathname);
   const tabs = [...config.before, ...config.after];
   const exact = tabs.find((tab) => tab.href === path);
   if (exact) return exact.key;
-  if (path.startsWith('/services/')) return 'me';
+  if (path.startsWith('/services/')) return tabs.find((tab) => tab.href === '/profile')?.key ?? null;
   const also = tabs.find((tab) => tab.alsoActive?.some((p) => matches(p, path)));
   return also?.key ?? null;
 }

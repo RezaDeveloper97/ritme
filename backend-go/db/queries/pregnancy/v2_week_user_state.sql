@@ -4,14 +4,6 @@
 -- name: GetWeekUserState :one
 SELECT * FROM `pregnancy_week_user_state` WHERE user_id = ? AND week = ? LIMIT 1;
 
--- name: ListWeekUserStates :many
-SELECT * FROM `pregnancy_week_user_state` WHERE user_id = ? ORDER BY week;
-
--- name: ListWeekUserStatesRange :many
-SELECT * FROM `pregnancy_week_user_state`
-WHERE user_id = sqlc.arg(user_id) AND week >= sqlc.arg(week_from) AND week <= sqlc.arg(week_to)
-ORDER BY week;
-
 -- name: UpsertWeekUserState :exec
 -- Callers merge the partial PUT (done_task_keys?) with the current row first.
 INSERT INTO `pregnancy_week_user_state` (user_id, week, done_task_keys, created_at, updated_at)

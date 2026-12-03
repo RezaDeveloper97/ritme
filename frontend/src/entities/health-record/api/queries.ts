@@ -41,7 +41,12 @@ export function useSaveRecordBasics() {
       const { data } = await apiClient.put<ApiEnvelope<unknown>>('/health-record/basics', body);
       return healthRecordSchema.parse(data.data);
     },
-    onSuccess: (record) => queryClient.setQueryData(healthRecordKeys.record(), record),
+    onSuccess: (record) => {
+      queryClient.setQueryData(healthRecordKeys.record(), record);
+      // The emergency card (owner and lock-screen views) shows the blood type and allergies.
+      void queryClient.invalidateQueries({ queryKey: healthRecordKeys.emergencyCard() });
+      void queryClient.invalidateQueries({ queryKey: healthRecordKeys.emergencyCardLock() });
+    },
   });
 }
 

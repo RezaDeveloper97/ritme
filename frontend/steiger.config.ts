@@ -21,7 +21,6 @@ export default defineConfig([
       './src/widgets/smart-tip/**',
       './src/widgets/bbt-chart/**',
       './src/widgets/cycle-calendar/**', // B-N1-07: consumed by screens/calendar
-      './src/widgets/pregnancy-week-carousel/**',
       './src/widgets/pregnancy-care-checklist/**',
       './src/widgets/pregnancy-dating/**', // sign-up pregnancy form: screens/onboarding-flow + screens/pregnancy-onboarding
       './src/features/skip-period/**', // T-M9-47: consumed by screens/home
@@ -228,22 +227,12 @@ export default defineConfig([
     rules: { 'fsd/insignificant-slice': 'off' },
   },
   {
-    // `widgets/day-tasks` is the day-scoped planner (doctor/medication
-    // reminders + to-dos), mounted by the `log` and `home` screens — invisible
-    // to steiger (same reason as the blocks above), so its references read as
-    // zero.
-    files: ['./src/widgets/day-tasks/**'],
-    rules: { 'fsd/insignificant-slice': 'off' },
-  },
-  {
-    // «چالش امروز»: the `today-challenge` widget is mounted by the home screen
-    // and `features/complete-challenge` is the tick that records a completion.
-    // Both are consumed only from `screens`, which steiger can't see (same
+    // «چالش امروز»: the `today-challenge` widget is mounted by the home screen.
+    // It and `entities/challenge` are consumed only from `screens`, which steiger can't see (same
     // reason as the blocks above), so their references read as zero/one.
     files: [
       './src/entities/challenge/**',
       './src/widgets/today-challenge/**',
-      './src/features/complete-challenge/**',
     ],
     rules: { 'fsd/insignificant-slice': 'off' },
   },
@@ -252,25 +241,6 @@ export default defineConfig([
     // home and pregnancy screens — invisible to steiger (same reason as the
     // blocks above), so its references read as zero.
     files: ['./src/widgets/today-reminders/**'],
-    rules: { 'fsd/insignificant-slice': 'off' },
-  },
-  {
-    // «خلاصه هفته»: `entities/wellbeing` holds the weekly mood/sleep/energy
-    // scores and `widgets/week-summary` renders them on the home feed. Both are
-    // consumed only from `screens` (home mounts the widget, the log screen
-    // invalidates the entity's cache), which steiger can't see — same reason as
-    // the blocks above.
-    files: [
-      './src/entities/wellbeing/**',
-      './src/widgets/week-summary/**',
-    ],
-    rules: { 'fsd/insignificant-slice': 'off' },
-  },
-  {
-    // `entities/privacy` maps GET /privacy — the admin-managed privacy-policy
-    // boxes rendered by the `profile-info` sheet. Consumed only from `screens`,
-    // which steiger can't see (same reason as the blocks above).
-    files: ['./src/entities/privacy/**'],
     rules: { 'fsd/insignificant-slice': 'off' },
   },
   {
@@ -410,7 +380,7 @@ export default defineConfig([
     // CB-NAV-03: the Today header actions (bell + light/dark), «برای امروز», «دسترسی سریع» and the + sheet «برای بعد» rows are
     // mounted by screens/home, pregnancy, postpartum, ivf and log (the quick-access edit sheet by app/sheets) —
     // references FROM `screens` are invisible to steiger.
-    files: ['./src/widgets/notification-bell/**', './src/widgets/for-today/**', './src/widgets/quick-access/**', './src/widgets/log-later/**'],
+    files: ['./src/widgets/notification-bell/**', './src/widgets/for-today/**', './src/widgets/log-later/**'],
     rules: { 'fsd/insignificant-slice': 'off' },
   },
   {

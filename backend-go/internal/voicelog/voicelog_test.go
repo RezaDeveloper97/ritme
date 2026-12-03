@@ -176,7 +176,7 @@ func TestProcess_AudioWipedAfterTranscription(t *testing.T) {
 		"failure": {err: ai.ErrUpstream},
 	} {
 		t.Run(name, func(t *testing.T) {
-			svc := NewService(ai.NewClient("spy", spy, ai.NewFake(), nil), stubLogs{mode: "cycle"})
+			svc := NewService(ai.NewClientWith(ai.Options{Provider: "spy", Transcriber: spy, LogParser: ai.NewFake()}), stubLogs{mode: "cycle"})
 			buf := make([]byte, 64, 128)
 			copy(buf, webm(""))
 			audio := &ai.Audio{Data: buf, MIME: "audio/webm"}

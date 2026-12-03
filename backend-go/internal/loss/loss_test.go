@@ -162,8 +162,10 @@ func TestValidateMoodNoteNextStep(t *testing.T) {
 func TestBleedingOf(t *testing.T) {
 	ns := func(s string) sql.NullString { return sql.NullString{String: s, Valid: true} }
 	assert.Empty(t, bleedingOf(nil))
-	assert.Equal(t, "light", bleedingOf([]taxonomy.Entry{{Category: "bleeding", Param: "spotting"}, {Category: "bleeding", Param: "flow", Code: ns("light")}}))
-	assert.Equal(t, "spotting", bleedingOf([]taxonomy.Entry{{Category: "bleeding", Param: "spotting"}}))
+	assert.Equal(t, "light", bleedingOf([]taxonomy.Entry{{Category: "bleeding", Param: "spotting", Code: ns("yes")}, {Category: "bleeding", Param: "flow", Code: ns("light")}}))
+	assert.Equal(t, "spotting", bleedingOf([]taxonomy.Entry{{Category: "bleeding", Param: "spotting", Code: ns("yes")}}))
+	assert.Empty(t, bleedingOf([]taxonomy.Entry{{Category: "bleeding", Param: "spotting", Code: ns("no")}}), "spotting: no is not spotting")
+	assert.Empty(t, bleedingOf([]taxonomy.Entry{{Category: "bleeding", Param: "spotting"}}), "a spotting entry without a code")
 	assert.Empty(t, bleedingOf([]taxonomy.Entry{{Category: "pain", Param: "flow", Code: ns("heavy")}}))
 }
 

@@ -97,17 +97,6 @@ func (q *Queries) GetLatestLoss(ctx context.Context, userID uint64) (PregnancyLo
 	return i, err
 }
 
-const hasLoss = `-- name: HasLoss :one
-SELECT EXISTS(SELECT 1 FROM ` + "`" + `pregnancy_losses` + "`" + ` WHERE user_id = ?) AS has_loss
-`
-
-func (q *Queries) HasLoss(ctx context.Context, userID uint64) (bool, error) {
-	row := q.db.QueryRowContext(ctx, hasLoss, userID)
-	var has_loss bool
-	err := row.Scan(&has_loss)
-	return has_loss, err
-}
-
 const insertLoss = `-- name: InsertLoss :execlastid
 INSERT INTO ` + "`" + `pregnancy_losses` + "`" + ` (
   user_id, loss_type, occurred_on, notify_companion, content_stopped_at, paused_reminders, created_at, updated_at

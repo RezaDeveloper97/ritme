@@ -45,8 +45,6 @@ const (
 	CodeRulesFixed        = "rules_fixed"         // 409: rules are the engine's (D-217) — no create / delete from the panel
 )
 
-const statsWindow = 7 * 24 * time.Hour
-
 // rulesRoutes registers the v2 routes; call before the /messages/:id ones (static segment first).
 func (h *Handlers) rulesRoutes(route func(method, path string, chain httpadmin.Chain), kit *httpadmin.Kit) {
 	h.engineRoutes(route, kit)                                       // B-N9-06: static /messages/rules/engine|simulate
@@ -374,17 +372,18 @@ type approvalAfter struct {
 	withdrawn       bool
 }
 
-func nextApproval(cur *mstore.MessageRule, in *rules.Input) approvalAfter {
-	old, updated := rules.FromRow(cur), in.Rule(cur.ID)
+// nextApproval is the state after replacing cur (old = its rule) by updated: the full edit (RuleUpdate) and the
+// text-only edit (updateTexts) both go through it, so a change to the approval rules reaches both paths.
+func nextApproval(cur *mstore.MessageRule, old, updated *rules.Rule) approvalAfter {
 	// A head approved before T-M10-02 has no approved_version: its own version is the approved one.
 	approved := cur.ApprovedVersion
 	if cur.Status == rules.StatusApproved {
 		approved = sql.NullInt32{Int32: int32(cur.Version), Valid: true} //nolint:gosec // versions are small
 	}
-	if !rules.NeedsMedicalApproval(in.Level, in.Kind) {
+	if !rules.NeedsMedicalApproval(updated.Level, updated.Kind) {
 		return approvalAfter{status: rules.StatusDraft, approvedVersion: approved}
 	}
-	if !rules.NeedsMedicalApproval(cur.Level, cur.Kind) || rules.VoidsApproval(&old, &updated) {
+	if !rules.NeedsMedicalApproval(cur.Level, cur.Kind) || rules.VoidsApproval(old, updated) {
 		return approvalAfter{status: rules.StatusPending, approvedVersion: approved, withdrawn: cur.Status == rules.StatusApproved}
 	}
 	if cur.Status == rules.StatusApproved {
@@ -437,7 +436,8 @@ func (h *Handlers) RuleUpdate(c fiber.Ctx) error {
 	if err := h.ensureSnapshot(c.Context(), cur, now); err != nil {
 		return err
 	}
-	ap := nextApproval(cur, in)
+	old, updated := rules.FromRow(cur), in.Rule(cur.ID)
+	ap := nextApproval(cur, &old, &updated)
 	v6 := colsOf(in)
 	if err := h.mq.UpdateMessageRule(c.Context(), mstore.UpdateMessageRuleParams{
 		Title: in.Title, Level: in.Level, Kind: in.Kind, Priority: uint16(in.Priority), //nolint:gosec // validated band
@@ -569,22 +569,7 @@ func (h *Handlers) updateTexts(c fiber.Ctx, cur *mstore.MessageRule, in *rules.I
 	updated := old
 	updated.Content = in.Rule(cur.ID).Content // parseTexts merged the body's texts into the stored content
 
-	approved := cur.ApprovedVersion
-	if cur.Status == rules.StatusApproved {
-		approved = sql.NullInt32{Int32: int32(cur.Version), Valid: true} //nolint:gosec // versions are small
-	}
-	ap := approvalAfter{status: rules.StatusDraft, approvedVersion: approved}
-	if rules.NeedsMedicalApproval(cur.Level, cur.Kind) {
-		switch {
-		case rules.VoidsApproval(&old, &updated):
-			ap = approvalAfter{status: rules.StatusPending, approvedVersion: approved, withdrawn: cur.Status == rules.StatusApproved}
-		case cur.Status == rules.StatusApproved:
-			ap = approvalAfter{status: rules.StatusApproved, approvedBy: cur.ApprovedBy, approvedAt: cur.ApprovedAt,
-				approvedVersion: sql.NullInt32{Int32: int32(cur.Version) + 1, Valid: true}} //nolint:gosec // versions are small
-		default:
-			ap = approvalAfter{status: cur.Status, approvedVersion: cur.ApprovedVersion}
-		}
-	}
+	ap := nextApproval(cur, &old, &updated) // level and kind are the stored ones: only the texts changed
 	now := httpadmin.Now(c)
 	if err := h.ensureSnapshot(c.Context(), cur, now); err != nil {
 		return err
@@ -819,14 +804,26 @@ func (v versionStats) json(rule uint64) []*jsonx.OrderedMap {
 
 // ruleStats are the last 7 Tehran days of events per rule (and per version and variant): the daily rollup for the 6
 // days before today (messages.rollup, M-13) plus today's raw rows, instead of a 7-day scan of message_events
-// (T-M10-06).
+// (T-M10-06). Yesterday is rolled up only at 00:20 (and not at all when that job failed): while the rollup holds no
+// row of yesterday, yesterday is read from the raw rows too, so the counts do not drop by a day. A yesterday without
+// events has no rows either way, so reading it raw then costs nothing.
 func (h *Handlers) ruleStats(c fiber.Ctx) (map[uint64]*stat, versionStats, error) {
 	today := civildate.InTehran(httpadmin.Now(c))
-	daily, err := h.mq.MessageRuleDailyStats(c.Context(), mstore.MessageRuleDailyStatsParams{SinceDay: today.AddDays(-6), UntilDay: today})
+	yesterday := today.AddDays(-1)
+	daily, err := h.mq.MessageRuleDailyStats(c.Context(), mstore.MessageRuleDailyStatsParams{SinceDay: today.AddDays(-6), UntilDay: yesterday})
 	if err != nil {
 		return nil, nil, err
 	}
-	raw, err := h.mq.MessageRuleRawStats(c.Context(), sql.NullTime{Time: today.TehranMidnight(), Valid: true})
+	rolled, err := h.mq.MessageRuleDailyStats(c.Context(), mstore.MessageRuleDailyStatsParams{SinceDay: yesterday, UntilDay: today})
+	if err != nil {
+		return nil, nil, err
+	}
+	rawSince := today
+	if len(rolled) == 0 {
+		rawSince = yesterday
+	}
+	daily = append(daily, rolled...)
+	raw, err := h.mq.MessageRuleRawStats(c.Context(), sql.NullTime{Time: rawSince.TehranMidnight(), Valid: true})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -945,17 +942,9 @@ func (h *Handlers) RuleShow(c fiber.Ctx) error {
 		versions = append(versions, jsonx.Obj("version", v.Version, "changed_by", nullInt64Out(v.ChangedBy),
 			"created_at", httpadmin.Time(v.CreatedAt)))
 	}
-	vs, err := h.mq.MessageRuleVariantStats(c.Context(), mstore.MessageRuleVariantStatsParams{
-		RuleID: m.ID, CreatedAt: httpadmin.DBTime(httpadmin.Now(c).Add(-statsWindow)),
-	})
+	_, byVersion, err := h.ruleStats(c)
 	if err != nil {
 		return err
-	}
-	byVariant := map[string]*stat{"a": {}, "b": {}}
-	for _, r := range vs {
-		if s := byVariant[r.Variant]; s != nil {
-			s.add(r.Event, r.Total)
-		}
 	}
 	r := rules.FromRow(m)
 	cf, err := h.conflicts(c.Context(), &r)
@@ -963,7 +952,40 @@ func (h *Handlers) RuleShow(c fiber.Ctx) error {
 		return err
 	}
 	return httpadmin.OK(c, jsonx.Obj("rule", h.ruleJSON(m), "versions", versions,
-		"variant_stats_7d", jsonx.Obj("a", byVariant["a"].json(), "b", byVariant["b"].json()), "conflicts", cf))
+		"variant_stats_7d", variantStats(byVersion[m.ID]), "conflicts", cf))
+}
+
+// variantStats sums a rule's 7-day counts (ruleStats: the same window and source as the list's stats_7d) per
+// variant over its versions. `a` and `b` are always present; any other variant key of a weighted rule (v6, up to
+// rules.MaxVariants) follows in key order.
+func variantStats(byKey map[versionKey]*stat) *jsonx.OrderedMap {
+	byVariant := map[string]*stat{"a": {}, "b": {}}
+	for k, s := range byKey {
+		if k.variant == "" {
+			continue
+		}
+		v := byVariant[k.variant]
+		if v == nil {
+			v = &stat{}
+			byVariant[k.variant] = v
+		}
+		v.impressions += s.impressions
+		v.clicks += s.clicks
+		v.dismissals += s.dismissals
+		v.goals += s.goals
+	}
+	keys := make([]string, 0, len(byVariant))
+	for k := range byVariant {
+		if k != "a" && k != "b" {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	out := jsonx.Obj("a", byVariant["a"].json(), "b", byVariant["b"].json())
+	for _, k := range keys {
+		out.Set(k, byVariant[k].json())
+	}
+	return out
 }
 
 // RuleConflicts is POST /messages/rules/conflicts {…editor payload, id?}: the conflict check of a draft.

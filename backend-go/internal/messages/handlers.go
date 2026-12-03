@@ -123,7 +123,8 @@ func (h *Handlers) requestOf(c fiber.Ctx, deferCompanion bool) (*manager.Manager
 	if h.states != nil { // v6: the user-local day, as every engine consumer (D-126)
 		today = civildate.LocalToday(c, clock.FromContext(c, h.clock))
 	}
-	src := NewStoreSource(h.q, h.pq, uid, today).WithEngine(h.states).WithSegments(h.segs)
+	src := NewStoreSource(h.q, h.pq, uid, today).WithEngine(h.states).WithSegments(h.segs).
+		WithClock(clock.FromContext(c, h.clock))
 	if !deferCompanion {
 		// T-M9-49b: off the source's account row, which the profile, life mode and pregnancy reads reuse.
 		is, err := src.IsCompanion(c.Context())

@@ -6,5 +6,6 @@ export const assistantKeys = {
   profile: () => [...assistantKeys.all, 'profile'] as const,
   conversations: () => [...assistantKeys.all, 'conversations'] as const,
   conversation: (id: number) => [...assistantKeys.all, 'conversation', id] as const,
-  consent: (code: string) => ['consents', 'assistant', code] as const,
+  /** Same shape as every per-feature consent (`['consents', code]`), under the privacy list's `['consents']` root. */
+  consent: (code: string) => ['consents', code] as const,
 };

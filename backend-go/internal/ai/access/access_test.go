@@ -28,14 +28,14 @@ func TestPoliciesComplete(t *testing.T) {
 		assert.True(t, ok, "%s: declared with ai.RegisterFeature", f)
 	}
 	assert.Panics(t, func() { NewGuard(Options{}).Require("nope") })
-	assert.Len(t, Policies(), 4)
-	for _, p := range Policies() {
+	assert.Len(t, policies, 4)
+	for _, p := range policies {
 		assert.NotEmpty(t, p.Throttles, "%s: every AI feature is throttled (B-N6-05b)", p.Feature)
 	}
 }
 
 func TestInflight(t *testing.T) {
-	f := &inflight{max: 2, n: map[uint64]int{}}
+	f := NewInflight(2)
 	assert.True(t, f.acquire(1))
 	assert.True(t, f.acquire(1))
 	assert.False(t, f.acquire(1), "a third parallel request of the same user")
@@ -48,6 +48,21 @@ func TestInflight(t *testing.T) {
 	assert.Empty(t, f.n, "no entry left behind")
 	var r *Reservation
 	assert.NotPanics(t, func() { r.Refund(t.Context()) }, "a nil reservation refunds nothing")
+}
+
+// BE06-4: guards built with one shared counter (one per route file in production) enforce MaxConcurrentPerUser
+// together; a guard without one keeps its own.
+func TestInflight_SharedAcrossGuards(t *testing.T) {
+	shared := NewInflight(0)
+	assistant, voice := NewGuard(Options{Inflight: shared}), NewGuard(Options{Inflight: shared})
+	require.Same(t, assistant.inflight, voice.inflight)
+	for range MaxConcurrentPerUser {
+		assert.True(t, assistant.inflight.acquire(7))
+	}
+	assert.False(t, voice.inflight.acquire(7), "the limit holds across routes, not per route file")
+	own := NewGuard(Options{})
+	assert.NotSame(t, shared, own.inflight)
+	assert.True(t, own.inflight.acquire(7))
 }
 
 func TestErrorMapping(t *testing.T) {

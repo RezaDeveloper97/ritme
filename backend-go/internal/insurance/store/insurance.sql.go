@@ -639,56 +639,6 @@ func (q *Queries) GetUserClaim(ctx context.Context, arg GetUserClaimParams) (Ins
 	return i, err
 }
 
-const getUserPolicyByID = `-- name: GetUserPolicyByID :one
-SELECT p.id, p.user_id, p.insurer_id, p.insurer_name, p.plan_name, p.number_last4, p.valid_from, p.valid_to, p.claim_deadline_days, p.iban_last4, p.not_covered_note, p.created_at, p.updated_at, i.name AS catalog_insurer_name FROM ` + "`" + `insurance_policies` + "`" + ` p
-LEFT JOIN ` + "`" + `insurance_insurers` + "`" + ` i ON i.id = p.insurer_id
-WHERE p.id = ? AND p.user_id = ? LIMIT 1
-`
-
-type GetUserPolicyByIDParams struct {
-	ID     uint64
-	UserID uint64
-}
-
-type GetUserPolicyByIDRow struct {
-	ID                 uint64
-	UserID             uint64
-	InsurerID          sql.NullInt64
-	InsurerName        sql.NullString
-	PlanName           sql.NullString
-	NumberLast4        sql.NullString
-	ValidFrom          civildate.NullDate
-	ValidTo            civildate.NullDate
-	ClaimDeadlineDays  sql.NullInt16
-	IbanLast4          sql.NullString
-	NotCoveredNote     sql.NullString
-	CreatedAt          sql.NullTime
-	UpdatedAt          sql.NullTime
-	CatalogInsurerName sql.NullString
-}
-
-func (q *Queries) GetUserPolicyByID(ctx context.Context, arg GetUserPolicyByIDParams) (GetUserPolicyByIDRow, error) {
-	row := q.db.QueryRowContext(ctx, getUserPolicyByID, arg.ID, arg.UserID)
-	var i GetUserPolicyByIDRow
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.InsurerID,
-		&i.InsurerName,
-		&i.PlanName,
-		&i.NumberLast4,
-		&i.ValidFrom,
-		&i.ValidTo,
-		&i.ClaimDeadlineDays,
-		&i.IbanLast4,
-		&i.NotCoveredNote,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.CatalogInsurerName,
-	)
-	return i, err
-}
-
 const getUserQuestionnaire = `-- name: GetUserQuestionnaire :one
 SELECT id, user_id, purpose, label, status, answers, explanation_enc, timeline, confirmed_at, created_at, updated_at, evidence_enc FROM ` + "`" + `insurance_questionnaires` + "`" + ` WHERE id = ? AND user_id = ? LIMIT 1
 `
@@ -1368,6 +1318,24 @@ func (q *Queries) ListUserQuestionnaires(ctx context.Context, userID uint64) ([]
 	return items, nil
 }
 
+const lockUserClaim = `-- name: LockUserClaim :one
+SELECT id FROM ` + "`" + `insurance_claims` + "`" + ` WHERE id = ? AND user_id = ? FOR UPDATE
+`
+
+type LockUserClaimParams struct {
+	ID     uint64
+	UserID uint64
+}
+
+// Locks her claim row for a step write, so two concurrent steps re-derive the status one after the other (audit
+// 2026-12 BE04-15).
+func (q *Queries) LockUserClaim(ctx context.Context, arg LockUserClaimParams) (uint64, error) {
+	row := q.db.QueryRowContext(ctx, lockUserClaim, arg.ID, arg.UserID)
+	var id uint64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const prefillCesareans = `-- name: PrefillCesareans :many
 SELECT ended_on FROM ` + "`" + `health_record_pregnancies` + "`" + ` WHERE user_id = ? AND outcome = 'cesarean' ORDER BY ended_on
 `
@@ -1745,17 +1713,6 @@ func (q *Queries) UpdateQuestionnaire(ctx context.Context, arg UpdateQuestionnai
 		arg.UserID,
 	)
 	return err
-}
-
-const userHasPolicy = `-- name: UserHasPolicy :one
-SELECT EXISTS(SELECT 1 FROM ` + "`" + `insurance_policies` + "`" + ` WHERE user_id = ?) AS found
-`
-
-func (q *Queries) UserHasPolicy(ctx context.Context, userID uint64) (bool, error) {
-	row := q.db.QueryRowContext(ctx, userHasPolicy, userID)
-	var found bool
-	err := row.Scan(&found)
-	return found, err
 }
 
 const userOwnsChild = `-- name: UserOwnsChild :one

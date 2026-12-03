@@ -3,6 +3,7 @@ package todo
 import (
 	"cmp"
 	"slices"
+	"time"
 
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
@@ -28,11 +29,15 @@ func GroupOf(t Task, today civildate.Date) string {
 	return GroupLater
 }
 
-// BuildBoard groups tasks (open + recently done) for today.
-func BuildBoard(tasks []Task, today civildate.Date) Board {
+// BuildBoard groups tasks (open + recently done) for today, the user's day in her zone loc (nil = Asia/Tehran): a
+// task ticked before today on her clock goes to Done.
+func BuildBoard(tasks []Task, today civildate.Date, loc *time.Location) Board {
+	if loc == nil {
+		loc = civildate.Tehran
+	}
 	var b Board
 	for _, t := range tasks {
-		if t.Done() && civildate.InTehran(t.DoneAt).Before(today) {
+		if t.Done() && civildate.FromTime(t.DoneAt.In(loc)).Before(today) {
 			b.Done = append(b.Done, t)
 			continue
 		}

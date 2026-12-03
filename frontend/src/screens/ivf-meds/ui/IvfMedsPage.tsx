@@ -47,6 +47,7 @@ import {
   siteTitle,
   sortForInventory,
   stockState,
+  takesSite,
 } from '../model/schedule';
 import '@/shared/ui/styles/ivf.css';
 import '@/shared/ui/styles/ivfm.css';
@@ -184,7 +185,7 @@ function Schedule({ view, t }: { view: IvfMedsView; t: T }) {
       return;
     }
     // The pick is used once: after the log the API suggests the next site in rotation.
-    log.mutate({ ...input, site: siteForLog(dose, chosen) }, { onSuccess: () => setPicked(null) });
+    log.mutate({ ...input, site: siteForLog(dose, chosen) }, { onSuccess: () => (takesSite(dose.route) ? setPicked(null) : undefined) });
   };
 
   return (

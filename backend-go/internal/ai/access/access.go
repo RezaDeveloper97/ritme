@@ -86,6 +86,9 @@ const (
 	VoiceHourlyMax = 60 // per hour
 )
 
+// RetryAfterFailed is the Retry-After (seconds) of a 503 ai_failed: the provider failed or ran out of time.
+const RetryAfterFailed = "10"
+
 // MaxConcurrentPerUser is how many AI requests one user may have running at once on one instance (M3).
 const MaxConcurrentPerUser = 2
 
@@ -116,9 +119,6 @@ func PolicyFor(f ai.Feature) (Policy, bool) {
 	return Policy{}, false
 }
 
-// Policies returns a copy of every policy.
-func Policies() []Policy { return append([]Policy(nil), policies...) }
-
 // Error codes of the gate and of ai errors mapped by Error.
 const (
 	CodeUnavailable     = "ai_unavailable"
@@ -146,7 +146,7 @@ type Guard struct {
 	rejects  map[ai.Feature]ratelimit.Reject
 	clock    clock.Clock
 	logger   *slog.Logger
-	inflight *inflight
+	inflight *Inflight
 }
 
 // Options wires a Guard.
@@ -166,8 +166,11 @@ type Options struct {
 	Throttled map[ai.Feature]ratelimit.Reject
 	Clock     clock.Clock // fallback when the request carries no test clock
 	Logger    *slog.Logger
-	// MaxConcurrent overrides MaxConcurrentPerUser (tests).
+	// MaxConcurrent overrides MaxConcurrentPerUser (tests); ignored when Inflight is given.
 	MaxConcurrent int
+	// Inflight is the per-user concurrency counter. Production passes one counter shared by every guard of the
+	// process, so MaxConcurrentPerUser holds across all AI routes; nil = a counter of this guard only (tests).
+	Inflight *Inflight
 }
 
 // NewGuard wires the guard.
@@ -178,12 +181,11 @@ func NewGuard(o Options) *Guard {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	if o.MaxConcurrent <= 0 {
-		o.MaxConcurrent = MaxConcurrentPerUser
+	if o.Inflight == nil {
+		o.Inflight = NewInflight(o.MaxConcurrent)
 	}
 	return &Guard{client: o.Client, consents: o.Consents, budget: o.Budget, credits: o.Credits, catalog: o.Catalog,
-		limiter: o.Limiter, rejects: o.Throttled, clock: o.Clock, logger: o.Logger,
-		inflight: &inflight{max: o.MaxConcurrent, n: map[uint64]int{}}}
+		limiter: o.Limiter, rejects: o.Throttled, clock: o.Clock, logger: o.Logger, inflight: o.Inflight}
 }
 
 // Chain is the feature's middleware after auth: its throttles, the early credit check (entitled), Require(feature)
@@ -235,14 +237,22 @@ func Throttled(c fiber.Ctx, r ratelimit.Rejection) error {
 	return e
 }
 
-// inflight counts the AI requests running per user on this instance.
-type inflight struct {
+// Inflight counts the AI requests running per user on this instance. Share one between all guards of a process.
+type Inflight struct {
 	mu  sync.Mutex
 	max int
 	n   map[uint64]int
 }
 
-func (f *inflight) acquire(id uint64) bool {
+// NewInflight is a counter allowing max requests per user at once (max <= 0 = MaxConcurrentPerUser).
+func NewInflight(maxPerUser int) *Inflight {
+	if maxPerUser <= 0 {
+		maxPerUser = MaxConcurrentPerUser
+	}
+	return &Inflight{max: maxPerUser, n: map[uint64]int{}}
+}
+
+func (f *Inflight) acquire(id uint64) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.n[id] >= f.max {
@@ -252,7 +262,7 @@ func (f *inflight) acquire(id uint64) bool {
 	return true
 }
 
-func (f *inflight) release(id uint64) {
+func (f *Inflight) release(id uint64) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.n[id] <= 1 {
@@ -265,7 +275,7 @@ func (f *inflight) release(id uint64) {
 // slot is one in-flight unit of a request. A streaming handler whose writer outlives the handler takes it over
 // (DetachRelease) and releases it when the stream really ends (B-N7-06b M1); otherwise Require releases it on return.
 type slot struct {
-	f        *inflight
+	f        *Inflight
 	id       uint64
 	once     sync.Once
 	detached atomic.Bool
@@ -330,13 +340,11 @@ func (r *Reservation) Refund(ctx context.Context) {
 
 func tehranNow(c clock.Clock) time.Time { return c.Now().In(civildate.Tehran).Truncate(time.Second) }
 
-// usable reports whether the slot can run: switched on and — while calls leave the server — with a model. The
+// feature is the slot of key and whether it can run (credits.Catalog.Runnable): switched on and — while calls leave
+// the server — with a model, together with every internal slot it calls into (voice_log → voice_stt). The
 // in-process fake answers for every slot, so a dev database without a configured model still works.
-func (g *Guard) usable(f credits.Feature, ok bool) bool {
-	if !ok || !f.Active {
-		return false
-	}
-	return len(f.Models) > 0 || !g.client.External()
+func (g *Guard) feature(ctx context.Context, key ai.Feature) (credits.Feature, bool, error) {
+	return g.catalog.Runnable(ctx, key, g.client.External())
 }
 
 // entitled is the early credit check: it answers 403 / 402 without spending anything. withCost false checks the
@@ -348,11 +356,11 @@ func (g *Guard) entitled(p Policy, withCost bool) fiber.Handler {
 			return &auth.UnauthenticatedError{Code: auth.CodeUnauthenticated}
 		}
 		locale := i18n.Locale(c)
-		f, found, err := g.catalog.Feature(c, p.Feature)
+		f, usable, err := g.feature(c, p.Feature)
 		if err != nil {
 			return err
 		}
-		if !g.usable(f, found) {
+		if !usable {
 			return Denied(credits.ErrFeatureDisabled, p.Feature, 0, credits.Balance{}, locale)
 		}
 		b, err := g.credits.Balance(c, userID, tehranNow(clock.FromContext(c, g.clock)))
@@ -377,11 +385,11 @@ func (g *Guard) reserve(p Policy) fiber.Handler {
 			return &auth.UnauthenticatedError{Code: auth.CodeUnauthenticated}
 		}
 		locale := i18n.Locale(c)
-		f, found, err := g.catalog.Feature(c, p.Feature)
+		f, usable, err := g.feature(c, p.Feature)
 		if err != nil {
 			return err
 		}
-		if !g.usable(f, found) {
+		if !usable {
 			return Denied(credits.ErrFeatureDisabled, p.Feature, 0, credits.Balance{}, locale)
 		}
 		ck := clock.FromContext(c, g.clock)
@@ -394,6 +402,12 @@ func (g *Guard) reserve(p Policy) fiber.Handler {
 		}
 		res := &Reservation{svc: g.credits, res: r, clock: ck, logger: g.logger}
 		c.SetContext(context.WithValue(c.Context(), reservationKey{}, res))
+		defer func() {
+			if p := recover(); p != nil { // a handler bug answers 500 through the global recover: never a spent credit
+				res.Refund(c.Context())
+				panic(p)
+			}
+		}()
 		err = c.Next()
 		if err != nil || c.Response().StatusCode() >= fiber.StatusBadRequest {
 			res.Refund(c.Context())
@@ -490,7 +504,7 @@ func (g *Guard) Require(feature ai.Feature) fiber.Handler {
 //	ai.ErrUnavailable      → 503 ai_unavailable
 //	ai.ErrBudgetExceeded   → 503 ai_budget_exhausted
 //	ai.ErrUserBudgetExceeded → 429 ai_user_budget_exhausted (B-N6-05b)
-//	ai.ErrUpstream         → 503 ai_failed
+//	ai.ErrUpstream, context.DeadlineExceeded → 503 ai_failed (Retry-After: 10)
 //	ai.ErrInvalidRequest   → 422 ai_invalid_request
 func Error(err error, locale string) error {
 	var req *consent.RequiredError
@@ -503,8 +517,9 @@ func Error(err error, locale string) error {
 		return httpx.Fail(fiber.StatusTooManyRequests, T(CodeUserBudgetExhausted, locale), "error_code", CodeUserBudgetExhausted)
 	case errors.Is(err, ai.ErrBudgetExceeded):
 		return httpx.Fail(fiber.StatusServiceUnavailable, T(CodeBudgetExhausted, locale), "error_code", CodeBudgetExhausted)
-	case errors.Is(err, ai.ErrUpstream):
-		return httpx.Fail(fiber.StatusServiceUnavailable, T(CodeFailed, locale), "error_code", CodeFailed)
+	case errors.Is(err, ai.ErrUpstream), errors.Is(err, context.DeadlineExceeded):
+		return httpx.Fail(fiber.StatusServiceUnavailable, T(CodeFailed, locale), "error_code", CodeFailed).
+			WithHeader("Retry-After", RetryAfterFailed)
 	case errors.Is(err, ai.ErrInvalidRequest):
 		return httpx.Fail(fiber.StatusUnprocessableEntity, T(CodeInvalidRequest, locale), "error_code", CodeInvalidRequest)
 	}

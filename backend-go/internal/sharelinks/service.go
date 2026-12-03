@@ -288,6 +288,12 @@ func (s *Service) List(ctx context.Context, userID uint64, now time.Time) ([]Lin
 func (s *Service) Revoke(ctx context.Context, userID, id uint64, now time.Time) (Link, error) {
 	var r store.GetShareLinkMetaRow
 	err := s.inTxWith(ctx, func(q store.Querier, tx *sql.Tx) error {
+		// BE08-3: under the user row lock, so two concurrent revokes cannot both see the link live and both write
+		// a ledger event. The row is proven to exist here: the UPDATE's affected-row count (MariaDB counts changed
+		// rows, 0 for a second revoke within the same second) says nothing more.
+		if err := s.lockOwner(ctx, q, userID); err != nil {
+			return err
+		}
 		before, err := q.GetShareLinkMeta(ctx, store.GetShareLinkMetaParams{ID: id, UserID: userID})
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
@@ -295,12 +301,8 @@ func (s *Service) Revoke(ctx context.Context, userID, id uint64, now time.Time) 
 		if err != nil {
 			return fmt.Errorf("sharelinks: get: %w", err)
 		}
-		n, err := q.RevokeShareLink(ctx, store.RevokeShareLinkParams{ID: id, UserID: userID, Now: stamp(now)})
-		if err != nil {
+		if _, err := q.RevokeShareLink(ctx, store.RevokeShareLinkParams{ID: id, UserID: userID, Now: stamp(now)}); err != nil {
 			return fmt.Errorf("sharelinks: revoke: %w", err)
-		}
-		if n == 0 {
-			return ErrNotFound
 		}
 		if r, err = q.GetShareLinkMeta(ctx, store.GetShareLinkMetaParams{ID: id, UserID: userID}); err != nil {
 			return fmt.Errorf("sharelinks: get: %w", err)
@@ -320,13 +322,6 @@ func (s *Service) Revoke(ctx context.Context, userID, id uint64, now time.Time) 
 type Opened struct {
 	Report    phpval.Map // {version, locale, created_at, range, record, question}
 	ExpiresAt time.Time
-}
-
-// Open decrypts the report behind token and counts the view: ErrNotFound for an unknown token, ErrRevoked /
-// ErrExpired for a report link that stopped working (a 24h summary link answers ErrNotFound then, CB-REC-03). The
-// access log entry carries no client class; handlers call OpenAs.
-func (s *Service) Open(ctx context.Context, token string, now time.Time) (Opened, error) {
-	return s.OpenAs(ctx, token, now, Viewer{Via: ViaLink, Device: DeviceUnknown, Browser: BrowserOther})
 }
 
 // Purge wipes the reports of expired links and deletes rows RetainAfterExpiry after expiry.

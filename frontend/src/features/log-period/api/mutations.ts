@@ -5,9 +5,11 @@ import { z } from 'zod';
 
 import { articleKeys } from '@/entities/article';
 import { userKeys } from '@/entities/user';
-import { type ApiEnvelope, apiClient, invalidateCycleDependents } from '@/shared/api';
-import { addDays, fromApiDate, today, toApiDate } from '@/shared/lib/date';
+import { type ApiEnvelope, apiClient, getApiErrorStatus, invalidateCycleDependents } from '@/shared/api';
+import { today, toApiDate } from '@/shared/lib/date';
 import { isAuthenticated } from '@/shared/session';
+
+import { planPeriodReconcile, type ReconcilePlan } from '../model/reconcile';
 
 /**
  * Query key for the period logging state. Kept OUTSIDE `cycleKeys.all` so the
@@ -91,30 +93,6 @@ export function useStartPeriod() {
   });
 }
 
-/**
- * Log a whole bleeding range in one action (the calendar's "mark period days"
- * flow). `start` re-anchors the cycle on the backend — which cascades every
- * future prediction — and `end` (when the range is finished) closes it. Both
- * dates cross the boundary as Gregorian `YYYY-MM-DD` from `@/shared/lib/date`
- * (§7) and are never logged (§11). Runs start→end sequentially because the end
- * endpoint operates on the period the start call just anchored.
- */
-export function useLogPeriodRange() {
-  const queryClient = useQueryClient();
-  const invalidate = useInvalidateCycle();
-  return useMutation<PeriodStatus, unknown, { start: string; end?: string }>({
-    mutationFn: async ({ start, end }) => {
-      let status = await postPeriod('/cycle/period/start', start);
-      if (end) status = await postPeriod('/cycle/period/end', end);
-      return status;
-    },
-    onSuccess: (status) => {
-      queryClient.setQueryData(periodStatusKey, status);
-      invalidate();
-    },
-  });
-}
-
 const loggedPeriodSchema = z.object({
   id: z.number(),
   period_start_date: z.string(),
@@ -186,6 +164,33 @@ export interface PeriodSegment {
 }
 
 /**
+ * Sends a reconcile plan: deletes first (to free the overlap guard), then
+ * updates, then creates. A DELETE answering 404 counts as done — the retry of a
+ * run that failed half-way still holds the old history.
+ */
+export async function applyReconcilePlan({ deletes, updates, creates }: ReconcilePlan): Promise<void> {
+  for (const id of deletes) {
+    try {
+      await apiClient.delete(`/cycle/period/${id}`);
+    } catch (error) {
+      // Already gone: an earlier attempt deleted it and then failed later on
+      // (the retry still holds the old history). The goal is met; go on.
+      if (getApiErrorStatus(error) !== 404) throw error;
+    }
+  }
+  for (const u of updates) {
+    await apiClient.put(`/cycle/period/${u.id}`, { start_date: u.start, end_date: u.end });
+  }
+  for (const c of creates) {
+    // One call per range: `/period/start` + `/period/end` would close whichever
+    // period the backend considers *ongoing* — with several ranges in flight (or
+    // an untouched open period) that is not the one just created, and the end
+    // date then lands before its start (422).
+    await apiClient.post('/cycle/period', { start_date: c.start, end_date: c.end });
+  }
+}
+
+/**
  * Reconcile the toggle editor's selection against the user's logged history in
  * one action. The selection arrives already grouped into contiguous `segments`
  * (each a single period); this diffs them against `existing` periods and issues
@@ -212,62 +217,11 @@ export interface PeriodSegment {
 export function useReconcilePeriods() {
   const invalidateAll = useInvalidateAfterEdit();
   return useMutation<void, unknown, { segments: PeriodSegment[]; existing: LoggedPeriod[]; periodDuration: number }>({
-    mutationFn: async ({ segments, existing, periodDuration }) => {
-      const todayIso = toApiDate(today());
-      // How far a logged period visibly reaches: its recorded end, or (while open)
-      // the profile's usual bleed length — which may run past today. Mirrors the
-      // editor, where those still-to-come days are selected and editable.
-      const effEnd = (p: LoggedPeriod) =>
-        p.period_end_date ??
-        toApiDate(addDays(fromApiDate(p.period_start_date), Math.max(0, periodDuration - 1)));
-      const overlaps = (seg: PeriodSegment, s: string, e: string) => seg.start <= e && s <= seg.end;
-      // A run ending exactly on today is left ongoing (no end date), so it isn't
-      // cut short while the user may still be bleeding. A run the user extended
-      // into the future records that future end verbatim — those days were
-      // explicitly marked, so they must persist exactly as selected.
-      const endForSegment = (seg: PeriodSegment) => (seg.end === todayIso ? null : seg.end);
-
-      const claimed = new Set<number>();
-      const deletes: number[] = [];
-      const updates: { id: number; start: string; end: string | null }[] = [];
-      const creates: PeriodSegment[] = [];
-
-      for (const seg of segments) {
-        const hits = existing.filter((p) => overlaps(seg, p.period_start_date, effEnd(p)));
-        if (hits.length === 0) {
-          creates.push(seg);
-          continue;
-        }
-        const [keep, ...rest] = hits;
-        claimed.add(keep!.id);
-        for (const r of rest) {
-          claimed.add(r.id);
-          deletes.push(r.id);
-        }
-        // Untouched (range unchanged) → leave the record alone, preserving an
-        // open period's ongoing status. Otherwise move it onto the segment.
-        const unchanged = keep!.period_start_date === seg.start && effEnd(keep!) === seg.end;
-        if (!unchanged) {
-          updates.push({ id: keep!.id, start: seg.start, end: endForSegment(seg) });
-        }
-      }
-      for (const p of existing) if (!claimed.has(p.id)) deletes.push(p.id);
-
-      for (const id of [...new Set(deletes)]) {
-        await apiClient.delete(`/cycle/period/${id}`);
-      }
-      for (const u of updates) {
-        await apiClient.put(`/cycle/period/${u.id}`, { start_date: u.start, end_date: u.end });
-      }
-      for (const c of creates) {
-        // One call per range: `/period/start` + `/period/end` would close whichever
-        // period the backend considers *ongoing* — with several ranges in flight (or
-        // an untouched open period) that is not the one just created, and the end
-        // date then lands before its start (422).
-        await apiClient.post('/cycle/period', { start_date: c.start, end_date: endForSegment(c) });
-      }
-    },
-    onSuccess: invalidateAll,
+    mutationFn: ({ segments, existing, periodDuration }) =>
+      applyReconcilePlan(planPeriodReconcile(segments, existing, periodDuration, toApiDate(today()))),
+    // Settled, not success: a run that fails half-way has already changed the
+    // server, so the history (and every cycle view) must be refetched either way.
+    onSettled: invalidateAll,
   });
 }
 

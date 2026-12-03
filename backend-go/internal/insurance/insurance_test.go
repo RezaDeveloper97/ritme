@@ -182,6 +182,62 @@ func TestPolicyHistory(t *testing.T) {
 	assert.Equal(t, "2027-10-11", r.To.Date.String())
 }
 
+// BE04-7: a whole number of months keeps its months, so a leap day entering or leaving the window doesn't move the end.
+func TestRenewalPeriodKeepsCalendarLength(t *testing.T) {
+	today := civildate.New(2026, 10, 12)
+	cases := []struct{ name, from, to, wantFrom, wantTo string }{
+		{"gregorian year, leap year leaves", "2024-01-01", "2024-12-31", "2025-01-01", "2025-12-31"},
+		{"gregorian year, leap year enters", "2027-01-01", "2027-12-31", "2028-01-01", "2028-12-31"},
+		{"gregorian half year", "2027-09-01", "2028-02-29", "2028-03-01", "2028-08-31"},
+		// 1403 is a Jalali leap year (366 days), 1404 is not: the renewal still ends on the last day of Esfand.
+		{"jalali year, leap year leaves", "2024-03-20", "2025-03-20", "2025-03-21", "2026-03-20"},
+		// 1406 ends on 2028-03-19 (Nowruz 1407 = 2028-03-20), not on 2028-03-20 as a Gregorian year would.
+		{"jalali year, gregorian leap day enters", "2026-03-21", "2027-03-20", "2027-03-21", "2028-03-19"},
+		// Boundary: not a whole number of months → the same number of days.
+		{"odd length in days", "2026-01-10", "2026-02-20", "2026-02-21", "2026-04-03"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			old := Period{From: civildate.NullDate{Date: civildate.MustParse(c.from), Valid: true},
+				To: civildate.NullDate{Date: civildate.MustParse(c.to), Valid: true}}
+			r := RenewalPeriod(old, today)
+			assert.Equal(t, c.wantFrom, r.From.Date.String())
+			assert.Equal(t, c.wantTo, r.To.Date.String())
+		})
+	}
+}
+
+// BE04-6: one side of the renewal period sent → the other is derived, never an end before the start.
+func TestRenewalPeriodFor(t *testing.T) {
+	today := civildate.New(2026, 10, 12)
+	old := Period{From: nd(2025, 1, 1), To: nd(2025, 12, 31)}
+	none := civildate.NullDate{}
+
+	p, ok := RenewalPeriodFor(old, today, none, none)
+	assert.True(t, ok)
+	assert.Equal(t, "2026-01-01..2026-12-31", p.From.Date.String()+".."+p.To.Date.String())
+
+	// Only valid_from, far after the default end → the old length runs from that day.
+	p, ok = RenewalPeriodFor(old, today, nd(2027, 2, 1), none)
+	assert.True(t, ok)
+	assert.Equal(t, "2027-02-01..2028-01-31", p.From.Date.String()+".."+p.To.Date.String())
+
+	// Only valid_to → the default start stays.
+	p, ok = RenewalPeriodFor(old, today, none, nd(2026, 6, 30))
+	assert.True(t, ok)
+	assert.Equal(t, "2026-01-01..2026-06-30", p.From.Date.String()+".."+p.To.Date.String())
+
+	// Only valid_to, before the default start → refused.
+	_, ok = RenewalPeriodFor(old, today, none, nd(2025, 12, 31))
+	assert.False(t, ok)
+	// Boundary: a one-day period is fine.
+	_, ok = RenewalPeriodFor(old, today, none, nd(2026, 1, 1))
+	assert.True(t, ok)
+	// Both sent, end before start → refused.
+	_, ok = RenewalPeriodFor(old, today, nd(2027, 1, 1), nd(2026, 12, 1))
+	assert.False(t, ok)
+}
+
 // fakeSeal is a reversible test sealer bound to the additional data.
 type fakeSeal struct{ off bool }
 

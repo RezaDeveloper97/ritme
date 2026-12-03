@@ -49,6 +49,7 @@ import {
   locationMissing,
   needsLocation,
   RED_FLAGS,
+  recoveryFormKey,
   type RecoveryForm,
   roundTemperature,
   TEMPERATURE_START,
@@ -103,7 +104,7 @@ export function PostpartumRecoveryPage() {
       </div>
     );
   } else {
-    body = <RecoveryFormView key={recovery.dataUpdatedAt} saved={recovery.data} overview={overview.data} />;
+    body = <RecoveryFormView key={recoveryFormKey(recovery.data)} saved={recovery.data} overview={overview.data} />;
   }
 
   return (

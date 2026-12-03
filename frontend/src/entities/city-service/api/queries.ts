@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { isAuthenticated } from '@/shared/session';
@@ -20,23 +20,6 @@ export const useCityServiceOptions = (opts?: { anon?: boolean; scope?: 'join' })
       ),
     // CB-DIR-11: the public desktop pages read this without a session (`anon`); the app screens still wait for one.
     enabled: opts?.anon === true || isAuthenticated(),
-    staleTime: 60_000,
-  });
-
-/** GET /city-services/listings?city=&category=&page= — one page (20). */
-export const useCityServiceListings = (city: number | null, category: string | null, page: number) =>
-  useQuery({
-    queryKey: cityServiceKeys.listings(city, category, page),
-    queryFn: async () =>
-      listingsSchema.parse(
-        (
-          await apiClient.get<ApiEnvelope<unknown>>('/city-services/listings', {
-            params: { ...(city ? { city } : {}), ...(category ? { category } : {}), page },
-          })
-        ).data.data,
-      ),
-    enabled: isAuthenticated(),
-    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 
@@ -119,6 +102,12 @@ export interface CityBookingInput {
   childId?: number | null;
 }
 
+/** A booking write takes or frees a seat: refresh the bookings and every slot list (staleTime 30 s). */
+function refreshBookingsAndSlots(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: cityServiceKeys.bookings() });
+  void queryClient.invalidateQueries({ queryKey: cityServiceKeys.allSlots() });
+}
+
 /** POST /city-services/bookings → 201. Contact details go to the API only (never to storage or analytics). */
 export function useCreateCityBooking() {
   const queryClient = useQueryClient();
@@ -139,7 +128,7 @@ export function useCreateCityBooking() {
           })
         ).data.data,
       ).booking,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: cityServiceKeys.bookings() }),
+    onSuccess: () => refreshBookingsAndSlots(queryClient),
   });
 }
 
@@ -149,7 +138,7 @@ export function useCancelCityBooking() {
   return useMutation({
     mutationFn: async (id: number) =>
       bookingOneSchema.parse((await apiClient.post<ApiEnvelope<unknown>>(`/city-services/bookings/${id}/cancel`)).data.data).booking,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: cityServiceKeys.bookings() }),
+    onSuccess: () => refreshBookingsAndSlots(queryClient),
   });
 }
 
@@ -176,7 +165,7 @@ export function useRescheduleCityBooking() {
   return useMutation({
     mutationFn: async (v: { id: number; slotId: number }) =>
       bookingOneSchema.parse((await apiClient.post<ApiEnvelope<unknown>>(`/city-services/bookings/${v.id}/reschedule`, { slot_id: v.slotId })).data.data).booking,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: cityServiceKeys.bookings() }),
+    onSuccess: () => refreshBookingsAndSlots(queryClient),
   });
 }
 

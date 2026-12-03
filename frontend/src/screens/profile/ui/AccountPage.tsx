@@ -10,7 +10,7 @@ import { QuickEditSheet, type QuickEditField } from '@/features/edit-profile';
 import { DeleteAccountConfirm } from '@/features/manage-account';
 import { pilot } from '@/shared/pilot';
 import { localizeHref, useRouter, type Locale } from '@/shared/i18n';
-import { formatLongDate } from '@/shared/lib/date';
+import { formatLongDate, fromApiDate } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
 import { leaveSignedOut } from '@/shared/session';
 import {
@@ -135,7 +135,7 @@ export function AccountPage() {
               />
               <FieldRow
                 label={t('account.birthday')}
-                value={health?.birthday ? formatLongDate(new Date(health.birthday), loc) : t('account.empty')}
+                value={health?.birthday ? formatLongDate(fromApiDate(health.birthday), loc) : t('account.empty')}
                 action={edit('birthday', t('account.birthday'))}
               />
               <FieldRow label={t('account.email')} value={t('account.empty')} action={soon} />

@@ -51,7 +51,6 @@ export {
   type OwnerCompanion,
   type UpdateCompanionPreferencesInput,
 } from './model/types';
-export { CompanionCard } from './ui/CompanionCard';
 export { FamilyStrip, PersonBubble, type PersonTone } from './ui/FamilyStrip';
 // B-N4-05: the companion's side — accept a code, links, leave, the companion panel home.
 export {

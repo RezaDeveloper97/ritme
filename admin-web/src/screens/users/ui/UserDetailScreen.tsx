@@ -63,6 +63,7 @@ function UserDetail({ detail }: { detail: UserDetail }) {
   const router = useRouter();
   const notifyError = useNotifyError();
   const canViewCredits = useCan("billing");
+  const canManage = useCan("users", "manage");
   const isSuper = useCurrentAdmin()?.role === "super";
   const { user, profile, stats, options } = detail;
 
@@ -165,22 +166,24 @@ function UserDetail({ detail }: { detail: UserDetail }) {
           </>
         }
         actions={
-          <>
-            <Button
-              variant={user.is_blocked ? "default" : "danger"}
-              onClick={onBlock}
-              loading={block.isPending || unblock.isPending}
-            >
-              {user.is_blocked ? t("unblock") : t("block")}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={onDelete}
-              loading={remove.isPending}
-            >
-              {t("delete")}
-            </Button>
-          </>
+          canManage ? (
+            <>
+              <Button
+                variant={user.is_blocked ? "default" : "danger"}
+                onClick={onBlock}
+                loading={block.isPending || unblock.isPending}
+              >
+                {user.is_blocked ? t("unblock") : t("block")}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={onDelete}
+                loading={remove.isPending}
+              >
+                {t("delete")}
+              </Button>
+            </>
+          ) : null
         }
       />
 
@@ -242,15 +245,17 @@ function UserDetail({ detail }: { detail: UserDetail }) {
                       />
                     )}
                   </div>
-                  <div className="form-actions">
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      loading={save.isPending}
-                    >
-                      {tc("saveChanges")}
-                    </Button>
-                  </div>
+                  {canManage ? (
+                    <div className="form-actions">
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        loading={save.isPending}
+                      >
+                        {tc("saveChanges")}
+                      </Button>
+                    </div>
+                  ) : null}
                 </form>
               </Panel>
 

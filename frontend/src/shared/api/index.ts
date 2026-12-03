@@ -16,7 +16,14 @@ export {
   getApiThrottleMessage,
 } from './envelope';
 export { clearLastSync, readLastSync } from './lastSync';
-export { CYCLE_DEPENDENT_ROOTS, invalidateCycleDependents } from './invalidation';
+export {
+  ALERT_READER_ROOTS,
+  CYCLE_DEPENDENT_ROOTS,
+  invalidateAlertReaders,
+  invalidateCycleDependents,
+  invalidateMessages,
+  MESSAGE_ROOT,
+} from './invalidation';
 export { reportApiFailure, setApiFailureListener } from './apiFailure';
 export {
   isStepUpRequired,

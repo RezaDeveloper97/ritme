@@ -305,7 +305,10 @@ the browser: the APK asks the API itself.
   `AlarmManager` alarms with that list, so doses and appointment reminders fire on time without a poll.
 - **What it costs.** An event-driven row (an admin broadcast, a companion notice) arrives with the next poll, so up
   to the poll interval late, and later still when Android defers background work (battery saver, Doze, a phone
-  maker's own limits). Nothing is lost meanwhile: rows wait in the inbox for 12 hours.
+  maker's own limits). Nothing is lost meanwhile: a poll reads rows up to 72 hours old (`NativeNoticeLookback`; the
+  Web Push sender keeps its 12 h `NoticeLookback`), so a row waits until the next time the app runs. Every poll
+  writes one log line (`care: native poll`, `outcome` = `bound` / `unknown_device`, the device row id when bound),
+  which is how a phone that stopped asking is seen on the server.
 
 The native sources are tracked in `twa-native/` and copied into a Bubblewrap project by `twa-native/apply.sh`
 (`twa/patch-app.sh` calls it); `twa/` itself stays untracked.

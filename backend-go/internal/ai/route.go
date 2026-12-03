@@ -111,6 +111,12 @@ var (
 	_ = RegisterFeature(FeatureDocExtract, CapVision, CapJSON)
 )
 
+// slotUses are the internal slots a feature calls into on every use: voice logging always hears first (voice_stt).
+var slotUses = map[Feature][]Feature{FeatureVoiceLog: {FeatureVoiceSTT}}
+
+// UsesOf are the internal slots feature calls into on every use; it can run only when they can too.
+func UsesOf(feature Feature) []Feature { return slices.Clone(slotUses[feature]) }
+
 // Route is one model that may serve a call.
 type Route struct {
 	Provider string // ProviderGemini | ProviderArvan

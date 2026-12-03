@@ -40,6 +40,8 @@ async function fetchExport(stepUpToken: string): Promise<Record<string, unknown>
  * on the client (Blob + object URL). The shape is passed through opaquely; this
  * code never reads individual health fields.
  */
+const EXPORT_URL_TTL_MS = 30_000;
+
 async function exportProfileData(stepUpToken: string): Promise<void> {
   const payload = await fetchExport(stepUpToken);
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -54,7 +56,9 @@ async function exportProfileData(stepUpToken: string): Promise<void> {
     anchor.click();
     anchor.remove();
   } finally {
-    URL.revokeObjectURL(url);
+    // Some browsers (Firefox, older WebView / Safari) start the download after this tick: revoking at once can
+    // leave an empty file. The URL only lives in memory, so a short delay costs nothing.
+    setTimeout(() => URL.revokeObjectURL(url), EXPORT_URL_TTL_MS);
   }
 }
 

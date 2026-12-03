@@ -7,7 +7,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { type SharedReport, useSharedReport } from '@/entities/health-record';
 import { ApiError } from '@/shared/api';
 import type { Locale } from '@/shared/i18n';
-import { formatLongDate } from '@/shared/lib/date';
+import { formatLongDate, formatTimeOfDay } from '@/shared/lib/date';
 import { replaceUrlPath, usePageHide } from '@/shared/lib/page-hide';
 import { EmptyState, InfoNote, PrimaryButton, SecondaryButton, Skeleton, SkeletonGroup, SkyLayer } from '@/shared/ui';
 
@@ -115,6 +115,13 @@ export function SharedReportShell({ children, title }: { children: ReactNode; ti
   );
 }
 
+/** A 24-hour doctor summary says the hour too; a long-lived report only the day. */
+function expiryText(report: Pick<SharedReport, 'kind' | 'expiresAt'>, loc: Locale): string {
+  const at = new Date(report.expiresAt);
+  const day = formatLongDate(at, loc);
+  return report.kind === 'summary' ? `${day} ${formatTimeOfDay(at, loc)}` : day;
+}
+
 /** One opened report: expiry note, the paper, a summary's documents, the on-device PDF. */
 export function SharedReportBody({ report }: { report: SharedReport }) {
   const t = useTranslations('recordExport.shared');
@@ -126,7 +133,7 @@ export function SharedReportBody({ report }: { report: SharedReport }) {
   if (!model) return null;
   return (
     <>
-      <InfoNote icon="clock">{t('expires', { date: formatLongDate(new Date(report.expiresAt), loc) })}</InfoNote>
+      <InfoNote icon="clock">{t('expires', { date: expiryText(report, loc) })}</InfoNote>
       <ReportPaper model={model} questionLabel={tp('question')} />
       {report.kind === 'summary' && report.documents.length ? <SharedDocuments documents={report.documents} /> : null}
       <div className="rx-actions is-inline">

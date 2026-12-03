@@ -159,6 +159,10 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:support@ritme.app}
+      # Ops chat notices (internal/notify, e.g. the name-changed notice): bot token + chat id from the server .env only.
+      # Empty = the Telegram notifier is off.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       # «یادآور پیامکی» (Ritme Plus, internal/remindersms): none (default) | fake | gateway; templates live at Kavenegar.
       REMINDER_SMS_PROVIDER: ${REMINDER_SMS_PROVIDER:-none}
       KAVENEGAR_TEMPLATE_MED_REMINDER: ${KAVENEGAR_TEMPLATE_MED_REMINDER:-med-reminder}

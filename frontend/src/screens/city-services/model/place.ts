@@ -15,6 +15,12 @@ export function slotParts(startsAt: string): { day: string; time: string } | nul
   return m ? { day: m[1], time: m[2] } : null;
 }
 
+/** Epoch ms of an API stamp read as Tehran wall clock (+03:30), whatever the device time zone; NaN when unparsable. */
+export function tehranMs(stamp: string): number {
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(stamp)) return Date.parse(stamp.replace(' ', 'T'));
+  return Date.parse(`${stamp.replace(' ', 'T')}+03:30`);
+}
+
 /** 0 = today, 1 = tomorrow, otherwise another number (the caller prints the weekday). */
 export function slotDayOffset(day: string, now: Date = today()): number {
   return diffInDays(fromApiDate(day), now);

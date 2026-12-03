@@ -12,20 +12,6 @@ import (
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
-const deleteDailyExtras = `-- name: DeleteDailyExtras :exec
-DELETE FROM ` + "`" + `pregnancy_daily_extras` + "`" + ` WHERE user_id = ? AND log_date = ?
-`
-
-type DeleteDailyExtrasParams struct {
-	UserID  uint64
-	LogDate civildate.Date
-}
-
-func (q *Queries) DeleteDailyExtras(ctx context.Context, arg DeleteDailyExtrasParams) error {
-	_, err := q.db.ExecContext(ctx, deleteDailyExtras, arg.UserID, arg.LogDate)
-	return err
-}
-
 const getDailyExtras = `-- name: GetDailyExtras :one
 
 SELECT id, user_id, log_date, mood, water_glasses, heartburn_severity, constipation_severity, visit_note, created_at, updated_at FROM ` + "`" + `pregnancy_daily_extras` + "`" + ` WHERE user_id = ? AND log_date = ? LIMIT 1

@@ -378,7 +378,7 @@ function PlanCheckout() {
               {payError}
             </p>
           ) : null}
-          <PrimaryButton loading={checkout.isPending || checkout.isSuccess || storeBuy.isPending} onClick={onPay}>
+          <PrimaryButton loading={checkout.isPending || storeBuy.isPending} onClick={onPay}>
             {t('checkout.pay')}
           </PrimaryButton>
         </div>

@@ -1,7 +1,7 @@
 import { planChoice, readNumber, stepperDirection, stepperProgressed, textOf } from '../core/plan';
 import { fail, OK, type ActContext, type ActResult, type PilotVerb } from '../core/runner';
 import type { PilotValue } from '@/shared/pilot';
-import { PILOT_KIND_ATTR, PILOT_OPTION_ATTR, type PilotKind } from '@/shared/pilot';
+import { PILOT_EMPTY_ATTR, PILOT_KIND_ATTR, PILOT_OPTION_ATTR, type PilotKind } from '@/shared/pilot';
 import { typingDelay, typingFrames } from '../core/timing';
 import { nextFrame, optionsOf, optionValue, until } from './locate';
 
@@ -144,7 +144,10 @@ async function setStepper(group: HTMLElement, value: PilotValue, ctx: ActContext
   const output = group.querySelector('output');
   const buttons = group.querySelectorAll<HTMLButtonElement>('button');
   if (!output || buttons.length < 2) return fail('unsupported');
-  const read = () => readNumber(output.textContent ?? '');
+  // An empty stepper shows a placeholder (last reading, a default) in its <output>: that is no value. Its
+  // first press only adopts the placeholder, so it reads as "no value yet" until then — otherwise that press
+  // looks like no progress, and a target equal to the placeholder looks already set (FE21-1).
+  const read = () => (group.hasAttribute(PILOT_EMPTY_ATTR) ? null : readNumber(output.textContent ?? ''));
 
   for (let presses = 0; presses < MAX_STEPPER_PRESSES; presses++) {
     const before = read();

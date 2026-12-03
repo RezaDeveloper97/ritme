@@ -29,10 +29,6 @@
     "view": "فقط دیدن",
     "edit": "دیدن و ویرایش"
   },
-  "chipLevels": {
-    "view": "فقط دیدن",
-    "edit": "ویرایش"
-  },
   "chip": "{section}: {level}",
   "listSeparator": "، ",
   "nothingShared": "هنوز چیزی به اشتراک نگذاشته‌ای",

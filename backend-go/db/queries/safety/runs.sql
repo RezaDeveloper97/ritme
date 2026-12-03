@@ -17,10 +17,6 @@ LIMIT ?;
 -- name: ListSafetyScenarioRunsByRun :many
 SELECT * FROM `safety_scenario_runs` WHERE `run_id` = ? ORDER BY `scenario`, `id`;
 
--- name: ListSafetyScenarioHistory :many
--- One scenario's latest results, newest first.
-SELECT * FROM `safety_scenario_runs` WHERE `scenario` = ? ORDER BY `created_at` DESC, `id` DESC LIMIT ?;
-
 -- name: CountSafetyRunsBetween :one
 -- Rows written in [from_at, to_at): the nightly job's per-day idempotency key (T-M10-24).
 SELECT COUNT(*) FROM `safety_scenario_runs` WHERE `created_at` >= sqlc.arg(from_at) AND `created_at` < sqlc.arg(to_at);

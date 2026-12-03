@@ -19,9 +19,6 @@ DELETE FROM `pregnancy_losses` WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(us
 -- name: CountLosses :one
 SELECT COUNT(*) FROM `pregnancy_losses` WHERE user_id = ?;
 
--- name: HasLoss :one
-SELECT EXISTS(SELECT 1 FROM `pregnancy_losses` WHERE user_id = ?) AS has_loss;
-
 -- name: InsertLoss :execlastid
 INSERT INTO `pregnancy_losses` (
   user_id, loss_type, occurred_on, notify_companion, content_stopped_at, paused_reminders, created_at, updated_at

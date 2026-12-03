@@ -45,41 +45,23 @@ func rule(id uint64, kind string, prio int) rules.Rule {
 
 var noon = time.Date(2026, 10, 11, 12, 0, 0, 0, civildate.Tehran)
 
-func TestSelect_SafetyFirstThenPriority(t *testing.T) {
-	all := []rules.Rule{rule(1, rules.KindProduct, 60), rule(2, rules.KindClinical, 700), rule(3, rules.KindSafety, 1000), rule(4, rules.KindEngine, 900)}
-	ch, err := rules.Select(all, rules.Facts{}, 7, noon, nil)
-	require.NoError(t, err)
-	assert.Equal(t, uint64(3), ch.Rule.ID, "safety wins whatever the others are")
-
-	all = all[:2]
-	all = append(all, rule(4, rules.KindEngine, 900))
-	ch, _ = rules.Select(all, rules.Facts{}, 7, noon, nil)
-	assert.Equal(t, uint64(4), ch.Rule.ID, "engine band above clinical above product")
-
-	// A tie goes to the lower id.
-	ch, _ = rules.Select([]rules.Rule{rule(9, rules.KindClinical, 300), rule(5, rules.KindClinical, 300)}, rules.Facts{}, 1, noon, nil)
-	assert.Equal(t, uint64(5), ch.Rule.ID)
-
-	ch, _ = rules.Select(nil, rules.Facts{}, 1, noon, nil)
-	assert.Nil(t, ch)
-}
-
-func TestSelect_SafetyBypassesCapsMedicalNeedsApproval(t *testing.T) {
+func TestEligible_SafetyBypassesCapsMedicalNeedsApproval(t *testing.T) {
 	s := rule(1, rules.KindSafety, 1000)
 	s.CapCount, s.CapPeriod, s.CooldownDays = 1, "day", 5
 	h := fakeHistory{impressions: map[uint64][]time.Time{1: {noon.Add(-time.Hour)}}}
-	ch, _ := rules.Select([]rules.Rule{s}, rules.Facts{}, 1, noon, h)
-	require.NotNil(t, ch, "safety has no repeat cap or cooldown")
+	ok, err := rules.Eligible(&s, rules.Facts{}, 1, noon, h)
+	require.NoError(t, err)
+	assert.True(t, ok, "safety has no repeat cap or cooldown")
 
 	s.Status = rules.StatusPending
-	ch, _ = rules.Select([]rules.Rule{s}, rules.Facts{}, 1, noon, h)
-	assert.Nil(t, ch, "an unapproved medical message is never served")
+	ok, _ = rules.Eligible(&s, rules.Facts{}, 1, noon, h)
+	assert.False(t, ok, "an unapproved medical message is never served")
 
 	p := rule(2, rules.KindProduct, 30)
 	p.Level = rules.LevelSuggestion
 	p.Status = rules.StatusDraft
-	ch, _ = rules.Select([]rules.Rule{p}, rules.Facts{}, 1, noon, nil)
-	assert.NotNil(t, ch, "a product message needs no medical approval")
+	ok, _ = rules.Eligible(&p, rules.Facts{}, 1, noon, nil)
+	assert.True(t, ok, "a product message needs no medical approval")
 }
 
 func TestCooldownAndCaps(t *testing.T) {
@@ -236,7 +218,7 @@ func TestConflictsAndRender(t *testing.T) {
 	assert.False(t, ok)
 }
 
-func TestSimulate_MatchesSelectAndExplains(t *testing.T) {
+func TestSimulate_WinnerAndReasons(t *testing.T) {
 	now := time.Date(2026, 10, 3, 9, 0, 0, 0, time.UTC)
 	mk := func(id uint64, kind string, prio int, mode string) rules.Rule {
 		return rules.Rule{ID: id, Level: rules.LevelInfo, Kind: kind, Priority: prio, Placement: "smart_tip", IsActive: true, Status: rules.StatusApproved,
@@ -250,29 +232,18 @@ func TestSimulate_MatchesSelectAndExplains(t *testing.T) {
 	inactive.IsActive = false
 	all = append(all, inactive)
 
-	for _, facts := range []rules.Facts{{"mode": "cycle", "name": "S"}, {"mode": "cycle"}, {"mode": "pregnancy", "name": "S"}, {"mode": "x"}} {
-		vs, err := rules.Simulate(all, facts, 7, now, nil)
-		require.NoError(t, err)
-		// the live path drops rules whose text cannot render, then rules.Select
-		var renderable []rules.Rule
-		for i := range all {
-			if _, ok := rules.RenderVariant(all[i].VariantContent(all[i].Assign(7)), facts); ok {
-				renderable = append(renderable, all[i])
-			}
-		}
-		ch, err := rules.Select(renderable, facts, 7, now, nil)
+	// the winner is the highest-priority rule that passes every gate and renders; none when nothing does
+	for facts, want := range map[string]uint64{"cycle": 4, "pregnancy": 3, "x": 0} {
+		vs, err := rules.Simulate(all, rules.Facts{"mode": facts, "name": "S"}, 7, now, nil)
 		require.NoError(t, err)
 		var win uint64
 		for _, v := range vs {
 			if v.Winner {
+				assert.Zero(t, win, "one winner")
 				win = v.Rule.ID
 			}
 		}
-		if ch == nil {
-			assert.Zero(t, win)
-		} else {
-			assert.Equal(t, ch.Rule.ID, win, "facts %v", facts)
-		}
+		assert.Equal(t, want, win, "mode %s", facts)
 	}
 	vs, _ := rules.Simulate(all, rules.Facts{"mode": "cycle"}, 7, now, nil)
 	byID := map[uint64]rules.Verdict{}

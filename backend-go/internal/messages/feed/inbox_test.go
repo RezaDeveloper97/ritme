@@ -95,6 +95,21 @@ func TestFeed_InboxFanOut(t *testing.T) {
 	assert.Equal(t, Alerts{Open: 3, Urgent: 1}, res.Alerts)
 }
 
+// A row without an id (its insert lost to a concurrent request) is fanned out without alert_id, never alert_id 0.
+func TestFeed_InboxFanOutNoZeroAlertID(t *testing.T) {
+	safety := inboxRule(1, rules.KindSafety, rules.LevelFollowSoon)
+	in := &fakeInbox{open: []OpenAlert{{Rule: safety, Kind: safety.Kind, Level: safety.Level, State: StateActive}}}
+	res := buildWith(t, in)
+	require.Len(t, slotOf(res, "urgent_modal").Choices, 1)
+	body, err := json.Marshal(res.JSON("en"))
+	require.NoError(t, err)
+	var out struct {
+		Slots map[string][]map[string]any `json:"slots"`
+	}
+	require.NoError(t, json.Unmarshal(body, &out))
+	assert.NotContains(t, out.Slots["urgent_modal"][0], "alert_id")
+}
+
 // A failing evaluation never fails the feed: the counts read before it stay.
 func TestFeed_InboxErrorKeepsCounts(t *testing.T) {
 	res := buildWith(t, &fakeInbox{err: errors.New("boom")})

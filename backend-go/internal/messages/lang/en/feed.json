@@ -1,0 +1,11 @@
+{
+    "slots_invalid": "The slots are invalid.",
+    "placement_invalid": "The placement is invalid.",
+    "body_invalid": "The request body is invalid.",
+    "rule_id_required": "The rule id is required.",
+    "event_invalid": "The event is invalid.",
+    "variant_invalid": "The variant is invalid.",
+    "version_invalid": "The version is invalid.",
+    "slot_invalid": "The slot is invalid.",
+    "not_found": "Message not found."
+}

@@ -65,6 +65,7 @@ export function SheetHost() {
       onClose={closeSheet}
       // The sheet router keeps the history entry (`?sheet=`); a second one here would double it.
       backEntry={false}
+      target={definition ? target : null}
       size={definition?.size ?? 'full'}
       title={Title ? <Title arg={target?.arg} /> : undefined}
     >

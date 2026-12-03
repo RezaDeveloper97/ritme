@@ -198,8 +198,11 @@ func AlwaysOpen() []string { return slices.Clone(alwaysOpen) }
 // lock-screen view) is safety information, never hidden with the rest of the health record.
 var alwaysOpen = []string{"/api/v1/health-record/emergency-card"}
 
-// ModuleOf is the module owning path, or "".
+// ModuleOf is the module owning path, or "". Fiber routes case-insensitively and ignores repeated and trailing
+// slashes, so the path is compared lower-cased with those collapsed: `/api/v1/IVF/x` reaches the IVF handlers and
+// must hit the IVF switch too (BE13-1).
 func ModuleOf(path string) string {
+	path = normPath(path)
 	for _, p := range alwaysOpen {
 		if path == p || strings.HasPrefix(path, p+"/") {
 			return ""
@@ -211,6 +214,18 @@ func ModuleOf(path string) string {
 		}
 	}
 	return ""
+}
+
+// normPath lower-cases path, collapses repeated slashes and drops a trailing one (same rule as httpx.normPath).
+func normPath(path string) string {
+	p := strings.ToLower(path)
+	for strings.Contains(p, "//") {
+		p = strings.ReplaceAll(p, "//", "/")
+	}
+	if len(p) > 1 {
+		p = strings.TrimSuffix(p, "/")
+	}
+	return p
 }
 
 // Gate answers a disabled module's routes with 403 module_disabled (never 401: clients wipe the session on 401).

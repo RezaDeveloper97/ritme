@@ -162,22 +162,3 @@ export function useUpdateCheckupRecord() {
   });
 }
 
-export interface DeleteCheckupRecordVars {
-  recordId: number;
-  typeId?: number;
-}
-
-/** DELETE /checkups/records/{recordId} — and the on-device report with it. */
-export function useDeleteCheckupRecord() {
-  const queryClient = useQueryClient();
-  return useMutation<void, unknown, DeleteCheckupRecordVars>({
-    mutationFn: async ({ recordId }) => {
-      await apiClient.delete(`/checkups/records/${recordId}`);
-      await checkupAttachments.delete(recordId);
-    },
-    onSuccess: (_data, { recordId, typeId }) => {
-      queryClient.removeQueries({ queryKey: checkupKeys.attachment(recordId) });
-      invalidate(queryClient, typeId);
-    },
-  });
-}

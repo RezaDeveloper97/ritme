@@ -62,7 +62,7 @@ function TopBar({ title, eyebrow, onEdit, t }: { title?: string; eyebrow?: strin
         variant="soft"
         icon={rtl ? 'arrowR' : 'arrowL'}
         label={t('common.back')}
-        onClick={() => router.push('/children')}
+        onClick={() => router.back('/children')}
       />
       <div className="chd-top-title">
         {eyebrow ? <span className="chd-top-eyebrow">{eyebrow}</span> : null}

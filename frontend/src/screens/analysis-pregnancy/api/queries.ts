@@ -9,7 +9,7 @@ import { isAuthenticated } from '@/shared/session';
 import { type PregnancyAnalysis, pregnancyAnalysisSchema } from './schema';
 
 /** `GET /analysis/pregnancy` (B-N3-12) — one payload for the hub and the weight-gain screen. Never log it (§11). */
-export async function fetchPregnancyAnalysis(): Promise<PregnancyAnalysis> {
+async function fetchPregnancyAnalysis(): Promise<PregnancyAnalysis> {
   const { data } = await apiClient.get<ApiEnvelope<unknown>>('/analysis/pregnancy');
   return pregnancyAnalysisSchema.parse(data.data);
 }

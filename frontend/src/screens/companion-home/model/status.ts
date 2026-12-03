@@ -8,7 +8,7 @@ import type { CompanionPhase, CompanionSignal, CompanionSignals } from '@/entiti
  */
 
 /** Which shared signal speaks first when several are on today. Mood last: the least physical, the most personal. */
-export const SIGNAL_PRIORITY: readonly CompanionSignal[] = ['pain', 'energy', 'sleep', 'mood'];
+const SIGNAL_PRIORITY: readonly CompanionSignal[] = ['pain', 'energy', 'sleep', 'mood'];
 
 export interface StatusCopy {
   /** `status.<phase>.main` / `.sub`. */

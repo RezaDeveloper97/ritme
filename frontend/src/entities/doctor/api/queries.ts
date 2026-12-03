@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { isAuthenticated } from '@/shared/session';
 
+import { threadPollInterval } from '../model/poll';
 import { bookingKeys, doctorKeys } from './keys';
 import {
   bookingListSchema,
@@ -130,7 +131,7 @@ export function useThread(id: number, intervalMs = 6000) {
       return { chat: next.chat, items: [...prev.items, ...next.items.filter((m) => !seen.has(m.id))] };
     },
     enabled: enabled() && id > 0,
-    refetchInterval: (q) => (q.state.status === 'error' ? false : intervalMs),
+    refetchInterval: (q) => threadPollInterval(q.state.status, intervalMs),
     refetchIntervalInBackground: false,
     staleTime: 0,
     retry: 1,

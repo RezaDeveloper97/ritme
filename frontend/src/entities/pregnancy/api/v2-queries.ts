@@ -202,14 +202,3 @@ export async function fetchPregnancyReport(range: ReportRange): Promise<Pregnanc
   });
   return pregnancyReportSchema.parse(data.data);
 }
-
-/** Usually fetched on demand (`queryClient.fetchQuery`) when the PDF is built. */
-export function usePregnancyReport(range: ReportRange | null) {
-  return useQuery({
-    queryKey: range ? pregnancyKeys.v2.report(range) : pregnancyKeys.v2.reportAll(),
-    queryFn: () => fetchPregnancyReport(range as ReportRange),
-    enabled: isAuthenticated() && range != null,
-    staleTime: 60_000,
-    retry: false,
-  });
-}

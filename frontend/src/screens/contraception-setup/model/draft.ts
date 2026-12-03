@@ -45,8 +45,9 @@ export function initialDraft(saved: ContraceptionMethod | null, today: string): 
 /** Picking another method; an IUD switch moves the lifetime to that device's usual value unless saved. */
 export function chooseMethod(draft: SetupDraft, method: ContraceptionMethodCode, saved: ContraceptionMethod | null): SetupDraft {
   const next = { ...draft, method };
-  if ((method === 'copper_iud' || method === 'hormonal_iud') && saved?.method !== method) {
-    next.iudYears = IUD_DEFAULT_YEARS[method];
+  if (method === 'copper_iud' || method === 'hormonal_iud') {
+    // Back on the saved device: its saved lifetime, not whatever the other device left in the draft.
+    next.iudYears = saved?.method === method && saved.iudLifetimeYears != null ? saved.iudLifetimeYears : IUD_DEFAULT_YEARS[method];
   }
   return next;
 }

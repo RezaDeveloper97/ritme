@@ -47,11 +47,6 @@ SELECT * FROM `companions` WHERE owner_id = ? AND status <> 'revoked' ORDER BY i
 -- The active links in which the user is the companion, oldest first.
 SELECT * FROM `companions` WHERE companion_user_id = ? AND status = 'active' ORDER BY id;
 
--- name: ActivateCompanion :execrows
-UPDATE `companions`
-SET companion_user_id = sqlc.arg(companion_user_id), status = 'active', accepted_at = sqlc.arg(now), updated_at = sqlc.arg(now)
-WHERE id = sqlc.arg(id) AND status = 'invited';
-
 -- name: RevokeCompanion :execrows
 UPDATE `companions`
 SET status = 'revoked', revoked_at = sqlc.arg(now), revoked_by = sqlc.arg(revoked_by), updated_at = sqlc.arg(now)
@@ -91,11 +86,6 @@ ORDER BY id DESC;
 -- Every invite of one of the owner's links, newest first.
 SELECT * FROM `companion_invites` WHERE owner_id = ? AND companion_id = ? ORDER BY id DESC;
 
--- name: UpsertGrant :exec
-INSERT INTO `companion_grants` (companion_id, section, level, created_at, updated_at)
-VALUES (sqlc.arg(companion_id), sqlc.arg(section), sqlc.arg(level), sqlc.arg(now), sqlc.arg(now))
-ON DUPLICATE KEY UPDATE level = VALUES(level), updated_at = VALUES(updated_at);
-
 -- name: DeleteGrant :exec
 DELETE FROM `companion_grants` WHERE companion_id = ? AND section = ?;
 
@@ -119,15 +109,6 @@ JOIN `companions` c ON c.id = g.companion_id
 WHERE c.companion_user_id = ? AND c.status = 'active'
 ORDER BY g.id;
 
--- name: GetAccess :one
--- The viewer's level on one section of the owner's data through an active link (no row = none), with the link type
--- (Go refuses a section the type may not hold — CB-TEEN-01 parent links).
-SELECT c.id AS companion_id, c.type, g.level FROM `companions` c
-JOIN `companion_grants` g ON g.companion_id = c.id AND g.section = sqlc.arg(section)
-WHERE c.owner_id = sqlc.arg(owner_id) AND c.companion_user_id = sqlc.arg(viewer_id) AND c.status = 'active'
-ORDER BY c.id
-LIMIT 1;
-
 -- name: CreateFamily :execlastid
 INSERT INTO `families` (owner_id, companion_id, created_at, updated_at)
 VALUES (sqlc.arg(owner_id), sqlc.arg(companion_id), sqlc.arg(now), sqlc.arg(now));
@@ -142,13 +123,6 @@ WHERE companion_id = sqlc.arg(companion_id);
 -- name: DeleteFamilyByCompanion :exec
 DELETE FROM `families` WHERE companion_id = ?;
 
--- name: ListUserFamilies :many
--- Families the user belongs to (as owner or as accepted spouse) through an active spouse link.
-SELECT f.* FROM `families` f
-JOIN `companions` c ON c.id = f.companion_id
-WHERE (f.owner_id = sqlc.arg(owner_id) OR f.spouse_user_id = sqlc.arg(spouse_user_id)) AND c.status = 'active'
-ORDER BY f.id;
-
 -- name: AddFamilyChild :exec
 INSERT IGNORE INTO `family_children` (family_id, child_id, created_at, updated_at)
 VALUES (sqlc.arg(family_id), sqlc.arg(child_id), sqlc.arg(now), sqlc.arg(now));
@@ -162,10 +136,6 @@ SELECT child_id FROM `family_children` WHERE family_id = ? ORDER BY child_id;
 -- name: InsertAudit :exec
 INSERT INTO `companion_audit_logs` (owner_id, actor_id, companion_id, section, action, created_at)
 VALUES (sqlc.arg(owner_id), sqlc.arg(actor_id), sqlc.arg(companion_id), sqlc.arg(section), sqlc.arg(action), sqlc.arg(now));
-
--- name: ListOwnerAudit :many
--- The owner's audit trail, newest first.
-SELECT * FROM `companion_audit_logs` WHERE owner_id = ? ORDER BY id DESC LIMIT ?;
 
 -- name: GetUserNames :many
 -- Display names of the other party in link lists (users.name; NULL when the account never set one).

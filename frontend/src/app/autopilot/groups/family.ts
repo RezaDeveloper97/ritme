@@ -39,7 +39,6 @@ export const FAMILY_TARGETS: readonly CatalogTarget[] = [
   { id: 'preg.setup', value: 'action', titleKey: 'targets.preg_setup', surface: { route: '/pregnancy' } },
   { id: 'preg.retry', value: 'action', titleKey: 'targets.preg_retry', surface: { route: '/pregnancy' } },
   { id: 'preg.task:*', value: 'bool' },
-  { id: 'preg.week:*', value: 'action' },
   { id: 'preg.week-tab:*', value: 'action' },
   { id: 'preg.day-picker', value: 'action', titleKey: 'targets.preg_day_picker', surface: { route: '/pregnancy/log', query: {"tab": "day"} } },
   { id: 'preg.day-calendar', value: 'date', titleKey: 'targets.preg_day_calendar', surface: { route: '/pregnancy/log', query: {"tab": "day"} }, reveal: () => [{ do: 'expand', target: `preg.day-picker` }] },

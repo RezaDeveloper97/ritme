@@ -7,7 +7,6 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/ritme/backend-go/internal/admin/billing"
 	"github.com/ritme/backend-go/internal/admin/httpadmin"
 	"github.com/ritme/backend-go/internal/admin/store"
 	domain "github.com/ritme/backend-go/internal/learning"
@@ -25,7 +24,7 @@ func instructorJSON(r store.GetLearningInstructorAdminRow) *jsonx.OrderedMap {
 		"bio", httpadmin.NullString(r.Bio),
 		"status", r.Status,
 		// The account behind the profile: name + masked mobile (the full number stays on /users/:id).
-		"user", jsonx.Obj("id", r.UserID, "name", httpadmin.NullString(r.UserName), "mobile", billing.MaskMobile(r.UserMobile)),
+		"user", jsonx.Obj("id", r.UserID, "name", httpadmin.NullString(r.UserName), "mobile", httpadmin.MaskMobile(r.UserMobile)),
 		"courses_count", r.CoursesCount,
 		"published_courses", r.PublishedCourses,
 		"students_count", r.StudentsCount,

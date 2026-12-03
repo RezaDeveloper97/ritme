@@ -1,4 +1,4 @@
-// Package voicelog is «ثبت با صدا» (B-N3-05, Plus): a short recording is transcribed and mapped to log
+// Package voicelog is «ثبت با صدا» (B-N3-05; behind the AI gate, docs/ai-credits.md): a short recording is transcribed and mapped to log
 // taxonomy suggestions through the AI adapter (internal/ai). Nothing is saved here — the client reviews the
 // suggestions, merges them into its draft and saves through PUT /logs/days/{date} (voice_params marks them
 // source=voice). Canvas items (CB-VOICE-01: hot flashes, pain diary, pill, bladder diary — canvas.go) are saved

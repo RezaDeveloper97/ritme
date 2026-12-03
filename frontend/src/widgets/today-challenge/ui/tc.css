@@ -1,7 +1,5 @@
 /* `tc-` styles — moved out of src/app/globals.css (T-M12-27) so only routes that render them download them. */
 
-@keyframes tc-forge { 0% { transform: scale(.55); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
-
 .tc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 
 .tc-mark {
@@ -55,14 +53,11 @@
 
 .tc-item.is-done .tc-item-t { text-decoration: line-through; color: var(--muted); }
 
-.tc-item.is-done .cbx { animation: tc-forge .45s cubic-bezier(.22, 1.4, .36, 1); }
-
 .tc-caption { margin-top: 14px; background: linear-gradient(90deg, var(--pink-bg), var(--violet-soft)); border-radius: 12px; padding: 10px 12px; text-align: center; font-size: 12px; font-weight: 600; color: var(--steel); line-height: 1.7; }
 
 @media (prefers-reduced-motion: reduce) {
   .tc-item { transition: background .2s ease, border-color .2s ease; }
   .tc-item:active { transform: none; }
-  .tc-item.is-done .cbx { animation: none; }
 }
 
 .nb-card.tc-nb {

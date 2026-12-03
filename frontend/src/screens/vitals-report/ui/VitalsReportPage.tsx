@@ -380,7 +380,7 @@ function BpBody({ r }: { r: BpReport }) {
   );
 }
 
-/** The glucose unit to show: the one of the newest reading in range (mg/dL by default). */
+/** The glucose unit to show: the one of the highest reading in range, else the lowest (mg/dL by default). The report carries no newest reading. */
 function displayUnit(r: GlucoseReport): GlucoseUnit {
   return r.max?.glucose?.unit ?? r.min?.glucose?.unit ?? 'mg_dl';
 }
@@ -397,7 +397,7 @@ function GlucoseBody({ r }: { r: GlucoseReport }) {
   const fasting = ctx('fasting');
   const after = ctx('after_meal');
   const labels = r.series.map((p) => dayLabel(p.date, r.range.days, t, f.locale));
-  const values = r.series.map((p) => [p.fasting, p.afterMeal, p.other].filter((v): v is number => v !== null).map(g).join('، '));
+  const values = r.series.map((p) => [p.fasting, p.afterMeal, p.other].filter((v): v is number => v !== null).map(g).join(t('common.listSeparator')));
   // The target band comes from the server (the user's diabetic target when she has one).
   const bandCtx = r.byContext.find((x) => x.context === (r.filter === 'all' ? 'fasting' : r.filter)) ?? r.byContext[0];
   const fallback = th.glucose.contexts[r.filter === 'all' ? 'fasting' : r.filter];

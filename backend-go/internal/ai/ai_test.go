@@ -114,7 +114,7 @@ func (s *spyRecorder) Record(_ context.Context, u Usage) { s.got = append(s.got,
 func TestClient_RecordsUsage(t *testing.T) {
 	rec := &spyRecorder{}
 	f := NewFake()
-	c := NewClient("fake", f, f, rec)
+	c := NewClientWith(Options{Provider: "fake", Transcriber: f, LogParser: f, Recorder: rec})
 	_, err := c.Transcribe(context.Background(), FeatureVoiceLog, TranscribeRequest{Audio: audio(""), Language: "fa"})
 	require.NoError(t, err)
 	_, err = c.ParseLog(context.Background(), FeatureVoiceLog, LogParseRequest{Text: "نفخ", Vocabulary: vocab()})

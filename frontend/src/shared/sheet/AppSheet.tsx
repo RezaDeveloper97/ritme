@@ -20,7 +20,7 @@ import { useBackLayer } from '@/shared/back-stack';
 import { pilot } from '@/shared/pilot';
 import { Icon } from '@/shared/ui';
 
-import type { SheetSize } from './types';
+import type { SheetSize, SheetTarget } from './types';
 
 /** How far the panel must be dragged down before releasing dismisses it. */
 const DISMISS_THRESHOLD_PX = 90;
@@ -45,6 +45,12 @@ interface AppSheetProps {
    * URL-backed sheet router already keeps one entry per sheet.
    */
   backEntry?: boolean;
+  /**
+   * The routed sheet this panel shows (`SheetHost` only), written as `data-sheet` / `data-sheet-arg`. The host
+   * keeps one panel and swaps its content, so this is how the autopilot tells the new sheet from the one it
+   * replaced. The arg already rides in the URL, so it is no more exposed here.
+   */
+  target?: SheetTarget | null;
   children: ReactNode;
 }
 
@@ -79,6 +85,7 @@ export function AppSheet({
   footer,
   className,
   backEntry = true,
+  target,
   children,
 }: AppSheetProps) {
   const t = useTranslations('common');
@@ -229,6 +236,8 @@ export function AppSheet({
           scrollable && 'is-scrollable',
           className,
         )}
+        data-sheet={target?.id}
+        data-sheet-arg={target?.arg}
         // Data-driven: the live drag offset, which no class can know (§10.1).
         style={dragY ? { transform: `translateY(${dragY}px)` } : undefined}
       >

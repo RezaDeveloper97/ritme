@@ -11,11 +11,6 @@ export type DayTone = 'period' | 'predicted' | 'fertile' | 'pms' | 'late';
 /** Legend order of the artboards; `ovulation` is drawn as a dot, only in the TTC variant. */
 export type LegendKey = DayTone | 'ovulation';
 
-export const CYCLE_LEGEND: readonly LegendKey[] = ['period', 'predicted', 'fertile', 'pms'];
-export const TTC_LEGEND: readonly LegendKey[] = ['period', 'predicted', 'fertile', 'ovulation', 'pms'];
-/** The cycle legend plus the «late» key — shown only while a late day is on screen. */
-export const LATE_LEGEND_KEY: LegendKey = 'late';
-
 /** Teen / menopause (CB-TEEN-04b): no fertile window or ovulation anywhere on the calendar. */
 export const NO_FERTILITY_LEGEND: readonly LegendKey[] = ['period', 'predicted', 'pms'];
 

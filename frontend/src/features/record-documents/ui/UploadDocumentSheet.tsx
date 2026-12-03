@@ -62,6 +62,9 @@ export function UploadDocumentSheet({ open, onClose, onCreated }: UploadDocument
   );
 }
 
+/** Thrown inside `submit` when the form was closed mid-upload. */
+const CANCELLED = Symbol('upload-cancelled');
+
 function UploadForm({ onCreated }: { onCreated: (doc: RecordDocument) => void }) {
   const t = useTranslations('record.upload');
   const tk = useTranslations('record.kinds');
@@ -84,6 +87,15 @@ function UploadForm({ onCreated }: { onCreated: (doc: RecordDocument) => void })
   const upload = useUploadRecordFile();
   const create = useCreateRecordDocument();
   const full = files.length >= MAX_DOCUMENT_FILES;
+  // Closing the sheet (×, Back, swipe) unmounts this form: the upload loop stops at the next file and cleans up
+  // instead of creating a document she walked away from.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const num = (v: number) => formatNumber(v, locale);
 
   const onPick = (event: ChangeEvent<HTMLInputElement>) => {
@@ -108,6 +120,7 @@ function UploadForm({ onCreated }: { onCreated: (doc: RecordDocument) => void })
     const uploaded: number[] = [];
     try {
       for (let i = 0; i < files.length; i++) {
+        if (!alive.current) throw CANCELLED;
         const stored = await upload.mutateAsync({
           file: files[i]!.file,
           onProgress: (f) => setProgress(overallProgress(i, f, files.length)),
@@ -115,16 +128,18 @@ function UploadForm({ onCreated }: { onCreated: (doc: RecordDocument) => void })
         uploaded.push(stored.id);
         setProgress(overallProgress(i + 1, 0, files.length));
       }
+      if (!alive.current) throw CANCELLED;
       const doc = await create.mutateAsync({
         kind,
         title: title.trim() || null,
         date,
         fileIds: uploaded,
       });
-      onCreated(doc);
+      if (alive.current) onCreated(doc);
     } catch (error) {
       // best effort: an upload that never reached a document would otherwise wait for the 6-hourly sweep
       await Promise.allSettled(uploaded.map((id) => deleteRecordFile(id)));
+      if (error === CANCELLED || !alive.current) return;
       setServerError(
         error instanceof ApiError && !error.response ? t('errors.network') : (getApiErrorMessage(error) ?? t('errors.unknown')),
       );

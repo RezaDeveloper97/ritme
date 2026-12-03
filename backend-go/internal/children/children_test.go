@@ -3,16 +3,18 @@ package children
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strconv"
 	"testing"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ritme/backend-go/internal/children/growth"
 	"github.com/ritme/backend-go/internal/children/store"
 	cc "github.com/ritme/backend-go/internal/clinicalconfig"
-	"github.com/ritme/backend-go/internal/notifications"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/seeds/who"
 )
@@ -93,7 +95,7 @@ func TestBuildScheduleStatuses(t *testing.T) {
 	assert.Equal(t, StatusDue, s.Visits[0].Status)
 }
 
-func TestDueRemindersAndPlan(t *testing.T) {
+func TestDueReminders(t *testing.T) {
 	birth := d("2026-06-20")
 	all := []store.ChildVaccineDose{
 		{DoseCode: "bcg"}, {DoseCode: "hepb_1"}, {DoseCode: "penta_1"}, {DoseCode: "pcv_1"},
@@ -108,21 +110,6 @@ func TestDueRemindersAndPlan(t *testing.T) {
 	assert.Equal(t, "m4", r[0].Visit.Code)
 	assert.Equal(t, 3, r[0].Days)
 
-	p := notifications.Defaults()
-	occ := PlanReminders(p, 7, "آوا", s, d("2026-10-17"), "fa")
-	require.Len(t, occ, 1)
-	assert.Equal(t, notifications.Checkups, occ[0].Message.Category)
-	assert.Contains(t, occ[0].Message.Title, "آوا")
-	assert.Contains(t, occ[0].Message.Body, "۴ ماهگی")
-	assert.Equal(t, 2026, occ[0].At.Year())
-	assert.Empty(t, PlanReminders(p, 7, "آوا", s, d("2026-10-18"), "fa"), "fires once, on the reminder day")
-
-	// A switched-off category is listed but not sent.
-	p.Categories = map[notifications.Category]bool{notifications.Checkups: false}
-	occ = PlanReminders(p, 7, "Ava", s, d("2026-10-17"), "en")
-	require.Len(t, occ, 1)
-	assert.False(t, occ[0].Decision.Send)
-	assert.Equal(t, notifications.ReasonCategoryOff, occ[0].Decision.Reason)
 }
 
 func TestBandFor(t *testing.T) {
@@ -246,4 +233,12 @@ func TestVerdictCrossing(t *testing.T) {
 	sr = SeriesJSON(c, who.Weight, Points(c, []store.ChildMeasurement{pt(120, 20), pt(60, 60)}), birth.AddDays(130), "fa")
 	cr, _ = sr.Get("crossing")
 	assert.Nil(t, cr)
+}
+
+// BE05-12: a unique-key clash on the measurement move (a parallel request took the day) maps to ErrDateTaken.
+func TestIsDuplicate(t *testing.T) {
+	assert.True(t, isDuplicate(fmt.Errorf("wrapped: %w", &mysql.MySQLError{Number: 1062})))
+	assert.False(t, isDuplicate(&mysql.MySQLError{Number: 1452}), "FK error is not a duplicate")
+	assert.False(t, isDuplicate(errors.New("boom")))
+	assert.False(t, isDuplicate(nil))
 }

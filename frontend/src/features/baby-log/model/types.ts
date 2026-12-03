@@ -17,8 +17,6 @@ export type DiaperKind = (typeof DIAPER_KINDS)[number];
 /** Validation mirrors of `internal/babylog` (the API decides). */
 export const MAX_AMOUNT_ML = 500;
 export const MAX_FEED_MINUTES = 180;
-export const MAX_SLEEP_HOURS = 24;
-export const SUMMARY_DAYS_MAX = 31;
 
 /** One feed. Times are Tehran wall-clock ISO strings (`2026-09-23T14:00:00+03:30`). */
 export interface BabyFeed {

@@ -93,6 +93,9 @@ export function useSaveRecordExtras() {
     onSuccess: (extras) => {
       queryClient.setQueryData(recordDocKeys.extras(), extras);
       void queryClient.invalidateQueries({ queryKey: recordDocKeys.categories() });
+      // `allergies_on_emergency_card` shows or hides the allergies on both emergency-card views.
+      void queryClient.invalidateQueries({ queryKey: healthRecordKeys.emergencyCard() });
+      void queryClient.invalidateQueries({ queryKey: healthRecordKeys.emergencyCardLock() });
     },
   });
 }

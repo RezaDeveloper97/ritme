@@ -59,10 +59,14 @@ export function PostpartumSetupPage() {
   const overview = usePostpartum();
   const activate = useActivatePostpartum();
 
-  const initialBirth = overview.data?.profile?.birthDate ?? null;
-  const [birth, setBirth] = useState<string | null>(initialBirth);
-  const [delivery, setDelivery] = useState<DeliveryChoice>('none');
-  const [babies, setBabies] = useState(1);
+  // The overview may land after the first render: a field she has not touched follows the saved profile.
+  const profile = overview.data?.profile ?? null;
+  const [birthEdit, setBirth] = useState<string | null | undefined>(undefined);
+  const [deliveryEdit, setDelivery] = useState<DeliveryChoice | undefined>(undefined);
+  const [babiesEdit, setBabies] = useState<number | undefined>(undefined);
+  const birth = birthEdit === undefined ? (profile?.birthDate ?? null) : birthEdit;
+  const delivery: DeliveryChoice = deliveryEdit ?? profile?.deliveryType ?? 'none';
+  const babies = babiesEdit ?? profile?.babyCount ?? 1;
 
   const fromPregnancy = life.data?.mode === 'pregnancy';
   const todayApi = toApiDate(todayDate());

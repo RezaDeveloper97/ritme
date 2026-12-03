@@ -1,11 +1,16 @@
 package todo
 
 import (
+	"context"
 	"encoding/json"
+	"io"
 	"io/fs"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -42,7 +47,7 @@ func TestBuildBoard_GroupsAndOrder(t *testing.T) {
 		{ID: 9, DueDate: today.AddDays(-5), DoneAt: now.Add(-time.Minute)}, // done today, due earlier → today
 		{ID: 10, DoneAt: now.AddDate(0, 0, -1)},                            // done yesterday → done, newest first
 	}
-	b := BuildBoard(tasks, today)
+	b := BuildBoard(tasks, today, civildate.Tehran)
 	assert.Equal(t, []uint64{4, 2, 1, 9, 3}, ids(b.Today))
 	assert.Equal(t, []uint64{5}, ids(b.Tomorrow))
 	assert.Equal(t, []uint64{7, 6}, ids(b.Later))
@@ -245,4 +250,41 @@ func TestLangFiles_SameKeys(t *testing.T) {
 	for _, e := range entries {
 		assert.ElementsMatch(t, en, keys("", read(e.Name())), e.Name())
 	}
+}
+
+// BE10-6: the board's day, groups, overdue and done checks follow the user's zone, not Tehran's.
+func TestBoard_UserZoneDay(t *testing.T) {
+	vancouver, err := time.LoadLocation("America/Vancouver")
+	require.NoError(t, err)
+	// 2026-03-10 20:00 in Vancouver = 2026-03-11 06:30 in Tehran.
+	at := time.Date(2026, 3, 10, 20, 0, 0, 0, vancouver)
+	app := fiber.New()
+	app.Get("/", func(c fiber.Ctx) error {
+		c.Locals(civildate.ZoneKey(), civildate.ZoneResolver(func(context.Context) *time.Location { return vancouver }))
+		return c.SendString(dayOf(c, at).String())
+	})
+	app.Get("/tehran", func(c fiber.Ctx) error { return c.SendString(dayOf(c, at).String()) })
+	get := func(path string) string {
+		resp, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil))
+		require.NoError(t, err)
+		b, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		return string(b)
+	}
+	assert.Equal(t, "2026-03-10", get("/"), "her day in Vancouver")
+	assert.Equal(t, "2026-03-11", get("/tehran"), "no zone: Tehran")
+
+	local := civildate.MustParse("2026-03-10")
+	tasks := []Task{
+		{ID: 1, DueDate: local},                                                        // due her today: not overdue, «امروز»
+		{ID: 2, DueDate: local.AddDays(1)},                                             // her tomorrow
+		{ID: 3, DueDate: local, DoneAt: at.Add(-time.Hour)},                            // ticked 19:00 her time (Tehran: already 03-11)
+		{ID: 4, DueDate: local, DoneAt: time.Date(2026, 3, 9, 23, 0, 0, 0, vancouver)}, // ticked her yesterday
+	}
+	b := BuildBoard(tasks, local, vancouver)
+	assert.Equal(t, []uint64{1, 3}, ids(b.Today))
+	assert.Equal(t, []uint64{2}, ids(b.Tomorrow))
+	assert.Equal(t, []uint64{4}, ids(b.Done), "done before her today (on Tehran's clock it was already 03-10)")
+	overdue, _ := TaskJSON(tasks[0], local).Get("overdue")
+	assert.Equal(t, false, overdue, "due her today: not overdue")
 }

@@ -182,7 +182,6 @@
 | `log.panel-param:bleeding.clots` | single | لخته | sheet `log` | yes | `none` `small` `large` |
 | `log.panel-param:pain.score` | single | شدت درد (۱ تا ۱۰) | sheet `log` | yes | `1` `2` `3` `4` `5` `6` `7` `8` `9` `10` |
 | `log.panel-param:pain.relief` | multi | چی دردت رو کم کرد | sheet `log` | yes | — |
-| `period.toggle` | action | شروع یا پایان پریود | — | — | — |
 | `period.day:*` | bool | — | — | — | — |
 | `period.save` | action | ذخیره‌ی تاریخ‌های پریود | — | — | — |
 | `period.spotting` | action | فقط لکه‌بینی است | — | — | — |
@@ -276,7 +275,6 @@
 | `preg.setup` | action | شروع تنظیم بارداری | route `/pregnancy` | — | — |
 | `preg.retry` | action | تلاش دوباره | route `/pregnancy` | — | — |
 | `preg.task:*` | bool | — | — | — | — |
-| `preg.week:*` | action | — | — | — | — |
 | `preg.week-tab:*` | action | — | — | — | — |
 | `preg.day-picker` | action | انتخاب روز | route `/pregnancy/log?tab=day` | — | — |
 | `preg.day-calendar` | date | تاریخ ثبت | route `/pregnancy/log?tab=day` | yes | — |

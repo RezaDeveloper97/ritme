@@ -9,7 +9,8 @@ export const menopauseKeys = {
   hotFlashDay: (date: string | null) => [...menopauseKeys.hotFlashes(), date ?? 'today'] as const,
   tips: (locale: string) => [...menopauseKeys.all, 'tips', locale] as const,
   // CB-MENO-08 monthly score + patterns.
-  scores: (months: number) => [...menopauseKeys.all, 'scores', months] as const,
+  scoresAll: () => [...menopauseKeys.all, 'scores'] as const,
+  scores: (months: number) => [...menopauseKeys.scoresAll(), months] as const,
   scoreQuestions: () => [...menopauseKeys.all, 'score-questions'] as const,
   patterns: () => [...menopauseKeys.all, 'patterns'] as const,
   // CB-MENO-10 treatment & care (`date` null = this week).

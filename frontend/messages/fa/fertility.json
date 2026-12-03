@@ -7,8 +7,6 @@
   "retry": "دوباره امتحان کن",
   "estimated": "تخمینی",
   "notLogged": "ثبت نشده",
-  "cycleDay": "روز {day}",
-  "dateCycleDay": "{date}، روز {day}",
   "celsius": "°C",
   "degrees": "{value}°",
   "chance": {

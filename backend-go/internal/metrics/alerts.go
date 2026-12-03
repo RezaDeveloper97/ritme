@@ -176,10 +176,7 @@ func (s *Service) observe(ctx context.Context, r store.MetricAlertRule, today ci
 	if err != nil {
 		return nil, false, fmt.Errorf("metrics: rule %s threshold: %w", r.MetricKey, err)
 	}
-	window := int(r.WindowDays)
-	if window < 1 {
-		window = 1
-	}
+	window := ruleWindow(r)
 	switch {
 	case r.MetricKey == RuleOCR && r.Comparator == cmpGT:
 		since := now.In(civildate.Tehran).AddDate(0, 0, -window)
@@ -298,30 +295,45 @@ func (s *Service) observeCTR(ctx context.Context, r store.MetricAlertRule, today
 		}
 		out = append(out, observation{subject: fmt.Sprintf("r%dv%d", k.rule, k.ver), value: drop, breach: Exceeds(drop, thr)})
 	}
-	return out, true, nil
+	// No version qualified (no rows for yesterday, or all under min_volume): unknown, the open alerts keep their state
+	// instead of all resolving on a day the pipeline was down (BE13-5).
+	return out, len(out) > 0, nil
+}
+
+// ruleWindow is the rule's window in days, at least 1.
+func ruleWindow(r store.MetricAlertRule) int {
+	return max(int(r.WindowDays), 1)
 }
 
 // AlertLists returns the open alerts (newest first) and the last AlertsResolvedKept resolved ones.
 func (s *Service) AlertLists(ctx context.Context) (open, done []Alert, err error) {
 	open, done = []Alert{}, []Alert{}
+	rules, err := s.q.ListMetricAlertRules(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	windows := make(map[uint64]int, len(rules))
+	for _, r := range rules {
+		windows[r.ID] = ruleWindow(r)
+	}
 	o, err := s.q.ListOpenMetricAlerts(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
 	for _, a := range o {
-		open = append(open, buildAlert(a.MetricKey, a.Subject, a.Day, a.Value, a.Threshold, a.OpenedAt, sql.NullTime{}))
+		open = append(open, buildAlert(a.MetricKey, a.Subject, windows[a.RuleID], a.Day, a.Value, a.Threshold, a.OpenedAt, sql.NullTime{}))
 	}
 	d, err := s.q.ListResolvedMetricAlerts(ctx, AlertsResolvedKept)
 	if err != nil {
 		return nil, nil, err
 	}
 	for _, a := range d {
-		done = append(done, buildAlert(a.MetricKey, a.Subject, a.Day, a.Value, a.Threshold, a.OpenedAt, a.ResolvedAt))
+		done = append(done, buildAlert(a.MetricKey, a.Subject, windows[a.RuleID], a.Day, a.Value, a.Threshold, a.OpenedAt, a.ResolvedAt))
 	}
 	return open, done, nil
 }
 
-func buildAlert(metricKey, subject string, day civildate.Date, value, threshold string, opened, resolved sql.NullTime) Alert {
+func buildAlert(metricKey, subject string, windowDays int, day civildate.Date, value, threshold string, opened, resolved sql.NullTime) Alert {
 	v, _ := strconv.ParseFloat(value, 64)
 	t, _ := strconv.ParseFloat(threshold, 64)
 	a := Alert{Key: metricKey, Severity: "warning", Subject: subject, State: stateOpen, Day: day.String(), Value: v, Threshold: t}
@@ -337,7 +349,7 @@ func buildAlert(metricKey, subject string, day civildate.Date, value, threshold 
 	case RuleOCR:
 		a.Text = fmt.Sprintf("OCR correction rate %.2f%% is above %.2f%%", 100*v, 100*t)
 	case RuleCTR:
-		a.Text = fmt.Sprintf("Message CTR (%s) fell %.1f%% below its %s mean, limit %.1f%%", subject, 100*v, "7-day", 100*t)
+		a.Text = fmt.Sprintf("Message CTR (%s) fell %.1f%% below its %d-day mean, limit %.1f%%", subject, 100*v, max(windowDays, 1), 100*t)
 	case RuleRUI:
 		a.Text = fmt.Sprintf("Users needing input have risen for %.0f days in a row, limit %.0f", v, t)
 	case RuleMAE:

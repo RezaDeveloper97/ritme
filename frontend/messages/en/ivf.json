@@ -159,6 +159,7 @@
       "addTime": "Add a time",
       "removeTime": "Remove {time}",
       "editTime": "Change {time}",
+      "timeTaken": "Another dose already uses this time.",
       "triggerAt": "Trigger shot time",
       "triggerDate": "Date",
       "triggerTime": "Time",

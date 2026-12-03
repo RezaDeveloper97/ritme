@@ -38,12 +38,6 @@ type Range struct {
 // Empty reports whether the range has no bound.
 func (r Range) Empty() bool { return r.Low == nil && r.High == nil }
 
-// Classify is the status of v against r with version 1 of lab.borderline (enabled, BorderlineMargin).
-func Classify(v *float64, r Range) string {
-	s, _ := classifyRange(v, r, borderline{Enabled: true, Margin: BorderlineMargin})
-	return s
-}
-
 // Attention reports whether a status is outside the range (borderline included).
 func Attention(state string) bool { return state != StateNormal && state != StateUnknown }
 

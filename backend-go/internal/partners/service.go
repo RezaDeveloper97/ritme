@@ -199,11 +199,29 @@ func (s *Service) Create(ctx context.Context, userID uint64, in Input, now time.
 		s.logger.WarnContext(ctx, "partners: submit failed", slog.String("partner", svc.PartnerCode), slog.String("error", err.Error()))
 		return zero, ErrPartnerUnavail
 	}
-	if err := s.q.SetPartnerRef(ctx, store.SetPartnerRefParams{PartnerRef: sql.NullString{String: pref, Valid: true},
-		UpdatedAt: nullTime(now), ID: uint64(id)}); err != nil { //nolint:gosec // G115
+	if err := s.setPartnerRef(ctx, uint64(id), pref, now); err != nil { //nolint:gosec // G115
+		// The partner booked it but the row cannot hold its reference: without it Cancel never reaches the partner
+		// and Sync skips it, so withdraw the booking and drop the row like a refused submission (BE09-17).
+		if cerr := partner.Cancel(ctx, pref); cerr != nil {
+			s.logger.ErrorContext(ctx, "partners: withdrawing a booking without a stored reference failed",
+				slog.String("partner", svc.PartnerCode), slog.Int64("request_id", id), slog.String("error", cerr.Error()))
+		}
+		if derr := s.q.DeleteUnsubmittedRequest(ctx, store.DeleteUnsubmittedRequestParams{ID: uint64(id), UserID: userID}); derr != nil { //nolint:gosec // G115
+			s.logger.ErrorContext(ctx, "partners: cleanup of an unreferenced submission failed", slog.String("error", derr.Error()))
+		}
 		return zero, fmt.Errorf("partners: partner ref: %w", err)
 	}
 	return s.Get(ctx, userID, uint64(id)) //nolint:gosec // G115
+}
+
+// setPartnerRef stores the partner's reference, retrying once (a DB blip right after a booking must not lose it).
+func (s *Service) setPartnerRef(ctx context.Context, id uint64, pref string, now time.Time) error {
+	arg := store.SetPartnerRefParams{PartnerRef: sql.NullString{String: pref, Valid: true}, UpdatedAt: nullTime(now), ID: id}
+	err := s.q.SetPartnerRef(ctx, arg)
+	if err != nil {
+		err = s.q.SetPartnerRef(ctx, arg)
+	}
+	return err
 }
 
 // List is the user's requests, newest first.
@@ -447,6 +465,11 @@ func (s *Service) Import(ctx context.Context, userID, id uint64, confirm bool, l
 	}
 	if err := s.q.SetRequestImportedLab(ctx, store.SetRequestImportedLabParams{ImportedLabID: sql.NullInt64{Int64: int64(labID), Valid: true}, //nolint:gosec // G115
 		UpdatedAt: nullTime(now), ID: r.ID, UserID: userID}); err != nil {
+		// Release the claim like the earlier failures, so a retry is not refused as already imported while the
+		// request points at no lab (BE09-18). The lab just created stays in her labs.
+		release()
+		s.logger.ErrorContext(ctx, "partners: linking an imported lab failed", slog.Uint64("lab_id", labID),
+			slog.String("error", err.Error()))
 		return 0, fmt.Errorf("partners: mark imported: %w", err)
 	}
 	return labID, nil

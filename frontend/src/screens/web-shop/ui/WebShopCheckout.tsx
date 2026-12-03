@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   checkoutBlockerKey,
@@ -143,6 +143,14 @@ function Review({ data }: { data: ShopCheckout }) {
   const [slots, setSlots] = useState<Record<number, number>>({});
 
   const address = data.addresses.find((a) => a.id === addressId) ?? null;
+
+  // After a delete the list refreshes: move the selection to a remaining address, or open the add form when none is left.
+  useEffect(() => {
+    if (data.addresses.some((a) => a.id === addressId)) return;
+    const next = data.addresses.find((a) => a.id === data.default_address_id) ?? data.addresses[0] ?? null;
+    setAddressId(next?.id ?? null);
+    if (!next) setMode((m) => (m.kind === 'form' ? m : { kind: 'form', address: null }));
+  }, [data.addresses, data.default_address_id, addressId]);
   const blockers = data.blockers.filter((b) => b !== 'address_invalid' || !address).filter((b) => b !== 'cod_limit_exceeded');
   const canPlace = data.can_place && address !== null && !place.isPending;
   const codBlockers = data.shipments.filter((s) => !s.cod_available);

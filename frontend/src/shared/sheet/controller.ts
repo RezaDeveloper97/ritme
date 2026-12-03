@@ -37,6 +37,9 @@ const sameTarget = (a: SheetTarget | null, b: SheetTarget | null): boolean =>
  */
 export function openSheet(id: string, arg?: string): void {
   const target: SheetTarget = arg ? { id, arg } : { id };
+  // Already on top (a double tap on the FAB while the sheet still slides up): a second copy would take two
+  // closes / two Backs to get rid of.
+  if (sameTarget(topOf(useSheetStore.getState().stack), target)) return;
   // Next patches pushState to preserve its own router state, so this is the
   // supported way to change the query string without a server round-trip.
   window.history.pushState(null, '', hrefWithSheet(window.location.href, target));

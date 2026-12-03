@@ -197,9 +197,6 @@ VALUES (sqlc.arg(doctor_id), sqlc.arg(weekday), sqlc.arg(start_minute), sqlc.arg
 SELECT * FROM `telemed_time_off` WHERE doctor_id = sqlc.arg(doctor_id) AND ends_at > sqlc.arg(since)
 ORDER BY starts_at, id;
 
--- name: CountDoctorTimeOff :one
-SELECT COUNT(*) FROM `telemed_time_off` WHERE doctor_id = sqlc.arg(doctor_id) AND ends_at > sqlc.arg(since);
-
 -- name: InsertTimeOff :execlastid
 INSERT INTO `telemed_time_off` (doctor_id, starts_at, ends_at, note, created_at, updated_at)
 VALUES (sqlc.arg(doctor_id), sqlc.arg(starts_at), sqlc.arg(ends_at), sqlc.narg(note), sqlc.arg(now), sqlc.arg(now));

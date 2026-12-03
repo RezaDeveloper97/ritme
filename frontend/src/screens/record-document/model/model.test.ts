@@ -4,7 +4,7 @@ import type { Extraction } from '@/entities/health-record';
 import { ApiError } from '@/shared/api';
 
 import { extractErrorOf } from './errors';
-import { confirmedRows, sizeOf } from './format';
+import { capGaField, confirmedRows, fileExtension, sizeOf } from './format';
 
 const failed = (status: number, data: unknown) =>
   new ApiError(`Request failed with status code ${status}`, { response: { status, data, headers: {} }, sentToken: null });
@@ -47,5 +47,23 @@ describe('confirmedRows', () => {
   it('sizes files', () => {
     expect(sizeOf(2048)).toEqual({ unit: 'kb', value: 2 });
     expect(sizeOf(1.5 * 1024 * 1024)).toEqual({ unit: 'mb', value: 1.5 });
+  });
+
+  it('names a saved file by its MIME type', () => {
+    expect(fileExtension('application/pdf')).toBe('pdf');
+    expect(fileExtension('image/jpeg')).toBe('jpg');
+    expect(fileExtension('image/png')).toBe('png');
+    expect(fileExtension('image/webp')).toBe('webp');
+    expect(fileExtension('text/plain')).toBe('bin');
+  });
+
+  it('caps the dating fields', () => {
+    expect(capGaField('ga_days', '99')).toBe('6');
+    expect(capGaField('ga_days', '۹')).toBe('6');
+    expect(capGaField('ga_days', '5')).toBe('5');
+    expect(capGaField('ga_weeks', '99')).toBe('42');
+    expect(capGaField('ga_weeks', '12')).toBe('12');
+    expect(capGaField('ga_weeks', '')).toBe('');
+    expect(capGaField('other', '99')).toBe('99');
   });
 });

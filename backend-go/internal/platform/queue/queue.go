@@ -120,12 +120,9 @@ type Job struct {
 	MaxTries int             // total tries incl. the first ($tries); < 1 means 1
 	Backoff  []time.Duration // delay before retry n (1-based) = Backoff[min(n, len)-1] ($backoff)
 	Timeout  time.Duration   // per try; 0 = 60s (queue:work --timeout default)
-	// OnFailed is called once when this job exhausted its tries (the job's failed() hook), before the queue-wide one.
+	// OnFailed is called once when this job exhausted its tries (the job's failed() hook).
 	OnFailed func(ctx context.Context, payload []byte, err error)
 }
-
-// OnFailed is called once when a job exhausted its tries (any job type).
-type OnFailed func(ctx context.Context, jobType string, payload []byte, err error)
 
 // Options configure a Queue.
 type Options struct {
@@ -147,7 +144,6 @@ type Queue struct {
 	jobs      map[string]registered
 	server    *asynq.Server
 	started   bool
-	onFailed  OnFailed
 	scheduler *Scheduler
 }
 
@@ -195,9 +191,6 @@ func (q *Queue) Queues() map[string]int {
 
 // Scheduler returns the queue's periodic scheduler (started and stopped with the queue).
 func (q *Queue) Scheduler() *Scheduler { return q.scheduler }
-
-// OnFailed sets the exhausted-tries hook for every job type (both modes).
-func (q *Queue) OnFailed(fn OnFailed) { q.onFailed = fn }
 
 // Register adds a job type. It may be called after Start (the worker looks handlers up per task).
 func (q *Queue) Register(job Job, h Handler) {
@@ -278,13 +271,6 @@ func (q *Queue) DispatchWith(ctx context.Context, jobType string, payload any, o
 func (q *Queue) DispatchIn(ctx context.Context, d time.Duration, jobType string, payload any, opts ...Option) error {
 	o := collect(opts)
 	o.processAt = time.Now().Add(d)
-	return q.dispatch(ctx, jobType, payload, o)
-}
-
-// DispatchAt enqueues the job to run no earlier than at (sync mode: inline, now).
-func (q *Queue) DispatchAt(ctx context.Context, at time.Time, jobType string, payload any, opts ...Option) error {
-	o := collect(opts)
-	o.processAt = at
 	return q.dispatch(ctx, jobType, payload, o)
 }
 
@@ -437,9 +423,6 @@ func (q *Queue) Shutdown() {
 func (q *Queue) failed(ctx context.Context, reg registered, payload []byte, err error) {
 	if reg.job.OnFailed != nil {
 		reg.job.OnFailed(ctx, payload, err)
-	}
-	if q.onFailed != nil {
-		q.onFailed(ctx, reg.job.Type, payload, err)
 	}
 }
 

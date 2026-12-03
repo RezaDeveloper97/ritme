@@ -104,7 +104,7 @@ func TestErrorHandler_ExceptionGoldens(t *testing.T) {
 	errs := map[string]error{
 		"throttle_429":            TooManyRequests(42, 5, 0, 1790000042),
 		"server_500":              errors.New("boom"),
-		"maintenance_503":         ServiceUnavailable(),
+		"maintenance_503":         &HTTPError{Status: fiber.StatusServiceUnavailable, Message: "Service Unavailable"},
 		"abort_404":               NotFound(),
 		"model_404":               ModelNotFound(`App\Models\TaskTemplate`, 99),
 		"model_404_noid":          ModelNotFound(`App\Models\TaskTemplate`),

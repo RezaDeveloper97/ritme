@@ -4,9 +4,8 @@ import { isNavRootPath } from '@/shared/config';
 
 import { activeTabKey, isRootRetap, navConfig, resolveNavMode, type NavMode } from './nav-items';
 
-const READY = { postpartum: true, children: true, analysis: true, ivfMeds: false };
-const keys = (mode: NavMode, childIds?: string[], ready: Partial<typeof READY> = READY) => {
-  const c = navConfig(mode, { childIds, ready });
+const keys = (mode: NavMode, childIds?: string[]) => {
+  const c = navConfig(mode, { childIds });
   return [...c.before.map((t) => `${t.key}:${t.href}`), c.fab ? 'FAB' : null, ...c.after.map((t) => t.key)].filter(
     Boolean,
   );
@@ -47,18 +46,11 @@ describe('navConfig (nav.md per-mode table)', () => {
     expect(keys('postpartum', ['1', '2'])[1]).toBe('child:/children');
   });
 
-  it('uses interim targets until the postpartum and analysis screens exist (QUESTIONS #60)', () => {
-    expect(keys('postpartum', ['7'], { postpartum: false, children: false })).toEqual([
-      'today:/home',
-      'calendar:/calendar',
-      'FAB',
-      'analysis',
-      'me',
-    ]);
-    // B-N5-05: /children is live — «کودک» opens the only child, else the list.
-    expect(keys('postpartum', ['7'], {})).toEqual(['today:/postpartum', 'child:/children/7', 'FAB', 'analysis', 'me']);
+  it('postpartum and menopause targets', () => {
+    // B-N5-04/05: امروز → /postpartum; «کودک» opens the only child, else the list.
+    expect(keys('postpartum', ['7'])).toEqual(['today:/postpartum', 'child:/children/7', 'FAB', 'analysis', 'me']);
     // CB-MENO-08: «علائم» always opens the monthly score; the symptom report lives under «تحلیل».
-    expect(keys('menopause', undefined, { analysis: false })[1]).toBe('symptoms:/menopause/score');
+    expect(keys('menopause')[1]).toBe('symptoms:/menopause/score');
     expect(activeTabKey(navConfig('menopause'), '/menopause/score')).toBe('symptoms');
     expect(activeTabKey(navConfig('menopause'), '/analysis/symptoms')).toBe('analysis');
   });
@@ -67,17 +59,16 @@ describe('navConfig (nav.md per-mode table)', () => {
     const ivf = navConfig('ttc', { ivf: true });
     expect([...ivf.before, ...ivf.after].map((t) => `${t.key}:${t.href}`)).toEqual([
       'today:/ivf',
-      'treatment:/ivf/meds', // CB-IVF-03 flipped NAV_READY.ivfMeds
+      'treatment:/ivf/meds',
       'analysis:/analysis',
       'me:/profile',
     ]);
     expect(ivf.before[1]?.icon).toBe('treatment');
-    expect(navConfig('ttc', { ivf: true, ready: { ivfMeds: false } }).before[1]?.href).toBe('/ivf#ivf-doses');
     expect(keys('ttc')).toEqual(['today:/home', 'fertility:/calendar', 'FAB', 'analysis', 'me']);
     // The flag only means something for ttc.
     expect(navConfig('cycle', { ivf: true }).before.map((t) => t.key)).toEqual(['today', 'calendar']);
     expect(activeTabKey(ivf, '/ivf')).toBe('today');
-    expect(activeTabKey(navConfig('ttc', { ivf: true, ready: { ivfMeds: true } }), '/ivf/meds')).toBe('treatment');
+    expect(activeTabKey(ivf, '/ivf/meds')).toBe('treatment');
     expect(activeTabKey(ivf, '/ivf/scan')).toBe('treatment');
   });
 
@@ -95,6 +86,13 @@ describe('navConfig (nav.md per-mode table)', () => {
     expect(activeTabKey(c, '/companion/learn')).toBe('learn');
     expect(activeTabKey(c, '/companion/actions')).toBe('actions');
     expect(activeTabKey(c, '/profile')).toBe('profile');
+  });
+
+  it('a services sub-screen lights the profile tab of the companion nav too (FE21-15)', () => {
+    const c = navConfig('companion');
+    expect(activeTabKey(c, '/services/doctors')).toBe('profile');
+    expect(activeTabKey(c, '/services/')).toBe(null);
+    expect(activeTabKey(navConfig('pregnancy'), '/services/doctors')).toBe('me');
   });
 });
 

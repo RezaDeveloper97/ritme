@@ -86,7 +86,7 @@ export function BookSlotFlow({
   const whenLabel = (d: string, time: string) => `${dayLabel(d)} ${formatDayMonth(fromApiDate(d), locale)} · ${num(time)}`;
 
   const submit = () => {
-    if (slotId === null || busy) return;
+    if (slotId === null || !picked || busy) return;
     setError(null);
     if (needsName && contactName.trim() === '') {
       setNameMissing(true);
@@ -274,7 +274,7 @@ export function BookSlotFlow({
           <small>{total !== null ? t('book.amount') : t('book.pay')}</small>
           <strong>{total !== null ? price(total) : t('book.payAtPlace')}</strong>
         </div>
-        <PrimaryButton block={false} disabled={slotId === null} loading={busy} onClick={submit} {...pilot('city-book.submit')}>
+        <PrimaryButton block={false} disabled={slotId === null || !picked} loading={busy} onClick={submit} {...pilot('city-book.submit')}>
           {busy ? t('form.submitting') : rescheduleId !== null ? t('book.sendReschedule') : t('form.submit')}
         </PrimaryButton>
       </div>

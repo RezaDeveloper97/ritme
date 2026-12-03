@@ -199,7 +199,7 @@ func (h *Handlers) Feed(c fiber.Ctx) error {
 		if len(slots) == 0 || slices.ContainsFunc(slots, func(s string) bool { return !feed.ValidSlot(s) }) {
 			locale := i18n.ResolveLocale(c, "")
 			ve := httpx.NewValidationError()
-			ve.Add("slots", pick(locale, "جایگاه نامعتبر است", "The slots are invalid."))
+			ve.Add("slots", feedT("slots_invalid", locale))
 			errs, _ := ve.Body().Get("errors")
 			return httpx.Fail(fiber.StatusUnprocessableEntity, ve.Summary(), "errors", errs)
 		}
@@ -222,7 +222,7 @@ func (h *Handlers) Selected(c fiber.Ctx) error {
 		}
 		locale := i18n.ResolveLocale(c, "")
 		ve := httpx.NewValidationError()
-		ve.Add("placement", pick(locale, "جایگاه نامعتبر است", "The placement is invalid."))
+		ve.Add("placement", feedT("placement_invalid", locale))
 		errs, _ := ve.Body().Get("errors")
 		return httpx.Fail(fiber.StatusUnprocessableEntity, ve.Summary(), "errors", errs)
 	}
@@ -284,30 +284,30 @@ func (h *Handlers) Event(c fiber.Ctx) error {
 	var body eventBody
 	ve := httpx.NewValidationError()
 	if err := json.Unmarshal(c.Body(), &body); err != nil {
-		ve.Add("rule_id", pick(locale, "درخواست نامعتبر است", "The request body is invalid."))
+		ve.Add("rule_id", feedT("body_invalid", locale))
 	}
 	if body.RuleID == 0 {
-		ve.Add("rule_id", pick(locale, "شناسه قاعده الزامی است", "The rule id is required."))
+		ve.Add("rule_id", feedT("rule_id_required", locale))
 	}
 	stored, known := EventAliases[body.Event]
 	if !known {
-		ve.Add("event", pick(locale, "رویداد نامعتبر است", "The event is invalid."))
+		ve.Add("event", feedT("event_invalid", locale))
 	}
 	if body.Variant == "" {
 		body.Variant = "a"
 	}
 	if len(body.Variant) > 16 {
-		ve.Add("variant", pick(locale, "نسخه نامعتبر است", "The variant is invalid."))
+		ve.Add("variant", feedT("variant_invalid", locale))
 	}
 	version, vok := eventVersion(body.Version)
 	if !vok {
-		ve.Add("version", pick(locale, "شماره نسخه نامعتبر است", "The version is invalid."))
+		ve.Add("version", feedT("version_invalid", locale))
 	}
 	slot := ""
 	if body.Slot != nil {
 		slot = *body.Slot
 		if s, ok := rules.Slots[slot]; !ok || s.Reserved {
-			ve.Add("slot", pick(locale, "جایگاه نامعتبر است", "The slot is invalid."))
+			ve.Add("slot", feedT("slot_invalid", locale))
 		}
 	}
 	if !ve.Empty() {
@@ -315,23 +315,23 @@ func (h *Handlers) Event(c fiber.Ctx) error {
 	}
 	row, err := h.q.GetMessageRule(c.Context(), body.RuleID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return httpx.Fail(fiber.StatusNotFound, pick(locale, "پیام پیدا نشد", "Message not found."))
+		return httpx.Fail(fiber.StatusNotFound, feedT("not_found", locale))
 	}
 	if err != nil {
 		return err
 	}
 	r := rules.FromRow(&row)
 	if !r.Served() {
-		return httpx.Fail(fiber.StatusNotFound, pick(locale, "پیام پیدا نشد", "Message not found."))
+		return httpx.Fail(fiber.StatusNotFound, feedT("not_found", locale))
 	}
 	if !slices.ContainsFunc(r.EffectiveVariants(), func(v rules.VariantWeight) bool { return v.Key == body.Variant }) {
-		ve.Add("variant", pick(locale, "نسخه نامعتبر است", "The variant is invalid."))
+		ve.Add("variant", feedT("variant_invalid", locale))
 	}
 	if version > r.Version {
-		ve.Add("version", pick(locale, "شماره نسخه نامعتبر است", "The version is invalid."))
+		ve.Add("version", feedT("version_invalid", locale))
 	}
 	if slot != "" && !rules.CandidateOf(slot, r.Placement) {
-		ve.Add("slot", pick(locale, "جایگاه نامعتبر است", "The slot is invalid."))
+		ve.Add("slot", feedT("slot_invalid", locale))
 	}
 	if !ve.Empty() {
 		return failValidation(ve)
@@ -391,19 +391,26 @@ func failValidation(ve *httpx.ValidationError) error {
 }
 
 // firstShown sets the server's shown mark of (user, rule, slot, local day) and reports whether it was not set yet;
-// without Redis it reads the table (a row of that day means it was shown).
+// without Redis it reads the table (a row of that day in that slot means it was shown, the same key as the mark).
 func (h *Handlers) firstShown(c fiber.Ctx, uid, ruleID uint64, slot string, localNow time.Time) (bool, error) {
 	day := civildate.FromTime(localNow)
 	first, err := h.marks.First(c.Context(), events.MarkTTL, events.DayKey("shown", uid, ruleID, slot, day.String()))
 	if err == nil {
 		return first[0], nil
 	}
-	n, err := h.q.CountUserMessageEvents(c.Context(), store.CountUserMessageEventsParams{
-		UserID: uid, RuleID: ruleID, Event: events.Shown,
-		CreatedAt: sql.NullTime{Time: day.Midnight(localNow.Location()), Valid: true},
+	since := sql.NullTime{Time: day.Midnight(localNow.Location()), Valid: true}
+	rows, err := h.q.ListUserMessageEventStats(c.Context(), store.ListUserMessageEventStatsParams{
+		DaySince: since, WeekSince: since, CycleSince: since, UserID: uid, AllRules: false, RuleIds: []uint64{ruleID},
 	})
 	if err != nil {
 		return false, err
 	}
-	return n == 0, nil
+	return !shownToday(rows, ruleID, slot), nil
+}
+
+// shownToday reports whether the stats rows (day window = since local midnight) hold a shown event of ruleID in slot.
+func shownToday(rows []store.ListUserMessageEventStatsRow, ruleID uint64, slot string) bool {
+	return slices.ContainsFunc(rows, func(r store.ListUserMessageEventStatsRow) bool {
+		return r.RuleID == ruleID && r.Event == events.Shown && r.Slot == slot && r.DayCount > 0
+	})
 }

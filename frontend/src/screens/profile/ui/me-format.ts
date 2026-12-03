@@ -1,12 +1,11 @@
 import type { Locale } from '@/shared/i18n';
+import { formatNumber } from '@/shared/lib/date';
 import type { Tone } from '@/shared/ui';
 import type { NavMode } from '@/widgets/bottom-nav';
 
-const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-
 /** Western digits → the locale's digits (Persian in fa). */
 export function localizeDigits(value: string | number, locale: Locale): string {
-  return locale === 'fa' ? String(value).replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]) : String(value);
+  return formatNumber(value, locale);
 }
 
 /**

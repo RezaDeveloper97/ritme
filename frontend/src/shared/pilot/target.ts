@@ -10,6 +10,11 @@
 export const PILOT_ATTR = 'data-pilot';
 export const PILOT_OPTION_ATTR = 'data-pilot-option';
 export const PILOT_KIND_ATTR = 'data-pilot-kind';
+/**
+ * On a stepper group while it holds no value: its `<output>` then shows a placeholder (the last reading, a
+ * default), not a value, so the driver must not read that number as the current one.
+ */
+export const PILOT_EMPTY_ATTR = 'data-pilot-empty';
 
 /** How a control is operated. Inferred from the DOM when a component doesn't say. */
 export type PilotKind =

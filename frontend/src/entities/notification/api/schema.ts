@@ -2,16 +2,25 @@ import { z } from 'zod';
 
 import type { AppNotification, NotificationList } from '../model/types';
 
+/** A text field the API may send as `null` (NULL column, no translation, `isoOrNil`) — read as ''. */
+const text = z
+  .string()
+  .nullish()
+  .transform((v) => v ?? '');
+
 const notificationItemSchema = z
   .object({
     id: z.union([z.string(), z.number()]).transform(String),
-    type: z.string().default(''),
-    title: z.string().default(''),
-    body: z.string().default(''),
-    action_url: z.string().nullable().default(null),
-    is_read: z.boolean().default(false),
-    read_at: z.string().nullable().default(null),
-    created_at: z.string().default(''),
+    type: text,
+    title: text,
+    body: text,
+    action_url: z.string().nullish().transform((v) => v ?? null),
+    is_read: z
+      .boolean()
+      .nullish()
+      .transform((v) => v ?? false),
+    read_at: z.string().nullish().transform((v) => v ?? null),
+    created_at: text,
   })
   .transform(
     (n): AppNotification => ({
@@ -39,7 +48,16 @@ const paginationSchema = z
 export const notificationListSchema = z
   .object({
     unread_count: z.number().default(0),
-    items: z.array(notificationItemSchema).default([]),
+    // Row by row: one malformed row is dropped instead of failing the whole list (and the bell).
+    items: z
+      .array(z.unknown())
+      .nullish()
+      .transform((rows) =>
+        (rows ?? []).flatMap((row) => {
+          const parsed = notificationItemSchema.safeParse(row);
+          return parsed.success ? [parsed.data] : [];
+        }),
+      ),
     pagination: paginationSchema,
   })
   .transform(

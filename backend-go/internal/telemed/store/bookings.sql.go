@@ -680,85 +680,15 @@ func (q *Queries) ListOwnedChildrenForBooking(ctx context.Context, ownerID uint6
 	return items, nil
 }
 
-const listRefundPendingBookings = `-- name: ListRefundPendingBookings :many
-SELECT id, reference, user_id, doctor_id, mode, duration_minutes, starts_at, ends_at, status, slot_key, hold_expires_at, for_whom, child_id, patient_name, reason, note, price_rials, discount_rials, discount_source, total_rials, payment_status, gateway, authority, ref_id, card_pan, paid_at, refund_id, refunded_rials, refunded_at, appointment_id, reschedules, cancelled_at, completed_at, created_at, updated_at FROM ` + "`" + `telemed_bookings` + "`" + ` WHERE payment_status = 'refund_pending'
-ORDER BY id DESC
-LIMIT ? OFFSET ?
-`
-
-type ListRefundPendingBookingsParams struct {
-	Limit  int32
-	Offset int32
-}
-
-// Paid bookings whose refund an admin still has to make (newest first; the admin list of B-N7-08).
-func (q *Queries) ListRefundPendingBookings(ctx context.Context, arg ListRefundPendingBookingsParams) ([]TelemedBooking, error) {
-	rows, err := q.db.QueryContext(ctx, listRefundPendingBookings, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []TelemedBooking{}
-	for rows.Next() {
-		var i TelemedBooking
-		if err := rows.Scan(
-			&i.ID,
-			&i.Reference,
-			&i.UserID,
-			&i.DoctorID,
-			&i.Mode,
-			&i.DurationMinutes,
-			&i.StartsAt,
-			&i.EndsAt,
-			&i.Status,
-			&i.SlotKey,
-			&i.HoldExpiresAt,
-			&i.ForWhom,
-			&i.ChildID,
-			&i.PatientName,
-			&i.Reason,
-			&i.Note,
-			&i.PriceRials,
-			&i.DiscountRials,
-			&i.DiscountSource,
-			&i.TotalRials,
-			&i.PaymentStatus,
-			&i.Gateway,
-			&i.Authority,
-			&i.RefID,
-			&i.CardPan,
-			&i.PaidAt,
-			&i.RefundID,
-			&i.RefundedRials,
-			&i.RefundedAt,
-			&i.AppointmentID,
-			&i.Reschedules,
-			&i.CancelledAt,
-			&i.CompletedAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listUserBookings = `-- name: ListUserBookings :many
 SELECT id, reference, user_id, doctor_id, mode, duration_minutes, starts_at, ends_at, status, slot_key, hold_expires_at, for_whom, child_id, patient_name, reason, note, price_rials, discount_rials, discount_source, total_rials, payment_status, gateway, authority, ref_id, card_pan, paid_at, refund_id, refunded_rials, refunded_at, appointment_id, reschedules, cancelled_at, completed_at, created_at, updated_at FROM ` + "`" + `telemed_bookings` + "`" + `
 WHERE user_id = ? AND status IN ('held', 'confirmed', 'completed', 'cancelled')
-ORDER BY starts_at ASC, id ASC
+ORDER BY starts_at DESC, id DESC
 LIMIT 500
 `
 
-// The user's bookings that matter to her (no lapsed holds or failed payments), soonest first.
+// The user's bookings that matter to her (no lapsed holds or failed payments), latest first: the 500 cap keeps her
+// upcoming and newest past bookings (audit 2026-12 BE11-12); Bookings.List puts them back in soonest-first order.
 func (q *Queries) ListUserBookings(ctx context.Context, userID uint64) ([]TelemedBooking, error) {
 	rows, err := q.db.QueryContext(ctx, listUserBookings, userID)
 	if err != nil {

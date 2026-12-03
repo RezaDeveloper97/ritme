@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import {
   type ConditionCatalogItem,
@@ -18,7 +18,7 @@ import {
 import { useLogTaxonomy } from '@/entities/health-log';
 import { getApiErrorMessage, getApiErrorStatus, getApiSaveErrorMessage } from '@/shared/api';
 import { type Locale, useRouter } from '@/shared/i18n';
-import { formatNumber, toApiDate } from '@/shared/lib/date';
+import { formatNumber, today, toApiDate } from '@/shared/lib/date';
 import { pilot, pilotOption } from '@/shared/pilot';
 import {
   ChipGroup,
@@ -51,7 +51,15 @@ const EFFECT_ORDER = [...PAIN_ANALGESIC_EFFECTS].reverse();
 export function PainDiaryPage() {
   const t = useTranslations('conditions.pain');
   const router = useRouter();
-  const [date] = useState(() => toApiDate(new Date()));
+  const [date, setDate] = useState(() => toApiDate(today()));
+  // A PWA resumed the next morning must log on the new day, not on the day the page was opened.
+  useEffect(() => {
+    const sync = () => {
+      if (document.visibilityState === 'visible') setDate(toApiDate(today()));
+    };
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
   const day = usePainDay(date);
 
   let body;
@@ -130,7 +138,7 @@ function PainForm({ date, saved }: { date: string; saved: PainDay }) {
 
   const submit = () => {
     setTouched(true);
-    if (problem || notEnrolled || save.isPending) return;
+    if (problem || notEnrolled || overview.isPending || save.isPending) return;
     save.mutate(toInput(draft), { onSuccess: () => router.push(PROGRAMS_HUB_PATH) });
   };
 
@@ -353,7 +361,7 @@ function PainForm({ date, saved }: { date: string; saved: PainDay }) {
             {saveError}
           </p>
         ) : null}
-        <PrimaryButton loading={save.isPending} disabled={notEnrolled} onClick={submit} {...pilot('programs.pain-save')}>
+        <PrimaryButton loading={save.isPending} disabled={notEnrolled || overview.isPending} onClick={submit} {...pilot('programs.pain-save')}>
           {t('save')}
         </PrimaryButton>
       </div>

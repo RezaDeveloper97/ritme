@@ -34,8 +34,6 @@ export { cycleMarkerStyle, fertileLevel, fertileLevelAt } from './model/markers'
 export { CycleValuesCard } from './ui/CycleValuesCard';
 export type { CycleValuesCardProps, CycleValuesSuggestion } from './ui/CycleValuesCard';
 export type {
-  CycleConfig,
-  CycleDayInfo,
   CyclePhase,
   CycleDayMarker,
   FertileLevel,
@@ -77,7 +75,6 @@ export {
   useCycleStatus,
   useCycleMonth,
   useCycleMonths,
-  useRecalculateCycle,
   fetchCycleToday,
   fetchCycleForDate,
   fetchCycleStatus,

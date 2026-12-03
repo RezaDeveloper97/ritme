@@ -8,7 +8,8 @@ import (
 	"time"
 )
 
-// DecodeJSON is the inverse of AppendJSON, for tests and the v1↔v6 shadow diff (T-M9-32): it reads one §2.35 object
+// DecodeJSON is the inverse of AppendJSON, used by the encoder round-trip and fuzz tests only (the v1↔v6 shadow diff,
+// shadow/classify.go, does not decode through it): it reads one §2.35 object
 // (with limits, future_k and an optional today_ui) back into a Status and its TodayUI (none when the key is absent).
 // Unknown keys, unknown enum spellings and malformed dates are errors; is_predicted is derived from
 // resolution_source and must agree with it. It is not on a hot path and uses encoding/json.
