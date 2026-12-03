@@ -295,3 +295,42 @@ func TestCompileRules_UnknownOpIsSkipped(t *testing.T) {
 	assert.Equal(t, uint64(2), c.Errors[0].RuleID)
 	assert.Equal(t, []win{{1, "a"}}, wins(c.Select("daily_advice", rules.Facts{}, nil, 7, tNow)))
 }
+
+// BE02-1: daily_advice keeps the day's pick on the compiled path too (today's messages first in their group, the
+// winners in (priority, id) order), the same as rules.SelectSlot.
+func TestSelect_DailyAdviceKeepsTodaysPick(t *testing.T) {
+	var rs []rules.Rule
+	for i := range 8 {
+		rs = append(rs, rules.Rule{ID: uint64(i + 1), Kind: rules.KindContent, Level: rules.LevelInfo, //nolint:gosec // small
+			Priority: 300 + i%2, Placement: "daily_advice", Status: rules.StatusApproved, IsActive: true,
+			AudiencePercent: 100, HoursFrom: -1, HoursTo: -1})
+	}
+	c := compiled.CompileRules(rs)
+	require.Empty(t, c.Errors)
+	shownToday := rules.RuleHistory{LastShown: tNow.Add(-time.Hour), Shown: rules.WindowCounts{Day: 1, Week: 1, Cycle: 1}}
+	h := &rules.UserHistory{Rules: map[uint64]rules.RuleHistory{7: shownToday, 3: shownToday, 1: shownToday},
+		Slots: map[string]rules.WindowCounts{"daily_advice": {Day: 3, Week: 3}}}
+	got := c.Select("daily_advice", rules.Facts{}, h, 7, tNow)
+	want, _ := rules.SelectSlot("daily_advice", rs, rules.Facts{}, h, 7, tNow)
+	assert.Equal(t, wins(want), wins(got))
+	// Priority 301 holds 2,4,6,8: today's 7,3,1 are in the 300 group, so the 301 group still comes first.
+	assert.Equal(t, []uint64{2, 4, 6}, ids(got))
+
+	// One group: today's three come back, in id order, though never-shown ones sort first by recency.
+	for i := range rs {
+		rs[i].Priority = 300
+	}
+	c = compiled.CompileRules(rs)
+	got = c.Select("daily_advice", rules.Facts{}, h, 7, tNow)
+	want, _ = rules.SelectSlot("daily_advice", rs, rules.Facts{}, h, 7, tNow)
+	assert.Equal(t, wins(want), wins(got))
+	assert.Equal(t, []uint64{1, 3, 7}, ids(got))
+}
+
+func ids(cs []rules.Choice) []uint64 {
+	out := make([]uint64, 0, len(cs))
+	for _, c := range cs {
+		out = append(out, c.Rule.ID)
+	}
+	return out
+}

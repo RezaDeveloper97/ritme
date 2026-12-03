@@ -3,6 +3,7 @@ package rules_test
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -458,24 +459,86 @@ func TestSelectSlot_LeastRecentlyShownThenID(t *testing.T) {
 	assert.Equal(t, []uint64{10}, ids(got))
 }
 
-// daily_advice returns 3 distinct messages, none shown in the last 7 local days.
+// daily_advice returns 3 distinct messages, none shown in the last 7 local days before today (today's stay, BE02-1).
 func TestSelectSlot_DailyAdviceThreeFresh(t *testing.T) {
 	var all []rules.Rule
 	for i := range 8 {
 		all = append(all, slotRule(uint64(i+1), "daily_advice", rules.KindContent, 300+i)) //nolint:gosec // small
 	}
 	h := &hist{}
-	h.shown(all[7], tNow.Add(-time.Hour))          // today
+	h.shown(all[7], tNow.Add(-time.Hour))          // today: kept
 	h.shown(all[6], tNow.Add(-6*24*time.Hour))     // within the last 7 local days
 	h.shown(all[5], tNow.Add(-7*24*time.Hour))     // 7 days ago = outside the last 7 local days
 	h.dismissed(all[4], tNow.Add(-3*24*time.Hour)) // dismissed counts like shown
 	got, dropped := rules.SelectSlot("daily_advice", all, rules.Facts{}, h.build(tNow, nil), 1, tNow)
-	assert.Equal(t, []uint64{6, 4, 3}, ids(got))
-	for _, id := range []uint64{8, 7, 5} {
+	assert.Equal(t, []uint64{8, 6, 4}, ids(got))
+	for _, id := range []uint64{7, 5} {
 		assert.Equal(t, rules.ReasonSlotCap, reasonOf(t, dropped, id))
 	}
-	assert.Equal(t, rules.ReasonCapacity, reasonOf(t, dropped, 2))
-	assert.Equal(t, rules.ReasonCapacity, reasonOf(t, dropped, 1))
+	for _, id := range []uint64{3, 2, 1} {
+		assert.Equal(t, rules.ReasonCapacity, reasonOf(t, dropped, id))
+	}
+}
+
+// BE02-1: daily_advice keeps the day's pick. The feed logs shown once per local day; a refetch the same day serves
+// the same messages in the same order, the next day the weekly cap rotates in new ones.
+func TestSelectSlot_DailyAdviceStableAllDay(t *testing.T) {
+	// One priority group: the least-recently-shown tie-break decides, so a refetch would rotate without KeepToday.
+	var all []rules.Rule
+	for i := range 10 {
+		all = append(all, slotRule(uint64(10-i), "daily_advice", rules.KindContent, 300)) //nolint:gosec // small
+	}
+	h := &hist{}
+	h.shown(all[9], tNow.Add(-20*24*time.Hour)) // id 1: shown long ago, so it sorts after the never-shown
+	h.shown(all[0], tNow.Add(-9*24*time.Hour))  // id 10
+	morning := tNow.Add(-3 * time.Hour)
+	first, _ := rules.SelectSlot("daily_advice", all, rules.Facts{}, h.build(morning, nil), 1, morning)
+	require.Len(t, first, 3)
+	assert.Equal(t, []uint64{2, 3, 4}, ids(first), "never shown first, returned in (priority, id) order")
+	for _, c := range first {
+		h.shown(*c.Rule, morning) // what the feed logs
+	}
+
+	for _, at := range []time.Time{tNow, time.Date(2026, 10, 21, 23, 59, 0, 0, civildate.Tehran)} {
+		again, _ := rules.SelectSlot("daily_advice", all, rules.Facts{}, h.build(at, nil), 1, at)
+		assert.Equal(t, choices(first), choices(again), "same messages, order and variants at %s", at)
+	}
+
+	// Next local day: yesterday's three are capped (1 per 7 local days), three new ones come in.
+	next := time.Date(2026, 10, 22, 0, 5, 0, 0, civildate.Tehran)
+	got, dropped := rules.SelectSlot("daily_advice", all, rules.Facts{}, h.build(next, nil), 1, next)
+	assert.Equal(t, []uint64{5, 6, 7}, ids(got))
+	for _, id := range []uint64{2, 3, 4} {
+		assert.Equal(t, rules.ReasonSlotCap, reasonOf(t, dropped, id))
+	}
+}
+
+// A message dismissed today is not kept; a kept message skips its own caps and cooldown (they count today's show);
+// other slots keep counting today's show.
+func TestSelectSlot_DailyAdviceKeepTodayEdges(t *testing.T) {
+	a, b, c := slotRule(1, "daily_advice", rules.KindContent, 300), slotRule(2, "daily_advice", rules.KindContent, 300),
+		slotRule(3, "daily_advice", rules.KindContent, 300)
+	a.Caps = []rules.Cap{{Count: 1, Period: "day"}}
+	b.CooldownDays = 3
+	earlier := tNow.Add(-2 * time.Hour)
+	h := (&hist{}).shown(a, earlier).shown(b, earlier).shown(c, earlier).dismissed(c, tNow.Add(-time.Hour))
+	got, dropped := rules.SelectSlot("daily_advice", []rules.Rule{a, b, c}, rules.Facts{}, h.build(tNow, nil), 1, tNow)
+	assert.Equal(t, []uint64{1, 2}, ids(got))
+	assert.Equal(t, rules.ReasonSlotCap, reasonOf(t, dropped, 3), "dismissed today: capped")
+
+	tip := slotRule(4, "smart_tip", rules.KindClinical, 300)
+	tip.Caps = []rules.Cap{{Count: 1, Period: "day"}}
+	h = (&hist{}).shown(tip, earlier)
+	_, dropped = rules.SelectSlot("smart_tip", []rules.Rule{tip}, rules.Facts{}, h.build(tNow, nil), 1, tNow)
+	assert.Equal(t, rules.ReasonCapDay, reasonOf(t, dropped, 4), "only KeepToday slots keep the day's pick")
+}
+
+func choices(cs []rules.Choice) []string {
+	out := make([]string, 0, len(cs))
+	for _, c := range cs {
+		out = append(out, strconv.FormatUint(c.Rule.ID, 10)+":"+c.Variant)
+	}
+	return out
 }
 
 // smart_tip has no per-cycle default: a tip already shown this cycle is served again while it still matches.

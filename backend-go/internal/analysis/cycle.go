@@ -75,7 +75,7 @@ func markOutlier(rows []CycleRow, limit int) {
 
 // CycleReport is GET /analysis/cycle (and the hub's cycle card).
 type CycleReport struct {
-	BasedOn                   int
+	BasedOn                   int // the counted cycles (Cycles[i].Counted)
 	MedianCycle, MedianPeriod *int
 	CycleStatus, PeriodStatus string // "" without a median
 	// Variation is shortest-to-longest of the counted lengths (nil below MinPatternCycles).
@@ -102,7 +102,6 @@ func BuildCycle(in *Input) CycleReport {
 		FIGO: figo, Cycles: []CycleRow{},
 	}
 	window := in.windowCycles()
-	out.BasedOn = len(window)
 	var lens, bleeds []int
 	for i := len(window) - 1; i >= 0; i-- {
 		c := window[i]
@@ -129,6 +128,10 @@ func BuildCycle(in *Input) CycleReport {
 			lens = append(lens, row.Length)
 		}
 	}
+	// based_on_cycles is the cycles the median counts, after the implausible / skipped / outlier exclusions (BE03-3):
+	// Ready(), the hubs' readiness ETA and the client's «N more cycles» all read it as the counted cycles. Every row
+	// stays in Cycles with its Excluded reason.
+	out.BasedOn = len(lens)
 	if cur, ok := in.currentCycle(); ok {
 		out.Current = &cur
 		out.CurrentDay = cur.Start.DiffDays(in.Today) + 1

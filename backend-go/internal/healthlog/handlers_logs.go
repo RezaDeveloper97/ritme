@@ -24,11 +24,19 @@ type LogHandlers struct {
 	clock     clock.Clock
 	bundles   *i18n.TranslationStore
 	languages *i18n.Registry
+	local     bool // the v6 engine serves the reads: the save's "not in the future" day is user-local (D-126, D-224)
 }
 
 // NewLogHandlers wires the v2 handlers.
 func NewLogHandlers(svc *Service, base clock.Clock, bundles *i18n.TranslationStore, languages *i18n.Registry) *LogHandlers {
 	return &LogHandlers{svc: svc, clock: base, bundles: bundles, languages: languages}
+}
+
+// WithLocalDay makes PUT /logs/days/{date} refuse a future day by the user-local day (D-126) instead of Tehran's,
+// the day the v6 reads use (D-224).
+func (h *LogHandlers) WithLocalDay(on bool) *LogHandlers {
+	h.local = on
+	return h
 }
 
 func (h *LogHandlers) user(c fiber.Ctx) (uint64, error) { return (&Handlers{}).user(c) }
@@ -167,7 +175,11 @@ func (h *LogHandlers) Save(c fiber.Ctx) error {
 		return err
 	}
 	now := clock.FromContext(c, h.clock).Now()
-	if date.After(civildate.InTehran(now)) {
+	today := civildate.InTehran(now)
+	if h.local {
+		today = civildate.LocalToday(c, clock.FromContext(c, h.clock))
+	}
+	if date.After(today) {
 		return fieldFail(c, "date", "validation.before_or_equal", map[string]string{"date": "today"})
 	}
 	mode, err := h.svc.LifeMode(c.Context(), userID)

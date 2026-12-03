@@ -114,6 +114,12 @@ type FlashInput struct {
 	Night     *bool
 	Sweat     *bool
 	Triggers  []string
+	// DedupeWithin (a finished flash with StartedAt only): an existing finished flash of the same duration that
+	// started within this distance of StartedAt is returned instead of a new row (created false). A retried commit
+	// (voicelog) logs its flashes once; checked under the user lock, so a double tap cannot slip past it (BE06-7).
+	// DedupeExclude are flashes the same commit just wrote (they never count as the earlier copy).
+	DedupeWithin  time.Duration
+	DedupeExclude []uint64
 }
 
 func severityOf(code string) sql.NullInt16 {
@@ -157,6 +163,24 @@ func (s *Service) StartFlash(ctx context.Context, userID uint64, in FlashInput, 
 		return Flash{}, false, err
 	}
 	return f, created, nil
+}
+
+// sameFlash finds a finished flash of userID lasting duration seconds that started within w of start (not one of
+// exclude).
+func sameFlash(ctx context.Context, q *store.Queries, userID uint64, start time.Time, duration int, w time.Duration,
+	exclude []uint64) (Flash, bool, error) {
+	rows, err := q.ListHotFlashesInRange(ctx, store.ListHotFlashesInRangeParams{
+		UserID: userID, FromAt: start.Add(-w), ToAt: start.Add(w + time.Second),
+	})
+	if err != nil {
+		return Flash{}, false, fmt.Errorf("menopause: list flashes: %w", err)
+	}
+	for _, r := range rows {
+		if f := flashOf(r); f.Duration != nil && *f.Duration == duration && !slices.Contains(exclude, f.ID) {
+			return f, true, nil
+		}
+	}
+	return Flash{}, false, nil
 }
 
 // lockedTx runs fn in a transaction that first locks the user row (periods.LockUser: the per-user lock every
@@ -207,6 +231,11 @@ func startFlash(ctx context.Context, q *store.Queries, userID uint64, in FlashIn
 		start = *in.StartedAt
 	} else if in.Duration != nil {
 		start = now.Add(-time.Duration(*in.Duration) * time.Second)
+	}
+	if in.DedupeWithin > 0 && in.StartedAt != nil && in.Duration != nil {
+		if f, ok, err := sameFlash(ctx, q, userID, start, *in.Duration, in.DedupeWithin, in.DedupeExclude); err != nil || ok {
+			return f, false, err
+		}
 	}
 	f := Flash{StartedAt: start.In(civildate.Tehran).Truncate(time.Second), Duration: in.Duration, Severity: in.Severity,
 		Night: IsNightHour(start), Triggers: in.Triggers}

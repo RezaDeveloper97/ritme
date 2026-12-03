@@ -135,5 +135,13 @@ ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id);
 -- forceFill(['blocked_at' => now()|null])->save().
 UPDATE `users` SET blocked_at = sqlc.narg(blocked_at), updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id);
 
+-- name: DeleteUserPushSubscriptions :execrows
+-- Admin block (BE10-3): her browsers stop receiving pushes (the pushers also skip blocked users).
+DELETE FROM `push_subscriptions` WHERE user_id = ?;
+
+-- name: DeleteUserNativeDevices :execrows
+-- Admin block (BE10-3): her installed apps stop polling her notices (NativePoll answers unknown device).
+DELETE FROM `native_devices` WHERE user_id = ?;
+
 -- name: DeleteUser :execresult
 DELETE FROM `users` WHERE id = ?;

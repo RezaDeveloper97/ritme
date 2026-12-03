@@ -67,14 +67,20 @@ type Querier interface {
 	AdminSetCategoryParent(ctx context.Context, arg AdminSetCategoryParentParams) error
 	AdminSetProductImages(ctx context.Context, arg AdminSetProductImagesParams) error
 	AdminSetReviewStatus(ctx context.Context, arg AdminSetReviewStatusParams) error
-	AdminSetVariantStock(ctx context.Context, arg AdminSetVariantStockParams) error
+	// AdminSetVariantStock: expected_stock as in AdminUpdateVariant (BE04-2).
+	AdminSetVariantStock(ctx context.Context, arg AdminSetVariantStockParams) (int64, error)
+	// The money of every shipment of the listed orders: each queue row's collectable amount needs its siblings (the
+	// order discount is split across them, order.Collectables).
+	AdminShipmentAmountsOfOrders(ctx context.Context, orderIds []uint64) ([]AdminShipmentAmountsOfOrdersRow, error)
 	AdminSkuTaken(ctx context.Context, arg AdminSkuTakenParams) (int64, error)
 	AdminUpdateDiscountCode(ctx context.Context, arg AdminUpdateDiscountCodeParams) error
 	AdminUpdateLayetteItem(ctx context.Context, arg AdminUpdateLayetteItemParams) error
 	AdminUpdateProductCommerce(ctx context.Context, arg AdminUpdateProductCommerceParams) error
 	AdminUpdateSeller(ctx context.Context, arg AdminUpdateSellerParams) error
 	AdminUpdateSlot(ctx context.Context, arg AdminUpdateSlotParams) error
-	AdminUpdateVariant(ctx context.Context, arg AdminUpdateVariantParams) error
+	// AdminUpdateVariant: expected_stock (the stock the form was loaded with, NULL = not sent) makes the write
+	// conditional, so a sale between load and save is not overwritten (0 rows = stock changed, BE04-2).
+	AdminUpdateVariant(ctx context.Context, arg AdminUpdateVariantParams) (int64, error)
 	BookDeliverySlot(ctx context.Context, arg BookDeliverySlotParams) (int64, error)
 	CancelOrderForUser(ctx context.Context, arg CancelOrderForUserParams) (int64, error)
 	CancelOrderShipments(ctx context.Context, arg CancelOrderShipmentsParams) error

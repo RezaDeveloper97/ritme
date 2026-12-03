@@ -13,7 +13,6 @@ import (
 
 	"github.com/ritme/backend-go/internal/catalog"
 	"github.com/ritme/backend-go/internal/telemed"
-	"github.com/ritme/backend-go/internal/telemed/store"
 )
 
 // B-N7-03b: booking security fixes.
@@ -99,35 +98,19 @@ func TestBookingSec_LateVerify(t *testing.T) {
 	assert.Equal(t, "failed", be.String(`SELECT status FROM telemed_bookings WHERE id = ?`, id(r.obj("booking")["id"])))
 }
 
+// A declined payment on a closed hold stays terminal. The user cancel is gone (no cancellations, user decision
+// 2026-12-03); an old `cancelled` row stands in for the closed hold.
 func TestBookingSec_DeclinedAfterCancelIsTerminal(t *testing.T) {
 	be := setupBooking(t, true)
 	_, tok := be.user(t, "Nava", "09120000001")
 	r := be.book(t, tok, "16:00", nil)
 	require.Equal(t, http.StatusCreated, r.status)
-	c := be.do(t, http.MethodPost, fmt.Sprintf("/api/v1/telemed/bookings/%d/cancel", id(r.obj("booking")["id"])), tok, "fa", nil)
-	require.Equal(t, http.StatusOK, c.status, c.body)
+	be.Exec(`UPDATE telemed_bookings SET status = 'cancelled', cancelled_at = updated_at WHERE id = ?`, id(r.obj("booking")["id"]))
 	v := be.verify(t, tok, r, false)
 	assert.Equal(t, "payment_failed", v.body["error_code"])
 	assert.Equal(t, "declined", be.String(`SELECT payment_status FROM telemed_bookings WHERE id = ?`, id(r.obj("booking")["id"])))
 	v = be.verify(t, tok, r, false)
 	assert.Equal(t, "booking_closed", v.body["error_code"])
-}
-
-func TestBookingSec_RefundOutboxOnce(t *testing.T) {
-	be := setupBooking(t, true)
-	_, tok := be.user(t, "Nava", "09120000001")
-	bid := be.pay(t, tok, "16:00", nil)
-	be.Exec(`UPDATE telemed_bookings SET ref_id = 'WRONG' WHERE id = ?`, bid) // the provider rejects this refund
-	r := be.do(t, http.MethodPost, fmt.Sprintf("/api/v1/telemed/bookings/%d/cancel", bid), tok, "fa", nil)
-	require.Equal(t, http.StatusOK, r.status, r.body)
-	assert.Equal(t, "refund_pending", r.obj("booking")["payment_status"])
-	rows, err := store.New(be.DB).ListAdminBookings(context.Background(), store.ListAdminBookingsParams{
-		PaymentStatus: telemed.PaymentRefundPending, Pattern: "%", Limit: 20}) // the admin refund list
-	require.NoError(t, err)
-	require.Len(t, rows, 1)
-	assert.Equal(t, bid, rows[0].ID)
-	r = be.do(t, http.MethodPost, fmt.Sprintf("/api/v1/telemed/bookings/%d/cancel", bid), tok, "fa", nil)
-	assert.Equal(t, "booking_closed", r.body["error_code"], "no second refund")
 }
 
 func TestBookingSec_RescheduleCap(t *testing.T) {
@@ -146,11 +129,11 @@ func TestBookingSec_RescheduleCap(t *testing.T) {
 func TestBookingSec_ConsentStartBound(t *testing.T) {
 	be := setupBooking(t, true)
 	_, tok := be.user(t, "Nava", "09120000001")
-	bid := be.pay(t, tok, "16:00", map[string]any{"share": []any{"cycle_summary"}})
+	bid := be.pay(t, tok, "16:00", map[string]any{"share": []any{"assistant_summaries"}})
 	ctx := context.Background()
-	_, err := be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeCycleSummary, time.Date(2030, 1, 7, 15, 59, 59, 0, fixed.Location()))
+	_, err := be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeAssistantSummaries, time.Date(2030, 1, 7, 15, 59, 59, 0, fixed.Location()))
 	require.ErrorIs(t, err, telemed.ErrConsentRequired, "earlier than 24 h before the visit")
-	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeCycleSummary, time.Date(2030, 1, 7, 16, 0, 0, 0, fixed.Location()))
+	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeAssistantSummaries, time.Date(2030, 1, 7, 16, 0, 0, 0, fixed.Location()))
 	require.NoError(t, err)
 }
 

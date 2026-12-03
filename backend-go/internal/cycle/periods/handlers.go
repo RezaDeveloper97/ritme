@@ -23,12 +23,38 @@ import (
 type Handlers struct {
 	svc   *Service
 	clock clock.Clock
+	local bool // the v6 engine serves the reads (CYCLE_ENGINE shadow|v6): "today" is the user's local day (D-126)
 }
 
 // NewHandlers wires the handlers; base is the fallback clock (the request clock wins).
 func NewHandlers(svc *Service, base clock.Clock) *Handlers { return &Handlers{svc: svc, clock: base} }
 
+// WithLocalDay makes the writes use the user-local day (D-126) for "today" — the not-future check and the default
+// start / end day — the day the v6 reads use (BE03-2). Off (v1) keeps the Tehran day, like fertility.Handlers.today.
+func (h *Handlers) WithLocalDay(on bool) *Handlers {
+	h.local = on
+	return h
+}
+
 func (h *Handlers) now(c fiber.Ctx) time.Time { return clock.FromContext(c, h.clock).Now() }
+
+// today is the user-local day under the v6 engine (D-126) and the Tehran day under v1.
+func (h *Handlers) today(c fiber.Ctx) civildate.Date {
+	if !h.local {
+		return civildate.InTehran(h.now(c))
+	}
+	return civildate.LocalToday(c, clock.FromContext(c, h.clock))
+}
+
+// vnow is the clock the request's dates are validated and parsed against. Under v6 it is noon of the user-local day
+// (Tehran wall clock), so "today" in a rule and a relative date in the body name the same day as h.today (BE03-2);
+// under v1 it is the request clock, unchanged.
+func (h *Handlers) vnow(c fiber.Ctx) time.Time {
+	if !h.local {
+		return h.now(c)
+	}
+	return h.today(c).TehranMidnight().Add(12 * time.Hour)
+}
 
 func userID(c fiber.Ctx) (uint64, error) {
 	id, ok := auth.CurrentUserID(c)
@@ -84,13 +110,14 @@ func (h *Handlers) Start(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	locale, now := i18n.ResolveLocale(c, ""), h.now(c)
+	locale, now, today := i18n.ResolveLocale(c, ""), h.now(c), h.today(c)
+	vnow := h.vnow(c)
 	input := validation.Input(c)
-	if err := validate(input, locale, now, validation.Rules{validation.F("date", "nullable|date|before_or_equal:today")}); err != nil {
+	if err := validate(input, locale, vnow, validation.Rules{validation.F("date", "nullable|date|before_or_equal:today")}); err != nil {
 		return err
 	}
-	start := civildate.InTehran(now)
-	if d, ok, err := filledDate(input, "date", now); err != nil {
+	start := today
+	if d, ok, err := filledDate(input, "date", vnow); err != nil {
 		return err
 	} else if ok {
 		start = d
@@ -114,13 +141,14 @@ func (h *Handlers) End(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	locale, now := i18n.ResolveLocale(c, ""), h.now(c)
+	locale, now, today := i18n.ResolveLocale(c, ""), h.now(c), h.today(c)
+	vnow := h.vnow(c)
 	input := validation.Input(c)
-	if err := validate(input, locale, now, validation.Rules{validation.F("date", "nullable|date|before_or_equal:today")}); err != nil {
+	if err := validate(input, locale, vnow, validation.Rules{validation.F("date", "nullable|date|before_or_equal:today")}); err != nil {
 		return err
 	}
-	var end *civildate.Date
-	if d, ok, err := filledDate(input, "date", now); err != nil {
+	end := &today // no date: the period ends today (the user-local day under v6)
+	if d, ok, err := filledDate(input, "date", vnow); err != nil {
 		return err
 	} else if ok {
 		end = &d
@@ -151,7 +179,7 @@ func (h *Handlers) Store(c fiber.Ctx) error {
 		return err
 	}
 	locale, now := i18n.ResolveLocale(c, ""), h.now(c)
-	start, end, err := parseRange(validation.Input(c), locale, now)
+	start, end, err := parseRange(validation.Input(c), locale, h.vnow(c))
 	if err != nil {
 		return err
 	}
@@ -180,7 +208,7 @@ func (h *Handlers) Update(c fiber.Ctx) error {
 		return err
 	}
 	locale, now := i18n.ResolveLocale(c, ""), h.now(c)
-	start, end, err := parseRange(validation.Input(c), locale, now)
+	start, end, err := parseRange(validation.Input(c), locale, h.vnow(c))
 	if err != nil {
 		return err
 	}

@@ -41,7 +41,7 @@
         "regularity": "regular",
         "variation_days": 2,
         "variation_max": 7,
-        "based_on_cycles": 5,
+        "based_on_cycles": 4,
         "bars": [
           {
             "start": "2026-04-13",

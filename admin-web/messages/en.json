@@ -1977,7 +1977,8 @@
       "backToList": "Back to payments",
       "reference": "Invoice",
       "payer": "Payer",
-      "plan": "Plan",
+      "plan": "Plan / credit pack",
+      "packCredits": "{title} · {count} credits",
       "amount": "Amount",
       "gateway": "Gateway",
       "noGateway": "No gateway (free)",
@@ -1994,9 +1995,6 @@
       "privacyNote": "Card data is never stored or shown; mobile numbers are masked.",
       "emptyFiltered": "No payments match this filter.",
       "empty": "No payments yet.",
-      "refundGateway": "Refund via gateway",
-      "refundManual": "Record manual refund",
-      "gatewayUnavailableNote": "This gateway cannot refund from inside Ritme. Refund the amount in the gateway's panel, then use «Record manual refund».",
       "amounts": "Amounts",
       "subtotal": "Plan price",
       "discount": "Discount",
@@ -2007,19 +2005,7 @@
       "periods": "Subscription periods of this purchase",
       "noPeriods": "No period is linked to this invoice.",
       "history": "Admin actions",
-      "noHistory": "No actions yet.",
-      "markedRefunded": "Manual refund recorded; the subscription was revoked.",
-      "refunded": "Refunded through the gateway; the subscription was revoked.",
-      "unsupportedToast": "This gateway has no automatic refunds; refund in its panel and record it here manually.",
-      "refundManualTitle": "Record manual refund",
-      "refundGatewayTitle": "Refund via gateway",
-      "refundManualSubmit": "Record refund",
-      "refundGatewaySubmit": "Refund",
-      "refundManualIntro": "Only record this once the money was actually returned outside Ritme. The subscription of this purchase is revoked. Amount:",
-      "refundGatewayIntro": "The full amount goes back to the user through the gateway and the subscription of this purchase is revoked. Amount:",
-      "note": "Note",
-      "noteManualHint": "Where and how it was returned (required); it is logged.",
-      "noteHint": "Optional; it is logged."
+      "noHistory": "No actions yet."
     }
   },
   "companions": {
@@ -2609,17 +2595,13 @@
       "payment": "Payment",
       "total": "Amount",
       "toman": "toman",
-      "actions": "Actions",
       "mode": {
         "video": "Video",
         "phone": "Phone",
         "in_person": "In person"
       },
       "allStatuses": "All statuses",
-      "tabs": {
-        "all": "All bookings",
-        "refunds": "Refund queue"
-      },
+      "allPayments": "All payments",
       "searchPlaceholder": "Reference",
       "statusName": {
         "held": "Held",
@@ -2638,14 +2620,7 @@
         "refund_pending": "Refund pending",
         "declined": "Declined"
       },
-      "refundsIntro": "Payments the gateway could not refund automatically. After refunding by hand, mark them as refunded.",
-      "markRefunded": "Mark refunded",
-      "refundMessage": "Mark booking {reference} as refunded? This cannot be undone.",
-      "refundRef": "Refund reference",
-      "refundRefHint": "Optional, for the record.",
-      "refundedToast": "Refund recorded.",
-      "empty": "No bookings found.",
-      "emptyRefunds": "No pending refunds."
+      "empty": "No bookings found."
     },
     "reviews": {
       "title": "Patient reviews",
@@ -3292,25 +3267,13 @@
     "editWithdraws": "Saving any change withdraws the current approval.",
     "previewTitle": "Preview",
     "previewUser": "User id",
-    "previewUserHint": "Leave empty to run on manual facts only; the user's values are never shown.",
+    "previewUserHint": "Leave empty to run on manual facts only. A real user needs an approved health-access request; the user's values are never shown.",
     "previewFacts": "Manual facts (JSON)",
     "previewRun": "Run preview",
     "factsInvalid": "The facts JSON is invalid.",
     "eligible": "Eligible",
     "notEligible": "Would not be shown",
     "variantLabel": "Variant {v}",
-    "reasons": {
-      "inactive": "Not published",
-      "not_approved": "Waiting for medical approval",
-      "exceptions": "An exception applies",
-      "cooldown": "Inside the gap since the last impression",
-      "cap": "Frequency cap reached",
-      "conditions": "Conditions or exceptions",
-      "window": "Outside the dates or hours",
-      "audience": "Outside the audience share",
-      "cap_or_cooldown": "Frequency cap or gap",
-      "missing_variable": "A text variable has no value for this user"
-    },
     "conflictsTitle": "Conflict check",
     "conflictsRun": "Check",
     "noConflicts": "No conflicts found.",
@@ -3881,7 +3844,8 @@
       "tomanHint": "In toman.",
       "size": "Size",
       "color": "Color",
-      "volume": "Volume"
+      "volume": "Volume",
+      "stockChanged": "The stock changed since this form opened (an order or a cancel). The current stock is filled in; check it and save again."
     },
     "stock": {
       "title": "Stock",
@@ -3897,7 +3861,8 @@
       "all": "All variants",
       "lowOnly": "Low stock only",
       "empty": "No variants found.",
-      "saved": "Stock saved."
+      "saved": "Stock saved.",
+      "changed": "This variant's stock changed in the meantime. The current number is loaded; check it and save again."
     },
     "slots": {
       "title": "Delivery times",
@@ -3945,6 +3910,9 @@
       "recipient": "Recipient",
       "slot": "Delivery time",
       "payable": "Payable",
+      "shipmentAmount": "This shipment",
+      "shipmentAmountHint": "This seller's items + shipping, minus this shipment's share of the order discount",
+      "orderTotal": "Order total",
       "status": "Status",
       "discreet": "Plain packaging",
       "actions": "Actions",

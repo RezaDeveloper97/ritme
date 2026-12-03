@@ -24,5 +24,4 @@ const PAYMENT_TONE: Record<string, BadgeTone> = {
 export const bookingTone = (s: string): BadgeTone => BOOKING_TONE[s] ?? 'neutral';
 export const paymentTone = (s: string): BadgeTone => PAYMENT_TONE[s] ?? 'neutral';
 
-export const BOOKING_TABS = ['all', 'refunds'] as const;
 export const PRESCRIPTION_FORMS = ['tablet', 'capsule', 'syrup', 'injection', 'drops'] as const;

@@ -1,3 +1,5 @@
+import { fromApiDate, toParts } from '@/shared/lib/date';
+import type { Locale } from '@/shared/i18n';
 import type { CheckupItem, CheckupRecord } from '@/entities/checkup';
 
 const SELF_EXAM_KEY = 'breast_self_exam';
@@ -12,26 +14,28 @@ export function findSelfExam(items: readonly CheckupItem[] | undefined): Checkup
   return items?.find((i) => i.key === SELF_EXAM_KEY) ?? null;
 }
 
-const monthIndex = (ymd: string) => {
-  const [y, m] = ymd.split('-').map(Number);
-  return y * 12 + (m - 1);
+// Months follow the locale's calendar (Jalali for fa), not the Gregorian one.
+const monthIndex = (ymd: string, locale: Locale) => {
+  const { year, month } = toParts(fromApiDate(ymd), locale);
+  return year * 12 + (month - 1);
 };
 
 /** Distinct months with a record among the last `window` months (incl. this one). */
 export function adherence(
   records: readonly Pick<CheckupRecord, 'doneOn'>[],
   todayYmd: string,
+  locale: Locale,
   window = 12,
 ): number {
-  const now = monthIndex(todayYmd);
+  const now = monthIndex(todayYmd, locale);
   const months = new Set(
-    records.map((r) => monthIndex(r.doneOn)).filter((m) => m <= now && m > now - window),
+    records.map((r) => monthIndex(r.doneOn, locale)).filter((m) => m <= now && m > now - window),
   );
   return months.size;
 }
 
-export function doneThisMonth(records: readonly Pick<CheckupRecord, 'doneOn'>[], todayYmd: string): boolean {
-  return adherence(records, todayYmd, 1) > 0;
+export function doneThisMonth(records: readonly Pick<CheckupRecord, 'doneOn'>[], todayYmd: string, locale: Locale): boolean {
+  return adherence(records, todayYmd, locale, 1) > 0;
 }
 
 /**

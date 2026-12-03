@@ -25,10 +25,11 @@ import {
   useUpdateReminder,
 } from '@/features/manage-reminders';
 import { pilot } from '@/shared/pilot';
-import { formatLongDate, formatNumber } from '@/shared/lib/date';
+import { type DateParts, formatLongDate, formatNumber, partsToDate } from '@/shared/lib/date';
 import type { Locale } from '@/shared/i18n';
-import { Icon, type IconName } from '@/shared/ui';
+import { CalendarPicker, Icon, type IconName } from '@/shared/ui';
 
+import { timingError, timingFields } from '../model/form';
 import { appointmentParts, byReminderId, clockLabel, isCancelled } from '../model/row';
 import '@/shared/ui/styles/btn.css';
 import '@/shared/ui/styles/prof.css';
@@ -263,6 +264,7 @@ function ReminderRow({
 // ── Inline "new reminder" form ────────────────────────────────
 function AddReminderForm({ onDone }: { onDone: () => void }) {
   const t = useTranslations('reminders');
+  const locale = useLocale() as Locale;
   const { data: enums } = useReminderEnums();
   const create = useCreateReminder();
 
@@ -271,6 +273,8 @@ function AddReminderForm({ onDone }: { onDone: () => void }) {
   const [subtitle, setSubtitle] = useState('');
   const [recurrence, setRecurrence] = useState<ReminderRecurrence>('none');
   const [time, setTime] = useState('08:00');
+  // A one-time reminder needs its day (FE16B-10); picked in the locale's calendar.
+  const [dateParts, setDateParts] = useState<DateParts | null>(null);
   const [failed, setFailed] = useState(false);
 
   // Prefer the backend-localized labels from /reminders/enums; fall back to
@@ -284,7 +288,9 @@ function AddReminderForm({ onDone }: { onDone: () => void }) {
       ? enums.recurrences.map((o) => ({ value: o.value, label: o.label }))
       : ALL_RECURRENCES.map((v) => ({ value: v, label: t(`recurrence.${v}`) }));
 
-  const canSubmit = title.trim().length > 0 && !create.isPending;
+  const timing = { recurrence, date: dateParts ? partsToDate(dateParts, locale) : null, time };
+  const timingProblem = timingError(timing, new Date());
+  const canSubmit = title.trim().length > 0 && timingProblem === null && !create.isPending;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -296,7 +302,7 @@ function AddReminderForm({ onDone }: { onDone: () => void }) {
         title: title.trim(),
         subtitle: subtitle.trim() ? subtitle.trim() : undefined,
         recurrence,
-        recurrenceTime: recurrence !== 'none' && time ? time : undefined,
+        ...timingFields(timing),
       },
       {
         onSuccess: onDone,
@@ -375,14 +381,20 @@ function AddReminderForm({ onDone }: { onDone: () => void }) {
         </select>
       </div>
 
-      {recurrence !== 'none' ? (
+      {recurrence === 'none' ? (
         <>
-          <label className="lbl">{t('form.timeLabel')}</label>
-          <div className="field rem-form-field">
-            <input type="time" {...pilot('reminders.time', 'text')} value={time} onChange={(e) => setTime(e.target.value)} />
-          </div>
+          <label className="lbl">{t('form.dateLabel')}</label>
+          <CalendarPicker value={dateParts} onSelect={setDateParts} pilot={pilot('reminders.date', 'calendar')} />
+          {timingProblem === 'dateRequired' || timingProblem === 'pastDate' ? (
+            <div className="rem-form-hint">{t(`form.${timingProblem}`)}</div>
+          ) : null}
         </>
       ) : null}
+
+      <label className="lbl">{t('form.timeLabel')}</label>
+      <div className="field rem-form-field">
+        <input type="time" {...pilot('reminders.time', 'text')} value={time} onChange={(e) => setTime(e.target.value)} />
+      </div>
 
       {failed ? (
         <div className="rem-form-error">

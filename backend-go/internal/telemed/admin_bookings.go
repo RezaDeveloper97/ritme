@@ -1,8 +1,6 @@
 package telemed
 
 import (
-	"database/sql"
-	"errors"
 	"log/slog"
 	"strings"
 
@@ -11,12 +9,13 @@ import (
 	"github.com/ritme/backend-go/internal/admin/content/form"
 	"github.com/ritme/backend-go/internal/admin/httpadmin"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
-	"github.com/ritme/backend-go/internal/platform/validation"
 	"github.com/ritme/backend-go/internal/telemed/store"
 )
 
-// BookingsAdmin serves /api/admin/v1/telemed/bookings* (admin-api §19c, B-N7-08): the bookings list and the manual
-// refund queue. No notes, reasons, children or message data is exposed; the patient's mobile is masked.
+// BookingsAdmin serves /api/admin/v1/telemed/bookings (admin-api §19c, B-N7-08): the bookings list. No notes, reasons,
+// children or message data is exposed; the patient's mobile is masked. Ritme has no refunds (user decision 2026-12-03):
+// the manual refund queue (GET …/bookings/refunds) and POST …/bookings/:id/refunded were removed; `refunded` and
+// `refund_pending` stay readable filters and counts for old rows.
 type BookingsAdmin struct {
 	q      *store.Queries
 	logger *slog.Logger
@@ -30,11 +29,9 @@ func NewBookingsAdmin(svc *Service, logger *slog.Logger) *BookingsAdmin {
 	return &BookingsAdmin{q: svc.Queries(), logger: logger}
 }
 
-// Routes mounts the module (static paths before :id).
+// Routes mounts the module.
 func (h *BookingsAdmin) Routes(route Route, kit *httpadmin.Kit) {
 	route(fiber.MethodGet, "/telemed/bookings", kit.Admin(h.List))
-	route(fiber.MethodGet, "/telemed/bookings/refunds", kit.Admin(h.Refunds))
-	route(fiber.MethodPost, "/telemed/bookings/:id/refunded", kit.Super(h.MarkRefunded))
 }
 
 var (
@@ -115,38 +112,4 @@ func parseUint(s string) (uint64, bool) {
 // List is GET /telemed/bookings?status=&payment_status=&doctor_id=&q=<reference>&page= (unknown filter values = all).
 func (h *BookingsAdmin) List(c fiber.Ctx) error {
 	return h.list(c, known(c.Query("status"), bookingStatuses), known(c.Query("payment_status"), paymentStatuses))
-}
-
-// Refunds is GET /telemed/bookings/refunds: paid bookings whose refund an admin still has to make (newest first).
-func (h *BookingsAdmin) Refunds(c fiber.Ctx) error { return h.list(c, "", PaymentRefundPending) }
-
-// MarkRefunded is POST /telemed/bookings/:id/refunded {refund_ref?} (super): the admin refunded the payment outside the
-// gateway; refund_pending → refunded (a conditional update, so a second call is the 409 `not_refund_pending`).
-func (h *BookingsAdmin) MarkRefunded(c fiber.Ctx) error {
-	id, ok := httpadmin.ID(c, "id")
-	if !ok {
-		return httpadmin.NotFound("Booking")
-	}
-	bk, err := h.q.GetBooking(c.Context(), id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return httpadmin.NotFound("Booking")
-	}
-	if err != nil {
-		return err
-	}
-	data, err := form.Validate(c, validation.Rules{validation.F("refund_ref", "nullable|string|max:64")})
-	if err != nil {
-		return err
-	}
-	n, err := h.q.MarkRefunded(c.Context(), store.MarkRefundedParams{
-		RefundID: form.Str(data, "refund_ref"), RefundedRials: bk.TotalRials, Now: httpadmin.DBTime(httpadmin.Now(c)), ID: bk.ID})
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return httpadmin.Fail(fiber.StatusConflict, "not_refund_pending", "This booking has no pending refund.")
-	}
-	httpadmin.Audit(c, h.logger, "telemed_booking.mark_refunded", "telemed_booking", bk.ID,
-		slog.Uint64("refunded_rials", bk.TotalRials))
-	return httpadmin.OK(c, jsonx.Obj("id", bk.ID, "payment_status", PaymentRefunded), "Booking marked as refunded.")
 }

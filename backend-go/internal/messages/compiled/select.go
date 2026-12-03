@@ -52,6 +52,9 @@ func (c *Compiled) Select(slot string, f rules.Facts, h *rules.UserHistory, user
 		}
 		out = g.insert(out, n, r)
 	}
+	if s.KeepToday {
+		rules.SortWinners(out) // BE02-1: the day's order does not depend on the history
+	}
 	return out
 }
 
@@ -117,11 +120,15 @@ func (g *request) pass(r *Rule) bool {
 }
 
 // caps checks the rule's caps, its cooldown and the slot's per-message caps (slot caps are checked once per request).
+// In a KeepToday slot a message shown today skips them (rules.Slot.KeepToday).
 func (g *request) caps(r *Rule) bool {
 	if len(r.caps) == 0 && r.cooldown == 0 && len(g.slot.MessageCaps) == 0 {
 		return true
 	}
 	rh := g.h.Rules[r.Src.ID]
+	if g.slot.KeepToday && rh.KeptToday() {
+		return true
+	}
 	for _, c := range r.caps {
 		if rh.CapCount(c.Period) >= c.Count {
 			return false
@@ -140,17 +147,26 @@ func (g *request) caps(r *Rule) bool {
 	return true
 }
 
-// insert places r among the winners (tie-break inside its group: least recently shown, then the lower id) and keeps
-// at most n.
+// insert places r among the winners (tie-break inside its group: in a KeepToday slot today's messages first, then
+// least recently shown, then the lower id) and keeps at most n.
 func (g *request) insert(out []rules.Choice, n int, r *Rule) []rules.Choice {
-	last := g.h.Rules[r.Src.ID].LastShown
+	rh := g.h.Rules[r.Src.ID]
+	last, kept := rh.LastShown, g.slot.KeepToday && rh.KeptToday()
 	i := len(out)
 	for i > 0 {
 		w := out[i-1].Rule
 		if w.Priority != r.priority || (w.Kind == rules.KindSafety) != r.safety {
 			break // an earlier group
 		}
-		wl := g.h.Rules[w.ID].LastShown
+		wh := g.h.Rules[w.ID]
+		if wk := g.slot.KeepToday && wh.KeptToday(); wk != kept {
+			if wk {
+				break
+			}
+			i--
+			continue
+		}
+		wl := wh.LastShown
 		if c := last.Compare(wl); c > 0 || c == 0 && r.Src.ID > w.ID {
 			break
 		}

@@ -21,3 +21,31 @@ entries:
     where: body
     deviation: D-02
     reason: standard JSON 404 body instead of {"message":"Server Error"}
+
+  # D-223 (M13 BE10-9): POST / PUT / DELETE /reminders sit behind the per-user write throttle (60/min) shared with the
+  # care writes, so Go adds the X-RateLimit-* headers Laravel's unthrottled routes never send. Bodies and statuses
+  # still match the goldens.
+  - case: "create*"
+    where: "header:x-ratelimit-limit"
+    deviation: D-223
+    reason: Go-only per-user write throttle on the legacy reminder writes
+  - case: "create*"
+    where: "header:x-ratelimit-remaining"
+    deviation: D-223
+    reason: Go-only per-user write throttle on the legacy reminder writes
+  - case: "update*"
+    where: "header:x-ratelimit-limit"
+    deviation: D-223
+    reason: Go-only per-user write throttle on the legacy reminder writes
+  - case: "update*"
+    where: "header:x-ratelimit-remaining"
+    deviation: D-223
+    reason: Go-only per-user write throttle on the legacy reminder writes
+  - case: "delete*"
+    where: "header:x-ratelimit-limit"
+    deviation: D-223
+    reason: Go-only per-user write throttle on the legacy reminder writes
+  - case: "delete*"
+    where: "header:x-ratelimit-remaining"
+    deviation: D-223
+    reason: Go-only per-user write throttle on the legacy reminder writes

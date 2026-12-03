@@ -224,6 +224,48 @@ func (s *Service) Policy(ctx context.Context, userID uint64, today civildate.Dat
 	return s.view(ctx, h, h.CurrentID)
 }
 
+// PolicyForDate is the policy a new claim with service date d belongs to (BE04-5, user decision 2026-12-03): the
+// current policy when its period contains d, else the policy whose period contains d — a past one too (a claim for
+// a visit before the renewal belongs to the old period: its cap, deductible and usage), the latest-starting one when
+// several do. ErrNoPolicy without any policy, ErrNotCovered when no period contains d.
+func (s *Service) PolicyForDate(ctx context.Context, userID uint64, d, today civildate.Date) (PolicyView, error) {
+	h, err := s.History(ctx, userID, today)
+	if err != nil {
+		return PolicyView{}, err
+	}
+	if h.CurrentID == 0 {
+		return PolicyView{}, ErrNoPolicy
+	}
+	var best *PolicyRow
+	for i := range h.Items {
+		p := &h.Items[i].Policy
+		if !periodOfRow(*p).Contains(d) {
+			continue
+		}
+		if p.ID == h.CurrentID {
+			return s.view(ctx, h, p.ID)
+		}
+		if best == nil || startsLater(*p, *best) {
+			best = p
+		}
+	}
+	if best == nil {
+		return PolicyView{}, ErrNotCovered
+	}
+	return s.view(ctx, h, best.ID)
+}
+
+// startsLater orders policies by start day (an open start is the earliest), then id.
+func startsLater(a, b PolicyRow) bool {
+	switch {
+	case a.ValidFrom.Valid != b.ValidFrom.Valid:
+		return a.ValidFrom.Valid
+	case a.ValidFrom.Valid && a.ValidFrom.Date != b.ValidFrom.Date:
+		return a.ValidFrom.Date.After(b.ValidFrom.Date)
+	}
+	return a.ID > b.ID
+}
+
 // PolicyByID loads one of her policies (ErrNotFound for a missing or another user's id).
 func (s *Service) PolicyByID(ctx context.Context, userID, id uint64, today civildate.Date) (PolicyView, error) {
 	h, err := s.History(ctx, userID, today)

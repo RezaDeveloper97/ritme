@@ -160,6 +160,7 @@ func (s *Service) Set(ctx context.Context, changes map[string]bool, now time.Tim
 var routePrefixes = []struct{ prefix, module string }{
 	{"/api/v1/companions", Companion},
 	{"/api/v1/companion", Companion},
+	{"/api/v1/family", Companion}, // the family v6 API is the newer form of the companion feature (BE13-2)
 	{"/api/v1/fertility", TTC},
 	{"/api/v1/analysis/fertility", TTC},
 	{"/api/v1/analysis/ttc", TTC},

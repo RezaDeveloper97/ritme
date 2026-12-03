@@ -221,3 +221,24 @@ func TestOnboarding_ValidationIsolationAnd401(t *testing.T) {
 		assert.Equal(t, "unauthenticated", r.body["error_code"], c.path)
 	}
 }
+
+// BE08-2: «باردارم» in the goal step without /pregnancy/activate leaves her in cycle mode; the last period she then
+// declares is the engine's anchor (it was skipped because the intention column said pregnant).
+func TestOnboarding_PregnancyGoalWithoutActivationKeepsLMPAnchor(t *testing.T) {
+	e := setup(t)
+	id, tok := e.freshUser(t, "09120000231")
+	for _, s := range []struct{ step, body string }{
+		{"name", `{"name":"سارا"}`},
+		{"gender", `{"gender":"female"}`},
+		{"goal", `{"goal":"pregnancy"}`},
+		{"cycle", `{"last_period_start":"2026-09-10","period_duration":5,"cycle_duration":29}`},
+	} {
+		r := e.do(t, "PUT", "/api/v1/onboarding/steps/"+s.step, tok, s.body)
+		require.Equal(t, 200, r.status, s.step+": "+r.raw)
+	}
+	var intention, declared string
+	require.NoError(t, e.db.QueryRow(`SELECT pregnancy_intention, COALESCE(DATE_FORMAT(onboarding_last_period_start, '%Y-%m-%d'), '')
+		FROM user_profiles WHERE user_id = ?`, id).Scan(&intention, &declared))
+	assert.Equal(t, "pregnant", intention)
+	assert.Equal(t, "2026-09-10", declared)
+}

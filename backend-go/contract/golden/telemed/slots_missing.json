@@ -9,14 +9,14 @@
         "accept_language": "en",
         "now": "2026-09-23T10:00:00+03:30"
       },
-      "status": 404,
+      "status": 403,
       "headers": {
         "content-type": "application/json"
       },
       "body": {
         "success": false,
-        "message": "Doctor not found",
-        "error_code": "doctor_not_found"
+        "message": "Online booking and doctor visits are not available right now",
+        "error_code": "visits_unavailable"
       }
     }
   ]

@@ -26,6 +26,8 @@ type Querier interface {
 	ListPlanItems(ctx context.Context, userID uint64) ([]VitalPlanItem, error)
 	// Readings of [from, to) newest first; an empty type = every type.
 	ListReadings(ctx context.Context, arg ListReadingsParams) ([]VitalReading, error)
+	// The plan items with a reminder time of the given users (the reminder feed, internal/vitals/feed.go).
+	ListRemindedPlanItemsOfUsers(ctx context.Context, userIds []uint64) ([]VitalPlanItem, error)
 	// The user's glucose target ranges, one per context (T-M10-17; read by T-M10-19).
 	ListVitalTargets(ctx context.Context, userID uint64) ([]VitalTarget, error)
 	UpdateReading(ctx context.Context, arg UpdateReadingParams) (int64, error)

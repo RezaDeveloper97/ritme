@@ -8,6 +8,7 @@ import { formatDateTime, formatNumber, rialsToToman, useListParams } from '@/sha
 import { DataTable, Pagination, Panel, SearchInput, Select, Skeleton, TextInput, type Column } from '@/shared/ui';
 
 import { paymentsApi, type PaymentRow } from '../api/billing';
+import { purchaseLabel } from '../lib/purchase';
 import { StatusBadge, Toman, UserCell } from './parts';
 
 const STATUSES = ['all', 'paid', 'pending', 'failed', 'expired', 'refunded'] as const;
@@ -36,7 +37,11 @@ export function PaymentsScreen() {
       ),
     },
     { key: 'user', header: t('payer'), cell: (p) => <UserCell user={p.user} /> },
-    { key: 'plan', header: t('plan'), cell: (p) => (p.plan ? localize(p.plan.title) || p.plan.code : '—') },
+    {
+      key: 'plan',
+      header: t('plan'),
+      cell: (p) => purchaseLabel(p, localize, (title, count) => t('packCredits', { title, count })) ?? '—',
+    },
     {
       key: 'amount',
       header: t('amount'),

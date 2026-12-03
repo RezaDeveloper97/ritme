@@ -55,9 +55,25 @@ func (p Preferences) QuietEndsAt(now time.Time) time.Time {
 	return end
 }
 
-// Decide is the gate every push / web-push sender calls: the category must be on, now must be outside quiet
-// hours (the push is deferred to the window's end, not dropped) and capped categories go out at most weekly.
+// ignoresQuietHours are categories quiet hours never hold back (user decision 2026-12-03, BE10-2): a medication
+// dose goes out at the time the user chose for it, on every channel (Web Push, /care/upcoming for the shell and
+// native poll, reminder SMS), even at 23:30 inside the default 23:00–08:00 window.
+var ignoresQuietHours = map[Category]bool{Medications: true}
+
+// IgnoresQuietHours reports whether c is sent inside quiet hours (see ignoresQuietHours).
+func IgnoresQuietHours(c Category) bool { return ignoresQuietHours[c] }
+
+// Decide is the gate every push / web-push sender calls: the category must be on, capped categories go out at most
+// weekly and, except for the categories in ignoresQuietHours (medications), now must be outside quiet hours.
 // lastSent is the previous push of the same category (zero = never).
+//
+// A held push carries DeferUntil (quiet hours: the window's end; weekly cap: a week after lastSent); whether it is
+// then sent late or dropped is each sender's choice, per category:
+//   - medications: never held by quiet hours — sent at the dose time (care/push.go, care upcoming, remindersms);
+//   - appointments: a reminder inside quiet hours is dropped (care/push.go, care upcoming, remindersms);
+//   - the reminder feed (cycle, daily log, pill, vitals, to-do, custom: feed.go / care/scheduled.go) and inbox
+//     pushes (DecideNotice) are deferred to DeferUntil;
+//   - learning SMS (learning/dispatch.go) is deferred to DeferUntil.
 func Decide(p Preferences, c Category, now, lastSent time.Time) Decision {
 	if !p.Enabled(c) {
 		return Decision{Reason: ReasonCategoryOff}
@@ -67,7 +83,7 @@ func Decide(p Preferences, c Category, now, lastSent time.Time) Decision {
 			return Decision{Reason: ReasonWeeklyCap, DeferUntil: next}
 		}
 	}
-	if p.InQuietHours(now) {
+	if !ignoresQuietHours[c] && p.InQuietHours(now) {
 		return Decision{Reason: ReasonQuietHours, DeferUntil: p.QuietEndsAt(now)}
 	}
 	return Decision{Send: true}

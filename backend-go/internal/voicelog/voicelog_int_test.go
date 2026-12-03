@@ -347,6 +347,15 @@ func TestVoice_CanvasMenopauseHotFlashes(t *testing.T) {
 	assert.Equal(t, 3, e.count(t, `SELECT COUNT(*) FROM hot_flashes WHERE user_id = ? AND night = 1 AND duration_s = ?
 		AND started_at BETWEEN '2026-09-23 02:50:00' AND '2026-09-23 03:00:00'`, a, voicelog.DefaultFlashSeconds))
 	assert.Zero(t, e.count(t, `SELECT COUNT(*) FROM hot_flashes WHERE user_id = ?`, b), "user-scoped")
+	// BE06-7: a retried commit (lost response, double tap) logs the flashes once.
+	again := e.commit(t, tokA, "fa", `{"date":"2026-09-23","items":[{"category":"hot_flash","param":"count","value":3},{"category":"hot_flash","param":"night","value":true}]}`)
+	require.Equal(t, 200, again.status, again.raw)
+	assert.Equal(t, 3, e.count(t, `SELECT COUNT(*) FROM hot_flashes WHERE user_id = ?`, a))
+	// One flash of the day: committed twice, still one row next to the three night ones.
+	day := `{"date":"2026-09-22","items":[{"category":"hot_flash","param":"count","value":1}]}`
+	require.Equal(t, 200, e.commit(t, tokA, "fa", day).status)
+	require.Equal(t, 200, e.commit(t, tokA, "fa", day).status)
+	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM hot_flashes WHERE user_id = ? AND DATE(started_at) = '2026-09-22'`, a))
 
 	// B is not in menopause mode: the same commit is refused and writes nothing
 	cb := e.commit(t, tokB, "en", `{"date":"2026-09-23","items":[{"category":"hot_flash","param":"count","value":3}]}`)
@@ -354,7 +363,7 @@ func TestVoice_CanvasMenopauseHotFlashes(t *testing.T) {
 	assert.Equal(t, "Hot flashes are logged in menopause mode only.", cb.body["message"])
 	assert.Contains(t, cb.body["errors"], "items.0.category")
 	assert.Zero(t, e.count(t, `SELECT COUNT(*) FROM hot_flashes WHERE user_id = ?`, b))
-	assert.Equal(t, 3, e.count(t, `SELECT COUNT(*) FROM hot_flashes WHERE user_id = ?`, a))
+	assert.Equal(t, 4, e.count(t, `SELECT COUNT(*) FROM hot_flashes WHERE user_id = ?`, a))
 }
 
 func TestVoice_CanvasPainPillBladder(t *testing.T) {

@@ -21,10 +21,14 @@ type Querier interface {
 	ClaimReminderPush(ctx context.Context, arg ClaimReminderPushParams) (int64, error)
 	// 1 = this process handles the occurrence; 0 = another one already did.
 	ClaimReminderSMS(ctx context.Context, arg ClaimReminderSMSParams) (int64, error)
+	// 1 = this process pushes the reminder; 0 = another one already did (or released it: ReclaimScheduledPush).
+	ClaimScheduledPush(ctx context.Context, arg ClaimScheduledPushParams) (int64, error)
 	CountNativeDevices(ctx context.Context, userID uint64) (int64, error)
 	CountPushSubscriptions(ctx context.Context, userID uint64) (int64, error)
 	// The SMS a user was sent since a moment (the per-day cap).
 	CountReminderSMSSince(ctx context.Context, arg CountReminderSMSSinceParams) (int64, error)
+	// A user's reminders of one type (the legacy /reminders row cap, care.ReminderCaps).
+	CountUserRemindersOfType(ctx context.Context, arg CountUserRemindersOfTypeParams) (int64, error)
 	DeleteAppointment(ctx context.Context, arg DeleteAppointmentParams) (int64, error)
 	DeleteIntake(ctx context.Context, arg DeleteIntakeParams) (int64, error)
 	DeleteMedication(ctx context.Context, arg DeleteMedicationParams) (int64, error)
@@ -37,6 +41,7 @@ type Querier interface {
 	GetAppointment(ctx context.Context, arg GetAppointmentParams) (Reminder, error)
 	GetIntake(ctx context.Context, arg GetIntakeParams) (ReminderIntake, error)
 	GetMedication(ctx context.Context, arg GetMedicationParams) (Reminder, error)
+	// A blocked user's device answers like an unknown one (BE10-3).
 	GetNativeDeviceByToken(ctx context.Context, tokenHash string) (NativeDevice, error)
 	GetUserMobile(ctx context.Context, id uint64) (sql.NullString, error)
 	InsertAppointment(ctx context.Context, arg InsertAppointmentParams) (int64, error)
@@ -57,6 +62,8 @@ type Querier interface {
 	// Appointments at or after a moment, soonest first, cancelled ones included (the family projection lists both).
 	// Bounded by care.MaxAppointments (1000), the hard ceiling on a user's appointment rows, so it never truncates.
 	ListAppointmentsFrom(ctx context.Context, arg ListAppointmentsFromParams) ([]Reminder, error)
+	// The active custom / doctor reminders (the legacy «یادآورها» sheet, the BBT reminder) of the given users.
+	ListFeedRemindersOfUsers(ctx context.Context, userIds []uint64) ([]Reminder, error)
 	// The doses the user ticked in a date range (GET /care/upcoming).
 	ListIntakesBetween(ctx context.Context, arg ListIntakesBetweenParams) ([]ListIntakesBetweenRow, error)
 	// Every dose the user took on one day (GET /care/today); uses INDEX (user_id, intake_date).
@@ -66,7 +73,12 @@ type Querier interface {
 	ListMedications(ctx context.Context, userID uint64) ([]Reminder, error)
 	// Unread inbox rows after the device's cursor, oldest first (the columns of ListUnpushedNotifications).
 	ListNativeNotices(ctx context.Context, arg ListNativeNoticesParams) ([]ListNativeNoticesRow, error)
+	// A blocked user gets no push (BE10-3; the block also deletes her rows, this covers any left behind).
 	ListPushSubscriptions(ctx context.Context, userID uint64) ([]PushSubscription, error)
+	// The shared reminder feed (M13 BE07-5 / BE10-4 / BE10-5 / FE15B-5, internal/care/scheduled.go): the reminders that
+	// are not medication doses or care appointments, pushed by Web Push and listed by GET /care/upcoming.
+	// Every user with at least one push subscription who is not blocked: the feed's working set.
+	ListPushUserIDs(ctx context.Context) ([]uint64, error)
 	// Active medications of every user with at least one push subscription (the sender's working set).
 	ListPushableMedications(ctx context.Context) ([]Reminder, error)
 	// Durable retry (T-M12-22b, internal/care/push_retry.go): a dose no browser accepted because of a passing failure
@@ -74,6 +86,8 @@ type Querier interface {
 	// claim) — so any process takes it again on a later tick with a compare-and-set on that exact marker.
 	// The released doses among the reminders due in this tick (the unique key's reminder_id prefix).
 	ListReleasedReminderPushes(ctx context.Context, arg ListReleasedReminderPushesParams) ([]ListReleasedReminderPushesRow, error)
+	// The released claims among the keys due in this tick (push_retry.go marker).
+	ListReleasedScheduledPushes(ctx context.Context, arg ListReleasedScheduledPushesParams) ([]ListReleasedScheduledPushesRow, error)
 	// Inbox rows the push sender has not handled yet (goose 00123) or released after a passing failure (pushed_at =
 	// the year-2000 marker, T-M12-22b), oldest first, after the cursor.
 	ListUnpushedNotifications(ctx context.Context, arg ListUnpushedNotificationsParams) ([]ListUnpushedNotificationsRow, error)
@@ -87,14 +101,18 @@ type Querier interface {
 	// Old claims; a released marker is old by construction, so it waits until its dose day is past every lookback.
 	PruneReminderPushes(ctx context.Context, arg PruneReminderPushesParams) error
 	PruneReminderSMS(ctx context.Context, sentAt time.Time) error
+	// Old claims; a released marker (year 2000) is old by construction, so it goes with them once its key is past.
+	PruneScheduledPushes(ctx context.Context, sentBefore time.Time) error
 	// 1 = this process handles the released row again; 0 = another one took it first.
 	ReclaimNotificationPush(ctx context.Context, arg ReclaimNotificationPushParams) (int64, error)
 	// 1 = this process tries the released dose again; 0 = another one took it first.
 	ReclaimReminderPush(ctx context.Context, arg ReclaimReminderPushParams) (int64, error)
+	ReclaimScheduledPush(ctx context.Context, arg ReclaimScheduledPushParams) (int64, error)
 	// The claiming process gives the row back after a passing failure (released_at = the marker of its tries).
 	ReleaseNotificationPush(ctx context.Context, arg ReleaseNotificationPushParams) error
 	// The claiming process gives the dose back after a passing failure (released_at = the marker of its tries).
 	ReleaseReminderPush(ctx context.Context, arg ReleaseReminderPushParams) error
+	ReleaseScheduledPush(ctx context.Context, arg ReleaseScheduledPushParams) error
 	// One poll: the device confirmed everything up to cursor_id (never moves back).
 	TouchNativeDevice(ctx context.Context, arg TouchNativeDeviceParams) error
 	UpdateAppointment(ctx context.Context, arg UpdateAppointmentParams) error

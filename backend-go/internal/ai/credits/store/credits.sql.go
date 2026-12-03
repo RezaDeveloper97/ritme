@@ -671,7 +671,9 @@ LEFT JOIN plus_trials t ON t.id = g.trial_id
 WHERE g.user_id = ?
   AND (
     (g.kind = 'plan' AND s.status IN ('active', 'canceled') AND s.starts_at <= ? AND s.ends_at > ?)
-    OR (g.kind = 'trial' AND t.started_at <= ? AND t.ends_at > ?)
+    OR (g.kind = 'trial' AND t.started_at <= ? AND t.ends_at > ?
+      AND NOT EXISTS (SELECT 1 FROM plus_subscriptions ps WHERE ps.user_id = g.user_id
+        AND ps.status IN ('active', 'canceled') AND ps.starts_at <= ? AND ps.ends_at > ?))
     OR g.kind IN ('extra', 'admin')
   )
 ORDER BY (g.kind IN ('extra', 'admin')), COALESCE(s.ends_at, t.ends_at), g.id
@@ -692,10 +694,13 @@ type ValidGrantsRow struct {
 }
 
 // The buckets that count at `now`, in spending order: the period's credits first (earliest end first), then the
-// never-expiring ones (oldest first).
+// never-expiring ones (oldest first). A trial bucket counts only while no plan subscription runs (rule 8: only the
+// running period's credits count; a Plus bought during the trial is that period, BE06-3).
 func (q *Queries) ValidGrants(ctx context.Context, arg ValidGrantsParams) ([]ValidGrantsRow, error) {
 	rows, err := q.db.QueryContext(ctx, validGrants,
 		arg.UserID,
+		arg.Now,
+		arg.Now,
 		arg.Now,
 		arg.Now,
 		arg.Now,

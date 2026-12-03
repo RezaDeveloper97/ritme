@@ -16,6 +16,7 @@ import {
   useDoctors,
   type DoctorCard,
   type VisitMode,
+  DOCTOR_VISITS_AVAILABLE,
 } from '@/entities/doctor';
 import { useServicesHubHref } from '@/entities/app-module';
 import { Link, useRouter, type Locale } from '@/shared/i18n';
@@ -142,7 +143,7 @@ export function DoctorsPage() {
           subtitle={q.data ? t('list.count', { count: formatNumber(q.data.meta.total, locale) }) : undefined}
           onBack={() => router.back(servicesHref)}
           backLabel={t('common.back')}
-          action={<HeaderButton label={t('bookings.title')} icon="calendar" onClick={() => router.push('/services/bookings')} pilot={pilot('doctors.bookings')} />}
+          action={DOCTOR_VISITS_AVAILABLE ? <HeaderButton label={t('bookings.title')} icon="calendar" onClick={() => router.push('/services/bookings')} /> : undefined}
         />
         <div className="dr-filters">
           <SegmentedTabs
@@ -153,9 +154,11 @@ export function DoctorsPage() {
             label={t('list.modeLabel')}
           />
           <div className="dr-chiprow">
-            <PillChip pressed={today} onPressedChange={reset(setToday)} {...pilot('doctors.today')}>
-              {t('list.today')}
-            </PillChip>
+            {DOCTOR_VISITS_AVAILABLE ? (
+              <PillChip pressed={today} onPressedChange={reset(setToday)}>
+                {t('list.today')}
+              </PillChip>
+            ) : null}
             {chips(filters.data?.specialties, specialty, setSpecialty, t('list.specialty'), 'specialty')}
             {chips(filters.data?.cities, city, setCity, t('list.city'), 'city')}
             {chips(filters.data?.insurers, insurance, setInsurance, t('list.insurer'), 'insurer')}

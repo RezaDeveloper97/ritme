@@ -4,7 +4,7 @@ import type { Extraction } from '@/entities/health-record';
 import { ApiError } from '@/shared/api';
 
 import { extractErrorOf } from './errors';
-import { capGaField, confirmedRows, fileExtension, sizeOf } from './format';
+import { capGaField, documentFileName, confirmedRows, fileExtension, sizeOf } from './format';
 
 const failed = (status: number, data: unknown) =>
   new ApiError(`Request failed with status code ${status}`, { response: { status, data, headers: {} }, sentToken: null });
@@ -55,6 +55,10 @@ describe('confirmedRows', () => {
     expect(fileExtension('image/png')).toBe('png');
     expect(fileExtension('image/webp')).toBe('webp');
     expect(fileExtension('text/plain')).toBe('bin');
+  });
+
+  it('names each page of a multi-page document separately', () => {
+    expect(documentFileName(7, { mime: 'image/png' }, 2)).toBe('ritme-document-7-2.png');
   });
 
   it('caps the dating fields', () => {

@@ -234,6 +234,14 @@ describe('appointmentSchema', () => {
     expect(a.status).toBe('scheduled');
   });
 
+  it('carries remind_at (the moment that really fires; null = none) and leaves it out when absent', () => {
+    expect(appointmentSchema.parse({ ...appointmentRow, meta: appointmentMeta, remind_at: '2026-09-23 15:00:00' }).remindAt).toBe(
+      '2026-09-23 15:00:00',
+    );
+    expect(appointmentSchema.parse({ ...appointmentRow, meta: appointmentMeta, remind_at: null }).remindAt).toBeNull();
+    expect('remindAt' in appointmentSchema.parse({ ...appointmentRow, meta: appointmentMeta })).toBe(false);
+  });
+
   it('keeps a cancelled appointment cancelled and drops a malformed prep list', () => {
     const a = appointmentSchema.parse({
       ...appointmentRow,

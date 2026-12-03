@@ -63,6 +63,9 @@ func tableGroups(box Box) []group {
 			{key: "daily_extras", table: "pregnancy_daily_extras"},
 			{key: "kick_sessions", table: "pregnancy_kick_sessions"},
 			{key: "week_state", table: "pregnancy_week_user_state"},
+			// Earlier pregnancies' week-keyed rows, moved aside when a new pregnancy started (BE05-1, goose 00144).
+			{key: "weekly_logs_archive", table: "pregnancy_weekly_logs_archive"},
+			{key: "week_state_archive", table: "pregnancy_week_user_state_archive"},
 		}},
 		{key: "health_record", parts: []spec{
 			{key: "record", table: "health_records"},

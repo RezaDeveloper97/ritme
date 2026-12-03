@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ritme/backend-go/internal/cityservices/store"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 )
@@ -82,11 +83,15 @@ const (
 	maxBookingsShown = 100
 )
 
-// Store reads and writes the city-services tables.
-type Store struct{ db *sql.DB }
+// Store reads and writes the city-services tables through the sqlc queries of db/queries/cityservices (rows.go maps
+// the generated rows onto the types below).
+type Store struct {
+	db *sql.DB
+	q  *store.Queries
+}
 
 // NewStore wires the store.
-func NewStore(db *sql.DB) *Store { return &Store{db: db} }
+func NewStore(db *sql.DB) *Store { return &Store{db: db, q: store.New(db)} }
 
 // ErrNotFound is a missing (or not visible) row.
 var ErrNotFound = errors.New("cityservices: not found")
@@ -150,31 +155,6 @@ type Booking struct {
 	BookingDir    // CB-DIR-03: code, service, slot, child, status history, review (booking.go), additive
 }
 
-const listingSelect = `SELECT l.id, l.category_id, l.city_id, l.name, l.district, l.address, l.phone, l.description,
-	l.price_text, l.hours_text, l.photos, l.booking_mode, l.booking_url, l.sort_order, l.is_active, l.created_at,
-	l.updated_at, c.slug, c.name, c.icon, t.name, t.slug` + dirColumns + `
-	FROM city_service_listings l
-	JOIN city_service_categories c ON c.id = l.category_id
-	JOIN city_service_cities t ON t.id = l.city_id`
-
-type scanner interface{ Scan(dest ...any) error }
-
-func scanListing(s scanner, l *Listing) error {
-	var photos sql.NullString
-	var dir dirScan
-	if err := s.Scan(append([]any{&l.ID, &l.CategoryID, &l.CityID, &l.Name, &l.District, &l.Address, &l.Phone, &l.Description,
-		&l.PriceText, &l.HoursText, &photos, &l.BookingMode, &l.BookingURL, &l.SortOrder, &l.IsActive, &l.CreatedAt,
-		&l.UpdatedAt, &l.CatSlug, &l.CatName, &l.CatIcon, &l.CityName, &l.CitySlug}, l.targets(&dir)...)...); err != nil {
-		return err
-	}
-	l.apply(dir)
-	l.Photos = nil
-	if photos.Valid && photos.String != "" {
-		_ = json.Unmarshal([]byte(photos.String), &l.Photos) // a malformed column reads as no photos
-	}
-	return nil
-}
-
 // ---------------------------------------------------------------------------
 // Public reads
 
@@ -184,39 +164,31 @@ func scanListing(s scanner, l *Listing) error {
 // CB-DIR-13: allCities (`?scope=join`, the business application) returns every active city instead — the first business
 // in a new city would otherwise have no city chip to pick (a city only shows up once it has a published listing).
 func (s *Store) ActiveTaxa(ctx context.Context, allCities bool) (cities, categories []Taxon, err error) {
-	visible := ` AND EXISTS (SELECT 1 FROM city_service_listings l JOIN city_service_categories c ON c.id = l.category_id
-			WHERE l.city_id = t.id AND l.is_active = 1 AND l.status = 'published' AND c.is_active = 1)`
+	var rows []store.PublicCitiesRow
 	if allCities {
-		visible = ""
-	}
-	cities, err = s.taxa(ctx, `SELECT t.id, t.slug, t.name, NULL, t.sort_order, t.is_active, 0 FROM city_service_cities t
-		WHERE t.is_active = 1`+visible+`
-		ORDER BY t.sort_order, t.id`)
-	if err != nil {
-		return nil, nil, err
-	}
-	categories, err = s.taxa(ctx, `SELECT c.id, c.slug, c.name, c.icon, c.sort_order, c.is_active, 0 FROM city_service_categories c
-		WHERE c.is_active = 1 AND EXISTS (SELECT 1 FROM city_service_listings l JOIN city_service_cities t ON t.id = l.city_id
-			WHERE l.category_id = c.id AND l.is_active = 1 AND l.status = 'published' AND t.is_active = 1)
-		ORDER BY c.sort_order, c.id`)
-	return cities, categories, err
-}
-
-func (s *Store) taxa(ctx context.Context, q string, args ...any) ([]Taxon, error) {
-	rows, err := s.db.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, fmt.Errorf("cityservices: taxa: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	out := []Taxon{}
-	for rows.Next() {
-		var t Taxon
-		if err := rows.Scan(&t.ID, &t.Slug, &t.Name, &t.Icon, &t.SortOrder, &t.IsActive, &t.Listings); err != nil {
-			return nil, err
+		var all []store.ActiveCitiesRow
+		all, err = s.q.ActiveCities(ctx)
+		for _, r := range all {
+			rows = append(rows, store.PublicCitiesRow(r))
 		}
-		out = append(out, t)
+	} else {
+		rows, err = s.q.PublicCities(ctx)
 	}
-	return out, rows.Err()
+	if err != nil {
+		return nil, nil, fmt.Errorf("cityservices: taxa: %w", err)
+	}
+	cities = mapRows(rows, func(r store.PublicCitiesRow) Taxon {
+		return Taxon{ID: r.ID, Slug: r.Slug, Name: json.RawMessage(r.Name), SortOrder: int(r.SortOrder), IsActive: r.IsActive}
+	})
+	cats, err := s.q.PublicCategories(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("cityservices: taxa: %w", err)
+	}
+	categories = mapRows(cats, func(r store.PublicCategoriesRow) Taxon {
+		return Taxon{ID: r.ID, Slug: r.Slug, Name: json.RawMessage(r.Name), Icon: r.Icon, SortOrder: int(r.SortOrder),
+			IsActive: r.IsActive}
+	})
+	return cities, categories, nil
 }
 
 // ListFilter filters the public listing list.
@@ -227,25 +199,20 @@ type ListFilter struct {
 
 // PublicListing is one active listing (ErrNotFound otherwise, also when its city or category is inactive).
 func (s *Store) PublicListing(ctx context.Context, id uint64) (Listing, error) {
-	var l Listing
-	err := scanListing(s.db.QueryRowContext(ctx, listingSelect+
-		publicWhere+" AND l.id = ?", id), &l) // CB-DIR-02: + status = published
+	r, err := s.q.PublicListing(ctx, id) // CB-DIR-02: + status = published
 	if errors.Is(err, sql.ErrNoRows) {
-		return l, ErrNotFound
+		return Listing{}, ErrNotFound
 	}
-	return l, err
+	if err != nil {
+		return Listing{}, err
+	}
+	return fromListing(listingRow(r)), nil
 }
 
 // HasActive reports whether at least one listing is visible to users (the «برای مادر و کودک» tile switch).
 func (s *Store) HasActive(ctx context.Context) (bool, error) {
-	var one int
-	err := s.db.QueryRowContext(ctx, `SELECT 1 FROM city_service_listings l
-		JOIN city_service_categories c ON c.id = l.category_id JOIN city_service_cities t ON t.id = l.city_id
-		WHERE l.is_active = 1 AND l.status = 'published' AND c.is_active = 1 AND t.is_active = 1 LIMIT 1`).Scan(&one)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
-	return err == nil, err
+	n, err := s.q.HasActiveListing(ctx)
+	return n > 0, err
 }
 
 // ---------------------------------------------------------------------------
@@ -261,62 +228,25 @@ type NewBooking struct {
 	Note          sql.NullString
 }
 
-const bookingSelect = `SELECT b.id, b.user_id, b.listing_id, b.contact_name, b.contact_phone, b.preferred_date,
-	b.child_age_range, b.note, b.status, b.status_note, b.created_at, b.updated_at,
-	l.id, l.category_id, l.city_id, l.name, l.district, l.address, l.phone, l.description, l.price_text, l.hours_text,
-	l.photos, l.booking_mode, l.booking_url, l.sort_order, l.is_active, l.created_at, l.updated_at,
-	c.slug, c.name, c.icon, t.name, t.slug` + bookingDirColumns + `
-	FROM city_service_bookings b
-	JOIN city_service_listings l ON l.id = b.listing_id
-	JOIN city_service_categories c ON c.id = l.category_id
-	JOIN city_service_cities t ON t.id = l.city_id` + bookingDirJoins
-
-func scanBooking(s scanner, b *Booking) error {
-	var photos sql.NullString
-	l := &b.Listing
-	if err := s.Scan(append([]any{&b.ID, &b.UserID, &b.ListingID, &b.ContactName, &b.ContactPhone, &b.PreferredDate,
-		&b.ChildAgeRange, &b.Note, &b.Status, &b.StatusNote, &b.CreatedAt, &b.UpdatedAt,
-		&l.ID, &l.CategoryID, &l.CityID, &l.Name, &l.District, &l.Address, &l.Phone, &l.Description, &l.PriceText,
-		&l.HoursText, &photos, &l.BookingMode, &l.BookingURL, &l.SortOrder, &l.IsActive, &l.CreatedAt, &l.UpdatedAt,
-		&l.CatSlug, &l.CatName, &l.CatIcon, &l.CityName, &l.CitySlug}, b.targets()...)...); err != nil {
-		return err
-	}
-	if photos.Valid && photos.String != "" {
-		_ = json.Unmarshal([]byte(photos.String), &l.Photos)
-	}
-	return nil
-}
-
 // UserBookings lists the user's own bookings, newest first.
 func (s *Store) UserBookings(ctx context.Context, userID uint64) ([]Booking, error) {
-	return s.bookings(ctx, " WHERE b.user_id = ? ORDER BY b.created_at DESC, b.id DESC LIMIT ?", userID, maxBookingsShown)
+	rows, err := s.q.UserBookings(ctx, store.UserBookingsParams{UserID: userID, Limit: maxBookingsShown})
+	if err != nil {
+		return nil, fmt.Errorf("cityservices: bookings: %w", err)
+	}
+	return mapRows(rows, func(r store.UserBookingsRow) Booking { return fromBooking(bookingRow(r)) }), nil
 }
 
 // UserBooking is one booking of the user (ErrNotFound for anyone else's: owner-only).
 func (s *Store) UserBooking(ctx context.Context, userID, id uint64) (Booking, error) {
-	var b Booking
-	err := scanBooking(s.db.QueryRowContext(ctx, bookingSelect+" WHERE b.id = ? AND b.user_id = ?", id, userID), &b)
+	r, err := s.q.UserBooking(ctx, store.UserBookingParams{ID: id, UserID: userID})
 	if errors.Is(err, sql.ErrNoRows) {
-		return b, ErrNotFound
+		return Booking{}, ErrNotFound
 	}
-	return b, err
-}
-
-func (s *Store) bookings(ctx context.Context, tail string, args ...any) ([]Booking, error) {
-	rows, err := s.db.QueryContext(ctx, bookingSelect+tail, args...)
 	if err != nil {
-		return nil, fmt.Errorf("cityservices: bookings: %w", err)
+		return Booking{}, err
 	}
-	defer func() { _ = rows.Close() }()
-	out := []Booking{}
-	for rows.Next() {
-		var b Booking
-		if err := scanBooking(rows, &b); err != nil {
-			return nil, err
-		}
-		out = append(out, b)
-	}
-	return out, rows.Err()
+	return fromBooking(bookingRow(r)), nil
 }
 
 // ---------------------------------------------------------------------------

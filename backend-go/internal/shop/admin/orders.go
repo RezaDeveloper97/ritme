@@ -66,6 +66,10 @@ func (a *Admin) ListShipments(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	collect, err := a.queueCollectables(c, rows)
+	if err != nil {
+		return err
+	}
 	items := make([]*jsonx.OrderedMap, 0, len(rows))
 	for _, r := range rows {
 		name, err := a.orders.OpenRecipientName(r.OrderUserID, r.PiiEnc, r.RecipientName)
@@ -76,12 +80,44 @@ func (a *Admin) ListShipments(c fiber.Ctx) error {
 			"order_status", r.OrderStatus, "seller", jsonx.Obj("id", r.SellerID, "name", trans(r.SellerName)),
 			"status", r.Status, "allowed_statuses", NextShipmentStatuses(r.Status),
 			"slot", slotOf(r.SlotDate.Date, r.SlotDate.Valid, r.SlotStartsAt, r.SlotEndsAt),
-			"items_total", r.ItemsTotal, "shipping_fee", r.ShippingFee, "payable_total", r.PayableTotal,
+			"items_total", r.ItemsTotal, "shipping_fee", r.ShippingFee, "collectable_total", collect[r.ID],
+			"payable_total", r.PayableTotal,
 			"discreet", r.Discreet, "tracking_code", httpadmin.NullString(r.TrackingCode),
 			"recipient_name", name, "city", r.City,
 			"delivered_at", httpadmin.Time(r.DeliveredAt), "created_at", httpadmin.Time(r.CreatedAt)))
 	}
 	return httpadmin.OK(c, httpadmin.Page(items, p, int(total)))
+}
+
+// queueCollectables is the collectable amount of each listed shipment (order.Collectables over all the shipments of
+// its order, so the discount is split the same way on every page).
+func (a *Admin) queueCollectables(c fiber.Ctx, rows []store.AdminListShipmentsRow) (map[uint64]uint64, error) {
+	out := map[uint64]uint64{}
+	if len(rows) == 0 {
+		return out, nil
+	}
+	discounts := map[uint64]uint64{}
+	orderIDs := make([]uint64, 0, len(rows))
+	for _, r := range rows {
+		if _, seen := discounts[r.OrderID]; !seen {
+			orderIDs = append(orderIDs, r.OrderID)
+		}
+		discounts[r.OrderID] = r.DiscountTotal
+	}
+	amounts, err := a.q.AdminShipmentAmountsOfOrders(c, orderIDs)
+	if err != nil {
+		return nil, err
+	}
+	byOrder := map[uint64][]order.ShipmentAmount{}
+	for _, s := range amounts {
+		byOrder[s.OrderID] = append(byOrder[s.OrderID], order.ShipmentAmount{ID: s.ID, ItemsTotal: s.ItemsTotal, ShippingFee: s.ShippingFee})
+	}
+	for id, ships := range byOrder {
+		for sid, v := range order.Collectables(discounts[id], ships) {
+			out[sid] = v
+		}
+	}
+	return out, nil
 }
 
 // MoveShipment is POST /shop/shipments/:id/move {status, tracking_code?}. delivered goes through
@@ -192,6 +228,11 @@ func (a *Admin) orderOut(c fiber.Ctx, id uint64, msg ...string) error {
 		}
 	}
 	d := &order.Detail{Order: o, Shipments: ships}
+	amounts := make([]order.ShipmentAmount, 0, len(ships))
+	for _, s := range ships {
+		amounts = append(amounts, order.ShipmentAmount{ID: s.ID, ItemsTotal: s.ItemsTotal, ShippingFee: s.ShippingFee})
+	}
+	collect := order.Collectables(o.DiscountTotal, amounts)
 	shipsOut := make([]*jsonx.OrderedMap, 0, len(ships))
 	for _, s := range ships {
 		lines := []*jsonx.OrderedMap{}
@@ -209,7 +250,8 @@ func (a *Admin) orderOut(c fiber.Ctx, id uint64, msg ...string) error {
 		shipsOut = append(shipsOut, jsonx.Obj("id", s.ID, "seller", jsonx.Obj("id", s.SellerID, "name", seller),
 			"status", s.Status, "allowed_statuses", NextShipmentStatuses(s.Status),
 			"slot", slotOf(s.SlotDate.Date, s.SlotDate.Valid, s.SlotStartsAt, s.SlotEndsAt),
-			"items_total", s.ItemsTotal, "shipping_fee", s.ShippingFee, "tracking_code", httpadmin.NullString(s.TrackingCode),
+			"items_total", s.ItemsTotal, "shipping_fee", s.ShippingFee, "collectable_total", collect[s.ID],
+			"tracking_code", httpadmin.NullString(s.TrackingCode),
 			"delivered_at", httpadmin.Time(s.DeliveredAt), "items", lines))
 	}
 	evOut := make([]*jsonx.OrderedMap, 0, len(events))

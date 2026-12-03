@@ -14,6 +14,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/httpx"
 	"github.com/ritme/backend-go/internal/platform/validation"
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
+	"github.com/ritme/backend-go/internal/pregnancy/calc"
 	"github.com/ritme/backend-go/internal/pregnancy/store"
 )
 
@@ -28,6 +29,9 @@ type Handlers struct {
 func NewHandlers(q store.Querier, base clock.Clock) *Handlers {
 	return &Handlers{svc: NewService(q), clock: base}
 }
+
+// SetCycleLength installs the cycle-length source of the optional due-date correction (calc.NewFor, BE05-6).
+func (h *Handlers) SetCycleLength(f calc.CycleLength) { h.svc.SetCycleLength(f) }
 
 func (h *Handlers) user(c fiber.Ctx) (uint64, error) {
 	id, ok := auth.CurrentUserID(c)
@@ -56,10 +60,11 @@ func weekParam(c fiber.Ctx) (int, error) {
 
 // DatingPreview is POST /pregnancy/v2/dating-preview (no write).
 func (h *Handlers) DatingPreview(c fiber.Ctx) error {
-	if _, err := h.user(c); err != nil {
+	userID, err := h.user(c)
+	if err != nil {
 		return err
 	}
-	out, err := h.svc.Preview(c, validation.Input(c), h.now(c), langOf(c))
+	out, err := h.svc.Preview(c, userID, validation.Input(c), h.now(c), langOf(c))
 	if err != nil {
 		return err
 	}

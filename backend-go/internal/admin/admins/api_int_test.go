@@ -392,13 +392,24 @@ func TestUsers_UpdateBlockUnblockDelete(t *testing.T) {
 	assert.Equal(t, 422, bad.status)
 	assert.Contains(t, bad.body["errors"], "subscription_type")
 
-	// Block revokes every token of the user (and only theirs).
+	// Block revokes every token of the user (and only theirs) and removes her push subscriptions and native devices
+	// (BE10-3), not his.
+	for _, u := range []int{10, 12} {
+		a.exec(`INSERT INTO push_subscriptions (user_id, endpoint, endpoint_hash, p256dh, auth, locale, created_at, updated_at)
+			VALUES (?, ?, SHA2(?, 256), 'k', 'a', 'fa', NOW(), NOW())`, u, fmt.Sprintf("https://push.test/%d", u), fmt.Sprintf("https://push.test/%d", u))
+		a.exec(`INSERT INTO native_devices (user_id, token_hash, locale, cursor_id, created_at, updated_at)
+			VALUES (?, SHA2(?, 256), 'fa', 0, NOW(), NOW())`, u, fmt.Sprintf("dev-%d", u))
+	}
 	b := c.do(fiber.MethodPost, "/users/10/block", nil)
 	require.Equal(t, 200, b.status, b.body)
 	assert.EqualValues(t, 2, b.data()["revoked_tokens"])
 	assert.Equal(t, 0, a.scalar(`SELECT COUNT(*) FROM oauth_access_tokens WHERE user_id = 10 AND revoked = 0`))
 	assert.Equal(t, 1, a.scalar(`SELECT COUNT(*) FROM oauth_access_tokens WHERE user_id = 12 AND revoked = 0`))
 	assert.Equal(t, 1, a.scalar(`SELECT COUNT(*) FROM users WHERE id = 10 AND blocked_at IS NOT NULL`))
+	assert.Equal(t, 0, a.scalar(`SELECT COUNT(*) FROM push_subscriptions WHERE user_id = 10`))
+	assert.Equal(t, 0, a.scalar(`SELECT COUNT(*) FROM native_devices WHERE user_id = 10`))
+	assert.Equal(t, 1, a.scalar(`SELECT COUNT(*) FROM push_subscriptions WHERE user_id = 12`))
+	assert.Equal(t, 1, a.scalar(`SELECT COUNT(*) FROM native_devices WHERE user_id = 12`))
 
 	u := c.do(fiber.MethodPost, "/users/10/unblock", nil)
 	require.Equal(t, 200, u.status)

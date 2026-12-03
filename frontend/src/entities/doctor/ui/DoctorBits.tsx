@@ -43,7 +43,7 @@ export function ModeTag({ mode }: { mode: VisitMode }) {
 const KNOWN = new Set([
   'slot_unavailable', 'payment_unavailable', 'payment_failed', 'amount_mismatch', 'authority_mismatch', 'booking_closed',
   'booking_refunded', 'cancel_window_closed', 'consent_not_allowed', 'too_many_bookings', 'too_many_holds', 'reschedule_limit',
-  'chat_closed', 'chat_unavailable', 'message_limit', 'prescription_already_added', 'medication_limit', 'video_unavailable',
+  'chat_closed', 'chat_unavailable', 'message_limit', 'prescription_already_added', 'medication_limit', 'video_unavailable', 'visits_unavailable',
 ]);
 
 /** Localized text for a failed telemed call: known `error_code` → our copy, else the server's message, else generic. */

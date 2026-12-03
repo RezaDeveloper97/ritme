@@ -42,6 +42,10 @@ func TestCycleSmartTipRulesMigration_SeedMatchesDefs(t *testing.T) {
 			assert.JSONEq(t, js, topics.String, d.Key)
 		}
 	}
+	// BE02-2 (goose 00145): no seeded tip reads the legacy, user-writable is_premium; the paid ones read the plan.
+	assert.Equal(t, 0, countRows(t, db, "SELECT COUNT(*) FROM message_rules WHERE rule_key LIKE 'tip.%' AND conditions LIKE '%is_premium%'"))
+	assert.Equal(t, 3, countRows(t, db, `SELECT COUNT(*) FROM message_rules WHERE rule_key IN ('tip.corr.luteal_energy_drop',
+		'tip.corr.hormone_skin', 'tip.preg.corr.pregnancy_mood') AND conditions LIKE '%{"fact":"plan","op":"in","value":["plus","trial"]}%'`))
 	// The groups the rules replace have no rows left (goose 00134, 00135).
 	assert.Equal(t, 0, countRows(t, db, "SELECT COUNT(*) FROM message_contents WHERE `group` IN ('cycle_override', 'menopause_message', 'pregnancy_override', 'correlation_common', 'pregnancy_base')"))
 }

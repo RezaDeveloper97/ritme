@@ -423,8 +423,9 @@ func TestOccurrences_SlotInsideBerlinDSTGapAndOverlap(t *testing.T) {
 	assert.Len(t, OccurrencesIn(rows, gap, gap.Add(time.Hour+time.Second), berlin), 1)
 }
 
-// Quiet hours on the user's clock: a Berlin user's 23:00–08:00 window is 23:00–08:00 Berlin; a 22:59 Berlin dose goes
-// out, a 07:59 one waits until 08:00 Berlin, across the spring-forward change too.
+// Quiet hours on the user's clock: a Berlin user's 23:00–08:00 window is 23:00–08:00 Berlin; a reminder held by quiet
+// hours (appointments) at 22:59 Berlin goes out, a 07:59 one waits until 08:00 Berlin, across the spring-forward change
+// too. A medication dose at those times always goes out at its own time (BE10-2).
 func TestMedicationDose_QuietHoursOnBerlinClock(t *testing.T) {
 	berlin, err := time.LoadLocation("Europe/Berlin")
 	require.NoError(t, err)
@@ -446,9 +447,10 @@ func TestMedicationDose_QuietHoursOnBerlinClock(t *testing.T) {
 			from := civildate.MustParse(c.day).Midnight(berlin)
 			occ := OccurrencesIn([]store.Reminder{medRow(1, "2026-01-01", c.slot)}, from, from.AddDate(0, 0, 1), berlin)
 			require.Len(t, occ, 1)
-			d := notifications.Decide(p, notifications.Medications, occ[0].At, time.Time{})
+			d := notifications.Decide(p, notifications.Appointments, occ[0].At, time.Time{})
 			assert.Equal(t, c.send, d.Send)
 			assert.True(t, c.deferUntil.Equal(d.DeferUntil), "defer %v, want %v", d.DeferUntil, c.deferUntil)
+			assert.True(t, notifications.Decide(p, notifications.Medications, occ[0].At, time.Time{}).Send, "doses ignore quiet hours")
 		})
 	}
 }
@@ -479,8 +481,9 @@ func TestOccurrences_MidnightSlotsAndWindowEdges(t *testing.T) {
 	}
 }
 
-// A dose exactly at the quiet-hours start is silenced, one exactly at the end goes out: the window is [start, end)
-// on the Tehran clock, as Pusher.Tick and GET /care/upcoming decide it (notifications.Decide).
+// The quiet-hours window is [start, end) on the Tehran clock: a reminder it holds (appointments) exactly at the start
+// is silenced, one exactly at the end goes out, as GET /care/upcoming decides it (notifications.Decide). A medication
+// dose goes out at every one of these times (BE10-2: doses ignore quiet hours).
 func TestMedicationDose_QuietHoursBoundaries(t *testing.T) {
 	p := notifications.Defaults() // quiet 23:00 → 08:00
 	require.True(t, p.QuietEnabled)
@@ -514,11 +517,12 @@ func TestMedicationDose_QuietHoursBoundaries(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			occ := Occurrences([]store.Reminder{medRow(1, "2026-03-01", c.slot)}, from, from.Add(24*time.Hour))
 			require.Len(t, occ, 1)
-			d := notifications.Decide(c.prefs, notifications.Medications, occ[0].At, time.Time{})
+			d := notifications.Decide(c.prefs, notifications.Appointments, occ[0].At, time.Time{})
 			assert.Equal(t, c.send, d.Send)
 			if !c.send {
 				assert.Equal(t, notifications.ReasonQuietHours, d.Reason)
 			}
+			assert.True(t, notifications.Decide(c.prefs, notifications.Medications, occ[0].At, time.Time{}).Send, "doses ignore quiet hours")
 		})
 	}
 }

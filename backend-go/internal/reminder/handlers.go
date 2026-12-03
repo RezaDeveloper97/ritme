@@ -54,11 +54,12 @@ func recurrenceValues() []string {
 type Handlers struct {
 	q     *store.Queries
 	clock clock.Clock
+	caps  *care.ReminderCaps // the care row caps (BE10-9, D-223)
 }
 
 // NewHandlers wires the handlers; base is the fallback clock.
 func NewHandlers(db store.DBTX, base clock.Clock) *Handlers {
-	return &Handlers{q: store.New(db), clock: base}
+	return &Handlers{q: store.New(db), clock: base, caps: care.NewReminderCaps(db)}
 }
 
 func (h *Handlers) user(c fiber.Ctx) (uint64, error) {
@@ -125,6 +126,13 @@ func (h *Handlers) Store(c fiber.Ctx) error {
 		attrs.Set("is_active", true)
 	}
 	now := h.now(c)
+	// meta.source (FE15B-5, D-223): the stable key of a reminder a screen manages (the BBT daily reminder), so the
+	// screen finds it again whatever its title or the app language. Not a column: stored in meta after the insert.
+	source := ""
+	if v, ok := attrs.Get("source"); ok {
+		source = phpval.ToString(v)
+		attrs.Delete("source")
+	}
 	row := store.Reminder{UserID: userID, Recurrence: "none"} // recurrence: column default
 	data := jsonx.NewObject()
 	for _, k := range attrs.Keys() {
@@ -135,6 +143,10 @@ func (h *Handlers) Store(c fiber.Ctx) error {
 		}
 		data.Set(k, cast)
 	}
+	// The care row caps (BE10-9, D-223): this route must not bypass the care routes' caps.
+	if err := h.caps.Check(c, userID, row.Type, scheduledTime(row), now, i18n.Locale(c)); err != nil {
+		return err
+	}
 	ts := sql.NullTime{Time: now, Valid: true}
 	id, err := h.q.InsertReminder(c.Context(), store.InsertReminderParams{
 		UserID: userID, Type: row.Type, Title: row.Title, Subtitle: row.Subtitle, Notes: row.Notes,
@@ -143,6 +155,12 @@ func (h *Handlers) Store(c fiber.Ctx) error {
 	})
 	if err != nil {
 		return fmt.Errorf("reminder: insert: %w", err)
+	}
+	if source != "" {
+		if err := h.q.SetReminderSource(c.Context(), store.SetReminderSourceParams{Source: source, ID: uint64(id)}); err != nil { //nolint:gosec // an AUTO_INCREMENT id
+			return fmt.Errorf("reminder: source: %w", err)
+		}
+		data.Set("meta", jsonx.Obj("source", source))
 	}
 	data.Set("user_id", userID)
 	data.Set("updated_at", dateTimeValue(now))
@@ -165,6 +183,7 @@ func (h *Handlers) Update(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	attrs.Delete("source") // set on create only
 	// D-29: a cancelled appointment (care, M3) keeps its reminder off. Laravel had no care rows,
 	// so it never had to refuse this; the care screens skip cancelled visits, only this legacy
 	// route could re-arm one (stage regression B, B-1).
@@ -172,6 +191,7 @@ func (h *Handlers) Update(c fiber.Ctx) error {
 		return h.cancelledReminder(c)
 	}
 	now := h.now(c)
+	typeBefore := row.Type
 	dirty := false
 	for _, k := range attrs.Keys() {
 		v, _ := attrs.Get(k)
@@ -180,6 +200,11 @@ func (h *Handlers) Update(c fiber.Ctx) error {
 			return err
 		}
 		dirty = dirty || changed
+	}
+	if row.Type != typeBefore { // switched into a capped type: the same caps as a new row (BE10-9)
+		if err := h.caps.Check(c, userID, row.Type, scheduledTime(row), now, i18n.Locale(c)); err != nil {
+			return err
+		}
 	}
 	if dirty { // save() is a no-op (updated_at kept) when nothing changed
 		if err := h.q.UpdateReminder(c.Context(), store.UpdateReminderParams{
@@ -291,7 +316,17 @@ func rules(required bool) validation.Rules {
 		F("starts_on", "nullable", "date"),
 		F("ends_on", "nullable", "date", "after_or_equal:starts_on"),
 		F("is_active", "sometimes", "boolean"),
+		// Go only (FE15B-5, D-223): the stable key of a screen-managed reminder, kept in meta.source; create only.
+		F("source", "nullable", "string", validation.In(care.BBTSource)),
 	}
+}
+
+// scheduledTime is the row's scheduled_at (zero = none).
+func scheduledTime(row store.Reminder) time.Time {
+	if !row.ScheduledAt.Valid {
+		return time.Time{}
+	}
+	return row.ScheduledAt.Time
 }
 
 // validate is Validator::make($request->all(), rules) with the controller's own 422 body

@@ -30,7 +30,7 @@ func buildPregnancyDefs() []Def {
 			has("fatigue")}, "تهوع و خستگی با هم", "Nausea and tiredness together"},
 		{"correlation_pregnancy", "third_trimester_discomfort", []rules.Condition{cond("pregnancy_trimester", "eq", 3),
 			oneOf("backache", "fatigue")}, "ناراحتی\u200cهای سه\u200cماههٔ سوم", "Third-trimester discomfort"},
-		{"correlation_pregnancy", "pregnancy_mood", []rules.Condition{cond("is_premium", "eq", true),
+		{"correlation_pregnancy", "pregnancy_mood", []rules.Condition{paid,
 			oneOf("mood_sad", "mood_anxious")}, "حال روحی در بارداری", "Mood in pregnancy"},
 		{"correlation_common", "dehydration_indicator", []rules.Condition{has("headache"), has("fatigue")},
 			"شاید کم\u200cآبی", "Possibly dehydration"},

@@ -176,7 +176,15 @@ function Body({ claim }: { claim: InsuranceClaimDetail }) {
             </>
           ) : null}
         </dl>
-        <p className="ins-hint">{p.known ? (p.capped ? tn('cappedHint') : tn('estimateHint')) : tn('unknownHint')}</p>
+        <p className="ins-hint">
+          {!p.known
+            ? tn('unknownHint')
+            : p.waiting && p.waitingEndsOn
+              ? tn('waitingHint', { date: formatDayMonth(fromApiDate(p.waitingEndsOn), locale) })
+              : p.capped
+                ? tn('cappedHint')
+                : tn('estimateHint')}
+        </p>
       </section>
 
       {waiting || claim.documents.length > 0 ? (

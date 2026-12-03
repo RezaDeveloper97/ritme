@@ -243,6 +243,7 @@
     "directions": "مسیریابی",
     "reminder": "یادآوری",
     "reminderAt": "{before}، {date} ساعت {time}",
+    "reminderTooClose": "این نوبت خیلی نزدیک ثبت شد و وقتی برای یادآوری جدا نماند",
     "reminderToggle": "روشن یا خاموش کردن یادآوری نوبت",
     "prepTitle": "قبل از نوبت",
     "addToCalendar": "افزودن به تقویم",

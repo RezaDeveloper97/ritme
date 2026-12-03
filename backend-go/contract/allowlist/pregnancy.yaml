@@ -1,5 +1,19 @@
 group: pregnancy
 entries:
+  # D-222 (finding BE05-2, user decision 2026-12-03 to treat a new pregnancy as a new episode, D-221): POST
+  # /pregnancy/activate after pregnancy mode was off starts a new pregnancy on a profile without the previous one's
+  # dating, fetal-movement record, lock or onboarding flag — the app then asks for onboarding again. Laravel's round
+  # trip kept the onboarded profile, so its status still dated the old pregnancy.
+  - case: "activate_deactivate_activate"
+    step: 2
+    where: data.onboarding_required
+    deviation: D-222
+    reason: a new episode needs its own dating (onboarding asked again)
+  - case: "activate_deactivate_activate"
+    step: 3
+    where: data.**
+    deviation: D-222
+    reason: the new episode is undated until onboarding (the previous LMP is not carried over)
   # D-134 (task T-M9-05, engine v6, user OK 2026-10-21): a blood pressure at or above 160/110 is the severe tier.
   # v1 (this Laravel route) answers an emergency alert with the severe copy and the call-now actions instead of
   # Laravel's warning "High Blood Pressure" (the fixture week log sends 165/112).

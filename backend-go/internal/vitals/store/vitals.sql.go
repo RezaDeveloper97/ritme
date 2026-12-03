@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -380,6 +381,56 @@ func (q *Queries) ListReadings(ctx context.Context, arg ListReadingsParams) ([]V
 			&i.Context,
 			&i.Method,
 			&i.Note,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRemindedPlanItemsOfUsers = `-- name: ListRemindedPlanItemsOfUsers :many
+SELECT id, user_id, type, slot, days, remind_at, sort_order, created_at, updated_at FROM ` + "`" + `vital_plan_items` + "`" + `
+WHERE user_id IN (/*SLICE:user_ids*/?) AND remind_at IS NOT NULL
+ORDER BY user_id, sort_order, id
+`
+
+// The plan items with a reminder time of the given users (the reminder feed, internal/vitals/feed.go).
+func (q *Queries) ListRemindedPlanItemsOfUsers(ctx context.Context, userIds []uint64) ([]VitalPlanItem, error) {
+	query := listRemindedPlanItemsOfUsers
+	var queryParams []interface{}
+	if len(userIds) > 0 {
+		for _, v := range userIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []VitalPlanItem{}
+	for rows.Next() {
+		var i VitalPlanItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Type,
+			&i.Slot,
+			&i.Days,
+			&i.RemindAt,
+			&i.SortOrder,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {

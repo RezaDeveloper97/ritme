@@ -27,6 +27,7 @@ import (
 	"github.com/ritme/backend-go/internal/companion"
 	"github.com/ritme/backend-go/internal/i18n"
 	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
+	"github.com/ritme/backend-go/internal/notifications"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/config"
 	"github.com/ritme/backend-go/internal/platform/db/testdb"
@@ -34,6 +35,9 @@ import (
 	"github.com/ritme/backend-go/internal/platform/usertz"
 	profilestore "github.com/ritme/backend-go/internal/profile/store"
 	"github.com/ritme/backend-go/internal/reminder"
+	"github.com/ritme/backend-go/internal/reminders"
+	"github.com/ritme/backend-go/internal/todo"
+	"github.com/ritme/backend-go/internal/vitals"
 )
 
 func TestMain(m *testing.M) { testdb.Main(m) }
@@ -52,6 +56,8 @@ type env struct {
 	iss     *passport.Issuer
 	queries *countingDB     // SQL statements the care handlers ran
 	deleg   *hookDelegation // the companion delegation, with an optional hook after a write pre-check
+	states  *fakeStates     // the cycle engine the reminder feed reads (nil state = no cycle reminders)
+	feed    []notifications.Source
 }
 
 // hookDelegation is companion.Delegation with afterWriteCheck run once a write pre-check (Authorize) has allowed —
@@ -107,6 +113,10 @@ func setup(t *testing.T) *env {
 	h.SetDelegation(deleg)                         // «ثبت برای …» (for_user_id), as in routes_care.go
 	h.SetPush(config.Push{}, profilestore.New(db)) // GET /care/upcoming reads the notification settings
 	legacy := reminder.NewHandlers(db, clock.Real{})
+	// The reminder feed (scheduled.go), as in routes_care.go: custom / doctor, vitals plan, to-do, cycle.
+	states := &fakeStates{}
+	feed := []notifications.Source{care.NewReminderFeed(db), vitals.NewFeed(vitals.NewService(db)), todo.NewFeed(db), reminders.NewFeed(states)}
+	h.SetFeed(feed...)
 
 	app := fiber.New(fiber.Config{ErrorHandler: httpx.ErrorHandler(quiet)})
 	app.Use(clock.Middleware(clock.Real{}, true))
@@ -132,8 +142,10 @@ func setup(t *testing.T) *env {
 	app.Post("/api/v1/care/appointments/:id/cancel", locale, guard, h.CancelAppointment)
 	app.Patch("/api/v1/care/appointments/:id/prep/:itemId", locale, guard, h.TogglePrepItem)
 	app.Get("/api/v1/reminders", locale, guard, legacy.Index)
+	app.Post("/api/v1/reminders", locale, guard, legacy.Store)
 	app.Put("/api/v1/reminders/:id", locale, guard, legacy.Update)
-	return &env{db: db, app: app, iss: passport.NewIssuer(key, q, clock.Real{}, 365), queries: counter, deleg: deleg}
+	return &env{db: db, app: app, iss: passport.NewIssuer(key, q, clock.Real{}, 365), queries: counter, deleg: deleg,
+		states: states, feed: feed}
 }
 
 func (e *env) user(t *testing.T, mobile string) (uint64, string) {

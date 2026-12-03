@@ -339,7 +339,14 @@ sql:
       go:
         <<: *go
         out: internal/insurance/store
-  # CB-DIR-04 business applications (4-step join), next to bloom's raw-SQL cityservices store.
+  # bloom B-N10-05 + CB-DIR-01..05 city-services directory (listings, bookings, slots, reviews, reports; BE11-3).
+  - <<: *pkg
+    queries: db/queries/cityservices
+    gen:
+      go:
+        <<: *go
+        out: internal/cityservices/store
+  # CB-DIR-04 business applications (4-step join).
   - <<: *pkg
     queries: db/queries/cityservices_join
     gen:

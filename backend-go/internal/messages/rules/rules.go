@@ -1,6 +1,6 @@
 // Package rules is the rule engine of smart messages v2 (bloom B-N9-05, D-86): a message rule has a user level, a
 // priority band, A/B variants, AND/OR condition groups with exceptions, caps, cooldown, hours, a start/end window and
-// an audience share. The package is pure: facts and event history come in through Facts and History, so the same
+// an audience share. The package is pure: facts and event history come in through Facts and UserHistory, so the same
 // gates run for a user's request, an admin preview and the conflict check.
 package rules
 
@@ -213,55 +213,13 @@ func (r *Rule) VariantContent(v string) Variant {
 	return r.Content.A
 }
 
-// History is a user's event history for the caps and the cooldown.
-type History interface {
-	// Count is the user's events of kind event on rule since the time.
-	Count(rule uint64, event string, since time.Time) (int, error)
-	// Last is the user's latest event of kind event on rule (ok false when none).
-	Last(rule uint64, event string) (time.Time, bool, error)
-}
-
 // Choice is the engine's answer.
 type Choice struct {
 	Rule    *Rule
 	Variant string
 }
 
-// Eligible runs every gate of one rule: served, window, hours, audience, conditions, exceptions, cooldown, caps.
-func Eligible(r *Rule, facts Facts, userID uint64, now time.Time, h History) (bool, error) {
-	if !r.Served() {
-		return false, nil
-	}
-	if !MatchRule(r, facts) {
-		return false, nil
-	}
-	if !InWindow(r, now) || !r.InAudience(userID) {
-		return false, nil
-	}
-	if r.Unlimited() || h == nil {
-		return true, nil
-	}
-	if r.CooldownDays > 0 {
-		last, ok, err := h.Last(r.ID, "impression")
-		if err != nil {
-			return false, err
-		}
-		if ok && now.Sub(last) < time.Duration(r.CooldownDays)*24*time.Hour {
-			return false, nil
-		}
-	}
-	for _, cp := range r.EffectiveCaps() {
-		n, err := h.Count(r.ID, "impression", now.Add(-capWindow(cp.Period, facts)))
-		if err != nil {
-			return false, err
-		}
-		if n >= cp.Count {
-			return false, nil
-		}
-	}
-	return true, nil
-}
-
+// capWindow is the length of a cap period (a cycle = the user's cycle length when known, else 28 days).
 func capWindow(period string, facts Facts) time.Duration {
 	days := 1
 	switch period {

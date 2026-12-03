@@ -402,6 +402,9 @@ type intent struct {
 	Children       string   `json:"children,omitempty"`
 	Channel        string   `json:"channel,omitempty"`
 	ConsentVersion int      `json:"consent_version,omitempty"`
+	// family is set when the link has an intent row, i.e. it was created by the family invite service (POST
+	// /family/members). A /companions invite writes its `invited` row without diff_json.
+	family bool
 }
 
 func readIntent(ctx context.Context, q *store.Queries, linkID uint64) (intent, error) {
@@ -415,6 +418,7 @@ func readIntent(ctx context.Context, q *store.Queries, linkID uint64) (intent, e
 	}
 	if raw.Valid && len(raw.V) > 0 {
 		_ = json.Unmarshal(raw.V, &in) // a legacy row has no intent
+		in.family = true
 	}
 	return in, nil
 }
@@ -465,38 +469,21 @@ func grantSet(ctx context.Context, q *store.Queries, linkID uint64) (map[family.
 }
 
 // needsOwner reports whether accepting the invite waits for the owner's confirmation (F-11, FAM-M5): a code-only
-// invite (anyone holding the code could redeem it) that includes any write level, the urgent alert, vitals, child
-// write (v6 intent), or — on a legacy /companions spouse invite — shared children. It reads the link's stored grants
-// and family, so legacy invites without an intent row are covered too. A phone-bound invite never waits.
-func needsOwner(ctx context.Context, q *store.Queries, inv store.CompanionInvite, c store.Companion,
-	set map[family.Domain]family.Level, in intent) (bool, error) {
-	if inv.Phone.Valid && inv.Phone.String != "" {
-		return false, nil
+// family invite (POST /family/members; anyone holding the code could redeem it) that includes any write level, the
+// urgent alert, vitals or child write. A phone-bound invite never waits, and neither does a /companions invite
+// (companion v2, no v6 intent row): that surface has no confirm step, so its invites go straight to active with the
+// grants the owner chose (BE09-1, user decision 2026-12).
+func needsOwner(inv store.CompanionInvite, set map[family.Domain]family.Level, in intent) bool {
+	if !in.family || (inv.Phone.Valid && inv.Phone.String != "") {
+		return false
 	}
 	for _, l := range set {
 		if l >= family.LevelWrite {
-			return true, nil
+			return true
 		}
 	}
-	if set[family.DomainUrgentAlert] > family.LevelOff || set[family.DomainVitals] > family.LevelOff ||
-		in.Children == family.LevelWrite.String() || in.Children == childrenLimited {
-		return true, nil
-	}
-	if c.Type != "spouse" {
-		return false, nil
-	}
-	f, err := q.GetFamilyByCompanion(ctx, c.ID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, fmt.Errorf("family invites: family: %w", err)
-	}
-	kids, err := q.ListFamilyChildIDs(ctx, f.ID)
-	if err != nil {
-		return false, fmt.Errorf("family invites: family children: %w", err)
-	}
-	return len(kids) > 0, nil
+	return set[family.DomainUrgentAlert] > family.LevelOff || set[family.DomainVitals] > family.LevelOff ||
+		in.Children == family.LevelWrite.String() || in.Children == childrenLimited
 }
 
 // ownerNotTeen is CB-TEEN-01 for a link the caller is about to own outside the invite flow (a mutual back-link, an

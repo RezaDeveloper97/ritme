@@ -315,10 +315,7 @@ func describe(ctx context.Context, q *store.Queries, inv store.CompanionInvite, 
 	if children == family.LevelOff.String() {
 		children = ""
 	}
-	confirm, err := needsOwner(ctx, q, inv, c, set, in)
-	if err != nil {
-		return Preview{}, err
-	}
+	confirm := needsOwner(inv, set, in)
 	return Preview{
 		OwnerID: c.OwnerID, OwnerFirstName: firstName(owner.Name.String), Role: family.ParseRole(c.Role.String, c.Type),
 		Template: c.Template.String, Domains: orderedGrants(set), Children: children, Mutual: in.mutualDomains(),
@@ -396,6 +393,10 @@ type AcceptInput struct {
 	Code   string
 	LinkID uint64
 	Mutual map[family.Domain]family.Level
+	// NoReverse: the caller may not own a new link (the Ritme Plus paywall of a new companion link, BE09-6), so a
+	// mutual answer is still validated against the owner's request but no reverse link is created; the invite itself
+	// is accepted as usual (Accepted.MutualLinkID stays 0 → mutual_link: null).
+	NoReverse bool
 }
 
 // Accepted is the outcome of Accept.
@@ -464,14 +465,12 @@ func (s *Service) Accept(ctx context.Context, viewerID uint64, in AcceptInput) (
 			return err
 		}
 		if in.Mutual != nil {
-			if err := checkMutual(ctx, q, ask, in.Mutual, viewerID, inv.OwnerID); err != nil {
+			if err := checkMutual(ctx, q, ask, in.Mutual, viewerID, inv.OwnerID, !in.NoReverse); err != nil {
 				return err
 			}
 		}
 		status := StatusActive
-		if wait, err := needsOwner(ctx, q, inv, c, set, ask); err != nil {
-			return err
-		} else if wait {
+		if needsOwner(inv, set, ask) {
 			status = StatusAwaitingOwner
 		}
 		if n, err := q.MarkInviteUsed(ctx, store.MarkInviteUsedParams{ID: inv.ID, UsedByID: nid(viewerID), Now: nt(now)}); err != nil {
@@ -506,7 +505,7 @@ func (s *Service) Accept(ctx context.Context, viewerID uint64, in AcceptInput) (
 			return err
 		}
 		out = Accepted{LinkID: c.ID, OwnerID: inv.OwnerID, Type: c.Type, Status: status, DisplayName: c.DisplayName.String}
-		if in.Mutual != nil && hasLevels(in.Mutual) {
+		if in.Mutual != nil && !in.NoReverse && hasLevels(in.Mutual) {
 			out.MutualLinkID, err = s.createMutual(ctx, tx, q, c, viewerID, in.Mutual, now)
 			return err
 		}
@@ -530,15 +529,17 @@ func hasLevels(m map[family.Domain]family.Level) bool {
 }
 
 // checkMutual: the answer stays within the owner's request, and the viewer does not already share with the owner (a
-// second reverse link would not be independent of the first).
-func checkMutual(ctx context.Context, q *store.Queries, ask intent, answer map[family.Domain]family.Level, viewerID, ownerID uint64) error {
+// second reverse link would not be independent of the first). reverse=false checks only the answer (no reverse link
+// will be created, so an existing one is no conflict).
+func checkMutual(ctx context.Context, q *store.Queries, ask intent, answer map[family.Domain]family.Level, viewerID, ownerID uint64,
+	reverse bool) error {
 	requested := ask.mutualDomains()
 	for d, l := range answer {
 		if l > family.LevelOff && !slices.Contains(requested, d) {
 			return ErrMutualNotRequested
 		}
 	}
-	if !hasLevels(answer) {
+	if !reverse || !hasLevels(answer) {
 		return nil
 	}
 	n, err := q.CountOpenLinks(ctx, store.CountOpenLinksParams{OwnerID: viewerID, CompanionUserID: nid(ownerID)})

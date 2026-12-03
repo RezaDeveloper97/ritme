@@ -31,6 +31,8 @@ export interface CreateReminderInput {
   recurrenceTime?: string;
   startsOn?: string;
   endsOn?: string;
+  /** Create only: the stable key of a screen-managed reminder (stored as `meta.source`). */
+  source?: 'fertility.bbt';
 }
 
 export interface UpdateReminderInput extends Partial<CreateReminderInput> {
@@ -51,6 +53,7 @@ function toBody(input: Partial<CreateReminderInput> & { isActive?: boolean }) {
   if (input.startsOn !== undefined) body.starts_on = input.startsOn;
   if (input.endsOn !== undefined) body.ends_on = input.endsOn;
   if (input.isActive !== undefined) body.is_active = input.isActive;
+  if (input.source !== undefined) body.source = input.source;
   return body;
 }
 

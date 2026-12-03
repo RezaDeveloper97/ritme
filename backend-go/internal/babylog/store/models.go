@@ -2684,6 +2684,19 @@ type PregnancyWeekUserState struct {
 	UpdatedAt    sql.NullTime
 }
 
+type PregnancyWeekUserStateArchive struct {
+	ID             uint64
+	UserID         uint64
+	SourceID       uint64
+	EpisodeLmpDate civildate.NullDate
+	EpisodeDueDate civildate.NullDate
+	ArchivedAt     sql.NullTime
+	Week           uint8
+	DoneTaskKeys   db.NullRawJSON
+	CreatedAt      sql.NullTime
+	UpdatedAt      sql.NullTime
+}
+
 type PregnancyWeeklyContent struct {
 	ID                uint64
 	WeekNumber        int32
@@ -2704,6 +2717,36 @@ type PregnancyWeeklyContent struct {
 type PregnancyWeeklyLog struct {
 	ID                     uint64
 	UserID                 uint64
+	LogDate                civildate.Date
+	PregnancyWeek          int32
+	Weight                 sql.NullString
+	SwellingLocations      db.NullRawJSON
+	HasSwelling            sql.NullBool
+	HasShortnessOfBreath   sql.NullBool
+	HasBloodPressureDevice bool
+	SystolicPressure       sql.NullInt32
+	DiastolicPressure      sql.NullInt32
+	FastingBloodSugar      sql.NullString
+	PostMealBloodSugar     sql.NullString
+	OverallMood            sql.NullString
+	HasAnxiety             sql.NullBool
+	AnxietySeverity        sql.NullString
+	HasMoodSwings          sql.NullBool
+	MoodSwingsSeverity     sql.NullString
+	HasDepressionFeelings  sql.NullBool
+	DepressionSeverity     sql.NullString
+	Notes                  sql.NullString
+	CreatedAt              sql.NullTime
+	UpdatedAt              sql.NullTime
+}
+
+type PregnancyWeeklyLogsArchive struct {
+	ID                     uint64
+	UserID                 uint64
+	SourceID               uint64
+	EpisodeLmpDate         civildate.NullDate
+	EpisodeDueDate         civildate.NullDate
+	ArchivedAt             sql.NullTime
 	LogDate                civildate.Date
 	PregnancyWeek          int32
 	Weight                 sql.NullString
@@ -2846,6 +2889,13 @@ type SafetyScenarioRun struct {
 	Detail     db.NullRawJSON
 	DurationMs uint32
 	CreatedAt  sql.NullTime
+}
+
+type ScheduledPush struct {
+	ID      uint64
+	UserID  uint64
+	PushKey string
+	SentAt  time.Time
 }
 
 type Session struct {

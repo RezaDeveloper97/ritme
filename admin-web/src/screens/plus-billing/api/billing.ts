@@ -9,6 +9,12 @@ import { api, createResource, pagedSchema, translationsSchema } from '@/shared/a
 
 const userSchema = z.object({ id: z.number(), name: z.string().nullable(), mobile: z.string().nullable() });
 const planRefSchema = z.object({ id: z.number(), code: z.string(), title: translationsSchema }).nullable();
+/** What a credit-pack invoice bought (BE01-2); id/code/title null when the pack row was deleted. */
+const packRefSchema = z
+  .object({ id: z.number().nullable(), code: z.string().nullable(), title: translationsSchema, credits: z.number().nullable() })
+  .nullable()
+  .default(null);
+const invoiceKindSchema = z.string().default('plan');
 
 export const planSchema = z.object({
   id: z.number(),
@@ -141,6 +147,8 @@ export const paymentRowSchema = z.object({
   reference: z.string(),
   user: userSchema,
   plan: planRefSchema,
+  kind: invoiceKindSchema,
+  pack: packRefSchema,
   status: z.string(),
   effective_status: z.string(),
   total_rials: z.number(),
@@ -170,6 +178,8 @@ export const paymentSchema = z.object({
   reference: z.string(),
   user: userSchema,
   plan: planRefSchema,
+  kind: invoiceKindSchema,
+  pack: packRefSchema,
   duration_months: z.number(),
   status: z.string(),
   subtotal_rials: z.number(),
@@ -185,7 +195,6 @@ export const paymentSchema = z.object({
   subscriptions: z.array(
     z.object({ id: z.number(), status: z.string(), source: z.string(), starts_at: z.string().nullable(), ends_at: z.string().nullable() }),
   ),
-  refund: z.object({ refundable: z.boolean(), gateway_available: z.boolean(), amount_rials: z.number() }),
   actions: z.array(actionSchema),
 });
 export type Payment = z.infer<typeof paymentSchema>;

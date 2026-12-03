@@ -83,22 +83,18 @@ type Querier interface {
 	// Plans
 	AdminListPlusPlans(ctx context.Context, now time.Time) ([]AdminListPlusPlansRow, error)
 	AdminListPlusSubscriptions(ctx context.Context, arg AdminListPlusSubscriptionsParams) ([]AdminListPlusSubscriptionsRow, error)
-	AdminLockPlusInvoice(ctx context.Context, id uint64) (PlusInvoice, error)
 	AdminLockPlusSubscription(ctx context.Context, id uint64) (PlusSubscription, error)
-	AdminMarkPlusInvoiceRefunded(ctx context.Context, arg AdminMarkPlusInvoiceRefundedParams) (int64, error)
 	AdminNextAiCreditPackSortOrder(ctx context.Context) (int64, error)
 	AdminNextPlusPlanSortOrder(ctx context.Context) (int64, error)
 	AdminPlusDiscountCodeTaken(ctx context.Context, arg AdminPlusDiscountCodeTakenParams) (bool, error)
 	AdminPlusDiscountUses(ctx context.Context, arg AdminPlusDiscountUsesParams) (AdminPlusDiscountUsesRow, error)
 	AdminPlusGateways(ctx context.Context) ([]sql.NullString, error)
-	AdminPlusInvoiceReceipt(ctx context.Context, invoiceID uint64) (AdminPlusInvoiceReceiptRow, error)
 	AdminPlusInvoiceSubscriptions(ctx context.Context, invoiceID sql.NullInt64) ([]AdminPlusInvoiceSubscriptionsRow, error)
 	AdminPlusInvoiceSummary(ctx context.Context, arg AdminPlusInvoiceSummaryParams) (AdminPlusInvoiceSummaryRow, error)
 	AdminPlusPlanCodeTaken(ctx context.Context, arg AdminPlusPlanCodeTakenParams) (bool, error)
 	AdminPlusPlanOptions(ctx context.Context) ([]AdminPlusPlanOptionsRow, error)
 	AdminPlusPlanRefs(ctx context.Context, arg AdminPlusPlanRefsParams) (AdminPlusPlanRefsRow, error)
 	AdminPlusSubscriptionCounts(ctx context.Context, arg AdminPlusSubscriptionCountsParams) (AdminPlusSubscriptionCountsRow, error)
-	AdminRefundPlusSubscriptionsOfInvoice(ctx context.Context, arg AdminRefundPlusSubscriptionsOfInvoiceParams) (int64, error)
 	AdminSetPlusSubscriptionEnd(ctx context.Context, arg AdminSetPlusSubscriptionEndParams) error
 	// An extension pushes the user's queued periods (starting at or after the extended period's old end) back by the
 	// same number of days, so periods never overlap.
@@ -251,6 +247,10 @@ type Querier interface {
 	// Rows the nightly rebuild did not touch (users no longer in scope).
 	DeleteStaleAdminUserActivity(ctx context.Context, beforeDay civildate.Date) (int64, error)
 	DeleteUser(ctx context.Context, id uint64) (sql.Result, error)
+	// Admin block (BE10-3): her installed apps stop polling her notices (NativePoll answers unknown device).
+	DeleteUserNativeDevices(ctx context.Context, userID uint64) (int64, error)
+	// Admin block (BE10-3): her browsers stop receiving pushes (the pushers also skip blocked users).
+	DeleteUserPushSubscriptions(ctx context.Context, userID uint64) (int64, error)
 	FinishAdminBroadcast(ctx context.Context, arg FinishAdminBroadcastParams) error
 	FirstActiveLanguageID(ctx context.Context) (uint64, error)
 	FirstProfileID(ctx context.Context, userID uint64) (uint64, error)
@@ -409,6 +409,9 @@ type Querier interface {
 	LockAdminAuditChainHead(ctx context.Context) (AdminAuditChainHead, error)
 	// The job's read of its row: held for the chunk's transaction, so two workers never fan the same chunk out.
 	LockAdminBroadcast(ctx context.Context, id uint64) (AdminBroadcast, error)
+	// Account deletion: the `mobiles` broadcasts whose recipient list (audience_meta.user_ids) still names this user,
+	// locked for the delete's transaction (the fan-out job locks the same rows).
+	LockBroadcastsNamingUser(ctx context.Context, userID interface{}) ([]LockBroadcastsNamingUserRow, error)
 	MaxClinicalConfigVersion(ctx context.Context, configKey string) (int64, error)
 	MaxInfoSectionSortOrder(ctx context.Context, group string) (int64, error)
 	MaxLanguageSortOrder(ctx context.Context) (int64, error)
@@ -426,6 +429,7 @@ type Querier interface {
 	RevokeLearningInstructor(ctx context.Context, arg RevokeLearningInstructorParams) error
 	// The one-off genesis job: the hash of every row written before the chain started (ids up to genesis_last_id).
 	SetAdminAuditChainGenesis(ctx context.Context, arg SetAdminAuditChainGenesisParams) error
+	SetAdminBroadcastAudienceMeta(ctx context.Context, arg SetAdminBroadcastAudienceMetaParams) error
 	SetArticlePublished(ctx context.Context, arg SetArticlePublishedParams) error
 	// An editor save makes the row live again (active + approved): the tips page is the copy the panel shows.
 	SetCompanionTipRow(ctx context.Context, arg SetCompanionTipRowParams) error

@@ -108,7 +108,6 @@ func (v View) BookingJSON(bk store.TelemedBooking, p BookingParts, now time.Time
 		"price", PriceJSON(bk.PriceRials, bk.DiscountRials, bk.DiscountSource.String, bk.TotalRials),
 		"payment_status", bk.PaymentStatus,
 		"cancel_deadline", deadline,
-		"can_cancel", bk.Status == StatusHeld || Changeable(bk, now),
 		"can_reschedule", Changeable(bk, now),
 		"appointment_id", appt,
 		"consent", ConsentJSON(p.Scopes),

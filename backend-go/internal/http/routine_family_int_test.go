@@ -226,6 +226,10 @@ func newFamFlow(t *testing.T) *famFlow {
 	} {
 		e.MustOK(fiber.StatusOK, fiber.MethodPut, "/api/v1/onboarding/steps/"+s.step, s.body, owner.Token)
 	}
+	// A family invite needs Ritme Plus (plus.companion, BE09-6) like POST /companions.
+	_, err := e.DB.ExecContext(t.Context(), `INSERT INTO plus_subscriptions (user_id, status, source, starts_at, ends_at,
+		created_at, updated_at) VALUES (?, 'active', 'purchase', '2026-01-01 00:00:00', '2030-01-01 00:00:00', NOW(), NOW())`, owner.ID)
+	require.NoError(t, err)
 	return f
 }
 

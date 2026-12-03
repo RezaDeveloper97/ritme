@@ -32,9 +32,9 @@ import { CheckTick, HeaderButton, Icon, type IconName, ScreenHeader, SecondaryBu
 import {
   appointmentIcsEvent,
   daysUntil,
+  effectiveReminder,
   mapsHref,
   pregnancyWeekAt,
-  reminderMoment,
   splitScheduled,
   weekdayOf,
 } from '../model/detail';
@@ -131,7 +131,7 @@ function Detail({ appt }: { appt: Appointment }) {
       : null;
   const maps = mapsHref(appt);
   const topic = tf(`topics.${appt.topic}`);
-  const fires = when ? reminderMoment(when, appt.remindBefore) : null;
+  const fires = effectiveReminder(appt);
   const weekday = when ? weekdayOf(when.date) : null;
   // «در خصوص» is the appointment's own text: title, then the note (as in the artboard).
   const title = appt.title?.trim() ?? '';
@@ -223,13 +223,15 @@ function Detail({ appt }: { appt: Appointment }) {
                 <span className="rmd-row-meta">{td('reminder')}</span>
                 <span className="rmd-row-title">
                   {appt.isActive
-                    ? fires
-                      ? td('reminderAt', {
-                          before: tf(`remindOptions.${appt.remindBefore}`),
-                          date: formatDayMonth(fromApiDate(fires.date), locale),
-                          time: formatNumber(fires.time, locale),
-                        })
-                      : tf(`remindOptions.${appt.remindBefore}`)
+                    ? fires === 'none'
+                      ? td('reminderTooClose')
+                      : fires
+                        ? td('reminderAt', {
+                            before: tf(`remindOptions.${fires.before}`),
+                            date: formatDayMonth(fromApiDate(fires.at.date), locale),
+                            time: formatNumber(fires.at.time, locale),
+                          })
+                        : tf(`remindOptions.${appt.remindBefore}`)
                     : td('reminderOff')}
                 </span>
               </span>

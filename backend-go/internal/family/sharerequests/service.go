@@ -18,6 +18,7 @@ import (
 	"github.com/ritme/backend-go/internal/companion/store"
 	"github.com/ritme/backend-go/internal/enums"
 	"github.com/ritme/backend-go/internal/family"
+	"github.com/ritme/backend-go/internal/family/invites"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
 )
@@ -50,7 +51,12 @@ var (
 	ErrLinkPending = errors.New("share requests: an invite between the two is still open")
 	// ErrTeenParentOnly: approving would create a link owned by a teen-mode account (CB-TEEN-01).
 	ErrTeenParentOnly = errors.New("share requests: a teen may only share with a parent")
+	// ErrTooMany: approving would create a link past the owner's open-links cap (the invite cap, invites.MaxOpen).
+	ErrTooMany = errors.New("share requests: too many open links")
 )
+
+// MaxOpen caps the owner's open links an approval may create, the same cap as a family invite (invites.Create).
+const MaxOpen = invites.DefaultMaxOpen
 
 // Conn is the database the service writes through (a *sql.DB).
 type Conn interface {
@@ -62,6 +68,17 @@ type Conn interface {
 type Service struct {
 	conn  Conn
 	clock clock.Clock
+	// linkGate runs before an approval creates a new link (nil = none): the Ritme Plus paywall of a companion invite
+	// (BE09-6), so a share request is no way around it.
+	linkGate func() error
+}
+
+// WithLinkGate returns a copy of s whose approvals run gate before they create a link (an error refuses the approval
+// and is returned unchanged).
+func (s *Service) WithLinkGate(gate func() error) *Service {
+	cp := *s
+	cp.linkGate = gate
+	return &cp
 }
 
 // NewService returns a Service on conn.
@@ -109,12 +126,24 @@ type pair struct {
 	target, reverse *store.Companion
 }
 
+// role is the relation of the target link, or — when only the reverse link exists — the same relation seen from the
+// other side. Only a symmetric relation reads the same both ways (partner, other parent, friend); a carer link says
+// who cares for whom, so its reverse is no relation at all (BE09-5): RoleNone, and the pair counts as not linked.
 func (p pair) role() family.Role {
 	if p.target != nil {
 		return family.ParseRole(p.target.Role.String, p.target.Type)
 	}
 	if p.reverse != nil {
-		return family.ParseRole(p.reverse.Role.String, p.reverse.Type)
+		return reverseRole(family.ParseRole(p.reverse.Role.String, p.reverse.Type))
+	}
+	return family.RoleNone
+}
+
+// reverseRole maps a link's relation to the relation of a link in the other direction (RoleNone = none follows).
+func reverseRole(r family.Role) family.Role {
+	switch r {
+	case family.RolePartner, family.RoleOtherParent, family.RoleFriend:
+		return r
 	}
 	return family.RoleNone
 }
@@ -152,7 +181,7 @@ func loadPair(ctx context.Context, q *store.Queries, ownerID, requesterID uint64
 		return p, ErrNotFound
 	}
 	if p.role() == family.RoleNone || p.role() == family.RoleTeenParent {
-		return p, ErrNotFound // the teen card is outside the v6 matrix (F-17)
+		return p, ErrNotFound // the teen card is outside the v6 matrix (F-17); an asymmetric reverse link (BE09-5)
 	}
 	return p, nil
 }
@@ -310,8 +339,9 @@ func (s *Service) List(ctx context.Context, userID uint64, box Box) ([]Request, 
 }
 
 // Approve applies a request the caller received (only the data owner approves): the requested levels are merged into
-// the link owner → requester (never lowering a level), or such a link is created active with the pair's relation,
-// through family.Grants.Apply (activity diff and consent event). A request that is not hers, decided or expired is
+// the link owner → requester (never lowering a level), or such a link is created active with the pair's relation
+// (symmetric relations only, see pair.role) under the invite's open-links cap and the link gate, through
+// family.Grants.Apply (activity diff and consent event). A request that is not hers, decided or expired is
 // ErrNotFound and nothing changes.
 func (s *Service) Approve(ctx context.Context, ownerID, id uint64) (uint64, error) {
 	now := s.now()
@@ -349,6 +379,19 @@ func (s *Service) Approve(ctx context.Context, ownerID, id uint64) (uint64, erro
 			}
 			if err := ownerNotTeen(ctx, q, ownerID); err != nil {
 				return err // CB-TEEN-01: a teen owns only her parent link
+			}
+			// A new link is a new member: the invite's cap and paywall apply (invites.Create, POST /companions).
+			total, err := q.CountOpenCompanions(ctx, store.CountOpenCompanionsParams{OwnerID: ownerID})
+			if err != nil {
+				return fmt.Errorf("share requests: count: %w", err)
+			}
+			if total >= MaxOpen {
+				return ErrTooMany
+			}
+			if s.linkGate != nil {
+				if err := s.linkGate(); err != nil {
+					return err
+				}
 			}
 			created, err := q.CreateFamilyLink(ctx, store.CreateFamilyLinkParams{
 				OwnerID: ownerID, CompanionUserID: nid(r.FromUserID), Type: linkType, Status: "active",

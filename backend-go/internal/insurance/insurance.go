@@ -175,6 +175,8 @@ var (
 	ErrReadOnly     = errors.New("insurance: past policy is read-only")
 	ErrRenewed      = errors.New("insurance: only the newest policy can be renewed")
 	ErrBadPeriod    = errors.New("insurance: the period ends before it starts")
+	ErrNotCovered   = errors.New("insurance: no policy period contains the service date")
+	ErrOutsideClaim = errors.New("insurance: the service date is outside the claim's policy period")
 )
 
 // Controller messages, validation lines and attribute names are data: lang/<code>/insurance.json (English fallback).

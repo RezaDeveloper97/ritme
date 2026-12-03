@@ -76,7 +76,7 @@ export function appointmentIcsEvent(
     location: appt.location,
     start: appt.scheduledAt as string,
     durationMinutes: 60,
-    alarmMinutesBefore: appt.isActive ? REMIND_BEFORE_MINUTES[appt.remindBefore] : null,
+    alarmMinutesBefore: appt.isActive ? alarmMinutes(appt) : null,
   };
 }
 
@@ -90,4 +90,40 @@ export function reminderMoment(when: ScheduledParts, before: RemindBefore): Sche
     date: `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`,
     time: `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`,
   };
+}
+
+/** Minutes between two wall-clock moments (b − a). */
+function minutesBetween(a: ScheduledParts, b: ScheduledParts): number {
+  const at = (p: ScheduledParts) => {
+    const [y, mo, d] = p.date.split('-').map(Number);
+    const [h, mi] = p.time.split(':').map(Number);
+    return Date.UTC(y!, mo! - 1, d!, h!, mi!) / 60000;
+  };
+  return at(b) - at(a);
+}
+
+/**
+ * The reminder as it will really fire (BE10-7): the API's `remind_at` is the chosen lead, or a shorter one still ahead
+ * when the chosen moment had already passed at save. `none` = booked too close for any reminder; null = no time.
+ * Without `remind_at` (an older API) it is `scheduledAt − remindBefore`.
+ */
+export type EffectiveReminder = { before: RemindBefore; at: ScheduledParts } | 'none' | null;
+
+export function effectiveReminder(appt: Pick<Appointment, 'scheduledAt' | 'remindBefore' | 'remindAt'>): EffectiveReminder {
+  const when = splitScheduled(appt.scheduledAt);
+  if (!when) return null;
+  if (appt.remindAt === undefined) return { before: appt.remindBefore, at: reminderMoment(when, appt.remindBefore) };
+  if (appt.remindAt === null) return 'none';
+  const at = splitScheduled(appt.remindAt);
+  if (!at) return { before: appt.remindBefore, at: reminderMoment(when, appt.remindBefore) };
+  const lead = minutesBetween(at, when);
+  const before = (Object.keys(REMIND_BEFORE_MINUTES) as RemindBefore[]).find((k) => REMIND_BEFORE_MINUTES[k] === lead);
+  return { before: before ?? appt.remindBefore, at };
+}
+
+/** The calendar alarm follows the reminder that really fires; none when no reminder is ahead. */
+function alarmMinutes(appt: Appointment): number | null {
+  const r = effectiveReminder(appt);
+  if (r === 'none') return null;
+  return REMIND_BEFORE_MINUTES[r ? r.before : appt.remindBefore];
 }

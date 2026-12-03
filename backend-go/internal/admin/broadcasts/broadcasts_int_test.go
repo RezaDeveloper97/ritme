@@ -184,3 +184,41 @@ func TestBroadcasts_AllAndSegment_ChunkedExactlyOnce(t *testing.T) {
 	assert.Equal(t, 500, f.Status)
 	assert.Equal(t, 1, e.Int(`SELECT COUNT(*) FROM admin_broadcasts WHERE status = 'failed'`))
 }
+
+// Account deletion: ForgetUser takes the user's id out of every `mobiles` recipient list and touches nothing else.
+func TestForgetUser_RemovesHerIDFromRecipientLists(t *testing.T) {
+	e, _ := newEnv(t)
+	ins := func(audience, meta string) uint64 {
+		res, err := e.DB.Exec(`INSERT INTO admin_broadcasts (title, audience, audience_meta, status, cursor_user_id, created_at, updated_at)
+			VALUES ('{"fa":"t"}', ?, ?, 'sent', 101, NOW(), NOW())`, audience, meta)
+		require.NoError(t, err)
+		id, err := res.LastInsertId()
+		require.NoError(t, err)
+		return uint64(id) //nolint:gosec // G115: test ids
+	}
+	both := ins("mobiles", `{"user_ids":[100,101],"requested":3}`)
+	onlyHer := ins("mobiles", `{"user_ids":[101],"requested":1}`)
+	lookalike := ins("mobiles", `{"user_ids":[1010,10],"requested":2}`)
+	segment := ins("segment", `{"segment_id":1,"segment_name":"s","filters":{"plan":"plus"}}`)
+	all := ins("all", `{}`)
+	meta := func(id uint64) string {
+		var s string
+		require.NoError(t, e.DB.QueryRow(`SELECT JSON_COMPACT(audience_meta) FROM admin_broadcasts WHERE id = ?`, id).Scan(&s))
+		return s
+	}
+	before := map[uint64]string{lookalike: meta(lookalike), segment: meta(segment), all: meta(all)}
+
+	tx, err := e.DB.BeginTx(t.Context(), nil)
+	require.NoError(t, err)
+	require.NoError(t, broadcasts.ForgetUser(t.Context(), tx, 101))
+	require.NoError(t, tx.Commit())
+
+	assert.JSONEq(t, `{"user_ids":[100],"requested":3}`, meta(both))
+	assert.JSONEq(t, `{"user_ids":[],"requested":1}`, meta(onlyHer))
+	for id, m := range before {
+		assert.Equal(t, m, meta(id), "broadcast %d untouched", id)
+	}
+	assert.Equal(t, 5, e.Int(`SELECT COUNT(*) FROM admin_broadcasts WHERE cursor_user_id = 101`), "the cursor is a position, kept")
+	require.NoError(t, broadcasts.ForgetUser(t.Context(), e.DB, 101), "idempotent")
+	assert.JSONEq(t, `{"user_ids":[100],"requested":3}`, meta(both))
+}

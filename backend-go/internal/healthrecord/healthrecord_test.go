@@ -171,3 +171,22 @@ func TestVitalsSummary_DiabeticInTarget(t *testing.T) {
 	assert.EqualValues(t, 2, out.Fasting["in_target"])
 	assert.EqualValues(t, 67, out.Fasting["in_target_percent"])
 }
+
+// BE07-3: a pregnant user's BP average is classified with the pregnancy table, like each of its readings.
+func TestVitalsSummary_PregnantBPAverage(t *testing.T) {
+	from, to := d("2026-09-07"), d("2026-10-06")
+	rs := []vitals.Reading{
+		{Type: vitals.TypeBP, Date: d("2026-10-05"), Systolic: 136, Diastolic: 86, Pregnant: true},
+		{Type: vitals.TypeBP, Date: d("2026-10-04"), Systolic: 132, Diastolic: 84, Pregnant: true},
+	}
+	m, has := VitalsSummary(rs, from, to)
+	require.True(t, has)
+	b, err := json.Marshal(m)
+	require.NoError(t, err)
+	var out struct {
+		BP map[string]any `json:"blood_pressure"`
+	}
+	require.NoError(t, json.Unmarshal(b, &out))
+	assert.Equal(t, vitals.ClassNormal, out.BP["classification"])
+	assert.Equal(t, vitals.Tone(vitals.TypeBP, vitals.ClassNormal), out.BP["tone"])
+}

@@ -21,7 +21,6 @@ import (
 	"github.com/ritme/backend-go/internal/pregnancy"
 	"github.com/ritme/backend-go/internal/pregnancy/calc"
 	pregstore "github.com/ritme/backend-go/internal/pregnancy/store"
-	v2 "github.com/ritme/backend-go/internal/pregnancy/v2"
 	"github.com/ritme/backend-go/internal/pregnancy/v2/daylog"
 )
 
@@ -65,7 +64,11 @@ func pregnancyStatus(db *sql.DB) func(ctx context.Context, userID uint64, today 
 		}
 		if p != nil && p.PregnancyMode {
 			out := map[string]any{"status": "pregnant"}
-			if d, ok := v2.Resolve(p, today); ok {
+			d, ok, err := pregnancy.ResolveDating(ctx, pq, p, today) // days_to_due_date as /pregnancy/status (BE05-6)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
 				out["week"] = d.CurrentWeek()
 				out["gestational_age"] = fmt.Sprintf("%dw%dd", d.Weeks, d.Days)
 				out["trimester"] = d.Trimester()

@@ -133,6 +133,8 @@ type Querier interface {
 	AcctExportPregnancyDailyExtras(ctx context.Context, uid int64) ([]PregnancyDailyExtra, error)
 	AcctExportPregnancyKickSessions(ctx context.Context, uid int64) ([]PregnancyKickSession, error)
 	AcctExportPregnancyWeekUserState(ctx context.Context, uid int64) ([]PregnancyWeekUserState, error)
+	AcctExportPregnancyWeekUserStateArchive(ctx context.Context, uid int64) ([]PregnancyWeekUserStateArchive, error)
+	AcctExportPregnancyWeeklyLogsArchive(ctx context.Context, uid int64) ([]PregnancyWeeklyLogsArchive, error)
 	AcctExportRecordDocumentFiles(ctx context.Context, uid int64) ([]RecordDocumentFile, error)
 	AcctExportRecordDocumentLinks(ctx context.Context, uid int64) ([]RecordDocumentLink, error)
 	AcctExportRecordDocuments(ctx context.Context, uid int64) ([]RecordDocument, error)

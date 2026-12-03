@@ -8,6 +8,7 @@ import { useModuleEnabled } from '@/entities/app-module';
 import {
   BodySkeleton,
   CONSENT_SCOPES,
+  DOCTOR_VISITS_AVAILABLE,
   LoadError,
   SlotPicker,
   startsAtParam,
@@ -20,7 +21,7 @@ import {
   type ConsentScope,
   type PickedSlot,
 } from '@/entities/doctor';
-import { useCancelBooking, useRescheduleBooking, useUpdateConsent } from '@/features/book-visit';
+import { useRescheduleBooking, useUpdateConsent } from '@/features/book-visit';
 import { getApiErrorStatus } from '@/shared/api';
 import { type Locale, useRouter } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
@@ -31,8 +32,9 @@ import '@/shared/ui/styles/dr.css';
 
 /**
  * `/services/bookings/[id]` — booked (nbl_/nbd_v17_Booked) and the booking's detail: confirmation hero, next steps
- * (reminders, chat), the video-link note, per-scope sharing toggles (self visits), free reschedule / cancel until
- * 2 h before (the API answers `cancel_window_closed` after that).
+ * (reminders, chat), the video-link note, per-scope sharing toggles (self visits) and reschedule until 2 h before
+ * (the API answers `cancel_window_closed` after that). There are no cancellations. Chat, the video note and
+ * reschedule are hidden while online visits are off (`DOCTOR_VISITS_AVAILABLE`).
  */
 export function DoctorBookedPage({ bookingId }: { bookingId: number }) {
   const t = useTranslations('doctors');
@@ -93,16 +95,18 @@ export function DoctorBookedPage({ bookingId }: { bookingId: number }) {
             {remindersOn ? (
               <ListRow icon="calendar" iconTone="brand" title={t('booked.reminders')} onClick={() => router.push('/reminders')} pilot={pilot('doctor-booked.reminders')} />
             ) : null}
-            <ListRow icon="chat" iconTone="warm" title={t('booked.chat')} onClick={() => router.push(`/services/bookings/${b.id}/chat`)} pilot={pilot('doctor-booked.chat')} />
+            {DOCTOR_VISITS_AVAILABLE ? (
+              <ListRow icon="chat" iconTone="warm" title={t('booked.chat')} onClick={() => router.push(`/services/bookings/${b.id}/chat`)} />
+            ) : null}
           </ListGroup>
-          {active && b.mode === 'video' ? (
+          {DOCTOR_VISITS_AVAILABLE && active && b.mode === 'video' ? (
             <Card className="dr-note-card">
               <span className="dr-share-icon nb-tone-data"><Icon name="video" size={20} /></span>
               <p>{t('booked.videoNote')}</p>
             </Card>
           ) : null}
           {active && b.for_whom === 'self' ? <ConsentCard booking={b} /> : null}
-          {active ? <Manage booking={b} /> : null}
+          {DOCTOR_VISITS_AVAILABLE && active ? <Manage booking={b} /> : null}
         </>
       ) : (
         <InfoNote>{t(`booked.${b.status === 'held' ? 'heldNote' : 'closedNote'}`)}</InfoNote>
@@ -136,31 +140,19 @@ function ConsentCard({ booking }: { booking: Booking }) {
 
 function Manage({ booking }: { booking: Booking }) {
   const t = useTranslations('doctors');
-  const router = useRouter();
   const errorText = useTelemedError();
-  const cancel = useCancelBooking(booking.id);
   const reschedule = useRescheduleBooking(booking.id);
-  const [panel, setPanel] = useState<'none' | 'cancel' | 'move'>('none');
+  const [panel, setPanel] = useState<'none' | 'move'>('none');
   const [slot, setSlot] = useState<PickedSlot | null>(null);
-  const err = cancel.error ?? reschedule.error;
+  const err = reschedule.error;
 
   return (
     <Card as="section" className="dr-form" aria-label={t('manage.title')}>
       <h2 className="dr-h2">{t('manage.title')}</h2>
       {panel === 'none' ? (
         <div className="dr-actions">
-          {booking.can_reschedule ? <SecondaryButton icon="calendar" onClick={() => setPanel('move')} {...pilot('doctor-booked.reschedule')}>{t('manage.reschedule')}</SecondaryButton> : null}
-          {booking.can_cancel ? <SecondaryButton icon="x" onClick={() => setPanel('cancel')}>{t('manage.cancel')}</SecondaryButton> : null}
-          {!booking.can_cancel && !booking.can_reschedule ? <p className="dr-fine">{t('errors.cancel_window_closed')}</p> : null}
-        </div>
-      ) : null}
-      {panel === 'cancel' ? (
-        <div className="dr-actions">
-          <p className="dr-fine">{t('manage.cancelConfirm')}</p>
-          <PrimaryButton loading={cancel.isPending} onClick={() => cancel.mutate(undefined, { onSuccess: () => router.replace('/services/bookings') })}>
-            {t('manage.cancelYes')}
-          </PrimaryButton>
-          <SecondaryButton onClick={() => setPanel('none')}>{t('manage.keep')}</SecondaryButton>
+          {booking.can_reschedule ? <SecondaryButton icon="calendar" onClick={() => setPanel('move')}>{t('manage.reschedule')}</SecondaryButton> : null}
+          {!booking.can_reschedule ? <p className="dr-fine">{t('errors.cancel_window_closed')}</p> : null}
         </div>
       ) : null}
       {panel === 'move' ? (
@@ -168,7 +160,6 @@ function Manage({ booking }: { booking: Booking }) {
           <SlotPicker doctorId={booking.doctor.id} mode={booking.mode} value={slot} onChange={setSlot} />
           <PrimaryButton
             disabled={!slot}
-            {...pilot('doctor-booked.move-confirm')}
             loading={reschedule.isPending}
             onClick={() => slot && reschedule.mutate(startsAtParam(slot.date, slot.time), { onSuccess: () => { setPanel('none'); setSlot(null); } })}
           >

@@ -7,7 +7,7 @@ import { useCurrentAdmin } from '@/features/auth';
 import { formatNumber, rialsToToman } from '@/shared/lib';
 import { Badge, type BadgeTone } from '@/shared/ui';
 
-/** Money writes (prices, codes, settings, refunds, extensions) are super-admin only (admin-api.md §15). */
+/** Money writes (prices, codes, settings, extensions) are super-admin only (admin-api.md §15). */
 export function useCanManage(): boolean {
   return useCurrentAdmin()?.role === 'super';
 }

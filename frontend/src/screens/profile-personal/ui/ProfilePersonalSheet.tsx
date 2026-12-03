@@ -20,6 +20,8 @@ import '@/shared/ui/styles/btn.css';
 import '@/shared/ui/styles/prof.css';
 
 const localizeNum = formatNumber;
+const SEED_WEIGHT = 60;
+const SEED_HEIGHT = 165;
 
 
 // Section title styled like ProfilePage's Group headers (13px, muted, bold).
@@ -46,16 +48,17 @@ function PersonalForm({ profile }: { profile: UserProfile }) {
   const nowParts = todayParts(loc);
   const birthYears = birthYearRange(loc);
 
+  const seedBirth: DateParts = { year: nowParts.year - 25, month: 1, day: 1 };
   const [name, setName] = useState(profile.name ?? '');
   const [birth, setBirth] = useState<DateParts>(() =>
     // Birthday crosses the API as Gregorian ISO; edit it in the calendar the
     // user's locale reads — Jalali for fa, Gregorian for en (§7).
     health?.birthday
       ? toParts(fromApiDate(health.birthday), loc)
-      : { year: nowParts.year - 25, month: 1, day: 1 },
+      : seedBirth,
   );
-  const [weight, setWeight] = useState(health?.weight ?? 60);
-  const [height, setHeight] = useState(health?.height ?? 165);
+  const [weight, setWeight] = useState(health?.weight ?? SEED_WEIGHT);
+  const [height, setHeight] = useState(health?.height ?? SEED_HEIGHT);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const handleSave = () => {
@@ -70,11 +73,15 @@ function PersonalForm({ profile }: { profile: UserProfile }) {
       return;
     }
 
-    const payload: UpdateProfileInput = {
-      birthday,
-      weight: Math.round(weight),
-      height: Math.round(height),
-    };
+    // Send a value only when the profile already had it or the user moved the
+    // control off its placeholder seed; otherwise a name-only save would store
+    // made-up data (RulerPicker fires onChange on mount, so compare to the seed).
+    const payload: UpdateProfileInput = {};
+    if (health?.birthday || birth.year !== seedBirth.year || birth.month !== seedBirth.month || birth.day !== seedBirth.day) {
+      payload.birthday = birthday;
+    }
+    if (health?.weight != null || Math.round(weight) !== SEED_WEIGHT) payload.weight = Math.round(weight);
+    if (health?.height != null || Math.round(height) !== SEED_HEIGHT) payload.height = Math.round(height);
     const trimmed = name.trim();
     if (trimmed.length > 0) payload.name = trimmed;
 

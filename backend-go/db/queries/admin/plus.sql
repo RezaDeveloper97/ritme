@@ -164,11 +164,6 @@ WHERE user_id = sqlc.arg(user_id)
   AND status IN ('active', 'canceled')
   AND starts_at >= sqlc.arg(old_end);
 
--- name: AdminRefundPlusSubscriptionsOfInvoice :execrows
-UPDATE plus_subscriptions
-SET status = 'refunded', auto_renew = 0, updated_at = sqlc.arg(now)
-WHERE invoice_id = sqlc.arg(invoice_id) AND status IN ('active', 'canceled');
-
 -- ---------------------------------------------------------------------------
 -- Payment log (invoices + receipts). The receipt's card_pan is never selected.
 
@@ -194,13 +189,16 @@ WHERE i.status LIKE sqlc.arg(status)
   AND (IFNULL(i.reference, '') LIKE sqlc.arg(q) OR IFNULL(r.ref_id, '') LIKE sqlc.arg(q_ref) OR IFNULL(u.mobile, '') LIKE sqlc.arg(q_mobile));
 
 -- name: AdminListPlusInvoices :many
-SELECT i.id, i.reference, i.user_id, i.plan_id, i.duration_months, i.status, i.subtotal_rials, i.discount_rials,
+SELECT i.id, i.reference, i.user_id, i.plan_id, i.kind, i.credit_pack_id, i.credits, i.duration_months, i.status,
+       i.subtotal_rials, i.discount_rials,
        i.vat_rate_bps, i.vat_rials, i.total_rials, i.discount_code, i.gateway, i.expires_at, i.paid_at, i.created_at,
        u.name AS user_name, u.mobile AS user_mobile, p.code AS plan_code, p.title AS plan_title,
+       cp.code AS pack_code, cp.title AS pack_title,
        r.ref_id AS receipt_ref_id, r.amount_rials AS receipt_amount_rials, r.paid_at AS receipt_paid_at
 FROM plus_invoices i
 JOIN users u ON u.id = i.user_id
 LEFT JOIN plus_plans p ON p.id = i.plan_id
+LEFT JOIN ai_credit_packs cp ON cp.id = i.credit_pack_id
 LEFT JOIN plus_receipts r ON r.invoice_id = i.id
 WHERE i.status LIKE sqlc.arg(status)
   AND IFNULL(i.gateway, '') LIKE sqlc.arg(gateway)
@@ -210,26 +208,20 @@ ORDER BY i.id DESC
 LIMIT ? OFFSET ?;
 
 -- name: AdminGetPlusInvoice :one
-SELECT i.id, i.reference, i.user_id, i.plan_id, i.duration_months, i.status, i.currency, i.subtotal_rials,
+SELECT i.id, i.reference, i.user_id, i.plan_id, i.kind, i.credit_pack_id, i.credits, i.duration_months, i.status,
+       i.currency, i.subtotal_rials,
        i.discount_rials, i.vat_rate_bps, i.vat_rials, i.total_rials, i.discount_code, i.gateway, i.authority,
        i.expires_at, i.paid_at, i.created_at, i.updated_at,
        u.name AS user_name, u.mobile AS user_mobile, p.code AS plan_code, p.title AS plan_title,
+       cp.code AS pack_code, cp.title AS pack_title,
        r.ref_id AS receipt_ref_id, r.gateway AS receipt_gateway, r.amount_rials AS receipt_amount_rials,
        r.paid_at AS receipt_paid_at
 FROM plus_invoices i
 JOIN users u ON u.id = i.user_id
 LEFT JOIN plus_plans p ON p.id = i.plan_id
+LEFT JOIN ai_credit_packs cp ON cp.id = i.credit_pack_id
 LEFT JOIN plus_receipts r ON r.invoice_id = i.id
 WHERE i.id = ?;
-
--- name: AdminLockPlusInvoice :one
-SELECT * FROM plus_invoices WHERE id = ? FOR UPDATE;
-
--- name: AdminPlusInvoiceReceipt :one
-SELECT id, gateway, ref_id, amount_rials, paid_at FROM plus_receipts WHERE invoice_id = ?;
-
--- name: AdminMarkPlusInvoiceRefunded :execrows
-UPDATE plus_invoices SET status = 'refunded', updated_at = sqlc.arg(now) WHERE id = sqlc.arg(id) AND status = 'paid';
 
 -- name: AdminPlusInvoiceSubscriptions :many
 SELECT id, status, source, starts_at, ends_at FROM plus_subscriptions WHERE invoice_id = ? ORDER BY id;

@@ -76,15 +76,6 @@ export function useVerifyBooking() {
   });
 }
 
-/** POST /telemed/bookings/{id}/cancel — free until 2 h before, with a refund. */
-export function useCancelBooking(id: number) {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: async () => bookingOneSchema.parse((await apiClient.post<ApiEnvelope<unknown>>(`/telemed/bookings/${id}/cancel`, {})).data.data),
-    onSuccess: () => void invalidate(),
-  });
-}
-
 /** POST /telemed/bookings/{id}/reschedule `{starts_at}`. */
 export function useRescheduleBooking(id: number) {
   const invalidate = useInvalidate();

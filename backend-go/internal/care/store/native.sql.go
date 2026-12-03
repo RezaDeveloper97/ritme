@@ -51,9 +51,12 @@ func (q *Queries) DeleteOldestNativeDevice(ctx context.Context, userID uint64) e
 }
 
 const getNativeDeviceByToken = `-- name: GetNativeDeviceByToken :one
-SELECT id, user_id, token_hash, locale, cursor_id, last_polled_at, created_at, updated_at FROM ` + "`" + `native_devices` + "`" + ` WHERE token_hash = ?
+SELECT nd.id, nd.user_id, nd.token_hash, nd.locale, nd.cursor_id, nd.last_polled_at, nd.created_at, nd.updated_at FROM ` + "`" + `native_devices` + "`" + ` nd
+JOIN ` + "`" + `users` + "`" + ` u ON u.id = nd.user_id AND u.blocked_at IS NULL
+WHERE nd.token_hash = ?
 `
 
+// A blocked user's device answers like an unknown one (BE10-3).
 func (q *Queries) GetNativeDeviceByToken(ctx context.Context, tokenHash string) (NativeDevice, error) {
 	row := q.db.QueryRowContext(ctx, getNativeDeviceByToken, tokenHash)
 	var i NativeDevice

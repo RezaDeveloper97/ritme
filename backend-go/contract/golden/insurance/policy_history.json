@@ -179,7 +179,9 @@
             "deductible": 300000,
             "payable": 700000,
             "user_share": 300000,
-            "capped": false
+            "capped": false,
+            "waiting": false,
+            "waiting_ends_on": null
           },
           "events": [
             {

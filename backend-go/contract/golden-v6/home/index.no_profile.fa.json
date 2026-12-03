@@ -181,10 +181,10 @@
         "order": 70,
         "action": null,
         "data": {
-          "id": 2,
-          "title": "c",
-          "description": null,
-          "category": null,
+          "id": 25,
+          "title": "\u0628\u0627 \u062e\u0648\u062f\u062a \u0645\u0647\u0631\u0628\u0627\u0646 \u0628\u0627\u0634",
+          "description": "\u0631\u0648\u0632\u0647\u0627\u06cc \u067e\u06cc\u0634 \u0627\u0632 \u0642\u0627\u0639\u062f\u06af\u06cc \u0646\u0648\u0633\u0627\u0646 \u062e\u0644\u0642 \u0637\u0628\u06cc\u0639\u06cc \u0627\u0633\u062a\u061b \u0627\u0645\u0631\u0648\u0632 \u06cc\u06a9 \u06a9\u0627\u0631 \u0622\u0631\u0627\u0645\u200c\u0628\u062e\u0634 \u0628\u0631\u0627\u06cc \u062e\u0648\u062f\u062a \u0628\u06a9\u0646",
+          "category": "mindfulness",
           "cycle_day": null,
           "cycle_day_from": null,
           "cycle_day_to": null,
@@ -291,33 +291,13 @@
         "data": {
           "items": [
             {
-              "id": 1,
-              "slug": "art-1",
-              "title": "a",
-              "excerpt": null,
-              "read_time_minutes": null,
+              "id": 6,
+              "slug": "cycle-nutrition-basics",
+              "title": "\u062a\u063a\u0630\u06cc\u0647 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u0686\u0631\u062e\u0647 \u0642\u0627\u0639\u062f\u06af\u06cc",
+              "excerpt": "\u062f\u0631 \u0647\u0631 \u0641\u0627\u0632 \u0686\u0647 \u0628\u062e\u0648\u0631\u06cc\u0645 \u062a\u0627 \u062d\u0627\u0644 \u0628\u0647\u062a\u0631\u06cc \u062f\u0627\u0634\u062a\u0647 \u0628\u0627\u0634\u06cc\u0645",
+              "read_time_minutes": 6,
               "image_url": null,
-              "category": null,
-              "cycle_phases": []
-            },
-            {
-              "id": 2,
-              "slug": "art-2",
-              "title": "a",
-              "excerpt": null,
-              "read_time_minutes": null,
-              "image_url": null,
-              "category": null,
-              "cycle_phases": []
-            },
-            {
-              "id": 3,
-              "slug": "art-3",
-              "title": "a",
-              "excerpt": null,
-              "read_time_minutes": null,
-              "image_url": null,
-              "category": null,
+              "category": "nutrition",
               "cycle_phases": []
             }
           ]

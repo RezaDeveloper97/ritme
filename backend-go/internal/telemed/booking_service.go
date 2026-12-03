@@ -550,9 +550,10 @@ func (b *Bookings) queueRefund(ctx context.Context, q *store.Queries, id uint64,
 }
 
 // settleRefund refunds a refund_pending booking through the gateway once (MarkRefunded only moves refund_pending).
-// A provider that cannot refund through the adapter (Zarinpal) or fails leaves it refund_pending for the admins
-// (GET /api/admin/v1/telemed/bookings/refunds, then POST …/bookings/:id/refunded = BookingsAdmin.MarkRefunded) and
-// logs an error with the booking and reference.
+// A provider that cannot refund through the adapter (Zarinpal) or fails leaves it refund_pending and logs an error
+// with the booking and reference. Only Verify's late-payment path reaches this now: the user cancel and the admin
+// refund queue were removed (no cancellations, no refunds — user decision 2026-12-03), and Verify itself is closed
+// while VisitsAvailable is off; decide this path again before visits reopen.
 func (b *Bookings) settleRefund(ctx context.Context, bk store.TelemedBooking) {
 	gw := "none"
 	if b.opts.Gateway != nil {
@@ -575,55 +576,13 @@ func (b *Bookings) settleRefund(ctx context.Context, bk store.TelemedBooking) {
 	}
 }
 
-// CancelDeadline is the last moment a confirmed booking can be cancelled or moved for free.
+// CancelDeadline is the last moment a confirmed booking can be moved (there is no user cancel: Ritme has no
+// cancellations and no refunds, user decision 2026-12-03).
 func CancelDeadline(bk store.TelemedBooking) time.Time { return wall(bk.StartsAt).Add(-CancelWindow) }
 
-// Changeable reports whether a confirmed booking may still be cancelled or moved at now.
+// Changeable reports whether a confirmed booking may still be moved at now.
 func Changeable(bk store.TelemedBooking, now time.Time) bool {
 	return bk.Status == StatusConfirmed && now.Before(CancelDeadline(bk))
-}
-
-// Cancel cancels the user's booking: a hold is released; a confirmed booking until CancelWindow before the visit
-// (ErrCancelWindowClosed after), with a full refund, its care appointment cancelled and every consent revoked.
-func (b *Bookings) Cancel(ctx context.Context, userID, id uint64) (store.TelemedBooking, error) {
-	now := b.now(ctx)
-	var refund *store.TelemedBooking
-	err := b.inTx(ctx, func(tx *sql.Tx, q *store.Queries) error {
-		bk, err := b.locked(ctx, q, userID, id)
-		if err != nil {
-			return err
-		}
-		switch {
-		case bk.Status == StatusHeld:
-		case bk.Status != StatusConfirmed:
-			return ErrBookingClosed
-		case !Changeable(bk, now):
-			return ErrCancelWindowClosed
-		}
-		if err := q.CloseBooking(ctx, store.CloseBookingParams{Status: StatusCancelled, CancelledAt: nt(now), Now: nt(now), ID: bk.ID}); err != nil {
-			return fmt.Errorf("telemed: cancel booking: %w", err)
-		}
-		if err := q.RevokeAllConsents(ctx, store.RevokeAllConsentsParams{Now: nt(now), BookingID: bk.ID}); err != nil {
-			return fmt.Errorf("telemed: revoke consents: %w", err)
-		}
-		if bk.AppointmentID.Valid {
-			if err := care.CancelVisit(ctx, carestore.New(tx), userID, uint64(bk.AppointmentID.Int64), now); err != nil { //nolint:gosec // G115: positive id
-				return err
-			}
-		}
-		if bk.PaymentStatus == PaymentPaid {
-			refund = &bk
-			return b.queueRefund(ctx, q, bk.ID, now)
-		}
-		return nil
-	})
-	if err != nil {
-		return store.TelemedBooking{}, err
-	}
-	if refund != nil {
-		b.settleRefund(ctx, *refund)
-	}
-	return b.q.GetBooking(ctx, id)
 }
 
 // Reschedule moves the user's confirmed booking to another free slot of the same doctor and mode, until CancelWindow

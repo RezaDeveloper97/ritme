@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { useCan } from '@/features/auth';
+import { isApiError } from '@/shared/api';
 import { formatNumber } from '@/shared/lib';
 import { Badge, Button, Panel, TextInput, toast, useNotifyError, confirm } from '@/shared/ui';
 
@@ -18,6 +19,8 @@ import {
   type Stat,
 } from '../api/rules';
 import { toConflictView } from '../lib/conflicts';
+import { reasonKey } from '../lib/simulator';
+import { GrantPrompt } from './SimulatorPanel';
 
 /** Medical approval (Admin_MessageEditor «تأیید»): submit, approve / reject (clinical capability), publish. */
 export function ApprovalPanel({ rule, canToggle = true }: { rule: Rule; canToggle?: boolean }) {
@@ -65,16 +68,23 @@ export function ApprovalPanel({ rule, canToggle = true }: { rule: Rule; canToggl
   );
 }
 
-/** Preview for a user id (the real engine: conditions, window, audience, caps) — fact values are never shown. */
+/**
+ * Preview for a user id (the live v6 selection of the rule's slot: kinds, conditions, invariants, caps over her real
+ * history) — fact values are never shown. A real user needs a live health-access grant, like the simulator: on
+ * `health_access_required` the same reason + ticket prompt is shown.
+ */
 export function PreviewPanel({ payload, ruleId }: { payload: () => unknown; ruleId?: number }) {
   const t = useTranslations('messageRules');
+  const ts = useTranslations('messageSim');
   const notifyError = useNotifyError();
   const preview = usePreview();
   const [userId, setUserId] = useState('');
   const [facts, setFacts] = useState('');
+  const [needGrantFor, setNeedGrantFor] = useState<number | null>(null);
   const result: Preview | undefined = preview.data;
 
   const run = () => {
+    setNeedGrantFor(null);
     let parsed: Record<string, unknown> | undefined;
     if (facts.trim()) {
       try {
@@ -84,9 +94,15 @@ export function PreviewPanel({ payload, ruleId }: { payload: () => unknown; rule
         return;
       }
     }
+    const uid = userId.trim() ? Number(userId) : undefined;
     preview.mutate(
-      { rule: payload(), rule_id: ruleId, user_id: userId.trim() ? Number(userId) : undefined, facts: parsed },
-      { onError: notifyError },
+      { rule: payload(), rule_id: ruleId, user_id: uid, facts: parsed },
+      {
+        onError: (e) => {
+          if (isApiError(e) && e.code === 'health_access_required' && uid) setNeedGrantFor(uid);
+          else notifyError(e);
+        },
+      },
     );
   };
 
@@ -100,7 +116,8 @@ export function PreviewPanel({ payload, ruleId }: { payload: () => unknown; rule
             {t('previewRun')}
           </Button>
         </div>
-        {result ? (
+        {needGrantFor !== null ? <GrantPrompt userId={needGrantFor} /> : null}
+        {result && needGrantFor === null ? (
           <div className="flex flex-col gap-2 rounded-lg border border-line p-3" aria-live="polite">
             <Badge tone={result.eligible ? 'green' : 'amber'}>{result.eligible ? t('eligible') : t('notEligible')}</Badge>
             {result.eligible ? (
@@ -112,7 +129,7 @@ export function PreviewPanel({ payload, ruleId }: { payload: () => unknown; rule
             ) : (
               <ul className="m-0 list-disc ps-5 text-[13px] text-ink-3">
                 {result.reasons.map((r) => (
-                  <li key={r}>{t(`reasons.${r}` as 'reasons.conditions')}</li>
+                  <li key={r}>{ts(`reasons.${reasonKey(r)}` as 'reasons.unknown')}</li>
                 ))}
               </ul>
             )}

@@ -7642,6 +7642,211 @@ CREATE TABLE IF NOT EXISTS `user_profiles_dedupe_backup` (
   PRIMARY KEY (`id`),
   KEY `user_profiles_dedupe_backup_user_id_index` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Go-side twins of the migrations after the last recording (M13, 2026-12-03), so the Go contract server and the
+-- tests that load this dump see the goose schema: new tables empty (IF NOT EXISTS keeps a goose DB's own seed
+-- rows), new columns / keys / foreign keys added after the data so the positional INSERTs keep their arity.
+-- goose 00139 (Go only)
+CREATE TABLE IF NOT EXISTS `admin_broadcasts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `title` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`title`)),
+  `body` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`body`)),
+  `action_url` varchar(255) DEFAULT NULL,
+  `audience` varchar(16) NOT NULL,
+  `audience_meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`audience_meta`)),
+  `status` varchar(16) NOT NULL DEFAULT 'queued',
+  `cursor_user_id` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `recipients` int(10) unsigned NOT NULL DEFAULT 0,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `started_at` datetime DEFAULT NULL,
+  `finished_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00094 / Laravel 2026_10_16_000094 (no rows = every module on)
+CREATE TABLE IF NOT EXISTS `app_modules` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `key` varchar(64) NOT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `app_modules_key_unique` (`key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00142 / Laravel 2026_11_30_000142
+CREATE TABLE IF NOT EXISTS `native_devices` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `locale` varchar(5) NOT NULL DEFAULT 'fa',
+  `cursor_id` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `last_polled_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `native_devices_token_hash_unique` (`token_hash`),
+  KEY `native_devices_user_id_foreign` (`user_id`),
+  CONSTRAINT `native_devices_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00005 (Go only; no seed rows here)
+CREATE TABLE IF NOT EXISTS `pregnancy_care_items` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `key` varchar(64) NOT NULL,
+  `title` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`title`)),
+  `prep` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`prep`)),
+  `kind` varchar(10) NOT NULL,
+  `week_from` tinyint(3) unsigned NOT NULL,
+  `week_to` tinyint(3) unsigned NOT NULL,
+  `remind_before` smallint(5) unsigned NOT NULL DEFAULT 1,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `pregnancy_care_items_key_unique` (`key`),
+  KEY `pregnancy_care_items_is_active_sort_order_index` (`is_active`,`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00005 (Go only; no seed rows here)
+CREATE TABLE IF NOT EXISTS `pregnancy_week_details` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `week_number` tinyint(3) unsigned NOT NULL,
+  `size_label` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`size_label`)),
+  `illustration_key` varchar(40) DEFAULT NULL,
+  `length_cm` varchar(20) DEFAULT NULL,
+  `weight_g` varchar(20) DEFAULT NULL,
+  `heart_rate` varchar(20) DEFAULT NULL,
+  `headline` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`headline`)),
+  `highlights` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`highlights`)),
+  `body_symptoms` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`body_symptoms`)),
+  `body_text` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`body_text`)),
+  `tasks` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`tasks`)),
+  `warning` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`warning`)),
+  `reviewer_name` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`reviewer_name`)),
+  `reviewed_at` date DEFAULT NULL,
+  `sources` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`sources`)),
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `pregnancy_week_details_week_number_unique` (`week_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00144 / Laravel 2026_12_03_000144
+CREATE TABLE IF NOT EXISTS `pregnancy_week_user_state_archive` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `source_id` bigint(20) unsigned NOT NULL,
+  `episode_lmp_date` date DEFAULT NULL,
+  `episode_due_date` date DEFAULT NULL,
+  `archived_at` timestamp NULL DEFAULT NULL,
+  `week` tinyint(3) unsigned NOT NULL,
+  `done_task_keys` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`done_task_keys`)),
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `pregnancy_week_user_state_archive_user_id_archived_at_index` (`user_id`,`archived_at`),
+  CONSTRAINT `pregnancy_week_user_state_archive_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00144 / Laravel 2026_12_03_000144
+CREATE TABLE IF NOT EXISTS `pregnancy_weekly_logs_archive` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `source_id` bigint(20) unsigned NOT NULL,
+  `episode_lmp_date` date DEFAULT NULL,
+  `episode_due_date` date DEFAULT NULL,
+  `archived_at` timestamp NULL DEFAULT NULL,
+  `log_date` date NOT NULL,
+  `pregnancy_week` int(11) NOT NULL,
+  `weight` decimal(5,2) DEFAULT NULL,
+  `swelling_locations` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`swelling_locations`)),
+  `has_swelling` tinyint(1) DEFAULT NULL,
+  `has_shortness_of_breath` tinyint(1) DEFAULT NULL,
+  `has_blood_pressure_device` tinyint(1) NOT NULL DEFAULT 0,
+  `systolic_pressure` int(11) DEFAULT NULL,
+  `diastolic_pressure` int(11) DEFAULT NULL,
+  `fasting_blood_sugar` decimal(5,2) DEFAULT NULL,
+  `post_meal_blood_sugar` decimal(5,2) DEFAULT NULL,
+  `overall_mood` varchar(255) DEFAULT NULL,
+  `has_anxiety` tinyint(1) DEFAULT NULL,
+  `anxiety_severity` varchar(255) DEFAULT NULL,
+  `has_mood_swings` tinyint(1) DEFAULT NULL,
+  `mood_swings_severity` varchar(255) DEFAULT NULL,
+  `has_depression_feelings` tinyint(1) DEFAULT NULL,
+  `depression_severity` varchar(255) DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `pregnancy_weekly_logs_archive_user_id_archived_at_index` (`user_id`,`archived_at`),
+  CONSTRAINT `pregnancy_weekly_logs_archive_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00121
+CREATE TABLE IF NOT EXISTS `push_subscriptions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `endpoint` text NOT NULL,
+  `endpoint_hash` char(64) NOT NULL,
+  `p256dh` varchar(255) NOT NULL,
+  `auth` varchar(255) NOT NULL,
+  `locale` varchar(5) NOT NULL DEFAULT 'fa',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `push_subscriptions_endpoint_hash_unique` (`endpoint_hash`),
+  KEY `push_subscriptions_user_id_foreign` (`user_id`),
+  CONSTRAINT `push_subscriptions_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00121 (+ 00146)
+CREATE TABLE IF NOT EXISTS `reminder_pushes` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `reminder_id` bigint(20) unsigned NOT NULL,
+  `intake_date` date NOT NULL,
+  `slot` char(5) NOT NULL,
+  `sent_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `reminder_pushes_reminder_id_intake_date_slot_unique` (`reminder_id`,`intake_date`,`slot`),
+  KEY `reminder_pushes_user_id_foreign` (`user_id`),
+  CONSTRAINT `reminder_pushes_reminder_id_foreign` FOREIGN KEY (`reminder_id`) REFERENCES `reminders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `reminder_pushes_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00122 / Laravel 2026_11_11_000122
+CREATE TABLE IF NOT EXISTS `reminder_sms` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `reminder_id` bigint(20) unsigned NOT NULL,
+  `occurrence` varchar(32) NOT NULL,
+  `sent` tinyint(1) NOT NULL DEFAULT 0,
+  `sent_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `reminder_sms_reminder_id_occurrence_unique` (`reminder_id`,`occurrence`),
+  KEY `reminder_sms_user_id_sent_at_index` (`user_id`,`sent_at`),
+  CONSTRAINT `reminder_sms_reminder_id_foreign` FOREIGN KEY (`reminder_id`) REFERENCES `reminders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `reminder_sms_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00146 / Laravel 2026_12_03_000146
+CREATE TABLE IF NOT EXISTS `scheduled_pushes` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `push_key` varchar(120) NOT NULL,
+  `sent_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `scheduled_pushes_push_key_unique` (`push_key`),
+  KEY `scheduled_pushes_user_id_foreign` (`user_id`),
+  CONSTRAINT `scheduled_pushes_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00126 (companions.goal widened) and 00132 (share_period_days).
+ALTER TABLE `companions` MODIFY `goal` varchar(64) DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS `share_period_days` tinyint(1) NOT NULL DEFAULT 0 AFTER `action_prefs`;
+-- goose 00131 (inbox listing index).
+ALTER TABLE `user_notifications` ADD KEY IF NOT EXISTS `user_notifications_user_id_created_at_id_index` (`user_id`,`created_at` DESC,`id`);
+-- goose 00129 (user foreign keys cascade on account delete).
+ALTER TABLE `admin_health_access_requests` ADD KEY IF NOT EXISTS `admin_health_access_requests_user_id_index` (`user_id`),
+  ADD CONSTRAINT `admin_health_access_requests_user_id_foreign` FOREIGN KEY IF NOT EXISTS (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+ALTER TABLE `lab_jobs` ADD KEY IF NOT EXISTS `lab_jobs_user_id_index` (`user_id`),
+  ADD CONSTRAINT `lab_jobs_user_id_foreign` FOREIGN KEY IF NOT EXISTS (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+ALTER TABLE `message_events` ADD CONSTRAINT `message_events_user_id_foreign` FOREIGN KEY IF NOT EXISTS (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+ALTER TABLE `oauth_auth_codes` ADD CONSTRAINT `oauth_auth_codes_user_id_foreign` FOREIGN KEY IF NOT EXISTS (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+ALTER TABLE `oauth_device_codes` ADD CONSTRAINT `oauth_device_codes_user_id_foreign` FOREIGN KEY IF NOT EXISTS (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+ALTER TABLE `user_profiles_dedupe_backup` ADD CONSTRAINT `user_profiles_dedupe_backup_user_id_foreign` FOREIGN KEY IF NOT EXISTS (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

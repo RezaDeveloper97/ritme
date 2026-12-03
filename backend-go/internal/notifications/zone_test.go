@@ -68,7 +68,7 @@ func TestQuietHours_OnTheUsersZone(t *testing.T) {
 	at = time.Date(2026, 9, 24, 7, 0, 0, 0, berlin)
 	assert.False(t, tehran.InQuietHours(at))
 	assert.True(t, p.InQuietHours(at))
-	d := Decide(p, Medications, at, time.Time{})
+	d := Decide(p, Appointments, at, time.Time{})
 	assert.Equal(t, ReasonQuietHours, d.Reason)
 	assert.True(t, time.Date(2026, 9, 24, 8, 0, 0, 0, berlin).Equal(d.DeferUntil))
 

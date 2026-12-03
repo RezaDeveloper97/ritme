@@ -7,7 +7,17 @@
         "neutral_title": "Today's reminder",
         "neutral_body": "You have a reminder for today.",
         "notice_title": "New notification",
-        "notice_body": "You have a new notification in Ritme."
+        "notice_body": "You have a new notification in Ritme.",
+        "cycle": {
+            "before_period_title": "Your period is close",
+            "before_period_body": "Your period should start in about :days days; get your things ready.",
+            "pms_title": "PMS days are near",
+            "pms_body": "You may feel PMS symptoms from today; go easy on yourself these days.",
+            "fertile_window_title": "Your fertile window has started",
+            "fertile_window_body": "Your fertile days start today.",
+            "pill_title": "Time for your pill",
+            "pill_body": "Don't forget today's pill."
+        }
     },
     "attributes": {
         "categories": "categories",

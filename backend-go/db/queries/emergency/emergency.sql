@@ -40,3 +40,10 @@ WHERE id = sqlc.arg(id);
 -- name: GetEmergencyAllergiesFlag :one
 -- The record's allergies flag (CB-REC-01: health_records.allergies_on_emergency_card, default on).
 SELECT allergies_on_emergency_card FROM `health_records` WHERE user_id = sqlc.arg(user_id) LIMIT 1;
+
+-- name: ListTreatmentMedicationReminderIDs :many
+-- The care reminders created by an IVF medicine (ivf_meds) or a menopause treatment item (treatment_items): owner
+-- card only, never on the public / lock-screen card (BE12-5 — they reveal fertility treatment or hormone therapy).
+SELECT m.reminder_id FROM `ivf_meds` m WHERE m.user_id = sqlc.arg(user_id)
+UNION
+SELECT t.reminder_id FROM `treatment_items` t WHERE t.user_id = sqlc.arg(user_id) AND t.reminder_id IS NOT NULL;

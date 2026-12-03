@@ -186,6 +186,9 @@ const appointmentRowSchema = z.object({
   topic: topicSchema.default('other'),
   location: nullableText,
   remind_before: remindBeforeSchema.default('1d'),
+  // When the reminder really fires (a shorter lead when the chosen one had already passed at save; null = none).
+  // Missing (an older API or a list that leaves it out) stays undefined: the screen then derives it from remind_before.
+  remind_at: z.string().nullable().optional().catch(undefined),
   add_to_calendar: z.boolean().catch(false).default(false),
   sms: z.boolean().catch(false).default(false),
   // A malformed item drops the whole list rather than the whole appointment.
@@ -213,6 +216,7 @@ export const appointmentSchema = z.preprocess(
       topic: r.topic,
       location: r.location,
       remindBefore: r.remind_before,
+      ...(r.remind_at !== undefined ? { remindAt: r.remind_at } : {}),
       addToCalendar: r.add_to_calendar,
       sms: r.sms,
       prep: r.prep,

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { fieldError, fieldErrorsOf } from '@/shared/api';
+import { fieldError, fieldErrorsOf, isApiError } from '@/shared/api';
 import { useLocalized } from '@/shared/i18n';
 import { blankToNull, formatNumber, toIntOrNull } from '@/shared/lib';
 import {
@@ -337,6 +337,9 @@ function VariantForm({ productId, row, onDone }: { productId: number; row: Varia
   const [price, setPrice] = useState(row ? String(row.price) : '');
   const [compare, setCompare] = useState(row?.compare_at_price === null || !row ? '' : String(row.compare_at_price));
   const [stock, setStock] = useState(String(row?.stock ?? 0));
+  // The stock this form was loaded with: the save only lands while the variant still holds it (409 stock_changed).
+  const [loadedStock, setLoadedStock] = useState(row?.stock ?? null);
+  const variants = useVariants(productId);
   const [sortOrder, setSortOrder] = useState(String(row?.sort_order ?? 0));
   const [active, setActive] = useState(row?.is_active ?? true);
   const errors = fieldErrorsOf(save.error);
@@ -352,6 +355,7 @@ function VariantForm({ productId, row, onDone }: { productId: number; row: Varia
         price: toIntOrNull(price),
         compare_at_price: toIntOrNull(compare),
         stock: toIntOrNull(stock),
+        ...(row && loadedStock !== null ? { expected_stock: loadedStock } : {}),
         sort_order: toIntOrNull(sortOrder) ?? 0,
         is_active: active,
       },
@@ -360,7 +364,21 @@ function VariantForm({ productId, row, onDone }: { productId: number; row: Varia
           toast.success(row ? tc('saved') : tc('created'));
           onDone();
         },
-        onError: notifyError,
+        onError: (e) => {
+          if (row && isApiError(e) && e.code === 'stock_changed') {
+            // An order or a cancel moved the stock since the form opened: show the current stock, keep the other edits.
+            toast.error(t('stockChanged'));
+            void variants.refetch().then((r) => {
+              const fresh = r.data?.items.find((v) => v.id === row.id);
+              if (fresh) {
+                setLoadedStock(fresh.stock);
+                setStock(String(fresh.stock));
+              }
+            });
+            return;
+          }
+          notifyError(e);
+        },
       },
     );
 

@@ -23,7 +23,8 @@
     "authority_mismatch": "The payment details don't match the booking.",
     "booking_closed": "This booking has expired.",
     "booking_refunded": "The payment came in late and is being refunded.",
-    "cancel_window_closed": "Less than 2 hours to the visit — cancelling or moving it is no longer free.",
+    "cancel_window_closed": "Less than 2 hours to the visit — it can no longer be moved.",
+    "visits_unavailable": "Booking and online visits are not available right now.",
     "consent_not_allowed": "Data sharing is only possible for your own visits.",
     "too_many_bookings": "You've reached your active bookings limit.",
     "too_many_holds": "You have several bookings awaiting payment. Finish them or wait for them to expire.",
@@ -91,6 +92,7 @@
     "all": "All",
     "noReviews": "No reviews yet.",
     "book": "Book {mode} visit · {when}",
+    "visitsOff": "Booking and online visits are off for now; you can still see the doctor's info and reviews.",
     "pickSlot": "Pick a time"
   },
   "slots": {
@@ -124,7 +126,7 @@
     "toman": "{price} toman",
     "pay": "Pay & book",
     "confirm": "Confirm booking",
-    "cancelNote": "Cancel or move for free up to {hours} hours before the visit."
+    "cancelNote": "You can move the appointment up to {hours} hours before the visit."
   },
   "consent": {
     "cycle_summary": {
@@ -163,9 +165,6 @@
   "manage": {
     "title": "Manage appointment",
     "reschedule": "Reschedule",
-    "cancel": "Cancel appointment",
-    "cancelConfirm": "The appointment is cancelled and the payment refunded. Sure?",
-    "cancelYes": "Yes, cancel",
     "keep": "Never mind",
     "moveConfirm": "Confirm new time"
   },

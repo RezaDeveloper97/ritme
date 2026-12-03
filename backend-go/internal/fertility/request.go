@@ -66,6 +66,9 @@ type DayInput struct {
 	LH, Mucus, BBTTime, Intercourse, Note *string
 	BBT                                   any
 	Symptoms                              []string
+	// ValidatedAt is the clock the day was validated against (validateDay's now: under v6 the user-local day, BE03-2);
+	// the health-log half re-validates with it so both halves agree on "today". Zero = the save's now.
+	ValidatedAt time.Time
 }
 
 // sent reports whether any of keys was in the body.
@@ -107,7 +110,7 @@ func validateDay(rawDate string, body phpval.Map, locale string, now time.Time) 
 	if err != nil {
 		return DayInput{}, fmt.Errorf("fertility: date: %w", err)
 	}
-	in := DayInput{Date: date, Set: map[string]bool{}}
+	in := DayInput{Date: date, Set: map[string]bool{}, ValidatedAt: now}
 	str := func(k string) *string {
 		x, _ := data.Get(k)
 		if x == nil {

@@ -1,6 +1,7 @@
 package telemed
 
 import (
+	"slices"
 	"strconv"
 	"time"
 
@@ -39,7 +40,7 @@ func ValidateBook(body phpval.Map, locale string, now time.Time, reasons []strin
 		validation.F("reason", "nullable", "string", validation.In(reasons...)),
 		validation.F("note", "nullable", "string", "max:"+strconv.Itoa(MaxBookingNoteLen)),
 		validation.F("share", "nullable", "array"),
-		validation.F("share.*", "required", "string", validation.In(Scopes...)),
+		validation.F("share.*", "required", "string", validation.In(append(slices.Clone(Scopes), RetiredScopes...)...)),
 	}
 	if err := validate(data, rules, locale, now); err != nil {
 		return BookInput{}, err
@@ -99,8 +100,8 @@ func ValidateReschedule(body phpval.Map, locale string, now time.Time) (time.Tim
 	return t, nil
 }
 
-// ValidateConsent is PUT /telemed/bookings/{id}/consent {cycle_summary?, bbt_lh?, assistant_summaries?: boolean}:
-// only the scopes sent change (an empty body changes nothing).
+// ValidateConsent is PUT /telemed/bookings/{id}/consent {assistant_summaries?: boolean}: only the scopes sent change
+// (an empty body changes nothing; a retired scope is ignored).
 func ValidateConsent(body phpval.Map, locale string, now time.Time) (map[string]bool, error) {
 	data := pick(body, Scopes)
 	rules := validation.Rules{}

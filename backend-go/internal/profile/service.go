@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 
+	"github.com/ritme/backend-go/internal/admin/broadcasts"
 	"github.com/ritme/backend-go/internal/auth"
 	authstore "github.com/ritme/backend-go/internal/auth/store"
 	companionstore "github.com/ritme/backend-go/internal/companion/store"
@@ -194,11 +195,13 @@ func (s *Service) saveProfile(ctx context.Context, u *auth.User, input phpval.Ma
 	// Period tracking is off in pregnancy mode. D-24 (T-M2-34): unlike Laravel, a missing
 	// last_period_start is NOT defaulted to today — that fabricated a confirmed period the cycle
 	// engine treated as real. The cycle history stays empty until the user logs a period.
-	intention := data["pregnancy_intention"]
-	if intention == nil && orig != nil && orig.PregnancyIntention.Valid {
-		intention = orig.PregnancyIntention.String
+	// Pregnancy mode is the active pregnancy profile (the mode authority ResolveLifeMode reads), not the
+	// pregnancy_intention column (BE08-2): the onboarding goal «باردارم» stores intention pregnant before
+	// /pregnancy/activate, and a user who never activated is in cycle mode and needs her declared LMP anchor.
+	isPregnant, err := s.Q.PregnancyModeActive(ctx, u.ID)
+	if err != nil {
+		return nil, dbErr("pregnancy mode", err)
 	}
-	isPregnant := intention == string(enums.PregnancyIntentionPregnant)
 
 	changed := cycleFieldsChanged(orig, data)
 	declared := declaredLMPChanged(orig, data, now)
@@ -272,6 +275,10 @@ func (s *Service) DeleteAccount(ctx context.Context, userID uint64) (err error) 
 	// CB-LOSS-01: the pregnancy notices her companions got live in their inboxes (no FK to her): remove them.
 	if err = companionstore.New(tx).DeletePregnancyNoticesForOwner(ctx, userID); err != nil {
 		return fmt.Errorf("profile: delete companion notices: %w", err)
+	}
+	// Admin broadcasts to a list of mobiles keep the recipients' ids in audience_meta.user_ids (JSON, no FK).
+	if err = broadcasts.ForgetUser(ctx, tx, userID); err != nil {
+		return fmt.Errorf("profile: delete account: %w", err)
 	}
 	// T-M12-13: otp_verifications is keyed by the number, not the id (no FK can reach it).
 	if user.Mobile.Valid {

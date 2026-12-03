@@ -88,6 +88,12 @@ describe('draftToPayload', () => {
     });
   });
 
+  it('keeps a reminder the user turned off', () => {
+    const off = { ...savedPill, reminder: { enabled: false, time: '08:30' } };
+    const d = { ...initialDraft(off, TODAY), method: 'combined_pill' as const };
+    expect(draftToPayload(d)).toMatchObject({ reminder_enabled: false });
+  });
+
   it('drops the pack type of the progestogen-only pill', () => {
     const d = { ...initialDraft(savedPill, TODAY), method: 'progestin_pill' as const };
     expect(draftToPayload(d).pack_type).toBeNull();

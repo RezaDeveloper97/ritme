@@ -114,12 +114,18 @@ type Payable struct {
 	UserShare  int64
 	Pct        int64
 	Capped     bool
+	// Waiting: the service date falls inside the category's waiting period (policy start + waiting_days), when the
+	// insurer pays nothing; WaitingEndsOn is the first day covered (BE04-4).
+	Waiting       bool
+	WaitingEndsOn civildate.NullDate
 }
 
 // ExpectedPayable estimates what the insurer pays: invoice − over-tariff − deductible %, limited by the remaining
-// cap of the category (other claims' payouts) and zero when not covered. ok=false when the policy has no terms for
-// the category (unknown).
-func ExpectedPayable(amount, overTariff int64, cov *Coverage, remaining *int64) (Payable, bool) {
+// cap of the category (other claims' payouts) and zero when not covered or when serviceDate falls before
+// waitingEndsOn (UsageOf: the category's waiting period). ok=false when the policy has no terms for the category
+// (unknown).
+func ExpectedPayable(amount, overTariff int64, cov *Coverage, remaining *int64, serviceDate civildate.Date,
+	waitingEndsOn civildate.NullDate) (Payable, bool) {
 	p := Payable{Invoice: amount, OverTariff: min(overTariff, amount)}
 	if cov == nil {
 		return p, false
@@ -130,6 +136,10 @@ func ExpectedPayable(amount, overTariff int64, cov *Coverage, remaining *int64) 
 		return p, true
 	}
 	p.Pct = cov.DeductiblePct
+	if waitingEndsOn.Valid && serviceDate.Before(waitingEndsOn.Date) {
+		p.Waiting, p.WaitingEndsOn, p.UserShare = true, waitingEndsOn, amount
+		return p, true
+	}
 	p.Deductible = (base*p.Pct + 50) / 100
 	p.Payable = base - p.Deductible
 	if remaining != nil && p.Payable > *remaining {

@@ -5,7 +5,9 @@
 // Evaluate diffs the slot's matches with the user's open rows: a new match opens an active row (level ≥ follow_up only
 // with its evidence); the same message again merges into its open row (same evidence key → nothing, new key → count
 // + 1, last_at, new evidence; an acknowledged urgent row is active again, M-16); an open row whose conditions no
-// longer hold over known facts is resolved. Nothing is written when nothing changed.
+// longer hold over known facts is resolved. A seen (acknowledged / noted) non-urgent row that still holds with the
+// same evidence only has its last_at moved, at most once a local day, so it is never archived while true (M-16a);
+// an urgent one is not, so it is archived after 30 days and asked again. Nothing is written when nothing changed.
 package inbox
 
 import (
@@ -200,7 +202,7 @@ func (s *Service) SyncRows(ctx context.Context, comp *compiled.Compiled, userID 
 	if len(winners) == 0 && len(rows) == 0 {
 		return nil, nil
 	}
-	p := Diff(winners, rows, ruleIndex(comp), f)
+	p := Diff(winners, rows, ruleIndex(comp), f, now)
 	if p.Missing > 0 {
 		missingEvidence.Add(float64(p.Missing))
 	}
@@ -240,17 +242,23 @@ type Plan struct {
 	Inserts  []Match
 	Merges   []Merge
 	Resolves []uint64
-	Missing  int // matches at level ≥ follow_up without evidence (no row)
+	// Touches are seen non-urgent rows still holding with the same evidence whose last_at is before today (M-16a):
+	// only last_at moves, so the 30-day archive takes only alerts that stopped being true.
+	Touches  []uint64
+	DayStart time.Time // the local midnight of now (the Touches guard)
+	Missing  int       // matches at level ≥ follow_up without evidence (no row)
 	Open     []feed.OpenAlert
 }
 
 // Changed reports whether the plan writes anything.
-func (p *Plan) Changed() bool { return len(p.Inserts)+len(p.Merges)+len(p.Resolves) > 0 }
+func (p *Plan) Changed() bool { return len(p.Inserts)+len(p.Merges)+len(p.Resolves)+len(p.Touches) > 0 }
 
-// Diff is the pure diff of the slot's winners with the open rows; byID are the served inbox rules (an open row whose
-// rule is not served any more is left alone).
-func Diff(winners []rules.Choice, rows []store.ListUserOpenInboxRow, byID map[uint64]*rules.Rule, f rules.Facts) Plan {
-	var p Plan
+// Diff is the pure diff of the slot's winners with the open rows at now (the user-local clock); byID are the served
+// inbox rules (an open row whose rule is not served any more is left alone).
+func Diff(winners []rules.Choice, rows []store.ListUserOpenInboxRow, byID map[uint64]*rules.Rule, f rules.Facts,
+	now time.Time,
+) Plan {
+	p := Plan{DayStart: time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())}
 	matched := make(map[uint64]Match, len(winners))
 	noEvidence := map[uint64]bool{}
 	for _, w := range winners {
@@ -277,7 +285,12 @@ func Diff(winners []rules.Choice, rows []store.ListUserOpenInboxRow, byID map[ui
 			p.Merges = append(p.Merges, mg)
 			o.State, o.Level, o.LastAt = mg.State, m.Rule.Level, time.Time{} // newest
 		case hit || noEvidence[row.RuleID]:
-			// same evidence, or the condition still holds without fillable evidence: unchanged
+			// same evidence, or the condition still holds without fillable evidence: unchanged — except that a seen
+			// non-urgent row records the hit once a local day (M-16a); an urgent one ages out and is asked again
+			if touchable(row) && row.LastAt.Time.Before(p.DayStart) {
+				p.Touches = append(p.Touches, row.ID)
+				o.LastAt = now
+			}
 		case o.Rule != nil && !rules.MatchRule(o.Rule, f) && factsKnown(o.Rule, f):
 			p.Resolves = append(p.Resolves, row.ID)
 			continue
@@ -311,6 +324,12 @@ func Diff(winners []rules.Choice, rows []store.ListUserOpenInboxRow, byID map[ui
 		return cmp.Compare(b.ID, a.ID)
 	})
 	return p
+}
+
+// touchable: a row the 30-day archive would take (acknowledged / noted) whose level is not urgent (M-16a: urgent
+// alerts are asked again at most once a month, the rest stay archived-free while their evidence holds).
+func touchable(row *store.ListUserOpenInboxRow) bool {
+	return row.Level != rules.LevelFollowSoon && (row.State == StateAcknowledged || row.State == StateNoted)
 }
 
 // factsKnown reports whether every fact the rule's condition groups read is present (a missing fact never resolves).
@@ -419,6 +438,12 @@ func (s *Service) apply(ctx context.Context, userID uint64, p *Plan, now time.Ti
 			ID: m.RowID, UserID: userID,
 		}); err != nil {
 			return fmt.Errorf("inbox: merge row: %w", err)
+		}
+	}
+	if len(p.Touches) > 0 {
+		if _, err := s.q.TouchInboxItems(ctx, store.TouchInboxItemsParams{Now: ts, UserID: userID,
+			DayStart: sql.NullTime{Time: p.DayStart, Valid: true}, Ids: p.Touches}); err != nil {
+			return fmt.Errorf("inbox: touch rows: %w", err)
 		}
 	}
 	for _, id := range p.Resolves {

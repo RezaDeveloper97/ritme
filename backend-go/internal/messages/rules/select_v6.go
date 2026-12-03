@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"cmp"
 	"hash/fnv"
 	"slices"
 	"strconv"
@@ -67,6 +68,12 @@ type Slot struct {
 	// QuietHours is a user-local [from, to) window in which nothing is served.
 	QuietHours *HourWindow
 	Reserved   bool
+	// KeepToday keeps the day's pick (BE02-1, product call 2026-12-03: «the chosen advice stays fixed for each
+	// day»): a message already shown today (user-local day window) and not dismissed today skips its repeat caps
+	// (own caps, cooldown, MessageCaps) and sorts first in its (safety, priority) group, so a same-day refetch
+	// serves the same messages. The winners come back ordered by (safety, priority, id) — the least-recently-shown
+	// tie-break only picks which ones win — so the order is the same on every fetch of the day too.
+	KeepToday bool
 }
 
 // Slots is the slot table (SPEC §5.4, §5.4.1, §1.8).
@@ -77,7 +84,7 @@ var Slots = map[string]Slot{
 	// conditions hold. A rule's own caps and cooldown still apply.
 	"smart_tip": {Name: "smart_tip", Capacity: 1, Kinds: SlotKinds["smart_tip"]},
 	"daily_advice": {Name: "daily_advice", Capacity: 3, Kinds: SlotKinds["daily_advice"],
-		MessageCaps: []Cap{{Count: 1, Period: "week"}}}, // no repeat within 7 local days
+		MessageCaps: []Cap{{Count: 1, Period: "week"}}, KeepToday: true}, // no repeat within 7 local days; today's 3 stay all day
 	"daily_challenge": {Name: "daily_challenge", Capacity: 1, Kinds: SlotKinds["daily_challenge"]},
 	"push": {Name: "push", Capacity: 1, Kinds: SlotKinds["push"],
 		SlotCaps: []Cap{{Count: 1, Period: "day"}, {Count: 3, Period: "week"}}, QuietHours: &HourWindow{23, 8}},
@@ -151,6 +158,28 @@ func CandidateOf(slot, p string) bool { return candidateOf(slot, p) }
 
 // FactTrue reports whether a fact is true (bool true or the string "true").
 func FactTrue(f Facts, name string) bool { return factTrue(f, name) }
+
+// KeptToday reports whether a message with this history keeps today's place in a KeepToday slot: shown since the
+// day window, not dismissed since it.
+func (h RuleHistory) KeptToday() bool { return h.Shown.Day > 0 && h.Dismissed.Day == 0 }
+
+// SortWinners orders a KeepToday slot's winners by (safety first, priority desc, id asc): the order does not
+// depend on the history, so every fetch of the day returns today's messages in the same order.
+func SortWinners(cs []Choice) {
+	slices.SortFunc(cs, func(x, y Choice) int {
+		a, b := x.Rule, y.Rule
+		if as, bs := a.Kind == KindSafety, b.Kind == KindSafety; as != bs {
+			if as {
+				return -1
+			}
+			return 1
+		}
+		if a.Priority != b.Priority {
+			return b.Priority - a.Priority
+		}
+		return cmp.Compare(a.ID, b.ID)
+	})
+}
 
 // lastSeen is the later of the last shown and the last dismissed (the cooldown counts from it).
 func (h RuleHistory) lastSeen() time.Time {
@@ -320,7 +349,8 @@ func SelectSlot(slot string, all []Rule, f Facts, h *UserHistory, userID uint64,
 			dropped = append(dropped, Dropped{RuleID: r.ID, Reason: why})
 			continue
 		}
-		pass = append(pass, cand{r: r, last: h.Rules[r.ID].LastShown})
+		rh := h.Rules[r.ID]
+		pass = append(pass, cand{r: r, last: rh.LastShown, kept: s.KeepToday && rh.KeptToday()})
 	}
 	slices.SortFunc(pass, func(x, y cand) int {
 		a, b := x.r, y.r
@@ -332,6 +362,12 @@ func SelectSlot(slot string, all []Rule, f Facts, h *UserHistory, userID uint64,
 		}
 		if a.Priority != b.Priority {
 			return b.Priority - a.Priority
+		}
+		if x.kept != y.kept { // KeepToday: today's messages keep their place
+			if x.kept {
+				return -1
+			}
+			return 1
 		}
 		if c := x.last.Compare(y.last); c != 0 {
 			return c // never shown (zero) first
@@ -361,6 +397,9 @@ func SelectSlot(slot string, all []Rule, f Facts, h *UserHistory, userID uint64,
 		}
 		winners = append(winners, Choice{Rule: r, Variant: v})
 	}
+	if s.KeepToday {
+		SortWinners(winners)
+	}
 	return winners, dropped
 }
 
@@ -368,6 +407,7 @@ func SelectSlot(slot string, all []Rule, f Facts, h *UserHistory, userID uint64,
 type cand struct {
 	r    *Rule
 	last time.Time
+	kept bool // KeepToday and shown today
 }
 
 type gateCtx struct {
@@ -444,9 +484,13 @@ func (g *gateCtx) invariant(r *Rule) string {
 	return ""
 }
 
-// caps checks the rule's own caps, its cooldown, then the slot's default caps.
+// caps checks the rule's own caps, its cooldown, then the slot's default caps. In a KeepToday slot a message shown
+// today skips the per-message caps (they would count today's own show); the slot caps still apply.
 func (g *gateCtx) caps(r *Rule) string {
 	rh := g.h.Rules[r.ID]
+	if g.slot.KeepToday && rh.KeptToday() {
+		return g.slotCaps()
+	}
 	for _, c := range r.EffectiveCaps() {
 		if rh.capCount(c.Period) >= c.Count {
 			switch c.Period {
@@ -468,6 +512,11 @@ func (g *gateCtx) caps(r *Rule) string {
 			return ReasonSlotCap
 		}
 	}
+	return g.slotCaps()
+}
+
+// slotCaps checks the slot's caps over every message of the slot.
+func (g *gateCtx) slotCaps() string {
 	sh := g.h.Slots[g.slot.Name]
 	for _, c := range g.slot.SlotCaps {
 		if sh.of(c.Period) >= c.Count {

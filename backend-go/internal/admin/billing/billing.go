@@ -1,11 +1,11 @@
 // Package billing is the admin «اشتراک‌ها و پرداخت» module (B-N2-09, docs/go-migration/admin-api.md §15) under
 // /api/admin/v1/plus/*: Ritme Plus plans and discount codes (CRUD; a referenced row is deactivated instead of
 // deleted), the trial-offer percent and the VAT override (plus_settings), the subscriptions list, the payment log
-// (invoices + receipts, never card data), refunds (through the payment gateway, or marked manually with a note when
-// the provider cannot refund) and subscription extensions.
+// (invoices + receipts, never card data) and subscription extensions. Ritme has no refunds (user decision
+// 2026-12-03): there is no refund action; the `refunded` status stays readable because old rows may hold it.
 //
 // Roles: every read is open to any active admin (rows carry a masked mobile only, like the Admin_Users artboard);
-// every write — plan prices, discount codes, settings, refunds, extensions — needs a super admin (all of them change
+// every write — plan prices, discount codes, settings, extensions — needs a super admin (all of them change
 // what users pay or get). Writes go through the admin CSRF check and each one writes a plus_admin_actions row (the
 // durable money trail, with the admin's note) besides the slog "admin audit" line.
 package billing
@@ -26,38 +26,30 @@ import (
 	"github.com/ritme/backend-go/internal/admin/httpadmin"
 	"github.com/ritme/backend-go/internal/admin/store"
 	"github.com/ritme/backend-go/internal/ai/credits"
-	"github.com/ritme/backend-go/internal/payments"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 	"github.com/ritme/backend-go/internal/plus"
 	plusstore "github.com/ritme/backend-go/internal/plus/store"
 )
 
-// Refunder is the payment-gateway port refunds use (*payments.Gateway satisfies it).
-type Refunder interface {
-	Name() string
-	Refund(ctx context.Context, req payments.RefundRequest) (payments.RefundResult, error)
-}
-
 // Route registers one endpoint (httpadmin.Handle with the prefix applied).
 type Route func(method, path string, chain httpadmin.Chain)
 
 // Handlers serve /plus/*.
 type Handlers struct {
-	db       *sql.DB
-	q        *store.Queries
-	svc      *plus.Service
-	credits  *credits.Service // trial_ai_credits (goose 00125)
-	refunder Refunder         // nil = no payment provider configured (refunds can only be marked manually)
-	logger   *slog.Logger
+	db      *sql.DB
+	q       *store.Queries
+	svc     *plus.Service
+	credits *credits.Service // trial_ai_credits (goose 00125)
+	logger  *slog.Logger
 }
 
-// New wires the module. svc is the Plus domain (settings); refunder may be nil.
-func New(sqlDB *sql.DB, svc *plus.Service, refunder Refunder, logger *slog.Logger) *Handlers {
+// New wires the module. svc is the Plus domain (settings).
+func New(sqlDB *sql.DB, svc *plus.Service, logger *slog.Logger) *Handlers {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Handlers{db: sqlDB, q: store.New(sqlDB), svc: svc, credits: credits.NewService(sqlDB), refunder: refunder, logger: logger}
+	return &Handlers{db: sqlDB, q: store.New(sqlDB), svc: svc, credits: credits.NewService(sqlDB), logger: logger}
 }
 
 // Routes mounts the module. Reads: any active admin. Writes: super admin. Static paths before :id.
@@ -85,7 +77,6 @@ func (h *Handlers) Routes(route Route, kit *httpadmin.Kit) {
 
 	route(get, "/plus/payments", a(h.ListPayments))
 	route(get, "/plus/payments/:id", a(h.ShowPayment))
-	route(post, "/plus/payments/:id/refund", s(h.RefundPayment))
 }
 
 // ---------------------------------------------------------------------------
@@ -107,6 +98,22 @@ func planRef(id sql.NullInt64, code sql.NullString, title db.NullRawJSON) any {
 		return nil
 	}
 	return jsonx.Obj("id", id.Int64, "code", code.String, "title", form.NullRaw(title))
+}
+
+// packRef is what a credit-pack invoice bought (BE01-2): the pack (null when the invoice is a plan period, or the
+// pack row was deleted — its id and the credits stay on the invoice) and the credits the invoice granted.
+func packRef(id sql.NullInt64, code sql.NullString, title db.NullRawJSON, credits sql.NullInt32) any {
+	if !id.Valid && !credits.Valid {
+		return nil
+	}
+	var pid, c any
+	if id.Valid {
+		pid = id.Int64
+	}
+	if credits.Valid {
+		c = credits.Int32
+	}
+	return jsonx.Obj("id", pid, "code", httpadmin.NullString(code), "title", form.NullRaw(title), "credits", c)
 }
 
 // iso is a datetime column as ISO 8601 (+03:30).
@@ -147,8 +154,7 @@ func (h *Handlers) record(c fiber.Ctx, q *store.Queries, a action) error {
 	return h.recordCtx(c.Context(), c, q, a)
 }
 
-// recordCtx is record with the query run on ctx (a transaction that must outlive the request, e.g. a refund the
-// provider already sent).
+// recordCtx is record with the query run on ctx (a transaction that must outlive the request).
 func (h *Handlers) recordCtx(ctx context.Context, c fiber.Ctx, q *store.Queries, a action) error {
 	p := store.InsertPlusAdminActionParams{
 		Action: a.name, TargetType: a.targetType, TargetID: a.targetID,
@@ -225,7 +231,7 @@ func truncate(s string, n int) string {
 	return string([]rune(s)[:n])
 }
 
-// inTx runs fn in a READ COMMITTED transaction (the row locks of refund / extend must see committed data).
+// inTx runs fn in a READ COMMITTED transaction (the row locks of extend must see committed data).
 func (h *Handlers) inTx(ctx context.Context, fn func(q *store.Queries) error) error {
 	return h.inTxLocked(ctx, 0, fn)
 }

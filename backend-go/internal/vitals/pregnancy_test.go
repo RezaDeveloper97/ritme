@@ -1,9 +1,11 @@
 package vitals
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
@@ -66,4 +68,56 @@ func TestPregnancyModalJSON(t *testing.T) {
 	assert.Equal(t, "115", phone, "the vitals urgent copy's number")
 	a.Set("level", "follow_up")
 	assert.Nil(t, cp.PregnancyModalJSON(a, "en", "fa"))
+}
+
+// BE07-3 / BE07-4: a pregnant user's report averages, BP target and glucose target band use the pregnancy table.
+func TestPregnancyReportAverageAndTargets(t *testing.T) {
+	d1, d2 := civildate.MustParse("2026-10-20"), civildate.MustParse("2026-10-21")
+	rs := []Reading{
+		{Type: TypeBP, Date: d2, Systolic: 136, Diastolic: 86, Pregnant: true},
+		{Type: TypeBP, Date: d1, Systolic: 132, Diastolic: 84, Pregnant: true},
+	}
+	assert.Equal(t, ClassNormal, ClassifyBPAverage(rs, 134, 85))
+	notPreg := []Reading{{Type: TypeBP, Date: d2, Systolic: 136, Diastolic: 86}, {Type: TypeBP, Date: d1, Systolic: 132, Diastolic: 84}}
+	assert.Equal(t, ClassStage1, ClassifyBPAverage(notPreg, 134, 85), "outside pregnancy ACC/AHA")
+	mixed := []Reading{{Type: TypeBP, Date: d1, Systolic: 132, Diastolic: 84}, {Type: TypeBP, Date: d2, Systolic: 136, Diastolic: 86, Pregnant: true}}
+	assert.Equal(t, ClassNormal, ClassifyBPAverage(mixed, 134, 85), "latest reading's day decides")
+	assert.Empty(t, ClassifyBPAverage(nil, 134, 85))
+
+	rng := Range{Key: "7d", From: d2.AddDays(-6), To: d2}
+	rep := Report(TypeBP, rs, rng, "")
+	b, err := json.Marshal(rep)
+	require.NoError(t, err)
+	var out struct {
+		Average struct {
+			Classification struct {
+				Code string `json:"code"`
+			} `json:"classification"`
+		} `json:"average"`
+		Target struct {
+			Sys float64 `json:"systolic_max"`
+			Dia float64 `json:"diastolic_max"`
+		} `json:"target"`
+	}
+	require.NoError(t, json.Unmarshal(b, &out))
+	assert.Equal(t, ClassNormal, out.Average.Classification.Code)
+	assert.EqualValues(t, 140, out.Target.Sys)
+	assert.EqualValues(t, 90, out.Target.Dia)
+
+	b, err = json.Marshal(Report(TypeBP, notPreg, rng, ""))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(b, &out))
+	assert.Equal(t, ClassStage1, out.Average.Classification.Code)
+	assert.EqualValues(t, 120, out.Target.Sys)
+	assert.EqualValues(t, 80, out.Target.Dia)
+
+	th := ThresholdsOn(d2)
+	gj := func(ctx string, pregnant bool) any {
+		v, _ := glucoseTargetJSON(th, ctx, Reading{Type: TypeGlucose, Date: d2, Context: ctx, Pregnant: pregnant}).Get("max")
+		return v
+	}
+	assert.EqualValues(t, 95, gj(ContextFasting, true))
+	assert.EqualValues(t, 120, gj(ContextAfterMeal, true))
+	assert.EqualValues(t, 100, gj(ContextFasting, false))
+	assert.EqualValues(t, th.GlucoseBands[ContextRandom].TargetMax, gj(ContextRandom, true), "random keeps the ADA band")
 }

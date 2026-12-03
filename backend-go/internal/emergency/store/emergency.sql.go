@@ -111,6 +111,41 @@ func (q *Queries) GetEmergencyCardByToken(ctx context.Context, tokenHash sql.Nul
 	return i, err
 }
 
+const listTreatmentMedicationReminderIDs = `-- name: ListTreatmentMedicationReminderIDs :many
+SELECT m.reminder_id FROM ` + "`" + `ivf_meds` + "`" + ` m WHERE m.user_id = ?
+UNION
+SELECT t.reminder_id FROM ` + "`" + `treatment_items` + "`" + ` t WHERE t.user_id = ? AND t.reminder_id IS NOT NULL
+`
+
+type ListTreatmentMedicationReminderIDsParams struct {
+	UserID uint64
+}
+
+// The care reminders created by an IVF medicine (ivf_meds) or a menopause treatment item (treatment_items): owner
+// card only, never on the public / lock-screen card (BE12-5 — they reveal fertility treatment or hormone therapy).
+func (q *Queries) ListTreatmentMedicationReminderIDs(ctx context.Context, arg ListTreatmentMedicationReminderIDsParams) ([]uint64, error) {
+	rows, err := q.db.QueryContext(ctx, listTreatmentMedicationReminderIDs, arg.UserID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uint64{}
+	for rows.Next() {
+		var reminder_id uint64
+		if err := rows.Scan(&reminder_id); err != nil {
+			return nil, err
+		}
+		items = append(items, reminder_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockEmergencyCard = `-- name: LockEmergencyCard :one
 SELECT id, user_id, show_on_lock_screen, show_pregnancy, contact_name, contact_relation, contact_phone, insurance_label, insurance_last4, public_token_hash, public_enabled_at, public_view_count, public_last_viewed_at, created_at, updated_at FROM ` + "`" + `emergency_cards` + "`" + ` WHERE user_id = ? LIMIT 1 FOR UPDATE
 `

@@ -3,6 +3,7 @@ package sharerequests_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -246,4 +247,65 @@ func TestShareRequest_TeenCannotOwnNewLink(t *testing.T) {
 	require.ErrorIs(t, err, sharerequests.ErrTeenParentOnly)
 	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM companions WHERE owner_id = ?`, teen))
 	assert.Equal(t, 1, e.count(`SELECT COUNT(*) FROM family_share_requests WHERE id = ? AND status = 'pending'`, r.ID))
+}
+
+// BE09-5: when only the reverse link exists, the new link takes the relation seen from the other side — the same for
+// a symmetric one (partner), none for a carer link (who cares for whom does not flip): asking and approving answer
+// the not-linked 404 and nothing is created.
+func TestShareRequest_ReverseLinkRoleIsMappedNotCopied(t *testing.T) {
+	ctx := context.Background()
+	e := setup(t)
+	a, b := e.user("female"), e.user("female")
+	rev := e.link(b, a, ask(family.DomainCyclePhase, family.LevelView)) // B → A, partner
+
+	// Symmetric: B asks A for A's appointments; A approves → A → B, partner.
+	r, err := e.svc.Create(ctx, b, a, ask(family.DomainAppointments, family.LevelView))
+	require.NoError(t, err)
+	// Carer: the same link as B's carer (A cares for B) — the request is no longer approvable.
+	e.exec(`UPDATE companions SET role = 'carer' WHERE id = ?`, rev)
+	_, err = e.svc.Approve(ctx, a, r.ID)
+	require.ErrorIs(t, err, sharerequests.ErrNotFound)
+	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM companions WHERE owner_id = ?`, a), "no A → B carer link")
+	_, err = e.svc.Create(ctx, b, a, ask(family.DomainMeds, family.LevelView))
+	require.ErrorIs(t, err, sharerequests.ErrNotFound, "nothing to ask over a reverse carer link")
+
+	e.exec(`UPDATE companions SET role = 'partner' WHERE id = ?`, rev)
+	got, err := e.svc.Approve(ctx, a, r.ID)
+	require.NoError(t, err)
+	assert.Equal(t, 1, e.count(`SELECT COUNT(*) FROM companions WHERE id = ? AND owner_id = ? AND role = 'partner'`, got, a))
+}
+
+// BE09-5 / BE09-6: an approval that creates a link is a new member — the invite's open-links cap and the link gate
+// (the Plus paywall) apply; merging into an existing link runs neither.
+func TestShareRequest_NewLinkCapAndGate(t *testing.T) {
+	ctx := context.Background()
+	e := setup(t)
+	a, b := e.user("female"), e.user("male")
+	e.link(b, a, ask(family.DomainAppointments, family.LevelView)) // B → A only
+	r, err := e.svc.Create(ctx, b, a, ask(family.DomainAppointments, family.LevelView))
+	require.NoError(t, err)
+
+	errPaywall := errors.New("plus_required")
+	calls := 0
+	gated := e.svc.WithLinkGate(func() error { calls++; return errPaywall })
+	_, err = gated.Approve(ctx, a, r.ID)
+	require.ErrorIs(t, err, errPaywall)
+	assert.Equal(t, 1, calls)
+	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM companions WHERE owner_id = ?`, a), "refused: nothing created")
+
+	// A at the cap of open links: refused before the gate.
+	for range sharerequests.MaxOpen {
+		e.exec(`INSERT INTO companions (owner_id, type, role, status, invited_at, created_at, updated_at)
+			VALUES (?, 'partner', 'friend', 'invited', NOW(), NOW(), NOW())`, a)
+	}
+	_, err = gated.Approve(ctx, a, r.ID)
+	require.ErrorIs(t, err, sharerequests.ErrTooMany)
+	assert.Equal(t, 1, calls)
+
+	// The link B → A exists: B approving A's request merges into it, no cap, no gate.
+	r2, err := e.svc.Create(ctx, a, b, ask(family.DomainMeds, family.LevelView))
+	require.NoError(t, err)
+	_, err = e.svc.WithLinkGate(func() error { calls++; return errPaywall }).Approve(ctx, b, r2.ID)
+	require.NoError(t, err)
+	assert.Equal(t, 1, calls)
 }

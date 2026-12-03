@@ -12,13 +12,17 @@ import (
 	"github.com/ritme/backend-go/internal/family"
 	"github.com/ritme/backend-go/internal/i18n"
 	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
+	"github.com/ritme/backend-go/internal/notifications"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/config"
 	"github.com/ritme/backend-go/internal/platform/ratelimit"
 	"github.com/ritme/backend-go/internal/plus"
 	profilestore "github.com/ritme/backend-go/internal/profile/store"
+	"github.com/ritme/backend-go/internal/reminders"
 	"github.com/ritme/backend-go/internal/remindersms"
+	"github.com/ritme/backend-go/internal/todo"
+	"github.com/ritme/backend-go/internal/vitals"
 )
 
 // Care reminders (docs/care-reminders/README.md), Go only — no Laravel counterpart
@@ -38,9 +42,13 @@ func init() {
 		prefs := profilestore.New(d.DB)
 		h.SetPush(d.Config.Push, prefs)
 		h.SetLogger(d.Logger)
+		// The reminder feed (M13 BE07-5 / BE10-4 / BE10-5 / FE15B-5): vitals plan, cycle, to-do and custom reminders,
+		// listed by /care/upcoming (Android shell, native poll) and pushed by the Web Push sender below.
+		feed := reminderFeed(r, d)
+		h.SetFeed(feed...)
 		// Web Push sender for due doses (VAPID_* set; API_RUN_WORKERS / the worker role decide who runs it).
 		if d.DB != nil && d.Config.Push.Enabled() {
-			pusher := care.NewPusher(d.DB, prefs, d.Config.Push, d.Logger)
+			pusher := care.NewPusher(d.DB, prefs, d.Config.Push, d.Logger).WithFeed(feed...)
 			ctx, cancel := context.WithCancel(context.Background())
 			now := func() time.Time { return time.Now().In(civildate.Tehran) }
 			auth.OnLifecycle(r, func() error { go pusher.Loop(ctx, now); return nil }, cancel)
@@ -101,4 +109,22 @@ func nativePollThrottle(d *Deps) fiber.Handler {
 		return func(c fiber.Ctx) error { return c.Next() }
 	}
 	return ratelimit.New(d.Cache, clock.Real{}).NamedWith("native-poll", NativePollMax, time.Minute, nil, writeThrottled)
+}
+
+// reminderFeed is the reminder feed's sources (notifications.Source): the legacy custom / doctor reminders, the vitals
+// plan, to-do reminders and the cycle reminders (the engine states; v1 = the daily pill only). None without a DB.
+func reminderFeed(r fiber.Router, d *Deps) []notifications.Source {
+	if d.DB == nil {
+		return nil
+	}
+	var states reminders.States
+	if st := engineStates(r, d); st != nil {
+		states = st
+	}
+	return []notifications.Source{
+		care.NewReminderFeed(d.DB),
+		vitals.NewFeed(vitals.NewService(d.DB)),
+		todo.NewFeed(d.DB),
+		reminders.NewFeed(states),
+	}
 }

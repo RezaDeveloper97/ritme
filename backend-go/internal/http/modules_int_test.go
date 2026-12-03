@@ -90,4 +90,11 @@ func TestModules_GateAnswers403ForAnOffModule(t *testing.T) {
 	assert.Equal(t, fiber.StatusForbidden, status("/api/v1/teen/today"))
 	assert.Equal(t, fiber.StatusOK, status("/api/v1/cycle/today"))
 	assert.Equal(t, fiber.StatusOK, status("/api/v1/modules"))
+
+	// BE13-2: the family v6 API is the companion feature — «همدم» off closes it too (not /api/v1/familyx).
+	assert.Equal(t, fiber.StatusOK, status("/api/v1/family/me"))
+	e.switchModule(modules.Companion, false)
+	assert.Equal(t, fiber.StatusForbidden, status("/api/v1/family/me"))
+	assert.Equal(t, fiber.StatusForbidden, status("/api/v1/family/owners/1/domains/meds"))
+	assert.Equal(t, fiber.StatusOK, status("/api/v1/familyx"))
 }

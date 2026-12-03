@@ -48,13 +48,18 @@ var Budgets = []Budget{
 	// T-M9-49c: analysis reads the default language from the locale middleware (one cold query less).
 	{"cycle month calendar v6", "/api/v1/cycle/month/:year/:month", "/api/v1/cycle/month/2026/10?view=calendar", enums.LifeModeCycle, 8, 1, config.CycleEngineV6},
 	{"cycle month full", "/api/v1/cycle/month/:year/:month", "/api/v1/cycle/month/2026/10", enums.LifeModeCycle, 7, 4, ""},
-	{"home", "/api/v1/home", "/api/v1/home", enums.LifeModeCycle, 20, 11, ""},
+	// D-219 / goose 00141 (M13): the «پیشنهاد امروز» pool has conditions on today's logged symptoms, so the picker
+	// reads today's v2 log entries (ListMessageFactDayEntries, +1 warm; no other home read covers health_log_entries).
+	// Its life mode and phase come off the home snapshot (home.suggestionFacts) instead of 7 reads of their own.
+	{"home", "/api/v1/home", "/api/v1/home", enums.LifeModeCycle, 18, 12, ""},
 	{"home cycle-overview", "/api/v1/home/cycle-overview", "/api/v1/home/cycle-overview", enums.LifeModeCycle, 8, 7, ""},
 	// T-M9-34 (D-122): /home and the overview on the shared engine state (warm: no engine read, the message system's
 	// life mode and 90-day logs from the home snapshot; cold adds the engine inputs). The overview's warm 5 = auth,
 	// companion check, Plus banner and the 90-day logs (a 304 skips the logs). T-M9-34b: the challenge completions
 	// (14-day window + today) and the doctor + medication reminders are one read each under v6.
-	{"home v6", "/api/v1/home", "/api/v1/home", enums.LifeModeCycle, 21, 8, config.CycleEngineV6},
+	// D-219 (M13): +1 = today's log entries for the suggestion's symptom conditions; life mode, phase, engine mode and
+	// PMS window come off the request's engine state and snapshot (no second state read, no life-mode reads).
+	{"home v6", "/api/v1/home", "/api/v1/home", enums.LifeModeCycle, 19, 9, config.CycleEngineV6},
 	{"home cycle-overview v6", "/api/v1/home/cycle-overview", "/api/v1/home/cycle-overview", enums.LifeModeCycle, 10, 5, config.CycleEngineV6},
 	// T-M9-49b: the companion check, profile, life mode and pregnancy-profile presence are one account row, and the
 	// daily log comes off the 90-day recent logs (daily warm 8 → 4); the feed reads the condition programs and day
@@ -67,11 +72,15 @@ var Budgets = []Budget{
 	// gate reads the same engine state (its anchor), so it costs no query of its own.
 	{"messages daily v6", "/api/v1/messages/daily", "/api/v1/messages/daily", enums.LifeModeCycle, 10, 4, config.CycleEngineV6},
 	// T-M10-06: the feed path folds the companion check into the fact profile row (warm 7 → 4).
-	{"messages selected v6", "/api/v1/messages/selected", "/api/v1/messages/selected?placement=smart_tip", enums.LifeModeCycle, 10, 4, config.CycleEngineV6},
+	// D-216: the smart-tip rules moved into the engine condition on symptoms_today, +1 cold and warm = today's v2 log
+	// entries (ListMessageFactDayEntries); the facts are read only for the groups the slot's rules use.
+	{"messages selected v6", "/api/v1/messages/selected", "/api/v1/messages/selected?placement=smart_tip", enums.LifeModeCycle, 11, 5, config.CycleEngineV6},
 	// T-M10-06 (D-163): every home slot in one call. v6 warm = auth + the fact profile (account facts, companion check
 	// and the inbox counts in one row) + the engine-state revisions + the event history (SPEC: ≤ 3 + auth).
 	{"messages feed", "/api/v1/messages/feed", "/api/v1/messages/feed", enums.LifeModeCycle, 8, 6, ""},
-	{"messages feed v6", "/api/v1/messages/feed", "/api/v1/messages/feed", enums.LifeModeCycle, 13, 4, config.CycleEngineV6}, // T-M10-10: +2 cold = challenge catalog snapshot load; warm unchanged
+	// T-M10-10: +2 cold = challenge catalog snapshot load. D-216: +1 cold and warm = today's v2 log entries
+	// (ListMessageFactDayEntries) for the symptoms_today conditions of the smart-tip rules and of the suggestions.
+	{"messages feed v6", "/api/v1/messages/feed", "/api/v1/messages/feed", enums.LifeModeCycle, 14, 5, config.CycleEngineV6},
 	{"fertility insights", "/api/v1/fertility/insights", "/api/v1/fertility/insights", enums.LifeModeTTC, 7, 5, ""},
 	{"fertility bbt", "/api/v1/fertility/bbt", "/api/v1/fertility/bbt", enums.LifeModeTTC, 6, 4, ""},
 	{"analysis summary", "/api/v1/analysis/summary", "/api/v1/analysis/summary?range=3m", enums.LifeModeCycle, 14, 6, ""},

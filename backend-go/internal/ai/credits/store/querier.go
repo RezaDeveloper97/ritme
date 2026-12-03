@@ -43,7 +43,8 @@ type Querier interface {
 	UserSpendByDay(ctx context.Context, arg UserSpendByDayParams) ([]UserSpendByDayRow, error)
 	UserSpendByFeature(ctx context.Context, arg UserSpendByFeatureParams) ([]UserSpendByFeatureRow, error)
 	// The buckets that count at `now`, in spending order: the period's credits first (earliest end first), then the
-	// never-expiring ones (oldest first).
+	// never-expiring ones (oldest first). A trial bucket counts only while no plan subscription runs (rule 8: only the
+	// running period's credits count; a Plus bought during the trial is that period, BE06-3).
 	ValidGrants(ctx context.Context, arg ValidGrantsParams) ([]ValidGrantsRow, error)
 }
 

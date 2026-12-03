@@ -101,7 +101,16 @@ export function ShopShipmentsScreen() {
       ),
     },
     { key: 'slot', header: t('slot'), cell: (s) => slotText(s.slot, locale), className: 'whitespace-nowrap' },
-    { key: 'total', header: t('payable'), cell: (s) => <Money value={s.payable_total} /> },
+    {
+      key: 'amount',
+      header: t('shipmentAmount'),
+      cell: (s) => (
+        <span title={t('shipmentAmountHint')}>
+          <Money value={s.collectable_total} />
+        </span>
+      ),
+    },
+    { key: 'total', header: t('orderTotal'), cell: (s) => <Money value={s.payable_total} /> },
     {
       key: 'status',
       header: t('status'),
@@ -261,6 +270,9 @@ function OrderDetail({ order }: { order: AdminOrder }) {
               </li>
             ))}
           </ul>
+          <p className="mb-3 text-sm" title={t('shipmentAmountHint')}>
+            {t('shipmentAmount')}: <strong><Money value={s.collectable_total} /></strong>
+          </p>
           <MoveButtons id={s.id} allowed={s.allowed_statuses} />
         </Panel>
       ))}

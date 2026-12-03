@@ -151,7 +151,7 @@ func minuteOf(hhmm string) (int, bool) {
 // Occurrence is one plan reminder due on a day.
 type Occurrence struct {
 	Item     PlanItem
-	At       time.Time // Tehran wall-clock
+	At       time.Time // the reminder time on the user's clock (p.Location())
 	Decision notifications.Decision
 	Message  notifications.Message
 }
@@ -159,8 +159,8 @@ type Occurrence struct {
 // PlanReminders lists the plan reminders of day: items planned that day with a reminder time whose slot is not
 // already done (rs = the day's readings). Each one goes through notifications.Decide under the vitals category at its
 // own time (switched-off category, quiet hours) and its copy is rendered later through notifications.Render, so «متن
-// خنثی» hides the vital on the lock screen. There is no push sender in the API yet: a sender asks this for the pushes
-// of a day, like children.PlanReminders and reminders.Plan.
+// خنثی» hides the vital on the lock screen. The reminder feed (feed.go → care's Web Push and GET /care/upcoming)
+// delivers them.
 func PlanReminders(p notifications.Preferences, items []PlanItem, rs []Reading, day civildate.Date, locale string) []Occurrence {
 	var out []Occurrence
 	for _, it := range items {
@@ -168,7 +168,7 @@ func PlanReminders(p notifications.Preferences, items []PlanItem, rs []Reading, 
 		if !ok || !it.On(day) || done(it, day, rs) {
 			continue
 		}
-		at := day.TehranMidnight().Add(time.Duration(minute) * time.Minute)
+		at := notifications.WallTime(day, minute, p.Location()) // on the user's clock (BE07-5)
 		params := map[string]string{"what": Tp("labels.type."+it.Type, nil, locale), "slot": Tp("labels.slot."+it.Slot, nil, locale)}
 		out = append(out, Occurrence{
 			Item: it, At: at,

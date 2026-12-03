@@ -80,8 +80,18 @@ var Default = func() *Hub {
 	return h
 }()
 
-// SetEnabled turns caching on or off; off = every Get calls the loader (the pre-cache behaviour).
-func (h *Hub) SetEnabled(on bool) { h.enabled.Store(on) }
+// SetEnabled turns caching on or off; off = every Get calls the loader (the pre-cache behaviour). Switching it on
+// marks every snapshot loaded earlier stale: rows written while it was off (a test resetting or reloading tables)
+// never went through Changed, so an old snapshot must not come back (it leaked one test's rows into the next).
+func (h *Hub) SetEnabled(on bool) {
+	if was := h.enabled.Swap(on); on && !was {
+		h.mu.Lock()
+		for _, e := range h.epochs {
+			e.Add(1)
+		}
+		h.mu.Unlock()
+	}
+}
 
 // Enabled reports whether caching is on.
 func (h *Hub) Enabled() bool { return h.enabled.Load() }

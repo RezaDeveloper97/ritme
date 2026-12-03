@@ -44,7 +44,7 @@ func newEnv(t *testing.T, srv *httptest.Server) *env {
 	}
 	aicredits.New(e.DB, gw, admintest.Quiet).Routes(e.Route(), e.Kit)
 	svc := plus.NewService(e.DB, config.Plus{VATRateBps: 1000, TrialDays: 7, InvoiceTTL: 30 * time.Minute}, plus.FakeGateway{}, admintest.Quiet)
-	billing.New(e.DB, svc, nil, admintest.Quiet).Routes(e.Route(), e.Kit)
+	billing.New(e.DB, svc, admintest.Quiet).Routes(e.Route(), e.Kit)
 	return e
 }
 

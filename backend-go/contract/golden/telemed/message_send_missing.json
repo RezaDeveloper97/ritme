@@ -12,7 +12,7 @@
           "body": "x"
         }
       },
-      "status": 404,
+      "status": 403,
       "headers": {
         "content-type": "application/json",
         "x-ratelimit-limit": "60",
@@ -20,8 +20,8 @@
       },
       "body": {
         "success": false,
-        "message": "این نوبت پیدا نشد",
-        "error_code": "booking_not_found"
+        "message": "نوبت‌گیری و ویزیت آنلاین فعلاً فعال نیست",
+        "error_code": "visits_unavailable"
       }
     }
   ]

@@ -80,7 +80,12 @@ func init() {
 		// Summaries spend no credits but still pass the feature's throttles and need the subscription (B-N7-06b M2).
 		summary := append(append([]any{guard, writes}, platform.guard.Gate(ai.FeatureAssistant)...), h.Summary)
 		r.Post(p+"/conversations/:id/summary", locale, summary...)
-		r.Post(p+"/conversations/:id/handoff", locale, guard, writes, h.Handoff)
+		// «ارسال برای پزشک» is closed until a doctor side reads handoffs (BE06-5): no client can create a "sent" row.
+		handoff := h.Handoff
+		if !assistant.HandoffAvailable {
+			handoff = assistant.HandoffClosed
+		}
+		r.Post(p+"/conversations/:id/handoff", locale, guard, writes, handoff)
 	})
 }
 

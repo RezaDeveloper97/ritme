@@ -49,6 +49,7 @@ func ScheduleVisit(ctx context.Context, q *store.Queries, userID uint64, v Booke
 		Topic: TopicConsult, Location: optionalText(v.Location), RemindBefore: v.RemindBefore, AddToCalendar: true,
 		Prep: []PrepItem{}, Status: StatusScheduled, BookingID: &bookingID,
 	}
+	m.anchorReminder(v.ScheduledAt, now) // a lead already past falls back to a shorter one (BE10-7)
 	meta, err := json.Marshal(m)
 	if err != nil {
 		return 0, fmt.Errorf("care: visit meta: %w", err)
@@ -71,6 +72,7 @@ func MoveVisit(ctx context.Context, q *store.Queries, userID, id uint64, at, now
 		a.Row.ScheduledAt = sql.NullTime{Time: at, Valid: true}
 		a.Meta.Status = StatusScheduled
 		a.Row.IsActive = true
+		a.Meta.anchorReminder(at, now)
 	})
 }
 

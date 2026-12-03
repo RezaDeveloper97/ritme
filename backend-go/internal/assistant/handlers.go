@@ -47,6 +47,7 @@ const (
 	CodeBookingNotFound      = "booking_not_found"
 	CodeBookingClosed        = "booking_closed"
 	CodeStorage              = "storage_unavailable"
+	CodeHandoffUnavailable   = "handoff_unavailable"
 )
 
 //go:embed lang/*/assistant.json
@@ -804,7 +805,15 @@ func (h *Handlers) StreamMessage(c fiber.Ctx) error {
 		}
 		emit(f.flush())
 		visible, ctl := splitControls(f.text())
-		if !got || (failed != nil && visible == "") {
+		// The provider blocked the prompt (or every word of the answer) for safety: no model text reached her, so she
+		// gets the safety_fallback turn and the use is refunded (user decision 2026-12-03, BE06-2). The handler has
+		// already returned 200, so the gate never refunds on its own; Refund is idempotent anyway.
+		safetyBlock := failed == nil && endedOK && finish == ai.FinishSafety && visible == ""
+		if safetyBlock {
+			res.Refund(ctx)
+			visible = T("safety_fallback", locale)
+		}
+		if !safetyBlock && (!got || (failed != nil && visible == "")) {
 			if !got {
 				res.Refund(ctx)
 			}
@@ -816,9 +825,6 @@ func (h *Handlers) StreamMessage(c fiber.Ctx) error {
 		status := StatusComplete
 		if failed != nil {
 			status = StatusPartial
-		}
-		if finish == ai.FinishSafety && visible == "" {
-			visible = T("safety_fallback", locale)
 		}
 		at := clk.Now().In(civildate.Tehran).Truncate(time.Second)
 		turns := []Turn{{Role: RoleAssistant, Body: visible, Triage: ctl.Triage, Guardrail: prep.Guardrail, Chips: ctl.Chips, Status: status}}
@@ -877,6 +883,17 @@ func (h *Handlers) Summary(c fiber.Ctx) error {
 	}
 	return httpx.OK(c, jsonx.Obj("conversation", conversationJSON(cv, d, l), "summary", summaryJSON(cv),
 		"photos_count", photos, "triage_levels", TriageLevels))
+}
+
+// HandoffAvailable switches «ارسال برای پزشک» on. It is off until a doctor-side route reads handoffs (user decision
+// 2026-12-03, BE06-5): SharedSummaries / telemed AuthorizeShare have no caller outside tests, so answering «برای
+// پزشک فرستاده شد» would be a false promise. While off, the route answers HandoffClosed and the web app hides the
+// action; Handoff, the table and SharedSummaries stay for the day the doctor side exists.
+const HandoffAvailable = false
+
+// HandoffClosed answers POST …/handoff while HandoffAvailable is off: 403 handoff_unavailable, nothing written.
+func HandoffClosed(c fiber.Ctx) error {
+	return failf(fiber.StatusForbidden, "handoff_unavailable", CodeHandoffUnavailable, i18n.Locale(c))
 }
 
 // Handoff is POST /assistant/conversations/{id}/handoff {booking_id}: the summary goes to that visit's doctor.

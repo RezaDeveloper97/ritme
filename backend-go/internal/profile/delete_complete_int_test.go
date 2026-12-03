@@ -594,6 +594,13 @@ func TestDeleteAccount_RemovesEveryUserRowFileAndKey(t *testing.T) {
 		require.NoError(t, rc.Set(ctx, k, "1", time.Hour))
 	}
 
+	// An admin broadcast to both numbers: her id leaves its recipient list (JSON, no FK), his stays.
+	res, err := db.Exec(`INSERT INTO admin_broadcasts (title, audience, audience_meta, status, created_at, updated_at)
+		VALUES ('{"fa":"t"}', 'mobiles', JSON_OBJECT('user_ids', JSON_ARRAY(?, ?), 'requested', 2), 'sent', NOW(), NOW())`, a, b)
+	require.NoError(t, err)
+	broadcastID, err := res.LastInsertId()
+	require.NoError(t, err)
+
 	// The control user's footprint, per user column.
 	countFor := func(uid uint64) map[string]int {
 		out := map[string]int{}
@@ -635,6 +642,9 @@ func TestDeleteAccount_RemovesEveryUserRowFileAndKey(t *testing.T) {
 			t.Errorf("%s: a row that is not hers was deleted (owner %d, link %v)", row.table, row.owner, row.mixed)
 		}
 	}
+	var recipients string
+	require.NoError(t, db.QueryRow(`SELECT JSON_COMPACT(JSON_EXTRACT(audience_meta, '$.user_ids')) FROM admin_broadcasts WHERE id = ?`, broadcastID).Scan(&recipients))
+	assert.JSONEq(t, fmt.Sprintf("[%d]", b), recipients, "her id is out of the broadcast's recipient list")
 	// 3. The control user is untouched, her token is dead and his works.
 	assert.Equal(t, controlBefore, countFor(b), "control user's rows")
 	r = e.do(t, http.MethodGet, "/api/v1/profile", tokA, "")

@@ -33,3 +33,7 @@ WHERE id = ?;
 
 -- name: DeleteReminder :exec
 DELETE FROM `reminders` WHERE id = ?;
+
+-- name: SetReminderSource :exec
+-- Go only (FE15B-5, D-223): the stable key of a screen-managed reminder (meta.source), set right after the insert.
+UPDATE `reminders` SET meta = JSON_OBJECT('source', sqlc.arg(source)) WHERE id = sqlc.arg(id);

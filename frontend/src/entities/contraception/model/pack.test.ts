@@ -41,6 +41,13 @@ describe('packCellState', () => {
     expect(packCellState(day(2, { status: 'untracked' }), '2026-10-08')).toBe('untracked');
     expect(packCellState(day(9), '2026-10-08')).toBe('upcoming');
   });
+
+  // BE12-4: an unticked sugar pill of an earlier day comes back with no status (like a break day) — a neutral
+  // placebo circle, never a missed one.
+  it('shows an unlogged past placebo day as placebo, not missed', () => {
+    expect(packCellState(day(5, { kind: 'placebo', status: null }), '2026-10-08')).toBe('placebo');
+    expect(packCellState(day(5, { kind: 'placebo', status: 'taken' }), '2026-10-08')).toBe('taken');
+  });
 });
 
 describe('packWeeks', () => {

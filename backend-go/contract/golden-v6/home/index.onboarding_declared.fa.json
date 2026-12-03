@@ -310,10 +310,10 @@
         "order": 70,
         "action": null,
         "data": {
-          "id": 3,
-          "title": "c",
-          "description": null,
-          "category": null,
+          "id": 21,
+          "title": "\u062c\u0628\u0631\u0627\u0646 \u0622\u0647\u0646 \u0628\u0639\u062f \u0627\u0632 \u067e\u0631\u06cc\u0648\u062f",
+          "description": "\u0628\u0639\u062f \u0627\u0632 \u062e\u0648\u0646\u200c\u0631\u06cc\u0632\u06cc\u060c \u06cc\u06a9 \u0648\u0639\u062f\u0647\u200c\u06cc \u0622\u0647\u0646\u200c\u062f\u0627\u0631 \u0647\u0645\u0631\u0627\u0647 \u0648\u06cc\u062a\u0627\u0645\u06cc\u0646 C \u0628\u062e\u0648\u0631",
+          "category": "nutrition",
           "cycle_day": 13,
           "cycle_day_from": null,
           "cycle_day_to": null,
@@ -433,33 +433,25 @@
         "data": {
           "items": [
             {
-              "id": 1,
-              "slug": "art-1",
-              "title": "a",
-              "excerpt": null,
-              "read_time_minutes": null,
+              "id": 4,
+              "slug": "ovulation-signs",
+              "title": "\u0646\u0634\u0627\u0646\u0647\u200c\u0647\u0627\u06cc \u062a\u062e\u0645\u06a9\u200c\u06af\u0630\u0627\u0631\u06cc \u0631\u0627 \u0628\u0634\u0646\u0627\u0633",
+              "excerpt": "\u062a\u063a\u06cc\u06cc\u0631\u0627\u062a \u062a\u0631\u0634\u062d\u0627\u062a\u060c \u062f\u0645\u0627\u06cc \u0628\u062f\u0646 \u0648 \u0639\u0644\u0627\u0626\u0645\u06cc \u06a9\u0647 \u062a\u062e\u0645\u06a9\u200c\u06af\u0630\u0627\u0631\u06cc \u0631\u0627 \u0646\u0634\u0627\u0646 \u0645\u06cc\u200c\u062f\u0647\u0646\u062f",
+              "read_time_minutes": 4,
               "image_url": null,
-              "category": null,
-              "cycle_phases": []
+              "category": "fertility",
+              "cycle_phases": [
+                "ovulation"
+              ]
             },
             {
-              "id": 2,
-              "slug": "art-2",
-              "title": "a",
-              "excerpt": null,
-              "read_time_minutes": null,
+              "id": 6,
+              "slug": "cycle-nutrition-basics",
+              "title": "\u062a\u063a\u0630\u06cc\u0647 \u0645\u062a\u0646\u0627\u0633\u0628 \u0628\u0627 \u0686\u0631\u062e\u0647 \u0642\u0627\u0639\u062f\u06af\u06cc",
+              "excerpt": "\u062f\u0631 \u0647\u0631 \u0641\u0627\u0632 \u0686\u0647 \u0628\u062e\u0648\u0631\u06cc\u0645 \u062a\u0627 \u062d\u0627\u0644 \u0628\u0647\u062a\u0631\u06cc \u062f\u0627\u0634\u062a\u0647 \u0628\u0627\u0634\u06cc\u0645",
+              "read_time_minutes": 6,
               "image_url": null,
-              "category": null,
-              "cycle_phases": []
-            },
-            {
-              "id": 3,
-              "slug": "art-3",
-              "title": "a",
-              "excerpt": null,
-              "read_time_minutes": null,
-              "image_url": null,
-              "category": null,
+              "category": "nutrition",
               "cycle_phases": []
             }
           ]

@@ -120,3 +120,11 @@ SELECT * FROM `todo_tasks` WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(owner_
 SELECT * FROM `todo_tasks`
 WHERE assigned_to = sqlc.arg(assigned_to) AND user_id IN (sqlc.slice(owner_ids)) AND scope = 'household' AND done_at IS NULL
 ORDER BY due_date, id;
+
+-- name: ListRemindedTasksOfUsers :many
+-- The open, dated and timed tasks with «یادآور» on of the given users due in [date_from, date_to] (the reminder
+-- feed, internal/todo/feed.go).
+SELECT * FROM `todo_tasks`
+WHERE user_id IN (sqlc.slice(user_ids)) AND remind = 1 AND done_at IS NULL AND due_time IS NOT NULL
+  AND due_date >= sqlc.arg(date_from) AND due_date <= sqlc.arg(date_to)
+ORDER BY user_id, id;

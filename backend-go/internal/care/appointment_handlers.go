@@ -110,6 +110,7 @@ func (h *Handlers) StoreAppointment(c fiber.Ctx) error {
 	if err := h.checkAppointmentCap(c, userID, in.ScheduledAt, now, locale); err != nil {
 		return err
 	}
+	in.Meta.anchorReminder(in.ScheduledAt, now) // a lead already past falls back to a shorter one (BE10-7)
 	meta, err := json.Marshal(in.Meta)
 	if err != nil {
 		return fmt.Errorf("care: encode appointment meta: %w", err)
@@ -168,6 +169,13 @@ func (h *Handlers) UpdateAppointment(c fiber.Ctx) error {
 	}
 	in.Meta.Private = a.Meta.Private     // never changed by a request (CB-LOSS-01)
 	in.Meta.BookingID = a.Meta.BookingID // set by a telemed booking only (B-N7-03)
+	// The reminder's anchor (BE10-7) moves only when its moment can: a new visit time or lead, or the switch turned on.
+	stored := a.Row.ScheduledAt.Time
+	if !in.ScheduledAt.Equal(stored) || in.Meta.RemindBefore != a.Meta.RemindBefore || (in.IsActive && !a.Row.IsActive) {
+		in.Meta.anchorReminder(in.ScheduledAt, now)
+	} else {
+		in.Meta.RemindFrom = a.Meta.RemindFrom
+	}
 	if userID != actorID {
 		in.Meta.SMS = a.Meta.SMS // owner-only, a companion's edit keeps it
 	}

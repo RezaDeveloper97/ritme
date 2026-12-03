@@ -48,3 +48,8 @@ func attributes(locale string) []string {
 	}
 	return kv
 }
+
+// Tp is T with :placeholders replaced from params.
+func Tp(key string, params map[string]string, locale string) string {
+	return translator().Trans("notifications."+key, params, locale)
+}

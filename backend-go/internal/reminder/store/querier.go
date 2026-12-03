@@ -19,6 +19,8 @@ type Querier interface {
 	ListReminders(ctx context.Context, userID uint64) ([]Reminder, error)
 	// ...->ofType($type).
 	ListRemindersByType(ctx context.Context, arg ListRemindersByTypeParams) ([]Reminder, error)
+	// Go only (FE15B-5, D-223): the stable key of a screen-managed reminder (meta.source), set right after the insert.
+	SetReminderSource(ctx context.Context, arg SetReminderSourceParams) error
 	// $reminder->update($validated) when at least one attribute is dirty (the full row is
 	// written back; untouched columns keep their loaded value).
 	UpdateReminder(ctx context.Context, arg UpdateReminderParams) error

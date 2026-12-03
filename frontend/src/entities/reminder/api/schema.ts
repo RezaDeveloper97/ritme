@@ -29,6 +29,8 @@ export const reminderSchema = z
     starts_on: z.string().nullable().default(null),
     ends_on: z.string().nullable().default(null),
     is_active: z.boolean().default(true),
+    /** Laravel's `meta` array: `[]` when empty, an object otherwise; only `source` is read here. */
+    meta: z.unknown().optional(),
   })
   .transform(
     (r): Reminder => ({
@@ -43,8 +45,18 @@ export const reminderSchema = z
       startsOn: r.starts_on,
       endsOn: r.ends_on,
       isActive: r.is_active,
+      source: sourceOf(r.meta),
     }),
   );
+
+/** `meta.source` — the stable key of a screen-managed reminder (e.g. "fertility.bbt"), or null. */
+function sourceOf(meta: unknown): string | null {
+  if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+    const v = (meta as Record<string, unknown>).source;
+    return typeof v === 'string' && v !== '' ? v : null;
+  }
+  return null;
+}
 
 /** Boundary parser for GET /reminders. */
 export const reminderListSchema = z.array(reminderSchema);

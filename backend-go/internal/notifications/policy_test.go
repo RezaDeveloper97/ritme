@@ -81,6 +81,19 @@ func TestDecide(t *testing.T) {
 	assert.True(t, Decide(p, Articles, at(12, 0), at(12, 0).AddDate(0, 0, -7)).Send)
 }
 
+// BE10-2: a medication dose goes out at the time the user chose, quiet hours or not (23:30 and 07:00 inside the
+// default 23:00–08:00 window); its switch still silences it, and other categories are still held back.
+func TestDecide_MedicationsIgnoreQuietHours(t *testing.T) {
+	p := Defaults()
+	require.True(t, p.InQuietHours(at(23, 30)))
+	assert.True(t, IgnoresQuietHours(Medications))
+	assert.Equal(t, Decision{Send: true}, Decide(p, Medications, at(23, 30), time.Time{}))
+	assert.Equal(t, Decision{Send: true}, Decide(p, Medications, at(7, 0), time.Time{}))
+	assert.Equal(t, ReasonQuietHours, Decide(p, Appointments, at(23, 30), time.Time{}).Reason)
+	p.Categories[Medications] = false
+	assert.Equal(t, ReasonCategoryOff, Decide(p, Medications, at(23, 30), time.Time{}).Reason)
+}
+
 func TestRender_NeutralCopyHidesHealthData(t *testing.T) {
 	msg := Message{Category: BeforePeriod, Title: "پریودت ۲ روز دیگر است", Body: "روز ۲۶ سیکل", URL: "/calendar"}
 

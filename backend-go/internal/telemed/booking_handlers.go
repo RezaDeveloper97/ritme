@@ -311,29 +311,6 @@ func (bh *BookingHandlers) Show(c fiber.Ctx) error {
 	return httpx.OK(c, jsonx.Obj("booking", o))
 }
 
-// Cancel is POST /telemed/bookings/{id}/cancel — {booking}: free until 2 hours before the visit (409
-// cancel_window_closed after), with a full refund.
-func (bh *BookingHandlers) Cancel(c fiber.Ctx) error {
-	userID, err := user(c)
-	if err != nil {
-		return err
-	}
-	now, locale := bh.h.now(c), i18n.Locale(c)
-	id, err := bh.bookingID(c)
-	if err != nil {
-		return failBooking(err, locale)
-	}
-	bk, err := bh.b.Cancel(c, userID, id)
-	if err != nil {
-		return failBooking(err, locale)
-	}
-	o, err := bh.one(c, bk, now)
-	if err != nil {
-		return err
-	}
-	return httpx.OK(c, jsonx.Obj("booking", o), T("messages.booking_cancelled", locale))
-}
-
 // Reschedule is POST /telemed/bookings/{id}/reschedule {starts_at} — {booking}: another free slot of the same doctor
 // and mode, until 2 hours before the current time.
 func (bh *BookingHandlers) Reschedule(c fiber.Ctx) error {
@@ -361,7 +338,7 @@ func (bh *BookingHandlers) Reschedule(c fiber.Ctx) error {
 	return httpx.OK(c, jsonx.Obj("booking", o), T("messages.booking_rescheduled", locale))
 }
 
-// UpdateConsent is PUT /telemed/bookings/{id}/consent {cycle_summary?, bbt_lh?, assistant_summaries?} — {booking}.
+// UpdateConsent is PUT /telemed/bookings/{id}/consent {assistant_summaries?} — {booking}.
 func (bh *BookingHandlers) UpdateConsent(c fiber.Ctx) error {
 	userID, err := user(c)
 	if err != nil {

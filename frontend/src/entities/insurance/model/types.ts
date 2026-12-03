@@ -128,6 +128,10 @@ export interface ClaimPayable {
   payable: number;
   userShare: number;
   capped: boolean;
+  /** The service date is inside the category's waiting period: the insurer pays nothing (payable 0). */
+  waiting: boolean;
+  /** First covered day while `waiting`, else null. */
+  waitingEndsOn: string | null;
 }
 
 export interface ClaimEvent {

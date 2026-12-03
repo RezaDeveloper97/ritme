@@ -311,7 +311,7 @@ paths:
                     properties:
                       range: {$ref: "#/components/schemas/AnalysisRange"}
                       ready: {type: boolean}
-                      based_on_cycles: {type: integer, minimum: 0}
+                      based_on_cycles: {type: integer, minimum: 0, description: "Counted cycles (rows with counted true; implausible / skipped / outlier rows excluded)"}
                       figo: {$ref: "#/components/schemas/AnalysisFIGO"}
                       cycle_length:
                         type: object
@@ -1792,13 +1792,22 @@ paths:
   /api/v1/care/upcoming:
     get:
       tags: [Care]
-      summary: Upcoming medication and appointment reminders, rendered
+      summary: Upcoming reminders (medications, appointments and the reminder feed), rendered
       description: |
         The reminders that fire in the next `hours`, soonest first, at most 64 — what the Android shell arms as local
-        alarms (its WebView has no Push API); the Web Push sender announces the same doses. `kind: medication` = one
+        alarms (its WebView has no Push API); the Web Push sender announces the same ones. `kind: medication` = one
         item per dose of every **active** medication with `notify` on; `kind: appointment` = the reminder of an
-        **active**, scheduled appointment at `scheduled_at` − `remind_before`. Left out: doses already ticked,
-        reminders inside the user's quiet hours and a kind whose notification category («داروها» / «نوبت پزشک») is
+        **active**, scheduled appointment at its `remind_at` (`scheduled_at` − `remind_before`, or the next shorter lead
+        still ahead when that moment had already passed at save; none when no lead was ahead). The reminder feed (M13,
+        `internal/care/scheduled.go`): `kind: vitals` = a vitals plan item with `remind_at` on its planned weekdays
+        (category `vitals`, skipped when a timed reading already fulfils it); `kind: cycle` = before period / PMS /
+        fertile window / daily pill at their cycle-settings times (each behind its own switch); `kind: todo` = an open
+        task with «یادآور» on at its due date and time (category `appointments`); `kind: reminder` = an active legacy
+        `custom` (no switch) or `doctor` (`appointments`) reminder at `scheduled_at` or daily / weekly / monthly at
+        `recurrence_time`. A feed reminder inside quiet hours is listed at the end of the quiet window (deferred), not
+        left out; `date` / `slot` stay its planned day and time and `id` is `<kind>:<ref>`. Left out: doses already ticked,
+        appointment reminders inside the user's quiet hours (medication doses ignore quiet hours and are listed at the
+        dose time) and a kind whose notification category («داروها» / «نوبت پزشک») is
         off. `title` / `body` already went through «متن خنثی» (`neutral_copy`): with it on they carry no health data.
         Dose times and quiet hours are wall-clock on the user's zone (T-M12-21c, like M-08): the request's
         `X-Timezone` → the stored `user_profiles.timezone` → Asia/Tehran; «۸ صبح» is 08:00 where she is, across
@@ -1835,8 +1844,8 @@ paths:
                           required: [id, kind, reminder_id, date, slot, at, at_ms, title, body, url]
                           properties:
                             id: {type: string, description: "`<reminder>:<Y-m-d>:<HH:MM>`, stable per dose / per visit time (a rescheduled appointment gets a new id).", examples: ["12:2026-11-10:20:00"]}
-                            kind: {type: string, enum: [medication, appointment]}
-                            reminder_id: {type: integer}
+                            kind: {type: string, enum: [medication, appointment, vitals, cycle, todo, reminder]}
+                            reminder_id: {type: integer, description: "The row behind the item (reminder, task); 0 for a vitals or cycle reminder."}
                             date: {allOf: [{$ref: "#/components/schemas/Date"}], description: "The dose day; for an appointment the day of the visit."}
                             slot: {type: string, description: "The dose time `HH:MM`; for an appointment the time of the visit."}
                             at: {type: string, description: "When the reminder fires, `Y-m-d H:i:s`, on the user's zone (Asia/Tehran without one)."}
@@ -11644,7 +11653,12 @@ paths:
     post:
       tags: [Pregnancy]
       summary: Activate pregnancy mode
-      description: Switch from cycle mode to pregnancy mode. This initiates the pregnancy onboarding flow.
+      description: |
+        Switch from cycle mode to pregnancy mode. This initiates the pregnancy onboarding flow.
+
+        Go only (D-221, D-222): when the profile was not in pregnancy mode this starts a new pregnancy — the previous
+        one's week rows and preg.* alerts are archived and its dating, fetal-movement record and lock are cleared, so
+        `onboarding_required` is `true`.
       operationId: postPregnancyActivate
       security:
         - {bearerAuth: []}
@@ -12803,6 +12817,10 @@ paths:
         Submit pregnancy onboarding data including gestational age calculation source (LMP, ultrasound, or manual entry).
 
         Returns **201**. `gestational_age.formatted` and `estimated_due_date.formatted` are raw `{en, fa}` blobs.
+
+        Go only (D-222): a gestational age today outside 0..42w6d → 422 on the source's field (`lmp_date`,
+        `ultrasound_weeks` or `manual_weeks`, message `validation.dating_out_of_range`). Over a profile not in
+        pregnancy mode the new pregnancy starts without the previous one's dating or fetal-movement record.
       operationId: postPregnancyOnboarding
       security:
         - {bearerAuth: []}
@@ -13123,7 +13141,11 @@ paths:
     put:
       tags: [Pregnancy]
       summary: Update pregnancy profile
-      description: Update pregnancy profile data. Profile must be unlocked or have edit permission.
+      description: |
+        Update pregnancy profile data. Profile must be unlocked or have edit permission.
+
+        Go only (D-222): when the body carries a dating field, a gestational age today outside 0..42w6d → 422 on the
+        source's field (message `validation.dating_out_of_range`); nothing is saved.
       operationId: putPregnancyProfile
       security:
         - {bearerAuth: []}
@@ -14665,7 +14687,8 @@ paths:
       description: |
         Go only (B-N1-11). The categories a push may be sent for (grouped cycle · health · other, screen order),
         the quiet-hours window (wall-clock on the user's zone — `X-Timezone` → stored `user_profiles.timezone` →
-        Asia/Tehran, T-M12-21c; `start` > `end` wraps midnight) and `neutral_copy` («متن خنثی»:
+        Asia/Tehran, T-M12-21c; `start` > `end` wraps midnight; medication dose reminders ignore it and go out at the
+        dose time, BE10-2) and `neutral_copy` («متن خنثی»:
         push title/body never carry health data; CB-PRIV-01: it is also the «اعلان‌های محرمانه» discreet flag of the
         privacy screen and covers SMS — free-text SMS get the neutral line, templated SMS such as the companion invite
         the neutral gateway template). A user who never saved gets the defaults (fertile window, vitals
@@ -17776,6 +17799,10 @@ paths:
                 recurrence_time: {type: [string, "null"], examples: ["16:00"]}
                 starts_on: {type: [string, "null"], format: date}
                 ends_on: {type: [string, "null"], format: date}
+                source:
+                  type: [string, "null"]
+                  enum: [fertility.bbt, null]
+                  description: "Go only (D-223): the stable key of a reminder a screen manages, stored as `meta.source` and echoed as `meta`."
               type: object
       responses:
         '201':
@@ -17806,6 +17833,11 @@ paths:
                       ends_on:
                         anyOf: [{$ref: "#/components/schemas/LaravelDateTime"}, {type: "null"}]
                       scheduled_at: {$ref: "#/components/schemas/LaravelDateTime"}
+                      meta:
+                        type: object
+                        description: "Only when `source` was sent (D-223)."
+                        properties:
+                          source: {type: string}
               example:
                 success: true
                 data:
@@ -17820,6 +17852,7 @@ paths:
                   created_at: "2026-09-23T06:30:00.000000Z"
                   id: 101805
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '429': {$ref: "#/components/responses/WriteThrottled"}
         '422':
           description: Validation error
           content:
@@ -18003,6 +18036,7 @@ paths:
                   created_at: "2026-09-23T05:30:00.000000Z"
                   updated_at: "2026-09-23T06:30:00.000000Z"
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '429': {$ref: "#/components/responses/WriteThrottled"}
         '404':
           description: "Reminder not found (`{success: false, message}`), or a non-numeric `{id}` (framework 404 `{message: \"\"}`, D-02)"
           content:
@@ -18061,6 +18095,7 @@ paths:
                 properties: {success: {type: boolean}}
               example: {success: true}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '429': {$ref: "#/components/responses/WriteThrottled"}
         '404':
           description: "Reminder not found (`{success: false, message}`), or a non-numeric `{id}` (framework 404 `{message: \"\"}`, D-02)"
           content:
@@ -18238,9 +18273,9 @@ paths:
                 source: {type: string, enum: [lmp, ultrasound, manual]}
                 lmp_date: {$ref: "#/components/schemas/Date"}
                 ultrasound_date: {$ref: "#/components/schemas/Date"}
-                ultrasound_weeks: {type: integer, minimum: 0, maximum: 42}
+                ultrasound_weeks: {type: integer, minimum: 1, maximum: 42}
                 ultrasound_days: {type: integer, minimum: 0, maximum: 6}
-                manual_weeks: {type: integer, minimum: 0, maximum: 42}
+                manual_weeks: {type: integer, minimum: 1, maximum: 42}
                 manual_days: {type: integer, minimum: 0, maximum: 6}
       responses:
         '200':
@@ -19297,7 +19332,9 @@ paths:
         `phone` for 7 days (also texted through the SMS adapter when it delivers; an existing account with that number
         gets it as a pending acceptance). Grants go through `Grants.Apply` (422 `level_not_allowed` above the registry's
         caps) with a `family_sharing` consent event. Nothing is visible to anyone before acceptance. Throttled with the
-        /companions invite budget (20/hour). 503 without an invite pepper outside local/testing/contract.
+        /companions invite budget (20/hour). 503 without an invite pepper outside local/testing/contract. Like POST
+        /companions, a free account answers **402** `plus_required` (feature `plus.companion`) and creates nothing; a
+        teen-mode account is never shown the paywall and gets 422 `teen_parent_only` (BE09-6).
       operationId: postFamilyMembers
       security:
         - {bearerAuth: []}
@@ -19368,6 +19405,7 @@ paths:
                           phone: {type: [string, 'null'], description: masked}
                           sms_sent: {type: boolean}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '402': {$ref: "#/components/responses/PlusRequired"}
         '422': {$ref: "#/components/responses/FamilyInviteFailed"}
         '429': {$ref: "#/components/responses/CompanionThrottled"}
         '503': {$ref: "#/components/responses/CompanionUnavailable"}
@@ -19497,8 +19535,9 @@ paths:
         Go only (T-M11-08, D-196, F-11). `{code}` or `{link_id}` (a pending acceptance). The link becomes `active`, or
         `awaiting_owner` when a code-only invite includes any write level, child write, the urgent alert, vitals or (a
         /companions spouse invite) shared children — the member sees nothing until the owner confirms. `mutual` ({domain: level}, within the owner's mutual request) creates an independent
-        reverse link caller → owner with the caller's grants and consent; accepting without it is allowed. Same guards
-        and generic refusal as preview.
+        reverse link caller → owner with the caller's grants and consent; accepting without it is allowed. The reverse
+        link is a new link the caller owns, so it needs Ritme Plus (`plus.companion`, BE09-6): without it the invite is
+        still accepted and `mutual_link` is null (no 402). Same guards and generic refusal as preview.
       operationId: postFamilyInvitesAccept
       security:
         - {bearerAuth: []}
@@ -19639,7 +19678,7 @@ paths:
     post:
       tags: [Companion]
       summary: Approve a share request (v6)
-      description: "Go only (T-M11-08). Only the data owner (the request's recipient): the requested levels are merged into her link to the requester (never lowering a level) or such a link is created, through `Grants.Apply` (activity diff and consent). Another user's, a decided or an expired request is 404 and nothing changes."
+      description: "Go only (T-M11-08). Only the data owner (the request's recipient): the requested levels are merged into her link to the requester (never lowering a level) or such a link is created, through `Grants.Apply` (activity diff and consent). A created link takes the reverse link's relation only when it is symmetric (partner, other_parent, friend; a carer link does not flip: 404 as not linked, BE09-5), counts toward the open-links cap (422 `limit_reached`) and needs Ritme Plus like an invite (402 `plus_required`, feature `plus.companion`, BE09-6). Another user's, a decided or an expired request is 404 and nothing changes."
       operationId: postFamilyShareRequestApprove
       security:
         - {bearerAuth: []}
@@ -19662,6 +19701,7 @@ paths:
                     required: [id, status, link_id]
                     properties: {id: {type: integer}, status: {type: string, const: accepted}, link_id: {type: integer}}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '402': {$ref: "#/components/responses/PlusRequired"}
         '404': {$ref: "#/components/responses/FamilyNotFound"}
         '422': {$ref: "#/components/responses/FamilyInviteFailed"}
         '429': {$ref: "#/components/responses/TooManyAttempts"}
@@ -22839,7 +22879,7 @@ paths:
     get:
       tags: [Telemed]
       summary: Free slots of one visit mode
-      description: "One entry per day from `from` (default and minimum today) for `days` days (1–31, default 7). Slots follow the weekly availability grid; a visit must end inside its window, start at least 30 minutes from now, lie within 60 days and not overlap time off or a booked slot. `next_slot` = the first free slot from `from` within 30 days. `mode` defaults to the doctor's first offered mode; a mode the doctor does not offer is a 422 on `mode`."
+      description: "**Closed for now (user decision 2026-12-03): online visits are off — answers 403 `visits_unavailable` (TelemedVisitsUnavailable) and reads or writes nothing until `telemed.VisitsAvailable` is switched back on.** When open: One entry per day from `from` (default and minimum today) for `days` days (1–31, default 7). Slots follow the weekly availability grid; a visit must end inside its window, start at least 30 minutes from now, lie within 60 days and not overlap time off or a booked slot. `next_slot` = the first free slot from `from` within 30 days. `mode` defaults to the doctor's first offered mode; a mode the doctor does not offer is a 422 on `mode`."
       operationId: telemedDoctorSlots
       security:
         - {bearerAuth: []}
@@ -22861,6 +22901,7 @@ paths:
                   success: {type: boolean}
                   data: {$ref: "#/components/schemas/TelemedSlots"}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/TelemedVisitsUnavailable"}
         '404': {$ref: "#/components/responses/TelemedDoctorNotFound"}
         '422': {$ref: "#/components/responses/TelemedValidationFailed"}
   /api/v1/telemed/doctors/{id}/reviews:
@@ -22985,7 +23026,7 @@ paths:
     post:
       tags: [Telemed]
       summary: Hold a slot and start the payment
-      description: "nbl_v17_ReviewBook «پرداخت و رزرو». Holds the free slot for TELEMED_HOLD_MINUTES (409 `slot_unavailable` when taken; race-safe), prices it server-side (visit price − Plus «تخفیف ویزیت»), registers the payment with the payments adapter and returns `payment.redirect_url`. Nothing to charge → confirmed at once and `payment` null. No provider → 503 `payment_unavailable`. One active hold per user (an older hold lapses); 409 `too_many_bookings` beyond 2 upcoming with the doctor or 5 overall, 429 `too_many_holds` beyond 10 holds per hour (B-N7-03b). `share` grants consent scopes for this visit (own visits only, else 422 `consent_not_allowed`)."
+      description: "**Closed for now (user decision 2026-12-03): online visits are off — answers 403 `visits_unavailable` (TelemedVisitsUnavailable) and reads or writes nothing until `telemed.VisitsAvailable` is switched back on.** When open: nbl_v17_ReviewBook «پرداخت و رزرو». Holds the free slot for TELEMED_HOLD_MINUTES (409 `slot_unavailable` when taken; race-safe), prices it server-side (visit price − Plus «تخفیف ویزیت»), registers the payment with the payments adapter and returns `payment.redirect_url`. Nothing to charge → confirmed at once and `payment` null. No provider → 503 `payment_unavailable`. One active hold per user (an older hold lapses); 409 `too_many_bookings` beyond 2 upcoming with the doctor or 5 overall, 429 `too_many_holds` beyond 10 holds per hour (B-N7-03b). `share` grants consent scopes for this visit (own visits only, else 422 `consent_not_allowed`)."
       operationId: storeTelemedBooking
       security:
         - {bearerAuth: []}
@@ -23007,7 +23048,7 @@ paths:
                 patient_name: {type: [string, "null"], maxLength: 64, description: "required for other"}
                 reason: {type: [string, "null"], description: "catalog code of telemed_visit_reasons"}
                 note: {type: [string, "null"], maxLength: 1000}
-                share: {type: [array, "null"], items: {type: string, enum: [cycle_summary, bbt_lh, assistant_summaries]}}
+                share: {type: [array, "null"], description: "Data the doctor may read during the visit. cycle_summary / bbt_lh are retired (BE11-1, no doctor-side reader): still accepted from older clients and ignored", items: {type: string, enum: [assistant_summaries, cycle_summary, bbt_lh]}}
       responses:
         '201':
           description: Created (held, or confirmed when free)
@@ -23029,6 +23070,7 @@ paths:
                           - {type: "null"}
                           - {type: object, required: [authority, redirect_url], properties: {authority: {type: string}, redirect_url: {type: string}}}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/TelemedVisitsUnavailable"}
         '404': {$ref: "#/components/responses/TelemedBookingError"}
         '409': {$ref: "#/components/responses/TelemedBookingError"}
         '422': {$ref: "#/components/responses/TelemedBookingError"}
@@ -23038,7 +23080,7 @@ paths:
     get:
       tags: [Telemed]
       summary: Price and options of the review screen
-      description: "The visit type, the caller's price with the Plus discount, the cancel window, the caller's children, the visit reasons (catalog) and the consent scopes."
+      description: "**Closed for now (user decision 2026-12-03): online visits are off — answers 403 `visits_unavailable` (TelemedVisitsUnavailable) and reads or writes nothing until `telemed.VisitsAvailable` is switched back on.** When open: The visit type, the caller's price with the Plus discount, the cancel window, the caller's children, the visit reasons (catalog) and the consent scopes."
       operationId: quoteTelemedBooking
       security:
         - {bearerAuth: []}
@@ -23073,13 +23115,14 @@ paths:
                       reasons: {type: array, items: {type: object, properties: {code: {type: string}, title: {type: [string, "null"]}}}}
                       consent_scopes: {type: array, items: {type: string}}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/TelemedVisitsUnavailable"}
         '404': {$ref: "#/components/responses/TelemedBookingError"}
         '422': {$ref: "#/components/responses/TelemedBookingError"}
   /api/v1/telemed/bookings/verify:
     post:
       tags: [Telemed]
       summary: Settle the payment and confirm
-      description: "Called by the gateway return page. Server-to-server verify with the stored total (never a client amount); idempotent (`already_paid`). Declined → 422 `payment_failed`; amount differs → 422 `amount_mismatch`; wrong authority → 422 `authority_mismatch`; paid for a slot that is gone or a closed booking → refunded, 409 `booking_refunded`."
+      description: "**Closed for now (user decision 2026-12-03): online visits are off — answers 403 `visits_unavailable` (TelemedVisitsUnavailable) and reads or writes nothing until `telemed.VisitsAvailable` is switched back on.** When open: Called by the gateway return page. Server-to-server verify with the stored total (never a client amount); idempotent (`already_paid`). Declined → 422 `payment_failed`; amount differs → 422 `amount_mismatch`; wrong authority → 422 `authority_mismatch`; paid for a slot that is gone or a closed booking → refunded, 409 `booking_refunded`."
       operationId: verifyTelemedBooking
       security:
         - {bearerAuth: []}
@@ -23108,6 +23151,7 @@ paths:
                   message: {type: string}
                   data: {type: object, required: [booking, already_paid], properties: {booking: {$ref: "#/components/schemas/TelemedBooking"}, already_paid: {type: boolean}}}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/TelemedVisitsUnavailable"}
         '404': {$ref: "#/components/responses/TelemedBookingError"}
         '409': {$ref: "#/components/responses/TelemedBookingError"}
         '422': {$ref: "#/components/responses/TelemedBookingError"}
@@ -23131,32 +23175,11 @@ paths:
               schema: {$ref: "#/components/schemas/TelemedBookingEnvelope"}
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '404': {$ref: "#/components/responses/TelemedBookingError"}
-  /api/v1/telemed/bookings/{id}/cancel:
-    post:
-      tags: [Telemed]
-      summary: Cancel a booking
-      description: "A hold is released; a confirmed booking until 2 h before the visit (409 `cancel_window_closed` after), fully refunded, its care appointment cancelled and every consent revoked. Anything else 409 `booking_closed`."
-      operationId: cancelTelemedBooking
-      security:
-        - {bearerAuth: []}
-      parameters:
-        - {$ref: "#/components/parameters/TelemedBookingId"}
-        - {$ref: "#/components/parameters/AcceptLanguage"}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/TelemedBookingEnvelope"}
-        '401': {$ref: "#/components/responses/Unauthenticated"}
-        '404': {$ref: "#/components/responses/TelemedBookingError"}
-        '409': {$ref: "#/components/responses/TelemedBookingError"}
-        '429': {$ref: "#/components/responses/WriteThrottled"}
   /api/v1/telemed/bookings/{id}/reschedule:
     post:
       tags: [Telemed]
       summary: Move a confirmed booking
-      description: "Another free slot of the same doctor and mode, until 2 h before the current time. The care appointment moves along."
+      description: "**Closed for now (user decision 2026-12-03): online visits are off — answers 403 `visits_unavailable` (TelemedVisitsUnavailable) and reads or writes nothing until `telemed.VisitsAvailable` is switched back on.** When open: Another free slot of the same doctor and mode, until 2 h before the current time. The care appointment moves along."
       operationId: rescheduleTelemedBooking
       security:
         - {bearerAuth: []}
@@ -23179,6 +23202,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/TelemedBookingEnvelope"}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/TelemedVisitsUnavailable"}
         '404': {$ref: "#/components/responses/TelemedBookingError"}
         '409': {$ref: "#/components/responses/TelemedBookingError"}
         '422': {$ref: "#/components/responses/TelemedBookingError"}
@@ -23201,9 +23225,9 @@ paths:
             schema:
               type: object
               properties:
-                cycle_summary: {type: [boolean, "null"]}
-                bbt_lh: {type: [boolean, "null"]}
                 assistant_summaries: {type: [boolean, "null"]}
+                cycle_summary: {type: [boolean, "null"], deprecated: true, description: "Retired (BE11-1): ignored"}
+                bbt_lh: {type: [boolean, "null"], deprecated: true, description: "Retired (BE11-1): ignored"}
       responses:
         '200':
           description: OK
@@ -23237,7 +23261,7 @@ paths:
     get:
       tags: [Telemed]
       summary: Doctor chat thread of a booking
-      description: "Bloom B-N7-04 (D-82): oldest first, at most 200 after `after_id`; lists the doctor's lines as read. Only the booking's user (here) and its doctor (admin API) reach a thread; bodies are AES-256-GCM encrypted at rest (PRIVATE_NOTE_KEY; without it outside local / testing → 503 `chat_unavailable`). `body` is null when a stored line no longer decrypts. Attachment links are signed for 5 minutes. `chat.open` = messages may be sent (confirmed visit, until 72 h after it ends)."
+      description: "**Closed for now (user decision 2026-12-03): online visits are off — answers 403 `visits_unavailable` (TelemedVisitsUnavailable) and reads or writes nothing until `telemed.VisitsAvailable` is switched back on.** When open: Bloom B-N7-04 (D-82): oldest first, at most 200 after `after_id`; lists the doctor's lines as read. Only the booking's user (here) and its doctor (admin API) reach a thread; bodies are AES-256-GCM encrypted at rest (PRIVATE_NOTE_KEY; without it outside local / testing → 503 `chat_unavailable`). `body` is null when a stored line no longer decrypts. Attachment links are signed for 5 minutes. `chat.open` = messages may be sent (confirmed visit, until 72 h after it ends)."
       operationId: telemedBookingMessages
       security:
         - {bearerAuth: []}
@@ -23266,12 +23290,13 @@ paths:
                           open: {type: boolean}
                           closes_at: {type: string, format: date-time}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/TelemedVisitsUnavailable"}
         '404': {$ref: "#/components/responses/TelemedChatError"}
         '503': {$ref: "#/components/responses/TelemedChatError"}
     post:
       tags: [Telemed]
       summary: Send a message to the doctor
-      description: "A `body` (≤ 2000) or a `file_id` (the caller's own file of purpose telemed_attachment, uploaded through POST /api/v1/files) is required. 409 `chat_closed` outside the window, 409 `message_limit` after 300 messages."
+      description: "**Closed for now (user decision 2026-12-03): online visits are off — answers 403 `visits_unavailable` (TelemedVisitsUnavailable) and reads or writes nothing until `telemed.VisitsAvailable` is switched back on.** When open: A `body` (≤ 2000) or a `file_id` (the caller's own file of purpose telemed_attachment, uploaded through POST /api/v1/files) is required. 409 `chat_closed` outside the window, 409 `message_limit` after 300 messages."
       operationId: sendTelemedBookingMessage
       security:
         - {bearerAuth: []}
@@ -23302,6 +23327,7 @@ paths:
                     properties:
                       message: {$ref: "#/components/schemas/TelemedMessage"}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/TelemedVisitsUnavailable"}
         '404': {$ref: "#/components/responses/TelemedChatError"}
         '409': {$ref: "#/components/responses/TelemedChatError"}
         '422': {$ref: "#/components/responses/TelemedChatError"}
@@ -23368,7 +23394,7 @@ paths:
     get:
       tags: [Telemed]
       summary: Video room link of a video visit
-      description: "Active from 10 minutes before the visit until it ends (confirmed visits); `url` only while active. Provider adapter TELEMED_VIDEO_PROVIDER (fake outside production; none → 503 `video_unavailable` while active). 409 `not_video_visit` for phone / in-person visits."
+      description: "**Closed for now (user decision 2026-12-03): online visits are off — answers 403 `visits_unavailable` (TelemedVisitsUnavailable) and reads or writes nothing until `telemed.VisitsAvailable` is switched back on.** When open: Active from 10 minutes before the visit until it ends (confirmed visits); `url` only while active. Provider adapter TELEMED_VIDEO_PROVIDER (fake outside production; none → 503 `video_unavailable` while active). 409 `not_video_visit` for phone / in-person visits."
       operationId: telemedBookingVideo
       security:
         - {bearerAuth: []}
@@ -23396,6 +23422,7 @@ paths:
                           closes_at: {type: string, format: date-time}
                           url: {type: [string, "null"]}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/TelemedVisitsUnavailable"}
         '404': {$ref: "#/components/responses/TelemedChatError"}
         '409': {$ref: "#/components/responses/TelemedChatError"}
         '503': {$ref: "#/components/responses/TelemedChatError"}
@@ -24719,7 +24746,7 @@ paths:
     post:
       tags: [Assistant]
       summary: Send the summary to the doctor of a booking
-      description: "Body `{booking_id}`: one of the user's own visits (404 `booking_not_found`), held or confirmed (409 `booking_closed`), with the active `assistant_summaries` share consent on that booking (403 `share_consent_required`, set it with PUT /telemed/bookings/{id}/consent). A summary must exist (409 `summary_required`). The doctor reads it only through the telemed share gate (visit window, consent)."
+      description: "**Closed for now (BE06-5, 2026-12-03): answers 403 `handoff_unavailable` and writes nothing until a doctor-side route reads handoffs (`assistant.HandoffAvailable`).** When open: body `{booking_id}`: one of the user's own visits (404 `booking_not_found`), held or confirmed (409 `booking_closed`), with the active `assistant_summaries` share consent on that booking (403 `share_consent_required`, set it with PUT /telemed/bookings/{id}/consent). A summary must exist (409 `summary_required`). The doctor reads it only through the telemed share gate (visit window, consent)."
       operationId: assistantHandoff
       security:
         - {bearerAuth: []}
@@ -25236,7 +25263,7 @@ paths:
     post:
       tags: [Insurance]
       summary: File a claim
-      description: "Self-tracked: nothing is sent to the insurer. 404 insurance_no_policy without a policy."
+      description: "Self-tracked: nothing is sent to the insurer. 404 insurance_no_policy without a policy. The claim goes on the policy whose period contains service_date (the current one, or a past one for a visit before the renewal — BE04-5); 422 on service_date when no policy period contains it."
       operationId: storeInsuranceClaim
       security:
         - {bearerAuth: []}
@@ -25293,6 +25320,7 @@ paths:
       tags: [Insurance]
       summary: Edit a claim
       operationId: updateInsuranceClaim
+      description: "Full replace. 409 insurance_policy_read_only on a past policy's claim; 422 on service_date when the day is outside the period of the claim's policy (BE04-5)."
       security:
         - {bearerAuth: []}
       parameters:
@@ -26133,7 +26161,7 @@ components:
               message: {type: string}
               error_code: {type: string, enum: [ack_required, alert_closed]}
     AssistantError:
-      description: "Bloom B-N7-06 assistant errors: 404 assistant_department_not_found / assistant_conversation_not_found / booking_not_found, 403 share_consent_required, 409 summary_required / booking_closed, 422 summary_empty, 503 summary_failed / storage_unavailable."
+      description: "Bloom B-N7-06 assistant errors: 404 assistant_department_not_found / assistant_conversation_not_found / booking_not_found, 403 share_consent_required / handoff_unavailable, 409 summary_required / booking_closed, 422 summary_empty, 503 summary_failed / storage_unavailable."
       content:
         application/json:
           schema:
@@ -26166,8 +26194,19 @@ components:
               message: {type: string}
               error_code: {type: string}
               errors: {type: object}
+    TelemedVisitsUnavailable:
+      description: "Online doctor visits are off for now (user decision 2026-12-03, `telemed.VisitsAvailable`): 403 `visits_unavailable` on every booking / consultation route; the directory and the caller's existing bookings stay readable."
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, error_code]
+            properties:
+              success: {type: boolean, const: false}
+              message: {type: string}
+              error_code: {type: string, const: visits_unavailable}
     TelemedBookingError:
-      description: "Bloom B-N7-03 booking errors: 404 booking_not_found / doctor_not_found, 409 slot_unavailable / booking_closed / booking_refunded / cancel_window_closed / too_many_bookings / reschedule_limit (max 2 moves), 429 too_many_holds, 422 payment_failed / amount_mismatch / authority_mismatch / consent_not_allowed or field errors, 503 payment_unavailable."
+      description: "Bloom B-N7-03 booking errors: 404 booking_not_found / doctor_not_found, 403 visits_unavailable (online visits off), 409 slot_unavailable / booking_closed / booking_refunded / cancel_window_closed (reschedule window; there is no cancel) / too_many_bookings / reschedule_limit (max 2 moves), 429 too_many_holds, 422 payment_failed / amount_mismatch / authority_mismatch / consent_not_allowed or field errors, 503 payment_unavailable."
       content:
         application/json:
           schema:
@@ -28708,7 +28747,7 @@ components:
     TelemedBooking:
       type: object
       description: "Bloom B-N7-03 visit booking (nbl_v17_ReviewBook / nbl_v17_Booked). Times are Tehran ISO-8601."
-      required: [id, reference, status, mode, starts_at, ends_at, date, time, duration_minutes, hold_expires_at, doctor, for_whom, child, patient_name, reason, note, price, payment_status, cancel_deadline, can_cancel, can_reschedule, appointment_id, consent, href, created_at]
+      required: [id, reference, status, mode, starts_at, ends_at, date, time, duration_minutes, hold_expires_at, doctor, for_whom, child, patient_name, reason, note, price, payment_status, cancel_deadline, can_reschedule, appointment_id, consent, href, created_at]
       properties:
         id: {type: integer}
         reference: {type: string}
@@ -28729,10 +28768,9 @@ components:
         price: {$ref: "#/components/schemas/TelemedPrice"}
         payment_status: {type: string, enum: [none, pending, paid, free, refunded, refund_pending]}
         cancel_deadline: {type: [string, "null"]}
-        can_cancel: {type: boolean}
         can_reschedule: {type: boolean}
         appointment_id: {type: [integer, "null"]}
-        consent: {type: object, properties: {cycle_summary: {type: boolean}, bbt_lh: {type: boolean}, assistant_summaries: {type: boolean}}}
+        consent: {type: object, description: "One key per offered scope (only assistant_summaries since BE11-1)", properties: {assistant_summaries: {type: boolean}}}
         href: {type: string}
         created_at: {type: [string, "null"]}
     TelemedBookingEnvelope:
@@ -32537,7 +32575,7 @@ components:
             start: {type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$"}
             end: {type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$"}
         neutral_copy: {type: boolean, description: "«متن خنثی» = discreet notifications (CB-PRIV-01): push, web push and SMS copy is neutral («یادآور امروز»)."}
-        sms_reminders: {type: boolean, description: "«یادآور پیامکی» (default on): Ritme Plus subscribers (`plus.sms_reminders`) also get their medication doses and appointment reminders by SMS, behind the same category switches, quiet hours and neutral copy, at most a few per day. Without Plus the switch has no effect."}
+        sms_reminders: {type: boolean, description: "«یادآور پیامکی» (default on): Ritme Plus subscribers (`plus.sms_reminders`) also get their medication doses and appointment reminders by SMS, behind the same category switches, quiet hours (appointments only: doses ignore them) and neutral copy, at most a few per day. Without Plus the switch has no effect."}
     ContraceptionMethodCode:
       type: string
       enum: [combined_pill, progestin_pill, copper_iud, hormonal_iud, injection, implant, condom, other]
@@ -34574,7 +34612,7 @@ components:
         location: {type: [string, "null"]}
         scheduled_at: {type: [string, "null"], description: "Tehran wall-clock `Y-m-d H:i:s`."}
         remind_before: {type: string, enum: [1h, 3h, 1d, 2d]}
-        remind_at: {type: [string, "null"], description: "`scheduled_at − remind_before`, Tehran wall-clock `Y-m-d H:i:s`."}
+        remind_at: {type: [string, "null"], description: "When the reminder fires, Tehran wall-clock `Y-m-d H:i:s`: `scheduled_at − remind_before`, or — when that moment had already passed when the visit was saved — the next shorter lead (3h, 1h) still ahead then; null without `scheduled_at` or when no lead was ahead (no reminder)."}
         days_until: {type: [integer, "null"], description: "Civil days (Tehran) from today to the appointment day; negative when past."}
         add_to_calendar: {type: boolean}
         sms: {type: boolean, description: "The appointment's «یادآور پیامکی» tick."}
@@ -34882,6 +34920,8 @@ components:
                 payable: {type: integer}
                 user_share: {type: integer}
                 capped: {type: boolean}
+                waiting: {type: boolean, description: "The service date is inside the category's waiting period (policy start + waiting_days): payable 0, user_share = invoice"}
+                waiting_ends_on: {type: [string, 'null'], format: date, description: "First covered day while waiting, else null"}
             events:
               type: array
               items:

@@ -93,7 +93,7 @@ type due struct {
 // Tick texts the reminders that came due in the last Lookback and returns how many SMS went out. Only a medication
 // or an appointment whose own «یادآور پیامکی» tick is on (meta.sms) is texted. Each occurrence
 // is claimed in reminder_sms first, so several processes never text it twice; one that is switched off, ticked,
-// inside quiet hours or over the day's cap stays claimed and silent. The day of the cap starts at the user's local
+// over the day's cap or (appointments only: doses ignore them, BE10-2) inside quiet hours stays claimed and silent. The day of the cap starts at the user's local
 // midnight.
 func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 	now = now.In(civildate.Tehran)

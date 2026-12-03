@@ -21,11 +21,13 @@ import (
 
 // Job types and schedules (docs/engine-v6/jobs.md).
 const (
-	JobSweep    = "messages.inbox_sweep"
-	JobPush     = "messages.push_slot"
-	SweepCron   = "10 4 * * *"
-	PushCron    = "0 * * * *"
-	ArchiveDays = 30 // resolved / acknowledged / noted rows are archived 30 days after their last hit
+	JobSweep  = "messages.inbox_sweep"
+	JobPush   = "messages.push_slot"
+	SweepCron = "10 4 * * *"
+	PushCron  = "0 * * * *"
+	// ArchiveDays: resolved / acknowledged / noted rows are archived 30 days after their last hit (a seen non-urgent
+	// row that still holds records a hit once a local day, M-16a, so only an urgent one is re-asked monthly).
+	ArchiveDays = 30
 	ActiveDays  = 30 // A-06
 	// PushHour is the user-local hour the push slot runs in (09:00–09:59; quiet hours are 23–08, M-09).
 	PushHour     = 9

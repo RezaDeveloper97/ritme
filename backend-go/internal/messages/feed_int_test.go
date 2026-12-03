@@ -164,6 +164,14 @@ func slotItems(body map[string]any, slot string) []map[string]any {
 	return out
 }
 
+func itemIDs(items []map[string]any) []uint64 {
+	out := make([]uint64, 0, len(items))
+	for _, it := range items {
+		out = append(out, uint64(it["id"].(float64)))
+	}
+	return out
+}
+
 func (e *feedEnv) eventually(q string, want int, args ...any) {
 	e.t.Helper()
 	require.Eventually(e.t, func() bool { return e.count(q, args...) == want }, 5*time.Second, 50*time.Millisecond,
@@ -250,16 +258,17 @@ func TestFeedInt_SlotsShownEligibleAndSelected(t *testing.T) {
 	require.NoError(t, e.db.QueryRow(`SELECT version, slot FROM message_events WHERE user_id = ? AND rule_id = ? AND event = 'impression'`, e.uid, tip).Scan(&ver, &slot))
 	assert.Equal(t, []any{int64(2), "smart_tip"}, []any{ver.Int64, slot.String})
 
-	// A second fetch the same local day adds no shown for a message served again. (daily_advice is left out: its
-	// 1-per-week message cap counts the shown just logged, so a refetch serves the next advice, a first shown.)
-	st, body, _ = e.call(fiber.MethodGet, "/api/v1/messages/feed?slots=urgent_modal,daily_challenge", feedDay1, nil)
+	// A second fetch the same local day adds no shown for a message served again. daily_advice keeps the day's
+	// pick (BE02-1): its 1-per-week message cap does not count today's own shown, so the same three come back.
+	st, body, _ = e.call(fiber.MethodGet, "/api/v1/messages/feed?slots=urgent_modal,daily_challenge,daily_advice", "2026-10-21T22:30:00+03:30", nil)
 	require.Equal(t, 200, st, body)
 	require.Len(t, slotItems(body, "urgent_modal"), 1)
+	assert.Equal(t, advice[:3], itemIDs(slotItems(body, "daily_advice")), "same advice, same order, all day")
 	assert.Empty(t, slotItems(body, "daily_challenge"), "no product message right after a safety one (SPEC §5.4.1)")
 	time.Sleep(1500 * time.Millisecond) //nolint:sleep // negative assertion: nothing may be logged after one flush interval, so it cannot poll
 	assert.Equal(t, served, e.count(shown, e.uid))
 
-	// A switched-off module empties its slot: daily_advice still has a candidate today (advice[3]).
+	// A switched-off module empties its slot: daily_advice still has today's three.
 	feed.SlotModules["daily_advice"] = "todo"
 	e.exec(`INSERT INTO app_modules (` + "`key`" + `, enabled, created_at, updated_at) VALUES ('todo', 0, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE enabled = 0`)
@@ -269,8 +278,9 @@ func TestFeedInt_SlotsShownEligibleAndSelected(t *testing.T) {
 	assert.Len(t, body["data"].(map[string]any)["slots"].(map[string]any), 2, "only the asked slots")
 	delete(feed.SlotModules, "daily_advice")
 	_, body, _ = e.call(fiber.MethodGet, "/api/v1/messages/feed?slots=daily_advice", feedDay1, nil)
-	require.Len(t, slotItems(body, "daily_advice"), 1, "the module gate was the only stop")
-	assert.EqualValues(t, advice[3], slotItems(body, "daily_advice")[0]["id"])
+	assert.Equal(t, advice[:3], itemIDs(slotItems(body, "daily_advice")), "the module gate was the only stop")
+	time.Sleep(1500 * time.Millisecond) //nolint:sleep // negative assertion: the refetches logged nothing new
+	assert.Equal(t, served, e.count(shown, e.uid))
 
 	// The next local day adds one for the safety message (no cap).
 	_, body, _ = e.call(fiber.MethodGet, "/api/v1/messages/feed", feedDay2, nil)
@@ -278,6 +288,10 @@ func TestFeedInt_SlotsShownEligibleAndSelected(t *testing.T) {
 	e.eventually(shownOf, 2, e.uid, urgent)
 	require.Len(t, slotItems(body, "smart_tip"), 1, "smart_tip: no per-cycle cap, served again while it matches")
 	assert.EqualValues(t, tip, slotItems(body, "smart_tip")[0]["id"])
+	// daily_advice rotates: yesterday's three are capped (1 per 7 local days), advice[3] is the one left.
+	assert.Equal(t, advice[3:], itemIDs(slotItems(body, "daily_advice")))
+	_, body, _ = e.call(fiber.MethodGet, "/api/v1/messages/feed?slots=daily_advice", "2026-10-22T18:00:00+03:30", nil)
+	assert.Equal(t, advice[3:], itemIDs(slotItems(body, "daily_advice")), "and stays all day")
 
 	st, body, _ = e.call(fiber.MethodGet, "/api/v1/messages/feed?slots=push", feedDay2, nil)
 	assert.Equal(t, 422, st, body)

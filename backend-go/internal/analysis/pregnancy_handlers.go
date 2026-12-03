@@ -18,6 +18,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 	"github.com/ritme/backend-go/internal/plus"
+	"github.com/ritme/backend-go/internal/pregnancy"
 	"github.com/ritme/backend-go/internal/pregnancy/store"
 	v2 "github.com/ritme/backend-go/internal/pregnancy/v2"
 	"github.com/ritme/backend-go/internal/pregnancy/v2/calendar"
@@ -196,7 +197,10 @@ func (h *PregnancyHandlers) pregnancy(ctx context.Context, uid uint64, today civ
 	var d v2.Dating
 	ok := false
 	if err == nil && p.PregnancyMode {
-		d, ok = v2.Resolve(&p, today)
+		// The one dating resolver: due_date carries the optional cycle-length correction like /pregnancy/status.
+		if d, ok, err = pregnancy.ResolveDating(ctx, h.preg, &p, today); err != nil {
+			return nil, err
+		}
 	}
 	if !ok {
 		return nil, notActive

@@ -23,13 +23,17 @@ DELETE FROM `push_subscriptions` WHERE user_id = ? AND endpoint_hash = ?;
 DELETE FROM `push_subscriptions` WHERE id = ?;
 
 -- name: ListPushSubscriptions :many
-SELECT * FROM `push_subscriptions` WHERE user_id = ? ORDER BY id;
+-- A blocked user gets no push (BE10-3; the block also deletes her rows, this covers any left behind).
+SELECT ps.* FROM `push_subscriptions` ps
+JOIN `users` u ON u.id = ps.user_id AND u.blocked_at IS NULL
+WHERE ps.user_id = ? ORDER BY ps.id;
 
 -- name: ListPushableMedications :many
 -- Active medications of every user with at least one push subscription (the sender's working set).
 SELECT r.* FROM `reminders` r
 WHERE r.`type` = 'medication' AND r.is_active = 1
-  AND r.user_id IN (SELECT user_id FROM `push_subscriptions`)
+  AND r.user_id IN (SELECT ps.user_id FROM `push_subscriptions` ps
+                    JOIN `users` u ON u.id = ps.user_id AND u.blocked_at IS NULL)
 ORDER BY r.user_id, r.id;
 
 -- name: ClaimReminderPush :execrows

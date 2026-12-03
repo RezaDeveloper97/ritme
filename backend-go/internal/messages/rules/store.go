@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"time"
 
@@ -186,30 +185,6 @@ func ServedRows(ctx context.Context, q store.Querier, rows []store.MessageRule) 
 func pendingHead(r *store.MessageRule) bool {
 	return r.Status != StatusApproved && r.ApprovedVersion.Valid && r.ApprovedVersion.Int32 > 0 &&
 		NeedsMedicalApproval(r.Level, r.Kind)
-}
-
-// DBHistory is the History of one user backed by message_events.
-type DBHistory struct {
-	Ctx    context.Context //nolint:containedctx // adapter for the pure engine, scoped to one request
-	Q      store.Querier
-	UserID uint64
-}
-
-// Count implements History.
-func (h DBHistory) Count(rule uint64, event string, since time.Time) (int, error) {
-	n, err := h.Q.CountUserMessageEvents(h.Ctx, store.CountUserMessageEventsParams{
-		UserID: h.UserID, RuleID: rule, Event: event, CreatedAt: sql.NullTime{Time: since, Valid: true},
-	})
-	return int(n), err
-}
-
-// Last implements History.
-func (h DBHistory) Last(rule uint64, event string) (time.Time, bool, error) {
-	t, err := h.Q.LastUserMessageEvent(h.Ctx, store.LastUserMessageEventParams{UserID: h.UserID, RuleID: rule, Event: event})
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && !t.Valid) {
-		return time.Time{}, false, nil
-	}
-	return t.Time, err == nil, err
 }
 
 // LoadHistory reads a user's whole message history for selection v6 in one grouped query (T-M10-04): every rule's

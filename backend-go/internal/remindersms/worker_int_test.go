@@ -253,3 +253,41 @@ func TestTick_OnlyTickedRemindersAreTexted(t *testing.T) {
 	}
 	assert.ElementsMatch(t, []string{"medication آهن", "appointment سونوگرافی"}, names)
 }
+
+// BE10-2: a dose ignores quiet hours — a 23:30 dose of a user with the default 23:00–08:00 window on is texted at 23:30.
+func TestTick_DoseInQuietHoursIsTextedAtItsTime(t *testing.T) {
+	e := setup(t)
+	uid := e.user(t, "09120000208", "", true)
+	e.med(t, uid, `["23:30"]`)
+
+	f := remindersms.NewFake(quiet)
+	sent, err := e.worker(f, 10).Tick(context.Background(), time.Date(2026, 9, 23, 23, 30, 30, 0, civildate.Tehran))
+	require.NoError(t, err)
+	assert.Equal(t, 1, sent)
+	if s := f.Drain(); assert.Len(t, s, 1) {
+		assert.Equal(t, "23:30", s[0].SMS.Clock)
+	}
+}
+
+// BE10-7: a visit today at 18:00 saved at 10:00 with «۱ روز قبل» (already past, meta.remind_from) is texted once, at the
+// next shorter lead still ahead (3h → 15:00), over a day of 5-minute ticks.
+func TestTick_AppointmentPastLeadFallsBackOnce(t *testing.T) {
+	e := setup(t)
+	uid := e.user(t, "09120000209", "", false)
+	visit := time.Date(2026, 9, 24, 18, 0, 0, 0, civildate.Tehran)
+	e.reminder(t, uid, "appointment", "سونوگرافی", visit,
+		`{"v":1,"kind":"in_person","topic":"ultrasound","remind_before":"1d","status":"scheduled","sms":true,"remind_from":"2026-09-24 10:00:00"}`)
+
+	f := remindersms.NewFake(quiet)
+	w := e.worker(f, 10)
+	var ticks []time.Time
+	for now := time.Date(2026, 9, 24, 10, 0, 30, 0, civildate.Tehran); now.Before(visit); now = now.Add(5 * time.Minute) {
+		n, err := w.Tick(context.Background(), now)
+		require.NoError(t, err)
+		for range n {
+			ticks = append(ticks, now)
+		}
+	}
+	require.Len(t, ticks, 1, "texted exactly once")
+	assert.Equal(t, "15:00", ticks[0].Format("15:04"))
+}

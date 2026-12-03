@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/ritme/backend-go/internal/companion"
+	"github.com/ritme/backend-go/internal/family/invites"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/db/testdb"
 )
@@ -103,16 +104,14 @@ func TestInviteAccept_ActivatesWithChosenGrants(t *testing.T) {
 
 	link, err := e.svc.Accept(ctx, ali, " "+inv.Code[:3]+"-"+inv.Code[3:]+" ")
 	require.NoError(t, err)
-	// A code-only invite with a write grant waits for the owner (D-196, FAM-M5): nothing is shared before.
-	assert.Equal(t, companion.StatusAwaitingOwner, link.Status)
-	assert.Empty(t, link.Grants)
+	// BE09-1: a /companions invite never waits for the owner, even code-only with a write grant — it is active at once
+	// with the grants she chose (the owner-confirm step belongs to POST /family/members invites only).
+	assert.Equal(t, companion.StatusActive, link.Status)
+	assert.Equal(t, companion.Grants{companion.SectionMeds: companion.LevelEdit, companion.SectionCycle: companion.LevelView}, link.Grants)
 	assert.Equal(t, ali, link.CompanionUserID)
 	assert.Equal(t, e.clk.Now(), link.AcceptedAt)
-	ok, err = canRead(ctx, e.svc, owner, ali, companion.SectionMeds)
-	require.NoError(t, err)
-	assert.False(t, ok, "awaiting_owner grants nothing")
 	_, err = e.svc.Invites().Confirm(ctx, owner, inv.Link.ID)
-	require.NoError(t, err)
+	require.ErrorIs(t, err, invites.ErrNotFound, "nothing to confirm")
 
 	for _, c := range []struct {
 		sec         companion.Section
@@ -495,14 +494,13 @@ func TestSpouse_FamilyAndSharedChildren(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, inv.Link.FamilyID, link.FamilyID)
 	assert.Equal(t, 1, e.count(t, "SELECT COUNT(*) FROM families WHERE owner_id = ? AND spouse_user_id = ?", owner, ali))
-	// A code-only spouse invite with shared children waits for the owner (D-196, FAM-M5): no children before.
-	assert.Equal(t, companion.StatusAwaitingOwner, link.Status)
-	assert.Empty(t, link.SharedChildIDs)
+	// BE09-1: a /companions spouse invite with shared children is active at once (no owner-confirm step).
+	assert.Equal(t, companion.StatusActive, link.Status)
+	assert.Equal(t, []uint64{3, 7}, link.SharedChildIDs)
 	theirs, err := e.svc.ListForCompanion(ctx, ali)
 	require.NoError(t, err)
-	assert.Empty(t, theirs, "the member sees nothing before the owner confirms")
-	_, err = e.svc.Invites().Confirm(ctx, owner, inv.Link.ID)
-	require.NoError(t, err)
+	require.Len(t, theirs, 1)
+	assert.Equal(t, []uint64{3, 7}, theirs[0].SharedChildIDs)
 
 	link, err = e.svc.SetSharedChildren(ctx, owner, inv.Link.ID, []uint64{9})
 	require.NoError(t, err)
@@ -671,7 +669,6 @@ func TestRecordScope_UsesEffectiveAccess(t *testing.T) {
 	owner := e.user(t, "09120000001")
 	ali := e.user(t, "09120000002")
 	sara := e.user(t, "09120000003")
-	// View grants: a code-only invite with a write grant would wait for the owner (awaiting_owner).
 	grants := companion.Grants{companion.SectionMeds: companion.LevelView, companion.SectionAppointments: companion.LevelView}
 	expired, err := e.svc.CreateInvite(ctx, owner, companion.InviteInput{Type: companion.TypePartner, Grants: grants})
 	require.NoError(t, err)

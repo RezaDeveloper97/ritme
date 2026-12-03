@@ -36,6 +36,10 @@ func offerEnv(t *testing.T) *env {
 	e.app.Get("/api/v1/plus/trial", locale, g, h.TrialSheet)
 	e.app.Get("/probe/deep", locale, g, gate.Require(plus.DeepAnalysis), ok)
 	e.app.Get("/probe/long-range", locale, g, gate.Require(plus.AnalysisLongRange), ok)
+	e.app.Post("/probe/track-share", locale, g, gate.Track(plus.PDFShare), ok)
+	e.app.Post("/probe/track-share-fails", locale, g, gate.Track(plus.PDFShare), func(c fiber.Ctx) error {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"ok": false})
+	})
 	hh := home.NewHandlers(home.Deps{
 		Queries: homestore.New(e.db), Messages: msgstore.New(e.db), Pregnancy: pstore.New(e.db), Logger: quiet, Plus: e.svc,
 	}, cycleservice.New(e.db, nil), clock.Real{})
@@ -303,4 +307,33 @@ func TestGate_GateErrorMapsConsume(t *testing.T) {
 	r = e.do(t, http.MethodPost, "/probe/consume-deep", tok, "en", "")
 	assert.Equal(t, http.StatusOK, r.status, r.raw)
 	assert.Equal(t, 1, e.count(t, `SELECT COALESCE(SUM(used), 0) FROM plus_usage_counters WHERE user_id = ?`, uid))
+}
+
+// BE04-3: a successful Plus action is counted for the trial sheet's «این روزها از پلاس استفاده کردی» lines (Track →
+// Service.Count); a failed one is not, and a free user's request is neither counted nor refused by Track.
+func TestGate_TrackCountsSuccessfulUses(t *testing.T) {
+	e := offerEnv(t)
+	uid, tok := e.user(t, "09120000907")
+	at := "2026-10-02T10:00:00+03:30"
+	used := func() any {
+		r := e.doAt(t, at, http.MethodGet, "/api/v1/plus/trial", tok, "en", "")
+		require.Equal(t, http.StatusOK, r.status, r.raw)
+		for _, f := range r.data()["usage"].(map[string]any)["features"].([]any) {
+			if m := f.(map[string]any); m["key"] == string(plus.PDFShare) {
+				return m["used"]
+			}
+		}
+		return nil
+	}
+	r := e.doAt(t, at, http.MethodPost, "/probe/track-share", tok, "en", "")
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.EqualValues(t, 0, used(), "a free user's use is not counted")
+
+	require.NoError(t, e.svc.StartTrial(context.Background(), uid, mustTime("2026-10-01T10:00:00+03:30")))
+	r = e.doAt(t, at, http.MethodPost, "/probe/track-share", tok, "en", "")
+	require.Equal(t, http.StatusOK, r.status, r.raw)
+	assert.EqualValues(t, 1, used())
+	r = e.doAt(t, at, http.MethodPost, "/probe/track-share-fails", tok, "en", "")
+	require.Equal(t, http.StatusUnprocessableEntity, r.status, r.raw)
+	assert.EqualValues(t, 1, used(), "a failed action is not a use")
 }

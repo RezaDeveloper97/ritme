@@ -111,6 +111,12 @@ export interface Appointment {
   topic: AppointmentTopic;
   location: string | null;
   remindBefore: RemindBefore;
+  /**
+   * When the reminder fires, Tehran wall-clock `Y-m-d H:i:s` (API `remind_at`): `scheduledAt − remindBefore`, or the next
+   * shorter lead still ahead when that moment had already passed at save; null = no reminder (booked too close).
+   * Undefined when the API did not send it.
+   */
+  remindAt?: string | null;
   addToCalendar: boolean;
   /** «یادآور پیامکی»: the reminder is texted too (Ritme Plus). */
   sms: boolean;

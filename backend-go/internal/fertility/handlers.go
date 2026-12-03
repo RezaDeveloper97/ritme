@@ -59,6 +59,16 @@ func (h *Handlers) today(c fiber.Ctx) civildate.Date {
 	return civildate.LocalToday(c, clock.FromContext(c, h.clock))
 }
 
+// validationNow is the clock a write's day is validated against ("before_or_equal:today"): under v6 noon of the
+// user-local day (Tehran wall clock), so a BBT / TTC log for the day /fertility/today shows is not refused as future
+// (BE03-2, D-126); under v1 the request clock, unchanged.
+func (h *Handlers) validationNow(c fiber.Ctx) time.Time {
+	if !h.svc.Engine() {
+		return h.now(c)
+	}
+	return h.today(c).TehranMidnight().Add(12 * time.Hour)
+}
+
 // notModified tags a v6 engine GET (D-132): user, engine revision, local day, locale, engine params, route part and
 // build. Every table these routes read (fertility_logs, daily_health_logs, health_log_entries, the engine inputs)
 // bumps engine_rev (T-M9-30), so the revision covers the body. True = 304 already sent. Never under v1.
@@ -149,7 +159,7 @@ func (h *Handlers) UpdateDay(c fiber.Ctx) error {
 		return err
 	}
 	locale, now := i18n.Locale(c), h.now(c)
-	in, err := validateDay(dateParam(c), validation.Input(c), locale, now)
+	in, err := validateDay(dateParam(c), validation.Input(c), locale, h.validationNow(c))
 	if err != nil {
 		return err
 	}
@@ -190,7 +200,7 @@ func (h *Handlers) BBT(c fiber.Ctx) error {
 		return err
 	}
 	if !h.svc.Engine() {
-		res, err := h.svc.BBT(c, userID, civildate.InTehran(now), rangeSize)
+		res, err := h.svc.BBT(c, userID, h.today(c), rangeSize) // v1: the Tehran day
 		if err != nil {
 			return err
 		}
@@ -215,7 +225,7 @@ func (h *Handlers) Insights(c fiber.Ctx) error {
 		return err
 	}
 	if !h.svc.Engine() {
-		ins, err := h.svc.Insights(c, userID, civildate.InTehran(h.now(c)))
+		ins, err := h.svc.Insights(c, userID, h.today(c)) // v1: the Tehran day
 		if err != nil {
 			return err
 		}

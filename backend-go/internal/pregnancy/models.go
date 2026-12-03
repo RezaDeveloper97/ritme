@@ -16,6 +16,9 @@ var profileCasts = casts{
 	"pre_existing_conditions": castArray,
 }
 
+// defaultUncertaintyDays is the uncertainty_days column default.
+const defaultUncertaintyDays = 3
+
 // profileDefaults are the column defaults of a new pregnancy_profiles row.
 func profileDefaults(userID uint64) *model {
 	return newModel(profileCasts).
@@ -24,7 +27,7 @@ func profileDefaults(userID uint64) *model {
 		set("age_source", nil).set("confidence_level", nil).set("lmp_date", nil).
 		set("ultrasound_date", nil).set("ultrasound_weeks", nil).set("ultrasound_days", nil).
 		set("manual_weeks", nil).set("manual_days", nil).set("manual_entry_date", nil).
-		set("estimated_due_date", nil).set("estimated_conception_date", nil).set("uncertainty_days", int64(3)).
+		set("estimated_due_date", nil).set("estimated_conception_date", nil).set("uncertainty_days", int64(defaultUncertaintyDays)).
 		set("has_miscarriage_history", nil).set("has_high_risk_history", nil).set("pre_existing_conditions", nil).
 		set("blood_type", nil).set("rh_factor", nil).set("rh_negative_care_flag", int64(0)).
 		set("first_fetal_movement_date", nil).set("fetal_movement_felt", int64(0)).

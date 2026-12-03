@@ -431,3 +431,27 @@ func TestBridge_LegacyDeleteRereadsUnderLock(t *testing.T) {
 	// The day is already gone: a second delete of the same stale row is a no-op.
 	require.NoError(t, svc.Delete(context.Background(), stale, time.Now()))
 }
+
+// BE03-1: a new bleeding-log start closes a forgotten open period-button row on min(new start − 1, its start +
+// effective_period_length − 1); the declared period length (6, manual: no cycle_preferences row) is the engine's.
+func TestBridge_NewStartClosesForgottenOpenButtonRow(t *testing.T) {
+	e := setupLogs(t)
+	uid, tok := e.user(t, "09121002003", "")
+	e.withProfile(t, uid)
+	_, err := e.db.Exec(`UPDATE user_profiles SET period_duration = 6 WHERE user_id = ?`, uid)
+	require.NoError(t, err)
+	r := e.do(t, "POST", "/api/v1/cycle/period", tok, "fa", `{"start_date":"2026-08-01"}`)
+	require.Equal(t, 200, r.status, r.raw)
+
+	e.bleed(t, tok, "2026-08-29")
+	assert.Equal(t, []string{"2026-08-01 2026-08-06 6 - user_logged 1", "2026-08-29 - - 28 bleeding_log 1"}, e.bridgeRows(t, uid))
+	assert.Equal(t, "2026-08-29", e.lmp(t, uid))
+
+	// Flow inside the open row's hard cap (12 days) is just a log of that period: nothing to close.
+	uid2, tok2 := e.user(t, "09121002004", "")
+	e.withProfile(t, uid2)
+	r = e.do(t, "POST", "/api/v1/cycle/period", tok2, "fa", `{"start_date":"2026-08-01"}`)
+	require.Equal(t, 200, r.status, r.raw)
+	e.bleed(t, tok2, "2026-08-04")
+	assert.Equal(t, []string{"2026-08-01 - - - user_logged 1"}, e.bridgeRows(t, uid2))
+}

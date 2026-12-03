@@ -15,6 +15,11 @@ type Querier interface {
 	// A pregnancy loss (CB-LOSS-01): every preg.* row not yet archived is archived, so no pregnancy alert outlives the
 	// pregnancy as a badge, modal or nudge.
 	ArchivePregnancyInboxAlerts(ctx context.Context, arg ArchivePregnancyInboxAlertsParams) (int64, error)
+	ArchivePregnancyWeekUserState(ctx context.Context, arg ArchivePregnancyWeekUserStateParams) (int64, error)
+	// Pregnancy episode archive (finding BE05-1, goose 00144): when a new pregnancy starts, the previous pregnancy's
+	// week-keyed rows move to the *_archive tables (internal/pregnancy/episode.go). Every query is scoped by user_id.
+	// The episode marker is the profile's LMP / due date read in the same statement, before the new episode is saved.
+	ArchivePregnancyWeeklyLogs(ctx context.Context, arg ArchivePregnancyWeeklyLogsParams) (int64, error)
 	CountAppointmentsOfCareItem(ctx context.Context, id uint64) (int64, error)
 	// Pregnancy v2 admin API (T-M7-06, docs/go-migration/admin-api.md §13): care-item delete guard and the
 	// message_contents writes of the alert-rule editor and POST /messages (create in a registered group).
@@ -24,6 +29,10 @@ type Querier interface {
 	CreateCareItem(ctx context.Context, arg CreateCareItemParams) (int64, error)
 	DeleteContractionSession(ctx context.Context, arg DeleteContractionSessionParams) (int64, error)
 	DeleteKickSession(ctx context.Context, arg DeleteKickSessionParams) (int64, error)
+	// Runs right after ArchivePregnancyWeekUserState in the same transaction.
+	DeletePregnancyWeekUserStateForArchive(ctx context.Context, userID uint64) (int64, error)
+	// Runs right after ArchivePregnancyWeeklyLogs in the same transaction.
+	DeletePregnancyWeeklyLogsForArchive(ctx context.Context, userID uint64) (int64, error)
 	DeleteSymptomLog(ctx context.Context, arg DeleteSymptomLogParams) (int64, error)
 	// Deletes the item only while no non-cancelled appointment references its key (one statement: no race with a
 	// new booking).

@@ -104,7 +104,11 @@ export type SlotsResult = z.infer<typeof slotsSchema>;
 
 export const reviewsPageSchema = z.object({ items: z.array(reviewSchema) });
 
-export const CONSENT_SCOPES = ['cycle_summary', 'bbt_lh', 'assistant_summaries'] as const;
+/**
+ * The data a booking can share with the doctor: only what the doctor side really reads (BE11-1 retired
+ * `cycle_summary` and `bbt_lh`, which were recorded but never delivered).
+ */
+export const CONSENT_SCOPES = ['assistant_summaries'] as const;
 export type ConsentScope = (typeof CONSENT_SCOPES)[number];
 export const FOR_WHOM = ['self', 'child', 'other'] as const;
 export type ForWhom = (typeof FOR_WHOM)[number];
@@ -136,7 +140,6 @@ export const bookingSchema = z.object({
   price,
   payment_status: z.string(),
   cancel_deadline: text,
-  can_cancel: z.boolean().catch(false),
   can_reschedule: z.boolean().catch(false),
   consent: z.record(z.string(), z.boolean()).catch({}),
 });

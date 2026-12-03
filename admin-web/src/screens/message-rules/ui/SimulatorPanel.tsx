@@ -167,7 +167,7 @@ export function SimulatorPanel() {
 }
 
 /** 403 health_access_required: nothing about the user was read; ask for the same reason + ticket grant as /health-access. */
-function GrantPrompt({ userId }: { userId: number }) {
+export function GrantPrompt({ userId }: { userId: number }) {
   const t = useTranslations('messageSim');
   const notifyError = useNotifyError();
   const request = useRequestHealthAccess();

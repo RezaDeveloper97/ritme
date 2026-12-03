@@ -37,7 +37,8 @@ func init() {
 		locale := i18n.Middleware(i18n.NewRegistry(i18nstore.New(d.DB), d.Cache, d.Logger))
 		cacheOn := !strings.EqualFold(strings.TrimSpace(os.Getenv("CYCLE_ENGINE_CACHE")), "off")
 		svc := cycleservice.New(d.DB, cyclecache.New(d.Cache, cacheOn, d.Logger))
-		h := cycleservice.NewHandlers(svc, d.DB, clock.Real{}).WithEngine(cycleEngine(r, d))
+		eng := cycleEngine(r, d)
+		h := cycleservice.NewHandlers(svc, d.DB, clock.Real{}).WithEngine(eng)
 		periodSvc := periods.NewService(d.DB)
 		if d.DB != nil {
 			// Engine snapshots + prediction log (T-M9-39, D-137): nightly jobs, and a job after each real period start.
@@ -46,7 +47,8 @@ func init() {
 			mustJobs(snaps.RegisterJobs(jobs, tehranNow))
 			periodSvc.WithStartHook(snapshots.Hook(jobs, d.Logger))
 		}
-		p := periods.NewHandlers(periodSvc, clock.Real{})
+		// Writes take "today" from the day the reads use: user-local under the v6 engine (D-126, BE03-2).
+		p := periods.NewHandlers(periodSvc, clock.Real{}).WithLocalDay(eng != nil)
 		// Optional Idempotency-Key on the period writes (D-131); the service also locks per user.
 		idem := idempotency.New(d.Cache, auth.CurrentUserID, d.Logger).Handler()
 		// «پریود نداشتم» (T-M9-29, E-15): Go-only (D-125), per-user write throttle like the other Go-only writes.

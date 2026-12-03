@@ -30,6 +30,16 @@ SET hit_count = hit_count + 1, last_at = sqlc.arg(now), evidence_key = sqlc.arg(
   acked_at = sqlc.narg(acked_at), updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND open_flag = 1;
 
+-- name: TouchInboxItems :execrows
+-- Seen-but-still-true (audit 2026-12 BE02-3, DECISIONS.md M-16a): acknowledged / noted non-urgent rows that matched
+-- again with the same evidence get last_at = now, so the 30-day archive only takes alerts that stopped being true.
+-- One statement per evaluation, at most once per row and local day (the caller filters; last_at < day_start
+-- guards a concurrent request).
+UPDATE `message_inbox`
+SET last_at = sqlc.arg(now), updated_at = sqlc.arg(now)
+WHERE user_id = sqlc.arg(user_id) AND open_flag = 1 AND last_at < sqlc.arg(day_start)
+  AND id IN (sqlc.slice(ids));
+
 -- name: ResolveInboxItem :execrows
 -- The condition no longer holds (all its facts were known): the row becomes history.
 UPDATE `message_inbox`

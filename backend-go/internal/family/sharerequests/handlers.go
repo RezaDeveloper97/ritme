@@ -26,12 +26,21 @@ const (
 	ErrorCodeTooManyRequests = "too_many_requests"
 	ErrorCodeLinkPending     = "link_pending"
 	ErrorCodeTeenParentOnly  = "teen_parent_only"
+	ErrorCodeLimitReached    = "limit_reached"
 )
 
 // Handlers serve /api/v1/family/share-requests (Go only, D-196).
 type Handlers struct {
-	conn Conn
-	base clock.Clock
+	conn     Conn
+	base     clock.Clock
+	linkGate func(c fiber.Ctx) error
+}
+
+// WithLinkGate makes an approval that creates a link run gate first (the companion Plus paywall, BE09-6); its error
+// is the response.
+func (h *Handlers) WithLinkGate(gate func(c fiber.Ctx) error) *Handlers {
+	h.linkGate = gate
+	return h
 }
 
 // NewHandlers wires the handlers on conn.
@@ -134,7 +143,11 @@ func (h *Handlers) Approve(c fiber.Ctx) error {
 	if !ok {
 		return notFoundErr(locale)
 	}
-	linkID, err := h.svc(c).Approve(c.Context(), uid, id)
+	svc := h.svc(c)
+	if h.linkGate != nil {
+		svc = svc.WithLinkGate(func() error { return h.linkGate(c) })
+	}
+	linkID, err := svc.Approve(c.Context(), uid, id)
 	if err != nil {
 		return mapError(locale, err)
 	}
@@ -204,6 +217,8 @@ func mapError(locale string, err error) error {
 		return httpx.Fail(fiber.StatusTooManyRequests, T("messages.too_many_requests", locale), "error_code", ErrorCodeTooManyRequests)
 	case errors.Is(err, ErrTeenParentOnly):
 		return httpx.Fail(fiber.StatusUnprocessableEntity, T("messages.teen_parent_only", locale), "error_code", ErrorCodeTeenParentOnly)
+	case errors.Is(err, ErrTooMany):
+		return httpx.Fail(fiber.StatusUnprocessableEntity, T("messages.limit_reached", locale), "error_code", ErrorCodeLimitReached)
 	case errors.Is(err, ErrLinkPending):
 		return httpx.Fail(fiber.StatusUnprocessableEntity, T("messages.link_pending", locale), "error_code", ErrorCodeLinkPending)
 	}

@@ -35,11 +35,11 @@ import (
 )
 
 // Medication reminders reach the user at the dose time on two channels, both fed by OccurrencesIn and both gated by
-// notifications.Decide / Render (category switch, quiet hours, «متن خنثی»):
+// notifications.Decide / Render (category switch, «متن خنثی»; quiet hours never hold a dose back — BE10-2):
 //   - Web Push (browsers, installed PWA): Pusher.Loop sends every due dose to the user's push_subscriptions;
 //   - the Android shell, whose WebView has no Push API: the page hands GET /care/upcoming to the native bridge,
 //     which arms local alarms.
-// A dose already ticked is not announced; a dose that falls in quiet hours is dropped, not announced late.
+// A dose already ticked is not announced; a dose inside quiet hours goes out at its own time like any other.
 
 const (
 	// PushEvery is how often the sender looks for due doses.
@@ -174,7 +174,8 @@ func (o Occurrence) Message(locale string) notifications.Message {
 // Key is the dose's occurrence inside its reminder, "Y-m-d HH:MM" (reminder_sms.occurrence).
 func (o Occurrence) Key() string { return o.Day.String() + " " + o.Slot }
 
-// AppointmentDue is an appointment at its reminder moment (the visit − remind_before).
+// AppointmentDue is an appointment at its reminder moment (Appointment.RemindAt: the visit − remind_before, or a
+// shorter lead when that was already past at save).
 type AppointmentDue struct {
 	A     Appointment
 	At    time.Time // when the reminder fires (Tehran)
@@ -193,8 +194,8 @@ func AppointmentsDue(rows []store.Reminder, from, to time.Time) []AppointmentDue
 			continue
 		}
 		visit := r.ScheduledAt.Time.In(civildate.Tehran)
-		at := visit.Add(-RemindOffset(a.Meta.RemindBefore))
-		if !at.Before(from) && at.Before(to) {
+		at, ok := a.RemindAt() // a lead already past at save falls back to a shorter one, or none (BE10-7)
+		if ok && !at.Before(from) && at.Before(to) {
 			out = append(out, AppointmentDue{A: a, At: at, Visit: visit})
 		}
 	}
@@ -341,8 +342,9 @@ func (h *Handlers) Unsubscribe(c fiber.Ctx) error {
 
 // Upcoming is GET /care/upcoming?hours=N (default 48, max 168): the reminders that will fire from now on, already
 // rendered for the lock screen — what the Android shell arms as local alarms: medication doses and the reminders
-// of scheduled appointments (the visit − remind_before). Ticked doses, reminders in quiet hours and a kind whose
-// category («داروها» / «نوبت پزشک») is off are left out; at most UpcomingMaxItems, soonest first. Doses, quiet hours
+// of scheduled appointments (Appointment.RemindAt), plus the reminder feed (scheduled.go: vitals plan, cycle,
+// to-do and custom reminders; a feed reminder inside quiet hours is listed at the window's end). Ticked doses,
+// appointment reminders in quiet hours (doses ignore them) and a kind whose category («داروها» / «نوبت پزشک») is off are left out; at most UpcomingMaxItems, soonest first. Doses, quiet hours
 // and the wall-clock strings are on the user's clock (the request's zone: X-Timezone → stored → Asia/Tehran,
 // T-M12-21c); appointment visits stay the stored Tehran wall-clock instant.
 func (h *Handlers) Upcoming(c fiber.Ctx) error {
@@ -455,6 +457,10 @@ func (h *Handlers) upcomingItems(c context.Context, userID uint64, locale string
 			add(UpcomingAppointment, fmt.Sprintf("%d:%s:%s", d.A.Row.ID, day.String(), slot), d.A.Row.ID, day, slot, d.At, d.Message(locale))
 		}
 	}
+	// The reminder feed (scheduled.go): vitals plan, cycle, to-do and custom reminders, quiet hours deferred.
+	for _, s := range feedItems(c, h.logger, h.feed, map[uint64]notifications.Preferences{userID: prefs}, from, to) {
+		add(s.Kind, s.Kind+":"+s.Ref, s.RefID, s.Day, s.Slot, s.At, s.Message(locale))
+	}
 	return out()
 }
 
@@ -470,8 +476,11 @@ type Pusher struct {
 	send   PushSender
 	langs  *i18n.Registry // the default language: the fallback of an inbox row's text (noticeText)
 
-	mu     sync.Mutex // guards pruned: one Pusher may tick from several goroutines
-	pruned time.Time
+	feed []notifications.Source // the reminder feed (WithFeed, scheduled.go)
+
+	mu         sync.Mutex // guards pruned / feedPruned: one Pusher may tick from several goroutines
+	pruned     time.Time
+	feedPruned time.Time
 }
 
 // NewPusher wires the sender; cfg must be Enabled.
@@ -512,6 +521,9 @@ func (p *Pusher) Loop(ctx context.Context, now func() time.Time) {
 		if _, err := p.TickNotices(ctx, now()); err != nil && ctx.Err() == nil {
 			p.logger.ErrorContext(ctx, "care: inbox push", slog.String("error", err.Error()))
 		}
+		if _, err := p.TickFeed(ctx, now()); err != nil && ctx.Err() == nil {
+			p.logger.ErrorContext(ctx, "care: reminder feed push", slog.String("error", err.Error()))
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -522,7 +534,7 @@ func (p *Pusher) Loop(ctx context.Context, now func() time.Time) {
 
 // Tick pushes the doses that came due in the last PushLookback and returns how many reminders went out. Each dose
 // is claimed in reminder_pushes first, so several processes (API + worker) never announce it twice; a dose that is
-// already ticked, switched off or inside quiet hours stays claimed and silent. A dose no browser accepted because of
+// already ticked or switched off stays claimed and silent (quiet hours never hold a dose back). A dose no browser accepted because of
 // a passing failure is released in reminder_pushes, so any process (after a restart too) tries it again on a later
 // tick: at most PushAttempts tries inside PushLookback (push_retry.go). Doses and quiet hours are on each user's stored zone (usertz.Zones; none =
 // Asia/Tehran), so «۸ صبح» reaches a user in Berlin at 08:00 Berlin. Safe for concurrent use.
@@ -678,8 +690,8 @@ func (p *Pusher) releaseDose(ctx context.Context, o Occurrence, tries int) {
 	}
 }
 
-// pushDose announces the claimed dose o (tries = its earlier failed tries, by any process) unless it is switched off, in
-// quiet hours or already ticked, and reports whether a browser accepted it. u is the user's state (doseUserFor).
+// pushDose announces the claimed dose o (tries = its earlier failed tries, by any process) unless it is switched off or
+// already ticked (quiet hours don't apply to doses), and reports whether a browser accepted it. u is the user's state (doseUserFor).
 func (p *Pusher) pushDose(ctx context.Context, u *doseUser, o Occurrence, tries int) (bool, error) {
 	if !notifications.Decide(u.prefs, notifications.Medications, o.At, time.Time{}).Send {
 		return false, nil

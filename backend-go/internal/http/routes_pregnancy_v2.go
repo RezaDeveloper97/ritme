@@ -9,6 +9,7 @@ import (
 	"github.com/ritme/backend-go/internal/messages/pregnancyalerts"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/etag"
+	"github.com/ritme/backend-go/internal/pregnancy"
 	"github.com/ritme/backend-go/internal/pregnancy/store"
 	pregnancyv2 "github.com/ritme/backend-go/internal/pregnancy/v2"
 	"github.com/ritme/backend-go/internal/pregnancy/v2/calendar"
@@ -22,6 +23,7 @@ func init() {
 		guard := auth.MustGuard(r, d.Config, d.DB, d.Logger).RequireUser
 		locale := i18n.Middleware(i18n.NewRegistry(i18nstore.New(d.DB), d.Cache, d.Logger))
 		h := pregnancyv2.NewHandlers(store.New(d.DB), clock.Real{})
+		h.SetCycleLength(pregnancy.CycleLengthOf(d.DB)) // the v1 due-date correction (BE05-6)
 		const p = "/api/v1/pregnancy/v2"
 
 		// T-M12-30c: Today's evaluation is skipped while its inputs and its next due instant say nothing can have changed.

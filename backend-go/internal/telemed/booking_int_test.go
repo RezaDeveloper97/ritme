@@ -90,7 +90,6 @@ func setupBooking(t *testing.T, withGateway bool) *benv {
 	e.App.Post(b, locale, guard, bh.Store)
 	e.App.Post(b+"/verify", locale, guard, bh.Verify)
 	e.App.Get(b+"/:id", locale, guard, bh.Show)
-	e.App.Post(b+"/:id/cancel", locale, guard, bh.Cancel)
 	e.App.Post(b+"/:id/reschedule", locale, guard, bh.Reschedule)
 	e.App.Put(b+"/:id/consent", locale, guard, bh.UpdateConsent)
 	e.App.Delete(b+"/:id/consent", locale, guard, bh.DestroyConsent)
@@ -131,7 +130,7 @@ func TestBooking_Unauthenticated(t *testing.T) {
 	for _, tc := range []struct{ m, p string }{
 		{http.MethodGet, "/api/v1/telemed/bookings"}, {http.MethodGet, "/api/v1/telemed/bookings/quote"},
 		{http.MethodPost, "/api/v1/telemed/bookings"}, {http.MethodPost, "/api/v1/telemed/bookings/verify"},
-		{http.MethodGet, "/api/v1/telemed/bookings/1"}, {http.MethodPost, "/api/v1/telemed/bookings/1/cancel"},
+		{http.MethodGet, "/api/v1/telemed/bookings/1"},
 		{http.MethodPost, "/api/v1/telemed/bookings/1/reschedule"}, {http.MethodPut, "/api/v1/telemed/bookings/1/consent"},
 		{http.MethodDelete, "/api/v1/telemed/bookings/1/consent"},
 	} {
@@ -150,12 +149,14 @@ func TestBooking_HoldPayConfirmAndReplay(t *testing.T) {
 	assert.InDelta(t, 2_000_000, q.obj("price")["total_rials"], 0)
 	assert.Equal(t, false, q.data()["plus"])
 
-	r := be.book(t, tok, "16:00", map[string]any{"share": []any{"cycle_summary"}, "reason": "ttc", "note": "سلام"})
+	r := be.book(t, tok, "16:00", map[string]any{"share": []any{"assistant_summaries", "cycle_summary"}, "reason": "ttc", "note": "سلام"})
 	require.Equal(t, http.StatusCreated, r.status, r.body)
 	bk := r.obj("booking")
 	assert.Equal(t, "held", bk["status"])
 	assert.Equal(t, "pending", bk["payment_status"])
-	assert.Equal(t, map[string]any{"cycle_summary": true, "bbt_lh": false, "assistant_summaries": false}, bk["consent"])
+	// BE11-1: only the scopes the doctor side reads are offered; a retired one from an older client is ignored.
+	assert.Equal(t, map[string]any{"assistant_summaries": true}, bk["consent"])
+	assert.Zero(t, be.Int(`SELECT COUNT(*) FROM telemed_booking_consents WHERE scope IN ('cycle_summary', 'bbt_lh')`))
 	pay := r.obj("payment")
 	require.NotEmpty(t, pay["redirect_url"])
 
@@ -234,7 +235,7 @@ func TestBooking_Validation(t *testing.T) {
 	r = be.book(t, tok, "16:00", map[string]any{"reason": "nope", "share": []any{"everything"}})
 	assert.Contains(t, r.body["errors"], "reason")
 	assert.Contains(t, r.body["errors"], "share.0")
-	r = be.book(t, tok, "16:00", map[string]any{"for_whom": "other", "patient_name": "Mina", "share": []any{"bbt_lh"}})
+	r = be.book(t, tok, "16:00", map[string]any{"for_whom": "other", "patient_name": "Mina", "share": []any{"assistant_summaries"}})
 	assert.Equal(t, "consent_not_allowed", r.body["error_code"])
 	res := be.Exec(`INSERT INTO children (owner_id, name, birth_date, created_at, updated_at) VALUES (?, 'Ava', '2029-10-01', NOW(), NOW())`, owner)
 	kid, _ := res.LastInsertId()
@@ -297,7 +298,7 @@ func TestBooking_IDOR(t *testing.T) {
 		m, p string
 		body any
 	}{
-		{http.MethodGet, p, nil}, {http.MethodPost, p + "/cancel", nil},
+		{http.MethodGet, p, nil},
 		{http.MethodPost, p + "/reschedule", map[string]any{"starts_at": "2030-01-08 16:30"}},
 		{http.MethodPut, p + "/consent", map[string]any{"bbt_lh": true}}, {http.MethodDelete, p + "/consent", nil},
 		{http.MethodPost, "/api/v1/telemed/bookings/verify", map[string]any{"reference": ref, "authority": "FAKE-" + ref}},
@@ -311,7 +312,7 @@ func TestBooking_IDOR(t *testing.T) {
 	assert.Equal(t, "confirmed", be.String(`SELECT status FROM telemed_bookings WHERE id = ?`, bid))
 }
 
-func TestBooking_CancelWindowAndReschedule(t *testing.T) {
+func TestBooking_RescheduleWindow(t *testing.T) {
 	be := setupBooking(t, true)
 	uid, tok := be.user(t, "Nava", "09120000001")
 	_, tok2 := be.user(t, "Sara", "09120000002")
@@ -329,21 +330,17 @@ func TestBooking_CancelWindowAndReschedule(t *testing.T) {
 
 	// 14:30 is exactly 2 h before 16:30: closed.
 	be.clk.set(time.Date(2030, 1, 8, 14, 30, 0, 0, fixed.Location()))
-	r = be.do(t, http.MethodPost, p+"/cancel", tok, "fa", nil)
+	r = be.do(t, http.MethodPost, p+"/reschedule", tok, "fa", map[string]any{"starts_at": "2030-01-08 19:00"})
 	assert.Equal(t, http.StatusConflict, r.status)
 	assert.Equal(t, "cancel_window_closed", r.body["error_code"])
-	r = be.do(t, http.MethodPost, p+"/reschedule", tok, "fa", map[string]any{"starts_at": "2030-01-08 19:00"})
-	assert.Equal(t, "cancel_window_closed", r.body["error_code"])
+	assert.Equal(t, false, be.do(t, http.MethodGet, p, tok, "fa", nil).obj("booking")["can_reschedule"])
 
-	// One second earlier: free cancel with a refund and the appointment cancelled.
+	// One second earlier: still movable. There is no cancel (no cancellations, no refunds — user decision 2026-12-03).
 	be.clk.set(time.Date(2030, 1, 8, 14, 29, 59, 0, fixed.Location()))
-	r = be.do(t, http.MethodPost, p+"/cancel", tok, "fa", nil)
-	require.Equal(t, http.StatusOK, r.status, r.body)
-	assert.Equal(t, "cancelled", r.obj("booking")["status"])
-	assert.Equal(t, "refunded", r.obj("booking")["payment_status"])
-	assert.Equal(t, 0, be.Int(`SELECT is_active FROM reminders WHERE user_id = ? AND type = 'appointment'`, uid))
-	r = be.do(t, http.MethodPost, p+"/cancel", tok, "fa", nil)
-	assert.Equal(t, "booking_closed", r.body["error_code"])
+	r = be.do(t, http.MethodGet, p, tok, "fa", nil)
+	assert.Equal(t, true, r.obj("booking")["can_reschedule"])
+	assert.NotContains(t, r.obj("booking"), "can_cancel")
+	assert.Equal(t, "paid", r.obj("booking")["payment_status"])
 }
 
 func TestBooking_HoldExpiryAndLatePaymentRefund(t *testing.T) {
@@ -370,21 +367,25 @@ func TestBooking_HoldExpiryAndLatePaymentRefund(t *testing.T) {
 func TestBooking_CompleteReviewAndConsent(t *testing.T) {
 	be := setupBooking(t, true)
 	_, tok := be.user(t, "Nava", "09120000001")
-	bid := be.pay(t, tok, "16:00", map[string]any{"share": []any{"cycle_summary", "bbt_lh"}})
+	bid := be.pay(t, tok, "16:00", map[string]any{"share": []any{"assistant_summaries"}})
 	ctx := context.Background()
 	at := time.Date(2030, 1, 8, 15, 0, 0, 0, fixed.Location())
 
-	_, err := be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeCycleSummary, at)
+	_, err := be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeAssistantSummaries, at)
 	require.NoError(t, err)
-	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeAssistantSummaries, at)
-	require.ErrorIs(t, err, telemed.ErrConsentRequired, "never given")
-	_, err = be.bk.AuthorizeShare(ctx, be.other, bid, telemed.ScopeCycleSummary, at)
+	_, err = be.bk.AuthorizeShare(ctx, be.other, bid, telemed.ScopeAssistantSummaries, at)
 	require.ErrorIs(t, err, telemed.ErrConsentRequired, "another doctor")
+	// BE11-1: an old consent row of a retired scope grants nothing (no reader exists for it).
+	be.Exec(`INSERT INTO telemed_booking_consents (booking_id, scope, granted_at, created_at, updated_at) VALUES (?, 'cycle_summary', NOW(), NOW(), NOW())`, bid)
+	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeCycleSummary, at)
+	require.ErrorIs(t, err, telemed.ErrConsentRequired, "retired scope")
 
-	r := be.do(t, http.MethodPut, fmt.Sprintf("/api/v1/telemed/bookings/%d/consent", bid), tok, "fa", map[string]any{"bbt_lh": false})
+	r := be.do(t, http.MethodPut, fmt.Sprintf("/api/v1/telemed/bookings/%d/consent", bid), tok, "fa", map[string]any{"assistant_summaries": false})
 	require.Equal(t, http.StatusOK, r.status, r.body)
-	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeBBTLH, at)
+	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeAssistantSummaries, at)
 	require.ErrorIs(t, err, telemed.ErrConsentRequired, "revoked")
+	r = be.do(t, http.MethodPut, fmt.Sprintf("/api/v1/telemed/bookings/%d/consent", bid), tok, "fa", map[string]any{"assistant_summaries": true})
+	require.Equal(t, http.StatusOK, r.status, r.body)
 
 	// Visit ends → completed, counted, reviewable.
 	be.clk.set(time.Date(2030, 1, 8, 16, 21, 0, 0, fixed.Location()))
@@ -398,13 +399,13 @@ func TestBooking_CompleteReviewAndConsent(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, rv.status, rv.body)
 
 	// Still readable within the grace window, never after it; nothing after a full revoke.
-	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeCycleSummary, time.Date(2030, 1, 11, 16, 20, 0, 0, fixed.Location()))
+	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeAssistantSummaries, time.Date(2030, 1, 11, 16, 20, 0, 0, fixed.Location()))
 	require.NoError(t, err)
-	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeCycleSummary, time.Date(2030, 1, 11, 16, 20, 1, 0, fixed.Location()))
+	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeAssistantSummaries, time.Date(2030, 1, 11, 16, 20, 1, 0, fixed.Location()))
 	require.ErrorIs(t, err, telemed.ErrConsentRequired, "after the visit window")
 	r = be.do(t, http.MethodDelete, fmt.Sprintf("/api/v1/telemed/bookings/%d/consent", bid), tok, "fa", nil)
 	require.Equal(t, http.StatusOK, r.status)
-	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeCycleSummary, at)
+	_, err = be.bk.AuthorizeShare(ctx, be.a, bid, telemed.ScopeAssistantSummaries, at)
 	require.ErrorIs(t, err, telemed.ErrConsentRequired)
 }
 

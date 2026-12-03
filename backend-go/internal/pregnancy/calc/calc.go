@@ -16,10 +16,12 @@
 package calc
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
 
+	"github.com/ritme/backend-go/internal/clinicalconfig"
 	"github.com/ritme/backend-go/internal/enums"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
@@ -46,6 +48,33 @@ func New(p *store.PregnancyProfile, locale string, today civildate.Date) *Calcul
 func (c *Calculator) WithCycleLength(days int) *Calculator {
 	c.cycleDays = days
 	return c
+}
+
+// CycleLength is the source of a user's effective cycle length in days (from the cycle engine; 0 = unknown) that the
+// optional pregnancy.edd.cycle_correction adds to an LMP due date. pregnancy.CycleLengthOf is the production source.
+type CycleLength func(ctx context.Context, userID uint64) (int, error)
+
+// NewFor is the one dating resolver of a user's pregnancy (finding BE05-6): New plus the cycle-length correction of
+// the due date from src (nil src or a nil profile = no correction). v1 (/pregnancy/status, …), v2 (Today, weeks) and
+// the scan paths (pregnancy.CurrentDue) all build their calculator here, so they agree on the due date.
+func NewFor(ctx context.Context, p *store.PregnancyProfile, locale string, today civildate.Date, src CycleLength,
+) (*Calculator, error) {
+	c := New(p, locale, today)
+	if src == nil || !cycleCorrectionApplies(p) { // no read while the correction cannot move this due date
+		return c, nil
+	}
+	days, err := src(ctx, p.UserID)
+	if err != nil {
+		return nil, err
+	}
+	return c.WithCycleLength(days), nil
+}
+
+// cycleCorrectionApplies reports whether the cycle-length correction can move p's due date: an LMP-dated profile with
+// pregnancy.edd.cycle_correction enabled in the version valid on the LMP (EDDFromLMP).
+func cycleCorrectionApplies(p *store.PregnancyProfile) bool {
+	return p != nil && p.AgeSource.String == string(enums.PregnancyAgeSourceLmp) && p.LmpDate.Valid &&
+		clinicalconfig.Int(clinicalconfig.KeyPregnancyEDDCycleCorrect, "enabled", p.LmpDate.Date) == 1
 }
 
 // Profile returns the profile the calculator was built with (nil when none).

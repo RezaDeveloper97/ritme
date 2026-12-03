@@ -609,7 +609,7 @@ func (a *Admin) ListVariants(c fiber.Ctx) error {
 	return httpadmin.OK(c, jsonx.Obj("items", items))
 }
 
-func (a *Admin) validateVariant(c fiber.Ctx, exceptID uint64) (store.AdminCreateVariantParams, error) {
+func (a *Admin) validateVariant(c fiber.Ctx, exceptID uint64) (store.AdminCreateVariantParams, sql.NullInt32, error) {
 	var rules validation.Rules
 	for _, f := range []string{"size", "color", "volume"} {
 		rules = append(rules, form.Translatable(c, f, false, "max:60")...)
@@ -619,6 +619,7 @@ func (a *Admin) validateVariant(c fiber.Ctx, exceptID uint64) (store.AdminCreate
 		validation.F("price", "required|integer|min:1|max:10000000000"),
 		validation.F("compare_at_price", "nullable|integer|min:1|max:10000000000"),
 		validation.F("stock", "required|integer|min:0|max:1000000"),
+		validation.F("expected_stock", expectedStockRule),
 		validation.F("sort_order", "nullable|integer"),
 		validation.F("is_active", "nullable|boolean"),
 	)
@@ -637,13 +638,42 @@ func (a *Admin) validateVariant(c fiber.Ctx, exceptID uint64) (store.AdminCreate
 		return nil
 	})
 	if err != nil {
-		return store.AdminCreateVariantParams{}, err
+		return store.AdminCreateVariantParams{}, sql.NullInt32{}, err
 	}
 	now := a.now(c)
-	return store.AdminCreateVariantParams{Sku: trimmed(data, "sku"), Size: nraw(form.Clean(data, "size")),
+	in := store.AdminCreateVariantParams{Sku: trimmed(data, "sku"), Size: nraw(form.Clean(data, "size")),
 		Color: nraw(form.Clean(data, "color")), Volume: nraw(form.Clean(data, "volume")), Price: uint64Of(data, "price"),
 		CompareAtPrice: nullInt64(data, "compare_at_price"), Stock: uint32(uint64Of(data, "stock")), //nolint:gosec // ≤ 1e6
-		SortOrder: form.Int32(data, "sort_order", 0), IsActive: httpadmin.Bool(data, "is_active"), CreatedAt: now, UpdatedAt: now}, nil
+		SortOrder: form.Int32(data, "sort_order", 0), IsActive: httpadmin.Bool(data, "is_active"), CreatedAt: now, UpdatedAt: now}
+	return in, expectedStock(data), nil
+}
+
+// expectedStockRule validates expected_stock: the stock the admin form was loaded with (BE04-2). When it is sent,
+// the stock is written only while the row still holds it, else 409 stock_changed (an order or a cancel moved it
+// in between, and an absolute write would sell phantom units or lose a restock).
+const expectedStockRule = "nullable|integer|min:0|max:2147483647"
+
+func expectedStock(data phpval.Map) sql.NullInt32 {
+	if !form.Has(data, "expected_stock") {
+		return sql.NullInt32{}
+	}
+	return sql.NullInt32{Int32: int32(form.Int(data, "expected_stock", 0)), Valid: true} //nolint:gosec // G115: the column's own range
+}
+
+// stockConflict is the answer to a conditional stock write that changed no row: 409 stock_changed unless the row
+// still holds the expected stock (MariaDB counts an update that changed nothing as 0 rows: a same-second resave).
+func (a *Admin) stockConflict(c fiber.Ctx, id uint64, n int64, expected sql.NullInt32) error {
+	if n > 0 || !expected.Valid {
+		return nil
+	}
+	v, err := a.q.GetVariant(c, id)
+	if err != nil {
+		return notFound(err, "Variant")
+	}
+	if int64(v.Stock) == int64(expected.Int32) {
+		return nil
+	}
+	return httpadmin.Fail(fiber.StatusConflict, "stock_changed", "The stock changed since the form was loaded. Reload and try again.")
 }
 
 // StoreVariant is POST /shop/products/:id/variants. The first active variant makes a link-out product internal.
@@ -652,7 +682,7 @@ func (a *Admin) StoreVariant(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	in, err := a.validateVariant(c, 0)
+	in, _, err := a.validateVariant(c, 0)
 	if err != nil {
 		return err
 	}
@@ -689,13 +719,17 @@ func (a *Admin) UpdateVariant(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	in, err := a.validateVariant(c, cur.ID)
+	in, expected, err := a.validateVariant(c, cur.ID)
 	if err != nil {
 		return err
 	}
-	if err := a.q.AdminUpdateVariant(c, store.AdminUpdateVariantParams{Sku: in.Sku, Size: in.Size, Color: in.Color,
+	n, err := a.q.AdminUpdateVariant(c, store.AdminUpdateVariantParams{Sku: in.Sku, Size: in.Size, Color: in.Color,
 		Volume: in.Volume, Price: in.Price, CompareAtPrice: in.CompareAtPrice, Stock: in.Stock, SortOrder: in.SortOrder,
-		IsActive: in.IsActive, UpdatedAt: in.UpdatedAt, ID: cur.ID}); err != nil {
+		IsActive: in.IsActive, UpdatedAt: in.UpdatedAt, ID: cur.ID, ExpectedStock: expected})
+	if err != nil {
+		return err
+	}
+	if err := a.stockConflict(c, cur.ID, n, expected); err != nil {
 		return err
 	}
 	httpadmin.Audit(c, a.logger, "shop_variant.update", "shop_variant", cur.ID,
@@ -726,12 +760,19 @@ func (a *Admin) SetStock(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	data, err := form.Validate(c, validation.Rules{validation.F("stock", "required|integer|min:0|max:1000000")})
+	data, err := form.Validate(c, validation.Rules{validation.F("stock", "required|integer|min:0|max:1000000"),
+		validation.F("expected_stock", expectedStockRule)})
 	if err != nil {
 		return err
 	}
 	stock := uint32(uint64Of(data, "stock")) //nolint:gosec // ≤ 1e6
-	if err := a.q.AdminSetVariantStock(c, store.AdminSetVariantStockParams{Stock: stock, UpdatedAt: a.now(c), ID: cur.ID}); err != nil {
+	expected := expectedStock(data)
+	n, err := a.q.AdminSetVariantStock(c, store.AdminSetVariantStockParams{Stock: stock, UpdatedAt: a.now(c), ID: cur.ID,
+		ExpectedStock: expected})
+	if err != nil {
+		return err
+	}
+	if err := a.stockConflict(c, cur.ID, n, expected); err != nil {
 		return err
 	}
 	httpadmin.Audit(c, a.logger, "shop_variant.stock", "shop_variant", cur.ID,

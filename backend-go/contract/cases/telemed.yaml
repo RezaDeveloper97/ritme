@@ -1,3 +1,5 @@
+# Online visits are off (user decision 2026-12-03, telemed.VisitsAvailable): slots, quote, booking, verify, reschedule,
+# chat and video answer 403 visits_unavailable after auth; the user cancel route was removed (no cancellations).
 # Doctors directory (/api/v1/telemed/*) — Go only (bloom B-N7-02, deviations.md D-67): there is no Laravel route, so these
 # goldens were recorded from the Go server and reviewed by hand (new-endpoint skill, step 8). The fixture dump carries the
 # empty telemed_* tables and the six telemed_specialties catalog rows (goose 00045 / Laravel 2026_10_07_000045), added by
@@ -41,12 +43,12 @@ cases:
     locales: [en]
     method: GET
     path: /api/v1/telemed/doctors/999999/slots?mode=video
-    status: 404
+    status: 403
   - name: slots_invalid
     locales: [en]
     method: GET
     path: /api/v1/telemed/doctors/999999/slots?days=40&from=tomorrow
-    status: 422
+    status: 403
   - name: reviews_missing
     locales: [en]
     method: GET
@@ -90,7 +92,7 @@ cases:
     method: POST
     path: /api/v1/telemed/bookings
     body: {}
-    status: 422
+    status: 403
   - name: booking_missing
     locales: [fa]
     method: GET
@@ -100,7 +102,7 @@ cases:
     locales: [fa]
     method: GET
     path: /api/v1/telemed/bookings/quote?doctor_id=999999&mode=video
-    status: 404
+    status: 403
   # Doctor chat, e-prescription and video link (bloom B-N7-04, D-82) — Go only, goldens recorded from Go. The fixture
   # has no bookings: threads, encryption, attachments, the video window and prescription → reminder live in
   # internal/telemed/chat_int_test.go.
@@ -113,13 +115,13 @@ cases:
     locales: [fa, en]
     method: GET
     path: /api/v1/telemed/bookings/999999/messages
-    status: 404
+    status: 403
   - name: message_send_missing
     locales: [fa]
     method: POST
     path: /api/v1/telemed/bookings/999999/messages
     body: {body: "x"}
-    status: 404
+    status: 403
   - name: prescription_missing
     locales: [fa]
     method: GET
@@ -134,4 +136,4 @@ cases:
     locales: [fa]
     method: GET
     path: /api/v1/telemed/bookings/999999/video
-    status: 404
+    status: 403

@@ -18,6 +18,9 @@ type Querier interface {
 	// user_id in the query itself; the public card goes by the SHA-256 of its token only.
 	GetEmergencyCard(ctx context.Context, userID uint64) (EmergencyCard, error)
 	GetEmergencyCardByToken(ctx context.Context, tokenHash sql.NullString) (EmergencyCard, error)
+	// The care reminders created by an IVF medicine (ivf_meds) or a menopause treatment item (treatment_items): owner
+	// card only, never on the public / lock-screen card (BE12-5 — they reveal fertility treatment or hormone therapy).
+	ListTreatmentMedicationReminderIDs(ctx context.Context, arg ListTreatmentMedicationReminderIDsParams) ([]uint64, error)
 	// CB-REC-06 (L7): the owner's row under a row lock, so two concurrent PUTs cannot each read the old row and the later
 	// write silently drop the earlier one's fields (read-modify-write in one transaction).
 	LockEmergencyCard(ctx context.Context, userID uint64) (EmergencyCard, error)

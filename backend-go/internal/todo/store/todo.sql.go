@@ -654,6 +654,73 @@ func (q *Queries) ListOpenHouseholdTasksAssignedTo(ctx context.Context, arg List
 	return items, nil
 }
 
+const listRemindedTasksOfUsers = `-- name: ListRemindedTasksOfUsers :many
+SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to FROM ` + "`" + `todo_tasks` + "`" + `
+WHERE user_id IN (/*SLICE:user_ids*/?) AND remind = 1 AND done_at IS NULL AND due_time IS NOT NULL
+  AND due_date >= ? AND due_date <= ?
+ORDER BY user_id, id
+`
+
+type ListRemindedTasksOfUsersParams struct {
+	UserIds  []uint64
+	DateFrom civildate.NullDate
+	DateTo   civildate.NullDate
+}
+
+// The open, dated and timed tasks with «یادآور» on of the given users due in [date_from, date_to] (the reminder
+// feed, internal/todo/feed.go).
+func (q *Queries) ListRemindedTasksOfUsers(ctx context.Context, arg ListRemindedTasksOfUsersParams) ([]TodoTask, error) {
+	query := listRemindedTasksOfUsers
+	var queryParams []interface{}
+	if len(arg.UserIds) > 0 {
+		for _, v := range arg.UserIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(arg.UserIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
+	}
+	queryParams = append(queryParams, arg.DateFrom)
+	queryParams = append(queryParams, arg.DateTo)
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TodoTask{}
+	for rows.Next() {
+		var i TodoTask
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Title,
+			&i.Note,
+			&i.Category,
+			&i.DueDate,
+			&i.DueTime,
+			&i.Remind,
+			&i.DoneAt,
+			&i.SuggestionKey,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.Scope,
+			&i.AssignedTo,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const maxItemSort = `-- name: MaxItemSort :one
 SELECT CAST(COALESCE(MAX(sort_order), 0) AS SIGNED) FROM ` + "`" + `todo_items` + "`" + `
 WHERE task_id = ? AND user_id = ?

@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 
 	"github.com/ritme/backend-go/db"
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -667,6 +668,46 @@ func (q *Queries) ResolveInboxItem(ctx context.Context, arg ResolveInboxItemPara
 		arg.ID,
 		arg.UserID,
 	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const touchInboxItems = `-- name: TouchInboxItems :execrows
+UPDATE ` + "`" + `message_inbox` + "`" + `
+SET last_at = ?, updated_at = ?
+WHERE user_id = ? AND open_flag = 1 AND last_at < ?
+  AND id IN (/*SLICE:ids*/?)
+`
+
+type TouchInboxItemsParams struct {
+	Now      sql.NullTime
+	UserID   uint64
+	DayStart sql.NullTime
+	Ids      []uint64
+}
+
+// Seen-but-still-true (audit 2026-12 BE02-3, DECISIONS.md M-16a): acknowledged / noted non-urgent rows that matched
+// again with the same evidence get last_at = now, so the 30-day archive only takes alerts that stopped being true.
+// One statement per evaluation, at most once per row and local day (the caller filters; last_at < day_start
+// guards a concurrent request).
+func (q *Queries) TouchInboxItems(ctx context.Context, arg TouchInboxItemsParams) (int64, error) {
+	query := touchInboxItems
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.Now)
+	queryParams = append(queryParams, arg.Now)
+	queryParams = append(queryParams, arg.UserID)
+	queryParams = append(queryParams, arg.DayStart)
+	if len(arg.Ids) > 0 {
+		for _, v := range arg.Ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(arg.Ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	result, err := q.db.ExecContext(ctx, query, queryParams...)
 	if err != nil {
 		return 0, err
 	}

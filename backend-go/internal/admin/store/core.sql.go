@@ -189,6 +189,32 @@ func (q *Queries) DeleteUser(ctx context.Context, id uint64) (sql.Result, error)
 	return q.db.ExecContext(ctx, deleteUser, id)
 }
 
+const deleteUserNativeDevices = `-- name: DeleteUserNativeDevices :execrows
+DELETE FROM ` + "`" + `native_devices` + "`" + ` WHERE user_id = ?
+`
+
+// Admin block (BE10-3): her installed apps stop polling her notices (NativePoll answers unknown device).
+func (q *Queries) DeleteUserNativeDevices(ctx context.Context, userID uint64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteUserNativeDevices, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deleteUserPushSubscriptions = `-- name: DeleteUserPushSubscriptions :execrows
+DELETE FROM ` + "`" + `push_subscriptions` + "`" + ` WHERE user_id = ?
+`
+
+// Admin block (BE10-3): her browsers stop receiving pushes (the pushers also skip blocked users).
+func (q *Queries) DeleteUserPushSubscriptions(ctx context.Context, userID uint64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteUserPushSubscriptions, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const firstProfileID = `-- name: FirstProfileID :one
 SELECT id FROM ` + "`" + `user_profiles` + "`" + ` WHERE user_id = ? ORDER BY id LIMIT 1
 `

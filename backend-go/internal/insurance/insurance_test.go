@@ -60,23 +60,37 @@ func TestUsageAndPayable(t *testing.T) {
 	assert.False(t, u.WaitingOver)
 	assert.Equal(t, int64(0), UsageOf(cov, p, claims, 1, today).Used, "the claim itself is excluded")
 
-	pay, ok := ExpectedPayable(1_800_000, 0, &cov, u.Remaining)
+	pay, ok := ExpectedPayable(1_800_000, 0, &cov, u.Remaining, today, civildate.NullDate{})
 	require.True(t, ok)
 	assert.Equal(t, int64(540_000), pay.Deductible)
 	assert.Equal(t, int64(1_260_000), pay.Payable)
 	assert.Equal(t, int64(540_000), pay.UserShare)
 
-	pay, _ = ExpectedPayable(1_000, 200, &cov, i64(100))
+	pay, _ = ExpectedPayable(1_000, 200, &cov, i64(100), today, civildate.NullDate{})
 	assert.Equal(t, int64(100), pay.Payable)
 	assert.True(t, pay.Capped)
 	assert.Equal(t, int64(900), pay.UserShare)
 
-	pay, ok = ExpectedPayable(500, 0, &Coverage{Status: CoverageNotCovered}, nil)
+	pay, ok = ExpectedPayable(500, 0, &Coverage{Status: CoverageNotCovered}, nil, today, u.WaitingEndsOn)
 	assert.True(t, ok)
 	assert.Equal(t, int64(0), pay.Payable)
 	assert.Equal(t, int64(500), pay.UserShare)
-	_, ok = ExpectedPayable(500, 0, nil, nil)
+	_, ok = ExpectedPayable(500, 0, nil, nil, today, civildate.NullDate{})
 	assert.False(t, ok)
+
+	// BE04-4: a service inside the waiting period (policy start + 270 days = 2026-12-16) is paid nothing; from the
+	// end day on the estimate is the usual one.
+	pay, ok = ExpectedPayable(1_800_000, 0, &cov, u.Remaining, civildate.New(2026, 9, 10), u.WaitingEndsOn)
+	require.True(t, ok)
+	assert.True(t, pay.Waiting)
+	assert.Equal(t, "2026-12-16", pay.WaitingEndsOn.Date.String())
+	assert.Equal(t, int64(0), pay.Payable)
+	assert.Equal(t, int64(0), pay.Deductible)
+	assert.Equal(t, int64(1_800_000), pay.UserShare)
+	pay, _ = ExpectedPayable(1_800_000, 0, &cov, u.Remaining, civildate.New(2026, 12, 16), u.WaitingEndsOn)
+	assert.False(t, pay.Waiting)
+	assert.False(t, pay.WaitingEndsOn.Valid)
+	assert.Equal(t, int64(1_260_000), pay.Payable)
 }
 
 func TestStateOf(t *testing.T) {

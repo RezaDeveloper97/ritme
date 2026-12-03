@@ -6,7 +6,7 @@
     "days": 182
   },
   "ready": true,
-  "based_on_cycles": 5,
+  "based_on_cycles": 4,
   "figo": {
     "applies": true,
     "cycle": {

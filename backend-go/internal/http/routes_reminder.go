@@ -20,8 +20,11 @@ func init() {
 
 		r.Get("/api/v1/reminders/enums", locale, guard, h.Enums)
 		r.Get("/api/v1/reminders", locale, guard, h.Index)
-		r.Post("/api/v1/reminders", locale, guard, h.Store)
-		r.Put("/api/v1/reminders/:id", locale, guard, h.Update)
-		r.Delete("/api/v1/reminders/:id", locale, guard, h.Destroy)
+		// Per-user write throttle (BE10-9, D-223): these rows feed the care sender and the reminder feed, like the
+		// throttled care routes.
+		writes := writeThrottle(d)
+		r.Post("/api/v1/reminders", locale, guard, writes, h.Store)
+		r.Put("/api/v1/reminders/:id", locale, guard, writes, h.Update)
+		r.Delete("/api/v1/reminders/:id", locale, guard, writes, h.Destroy)
 	})
 }

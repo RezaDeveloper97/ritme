@@ -257,3 +257,102 @@ func (q *Queries) AcctExportPregnancyWeekUserState(ctx context.Context, uid int6
 	}
 	return items, nil
 }
+
+const acctExportPregnancyWeekUserStateArchive = `-- name: AcctExportPregnancyWeekUserStateArchive :many
+SELECT ` + "`" + `id` + "`" + `, ` + "`" + `user_id` + "`" + `, ` + "`" + `source_id` + "`" + `, ` + "`" + `episode_lmp_date` + "`" + `, ` + "`" + `episode_due_date` + "`" + `, ` + "`" + `archived_at` + "`" + `, ` + "`" + `week` + "`" + `, ` + "`" + `done_task_keys` + "`" + `, ` + "`" + `created_at` + "`" + `, ` + "`" + `updated_at` + "`" + `
+FROM ` + "`" + `pregnancy_week_user_state_archive` + "`" + `
+WHERE user_id = CAST(? AS UNSIGNED)
+ORDER BY archived_at, week, id
+`
+
+func (q *Queries) AcctExportPregnancyWeekUserStateArchive(ctx context.Context, uid int64) ([]PregnancyWeekUserStateArchive, error) {
+	rows, err := q.db.QueryContext(ctx, acctExportPregnancyWeekUserStateArchive, uid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PregnancyWeekUserStateArchive{}
+	for rows.Next() {
+		var i PregnancyWeekUserStateArchive
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SourceID,
+			&i.EpisodeLmpDate,
+			&i.EpisodeDueDate,
+			&i.ArchivedAt,
+			&i.Week,
+			&i.DoneTaskKeys,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const acctExportPregnancyWeeklyLogsArchive = `-- name: AcctExportPregnancyWeeklyLogsArchive :many
+SELECT ` + "`" + `id` + "`" + `, ` + "`" + `user_id` + "`" + `, ` + "`" + `source_id` + "`" + `, ` + "`" + `episode_lmp_date` + "`" + `, ` + "`" + `episode_due_date` + "`" + `, ` + "`" + `archived_at` + "`" + `, ` + "`" + `log_date` + "`" + `, ` + "`" + `pregnancy_week` + "`" + `, ` + "`" + `weight` + "`" + `, ` + "`" + `swelling_locations` + "`" + `, ` + "`" + `has_swelling` + "`" + `, ` + "`" + `has_shortness_of_breath` + "`" + `, ` + "`" + `has_blood_pressure_device` + "`" + `, ` + "`" + `systolic_pressure` + "`" + `, ` + "`" + `diastolic_pressure` + "`" + `, ` + "`" + `fasting_blood_sugar` + "`" + `, ` + "`" + `post_meal_blood_sugar` + "`" + `, ` + "`" + `overall_mood` + "`" + `, ` + "`" + `has_anxiety` + "`" + `, ` + "`" + `anxiety_severity` + "`" + `, ` + "`" + `has_mood_swings` + "`" + `, ` + "`" + `mood_swings_severity` + "`" + `, ` + "`" + `has_depression_feelings` + "`" + `, ` + "`" + `depression_severity` + "`" + `, ` + "`" + `notes` + "`" + `, ` + "`" + `created_at` + "`" + `, ` + "`" + `updated_at` + "`" + `
+FROM ` + "`" + `pregnancy_weekly_logs_archive` + "`" + `
+WHERE user_id = CAST(? AS UNSIGNED)
+ORDER BY archived_at, pregnancy_week, id
+`
+
+func (q *Queries) AcctExportPregnancyWeeklyLogsArchive(ctx context.Context, uid int64) ([]PregnancyWeeklyLogsArchive, error) {
+	rows, err := q.db.QueryContext(ctx, acctExportPregnancyWeeklyLogsArchive, uid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PregnancyWeeklyLogsArchive{}
+	for rows.Next() {
+		var i PregnancyWeeklyLogsArchive
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SourceID,
+			&i.EpisodeLmpDate,
+			&i.EpisodeDueDate,
+			&i.ArchivedAt,
+			&i.LogDate,
+			&i.PregnancyWeek,
+			&i.Weight,
+			&i.SwellingLocations,
+			&i.HasSwelling,
+			&i.HasShortnessOfBreath,
+			&i.HasBloodPressureDevice,
+			&i.SystolicPressure,
+			&i.DiastolicPressure,
+			&i.FastingBloodSugar,
+			&i.PostMealBloodSugar,
+			&i.OverallMood,
+			&i.HasAnxiety,
+			&i.AnxietySeverity,
+			&i.HasMoodSwings,
+			&i.MoodSwingsSeverity,
+			&i.HasDepressionFeelings,
+			&i.DepressionSeverity,
+			&i.Notes,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

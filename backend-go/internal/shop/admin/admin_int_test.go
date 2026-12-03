@@ -331,3 +331,85 @@ func TestShopAdmin_SealedRecipientSnapshot(t *testing.T) {
 	assert.Equal(t, "storage_unavailable", r.Code())
 	assert.Equal(t, 503, c.Get("/shop/shipments").Status)
 }
+
+// BE04-2: a stock write sent with the stock the form was loaded with is refused (409 stock_changed) once an order or a
+// cancel moved the stock in between, instead of selling phantom units; without expected_stock it stays absolute.
+func TestShopAdmin_StockWriteChecksExpectedStock(t *testing.T) {
+	e := newEnv(t)
+	c := e.As(admintest.EditorID)
+	f := seedOrder(e) // variant stock 3
+	stock := func() int { return e.Int("SELECT stock FROM shop_product_variants WHERE id = ?", f.variant) }
+	e.Exec("UPDATE shop_product_variants SET stock = stock - 2 WHERE id = ?", f.variant) // an order took 2 after the load
+
+	r := c.JSON(fiber.MethodPost, "/shop/variants/"+s(f.variant)+"/stock", map[string]any{"stock": 10, "expected_stock": 3})
+	require.Equal(t, 409, r.Status, r.Body)
+	assert.Equal(t, "stock_changed", r.Body["error_code"])
+	assert.Equal(t, 1, stock(), "the order's decrement is kept")
+	r = c.JSON(fiber.MethodPost, "/shop/variants/"+s(f.variant)+"/stock", map[string]any{"stock": 10, "expected_stock": 1})
+	require.Equal(t, 200, r.Status, r.Body)
+	assert.Equal(t, 10, stock())
+	r = c.JSON(fiber.MethodPost, "/shop/variants/"+s(f.variant)+"/stock", map[string]any{"stock": 10, "expected_stock": 10})
+	require.Equal(t, 200, r.Status, "a resave that changes nothing is not a conflict: %s", r.Body)
+
+	edit := map[string]any{"sku": "BE04-2", "price": 120000, "stock": 10, "expected_stock": 10, "is_active": true}
+	e.Exec("UPDATE shop_product_variants SET stock = stock - 1 WHERE id = ?", f.variant)
+	r = c.JSON(fiber.MethodPut, "/shop/variants/"+s(f.variant), edit)
+	require.Equal(t, 409, r.Status, r.Body)
+	assert.Equal(t, 9, stock())
+	assert.Equal(t, 100000, e.Int("SELECT price FROM shop_product_variants WHERE id = ?", f.variant), "nothing written")
+	edit["stock"], edit["expected_stock"] = 9, 9
+	r = c.JSON(fiber.MethodPut, "/shop/variants/"+s(f.variant), edit)
+	require.Equal(t, 200, r.Status, r.Body)
+	assert.Equal(t, 120000, e.Int("SELECT price FROM shop_product_variants WHERE id = ?", f.variant))
+	delete(edit, "expected_stock")
+	edit["stock"] = 5
+	require.Equal(t, 200, c.JSON(fiber.MethodPut, "/shop/variants/"+s(f.variant), edit).Status, "old clients stay absolute")
+	assert.Equal(t, 5, stock())
+}
+
+// BE04-1: a COD order split into two seller shipments shows each shipment's own collectable amount (the order
+// discount split pro rata by items_total, the remainder on the last shipment), in the queue and on the order; the two
+// sum to the order's payable_total instead of each row showing the whole order amount.
+func TestShopAdmin_ShipmentCollectableSplitsTheDiscount(t *testing.T) {
+	e := newEnv(t)
+	c := e.As(supportID)
+	ins := func(q string, args ...any) uint64 {
+		n, err := e.Exec(q, args...).LastInsertId()
+		require.NoError(t, err)
+		return uint64(n)
+	}
+	user := ins(`INSERT INTO users (name, mobile, created_at, updated_at) VALUES ('Sara', '09120000001', NOW(), NOW())`)
+	a := ins(`INSERT INTO shop_sellers (slug, name, return_days) VALUES ('sa', '{"fa":"الف"}', 7)`)
+	b := ins(`INSERT INTO shop_sellers (slug, name, return_days) VALUES ('sb', '{"fa":"ب"}', 7)`)
+	order := ins(`INSERT INTO shop_orders (code, user_id, recipient_name, recipient_phone, city, address_text, items_total,
+		shipping_total, discount_total, payable_total, placed_at, created_at)
+		VALUES ('11223344', ?, 'Sara A', '09120000001', 'Tehran', 'Street 1', 1100000, 90000, 100000, 1090000, NOW(), NOW())`, user)
+	shipA := ins(`INSERT INTO shop_order_shipments (order_id, seller_id, items_total, shipping_fee, created_at) VALUES (?, ?, 800000, 50000, NOW())`, order, a)
+	shipB := ins(`INSERT INTO shop_order_shipments (order_id, seller_id, items_total, shipping_fee, created_at) VALUES (?, ?, 300000, 40000, NOW())`, order, b)
+
+	r := c.Get("/shop/shipments")
+	require.Equal(t, 200, r.Status, r.Body)
+	require.Len(t, r.Items(), 2)
+	got := map[uint64]float64{}
+	for _, it := range r.Items() {
+		row := it.(map[string]any)
+		got[uint64(row["id"].(float64))] = row["collectable_total"].(float64)
+		assert.EqualValues(t, 1090000, row["payable_total"], "the order total stays on the row for reference")
+	}
+	assert.Equal(t, map[uint64]float64{shipA: 777273, shipB: 312727}, got)
+	assert.EqualValues(t, 1090000, got[shipA]+got[shipB], "the shipments sum to the order payable_total")
+
+	// One page holding only the second shipment still splits the discount over the whole order.
+	r = c.Get("/shop/shipments?seller_id=" + s(b))
+	require.Len(t, r.Items(), 1)
+	assert.EqualValues(t, 312727, r.Items()[0].(map[string]any)["collectable_total"])
+
+	r = c.Get("/shop/orders/" + s(order))
+	require.Equal(t, 200, r.Status, r.Body)
+	detail := map[uint64]float64{}
+	for _, sh := range r.Obj("order")["shipments"].([]any) {
+		m := sh.(map[string]any)
+		detail[uint64(m["id"].(float64))] = m["collectable_total"].(float64)
+	}
+	assert.Equal(t, got, detail)
+}

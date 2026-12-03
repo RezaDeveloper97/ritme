@@ -14,11 +14,24 @@ import (
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
+	"github.com/ritme/backend-go/internal/pregnancy/calc"
 	"github.com/ritme/backend-go/internal/pregnancy/store"
 )
 
 // Service is the v2 read model over the pregnancy store.
-type Service struct{ q store.Querier }
+type Service struct {
+	q        store.Querier
+	cycleLen calc.CycleLength // SetCycleLength; nil = no cycle-length correction of the due date
+}
+
+// SetCycleLength installs the cycle-length source of the optional due-date correction (the same one the v1 handlers
+// use, finding BE05-6).
+func (s *Service) SetCycleLength(f calc.CycleLength) { s.cycleLen = f }
+
+// resolve dates the user's own profile through the one dating resolver (calc.NewFor).
+func (s *Service) resolve(ctx context.Context, p *store.PregnancyProfile, today civildate.Date) (Dating, bool, error) {
+	return ResolveFor(ctx, p, today, s.cycleLen)
+}
 
 // NewService wires the service.
 func NewService(q store.Querier) *Service { return &Service{q: q} }
@@ -40,7 +53,10 @@ func (s *Service) active(ctx context.Context, userID uint64, today civildate.Dat
 	if !p.PregnancyMode {
 		return Dating{}, errNotActive(locale)
 	}
-	d, ok := Resolve(&p, today)
+	d, ok, err := s.resolve(ctx, &p, today)
+	if err != nil {
+		return Dating{}, err
+	}
 	if !ok {
 		return Dating{}, errNotActive(locale)
 	}

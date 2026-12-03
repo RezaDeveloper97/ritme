@@ -237,6 +237,28 @@ func TestTrial_CarriesTrialCredits(t *testing.T) {
 	assert.False(t, e.balance(t, uid, t0.Add(day(7))).Active)
 }
 
+// BE06-3 (rule 8): a Plus bought during the trial is the running period, so the trial bucket stops counting —
+// whether or not the user opened an AI screen during the trial (the bucket exists for one user and not the other).
+func TestTrial_PlusBoughtDuringTheTrialReplacesTheTrialBucket(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	opened, never := e.user(t, "09120001010"), e.user(t, "09120001011")
+	for _, uid := range []uint64{opened, never} {
+		e.trial(t, uid, t0, t0.Add(day(7)))
+	}
+	require.Equal(t, uint32(20), e.balance(t, opened, t0).PlanTotal, "the trial bucket is created on day 1")
+	buy := t0.Add(day(1))
+	for _, uid := range []uint64{opened, never} {
+		e.subscription(t, uid, plan1m, buy, buy.Add(day(30)))
+		b := e.balance(t, uid, buy)
+		assert.Equal(t, credits.Balance{Active: true, Period: credits.PeriodPlus, PeriodEndsAt: buy.Add(day(30)), PlanTotal: 100,
+			PlanRemaining: 100}, b, uid)
+	}
+	_, err := e.svc.Reserve(ctx, opened, "assistant", 101, buy)
+	require.ErrorIs(t, err, credits.ErrInsufficient, "the trial's 20 are not spendable next to Plus")
+	assert.Equal(t, 20, e.count(t, "SELECT remaining FROM ai_credit_grants WHERE user_id = ? AND kind = 'trial'", opened))
+}
+
 func TestReserve_InsufficientTakesNothing(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()

@@ -11,9 +11,11 @@ import (
 	"github.com/ritme/backend-go/internal/family/invites"
 )
 
-// familyInvite creates a v6 invite as token through POST /family/members and returns (link id, code).
+// familyInvite creates a v6 invite as token through POST /family/members and returns (link id, code). The owner is
+// made a Ritme Plus subscriber first: a family invite needs plus.companion (BE09-6).
 func (e *companionEnv) familyInvite(token string, body map[string]any) (uint64, string) {
 	e.t.Helper()
+	e.plus(token)
 	if _, ok := body["consent_version"]; !ok {
 		body["consent_version"] = invites.ConsentVersion
 	}
@@ -53,6 +55,7 @@ func TestFamilyInviteRoutes_Lifecycle(t *testing.T) {
 	assert.Equal(t, "partner", r.data()["role"])
 	assert.Equal(t, false, r.data()["owner_confirmation"])
 
+	e.plus(ali) // the reverse link Ali → Sara is a new link Ali owns (BE09-6)
 	r = e.do(fiber.MethodPost, "/api/v1/family/invites/accept", ali, map[string]any{"code": code, "mutual": map[string]any{"appointments": "view"}})
 	require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
 	link, _ := r.data()["link"].(map[string]any)
@@ -114,6 +117,62 @@ func TestInvite_PreviewIsThrottledAndGeneric(t *testing.T) {
 	assert.Equal(t, "too_many_requests", r.Body["error_code"])
 }
 
+// BE09-6: POST /family/members has the Plus paywall of POST /companions — a non-Plus owner gets 402 plus_required and
+// nothing is created; a share-request approval that would create a link for a non-Plus owner is refused the same way.
+func TestFamilyRoutes_PlusGate(t *testing.T) {
+	e := newCompanionEnv(t)
+	sara := e.user("Sara", "09120009401")
+	ali := e.user("Ali", "09120009402")
+	r := e.do(fiber.MethodPost, "/api/v1/family/members", sara, map[string]any{"role": "partner", "template": "full_family",
+		"consent_version": invites.ConsentVersion})
+	assert.Equal(t, fiber.StatusPaymentRequired, r.Status, r.Raw)
+	assert.Equal(t, "plus_required", r.Body["error_code"])
+	assert.Equal(t, "plus.companion", r.Body["feature"])
+	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM companions`))
+
+	// Ali (Plus) shares with Sara; Sara asks Ali for nothing — Ali asks Sara for her appointments: approving would
+	// create Sara → Ali, so Sara (no Plus) gets the paywall and nothing is created.
+	_, code := e.familyInvite(ali, map[string]any{"role": "partner", "template": "cycle_buddy"})
+	require.Equal(t, fiber.StatusOK, e.do(fiber.MethodPost, "/api/v1/family/invites/accept", sara, map[string]any{"code": code}).Status)
+	r = e.do(fiber.MethodPost, "/api/v1/family/share-requests", ali, map[string]any{"to_user_id": e.ids["Sara"],
+		"domains": map[string]any{"appointments": "view"}})
+	require.Equal(t, fiber.StatusCreated, r.Status, r.Raw)
+	path := fmt.Sprintf("/api/v1/family/share-requests/%d/approve", idOf(r.data()["id"]))
+	r = e.do(fiber.MethodPost, path, sara, nil)
+	assert.Equal(t, fiber.StatusPaymentRequired, r.Status, r.Raw)
+	assert.Equal(t, "plus_required", r.Body["error_code"])
+	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM companions WHERE owner_id = ?`, e.ids["Sara"]))
+	e.plus(sara)
+	r = e.do(fiber.MethodPost, path, sara, nil)
+	require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
+	assert.Equal(t, 1, e.count(`SELECT COUNT(*) FROM companions WHERE owner_id = ? AND role = 'partner'`, e.ids["Sara"]))
+}
+
+// BE09-6: a mutual answer creates a reverse link the member owns, so it needs the same Plus paywall as POST
+// /family/members. A member without Plus still joins (the forward link is active), the reverse link is skipped
+// (mutual_link: null) and nothing is owned by her; an answer outside the owner's request is still a 422.
+func TestFamilyInviteAccept_MutualNeedsPlus(t *testing.T) {
+	e := newCompanionEnv(t)
+	sara := e.user("Sara", "09120009501")
+	ali := e.user("Ali", "09120009502")
+	linkID, code := e.familyInvite(sara, map[string]any{"role": "partner", "template": "meds_appointments",
+		"grants":         map[string]any{"appointments": "view"},
+		"mutual_request": map[string]any{"domains": []string{"appointments"}}, "display_name": "Ali"})
+
+	r := e.do(fiber.MethodPost, "/api/v1/family/invites/accept", ali, map[string]any{"code": code, "mutual": map[string]any{"meds": "view"}})
+	require.Equal(t, fiber.StatusUnprocessableEntity, r.Status, "an answer outside the request is refused, Plus or not: %s", r.Raw)
+
+	r = e.do(fiber.MethodPost, "/api/v1/family/invites/accept", ali, map[string]any{"code": code, "mutual": map[string]any{"appointments": "view"}})
+	require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
+	link, _ := r.data()["link"].(map[string]any)
+	assert.Equal(t, float64(linkID), link["id"])
+	assert.Equal(t, "active", link["status"])
+	assert.Contains(t, r.data(), "mutual_link")
+	assert.Nil(t, r.data()["mutual_link"])
+	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM companions WHERE owner_id = ?`, e.ids["Ali"]), "no reverse link without Plus")
+	assert.Equal(t, 1, e.count(`SELECT COUNT(*) FROM companions WHERE owner_id = ? AND companion_user_id = ? AND status = 'active'`, e.ids["Sara"], e.ids["Ali"]))
+}
+
 // TestFamilyShareRequestRoutes: 201, the 7-day 429, 404 for a stranger and the owner-only approval.
 func TestFamilyShareRequestRoutes(t *testing.T) {
 	e := newCompanionEnv(t)
@@ -144,13 +203,15 @@ func TestFamilyShareRequestRoutes(t *testing.T) {
 	assert.Equal(t, "accepted", r.data()["status"])
 }
 
-// Review M2 / L1: a /companions code-only invite with a write grant is accepted as awaiting_owner — the owner gets the
-// "confirm it" notice (not "accepted"), and the member sees neither the owner's id nor her full name.
+// Review M2 / L1: a family (POST /family/members) code-only invite with a write level, redeemed on /companions/accept,
+// is accepted as awaiting_owner — the owner gets the "confirm it" notice (not "accepted"), and the member sees neither
+// the owner's id nor her full name.
 func TestCompanionAccept_AwaitingOwnerHidesOwner(t *testing.T) {
 	e := newCompanionEnv(t)
 	sara := e.user("Sara Ahmadi", "09120009301")
 	ali := e.user("Ali", "09120009302")
-	linkID, code := e.invite(sara, map[string]any{"type": "partner", "grants": map[string]any{"meds": "edit"}})
+	e.step(sara, "gender", map[string]any{"gender": "female"})
+	linkID, code := e.familyInvite(sara, map[string]any{"role": "partner", "template": "meds_appointments"})
 
 	r := e.do(fiber.MethodPost, "/api/v1/companions/accept", ali, map[string]any{"code": code})
 	require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
@@ -165,6 +226,43 @@ func TestCompanionAccept_AwaitingOwnerHidesOwner(t *testing.T) {
 	r = e.do(fiber.MethodPost, fmt.Sprintf("/api/v1/family/members/%d/confirm", linkID), sara, nil)
 	require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
 	assert.Equal(t, "active", r.data()["status"])
+}
+
+// BE09-1: a /companions invite has no owner-confirm step. A code-only invite (no phone) with meds «دیدن و ویرایش» is
+// active as soon as the member accepts, with the grants the owner chose: the owner gets the "accepted" notice (never
+// "awaiting_owner"), the member's meds write works at once, and there is nothing to confirm.
+func TestCompanionAccept_CodeOnlyWriteInviteIsActive(t *testing.T) {
+	e := newCompanionEnv(t)
+	sara := e.user("Sara Ahmadi", "09120009311")
+	ali := e.user("Ali", "09120009312")
+	saraID := e.ids["Sara Ahmadi"]
+	linkID, code := e.invite(sara, map[string]any{"type": "partner", "grants": map[string]any{"meds": "edit", "cycle": "view"}})
+
+	r := e.do(fiber.MethodPost, "/api/v1/companions/accept", ali, map[string]any{"code": code})
+	require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
+	// The active-link answer (no awaiting_owner status): the owner's id and the chosen grants at once.
+	assert.Nil(t, r.data()["status"], r.Raw)
+	owner, _ := r.data()["owner"].(map[string]any)
+	assert.Equal(t, float64(saraID), owner["id"], r.Raw)
+	assert.Equal(t, map[string]any{"meds": "edit", "cycle": "view"}, r.data()["grants"], r.Raw)
+	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM companions WHERE status = 'awaiting_owner'`))
+	assert.Equal(t, 1, e.count(`SELECT COUNT(*) FROM user_notifications WHERE user_id = ? AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.event')) = 'accepted'`, saraID))
+	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM user_notifications WHERE user_id = ? AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.event')) = 'awaiting_owner'`, saraID))
+
+	// The owner's list shows a status the app knows, with the chosen grants.
+	r = e.do(fiber.MethodGet, fmt.Sprintf("/api/v1/companions/%d", linkID), sara, nil)
+	require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
+	assert.Contains(t, r.Raw, `"status":"active"`)
+
+	// The grants work right away: the member writes a medication for the owner and reads her cycle section.
+	r = e.do(fiber.MethodPost, "/api/v1/care/medications", ali, medBody(map[string]any{"for_user_id": saraID}))
+	assert.Equal(t, fiber.StatusCreated, r.Status, r.Raw)
+	r = e.do(fiber.MethodGet, fmt.Sprintf("/api/v1/companions/links/%d/sections/cycle", linkID), ali, nil)
+	assert.Equal(t, fiber.StatusOK, r.Status, r.Raw)
+
+	// Nothing waits for the owner.
+	r = e.do(fiber.MethodPost, fmt.Sprintf("/api/v1/family/members/%d/confirm", linkID), sara, nil)
+	assert.Equal(t, fiber.StatusNotFound, r.Status, r.Raw)
 }
 
 // Review L2: an owner whose mode no longer allows the link answers the same generic 422 as an unknown code.

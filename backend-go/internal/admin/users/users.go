@@ -347,8 +347,8 @@ func (h *Handlers) Update(c fiber.Ctx) error {
 	return httpadmin.OK(c, body, "User updated.")
 }
 
-// Block is POST /users/:id/block: sets blocked_at and revokes every token, so the block
-// takes effect on the user's next request.
+// Block is POST /users/:id/block: sets blocked_at, revokes every token and removes her push subscriptions and
+// native devices, so the block takes effect on the user's next request and no notification reaches her devices.
 func (h *Handlers) Block(c fiber.Ctx) error {
 	return h.setBlocked(c, true)
 }
@@ -382,6 +382,15 @@ func (h *Handlers) setBlocked(c fiber.Ctx, blocked bool) error {
 		}
 		n, err := auth.RevokeUserTokens(c.Context(), authstore.New(tx), id, nowTime)
 		revoked = n
+		if err != nil {
+			return err
+		}
+		// BE10-3: the token is not the only channel; her browsers (Web Push) and installed apps (native poll by
+		// device secret) would keep receiving health notifications.
+		if _, err := q.DeleteUserPushSubscriptions(c.Context(), id); err != nil {
+			return err
+		}
+		_, err = q.DeleteUserNativeDevices(c.Context(), id)
 		return err
 	})
 	if err != nil {

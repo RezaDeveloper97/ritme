@@ -27,7 +27,7 @@ func init() {
 			svc.WithStartHook(snapshots.Hook(auth.Jobs(r, d.Cache, d.Logger), d.Logger))
 		}
 		h := healthlog.NewLogHandlers(svc, clock.Real{},
-			i18n.NewTranslationStore(translations.FS, d.Config.StoragePath), languages)
+			i18n.NewTranslationStore(translations.FS, d.Config.StoragePath), languages).WithLocalDay(cycleEngineOn(d)) // D-224
 		writes := writeThrottle(d)
 
 		r.Get("/api/v1/logs/taxonomy", locale, guard, etag.ByBody(), h.Taxonomy) // T-M12-34: ETag / 304

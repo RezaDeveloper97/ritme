@@ -246,6 +246,8 @@ export const claimDetailSchema = claimBase
       payable: z.number().catch(0),
       user_share: z.number().catch(0),
       capped: z.boolean().catch(false),
+      waiting: z.boolean().catch(false),
+      waiting_ends_on: nstr.catch(null),
     }),
     events: z.array(
       z.object({
@@ -285,6 +287,8 @@ export const claimDetailSchema = claimBase
         payable: c.payable.payable,
         userShare: c.payable.user_share,
         capped: c.payable.capped,
+        waiting: c.payable.waiting,
+        waitingEndsOn: c.payable.waiting_ends_on,
       },
       events: c.events.map((e) => ({
         id: e.id,

@@ -23,6 +23,11 @@ export interface Reminder {
   startsOn: string | null;
   endsOn: string | null;
   isActive: boolean;
+  /**
+   * The stable key of a reminder a screen manages (`meta.source`, e.g. "fertility.bbt"), so the screen finds it
+   * again whatever its title or the app language; null for the user's own reminders.
+   */
+  source: string | null;
 }
 
 /** A backend-localized option from GET /reminders/enums. */

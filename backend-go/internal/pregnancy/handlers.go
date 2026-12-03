@@ -8,7 +8,6 @@
 package pregnancy
 
 import (
-	"context"
 	"strings"
 	"time"
 
@@ -30,6 +29,7 @@ import (
 	"github.com/ritme/backend-go/internal/pregnancy/calc"
 	"github.com/ritme/backend-go/internal/pregnancy/content"
 	"github.com/ritme/backend-go/internal/pregnancy/store"
+	v2 "github.com/ritme/backend-go/internal/pregnancy/v2"
 )
 
 // Handlers serves the pregnancy routes. Every handler runs behind auth RequireUser and the
@@ -37,12 +37,8 @@ import (
 type Handlers struct {
 	q        store.Querier
 	family   companionstore.DBTX // SetFamilyGrants; nil = no companion links to reset (tests)
-	cycleLen CycleLength         // SetCycleLength; nil = unknown (no cycle-length correction of the due date)
+	cycleLen CycleLength         // SetCycleLength (CycleLengthOf); nil = no cycle-length correction of the due date
 }
-
-// CycleLength is the user's effective cycle length in days from the cycle engine (0 = unknown). The optional
-// pregnancy.edd.cycle_correction (off by default) adds its difference to 28 to an LMP due date (calc.EDDFromLMP).
-type CycleLength func(ctx context.Context, userID uint64) (int, error)
 
 // NewHandlers wires the handlers.
 func NewHandlers(q store.Querier) *Handlers { return &Handlers{q: q} }
@@ -109,15 +105,7 @@ func (h *Handlers) calculatorOn(r req, q store.Querier) (*calc.Calculator, error
 	if err != nil {
 		return nil, err
 	}
-	cl := calc.New(p, r.locale, r.today())
-	if h.cycleLen != nil && p != nil {
-		days, err := h.cycleLen(r.c.Context(), r.userID)
-		if err != nil {
-			return nil, err
-		}
-		cl.WithCycleLength(days)
-	}
-	return cl, nil
+	return calc.NewFor(r.c.Context(), p, r.locale, r.today(), h.cycleLen)
 }
 
 func (r req) profileNotFound() error {
@@ -134,12 +122,21 @@ func (h *Handlers) Activate(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	newEpisode := startsEpisode(p)
+	if newEpisode { // nothing of the previous pregnancy's dating or fetal-movement record carries over (BE05-2)
+		p = newEpisodeProfile(p)
+	}
 	if err := engineWrite(ctx, h.q, r.userID, func(q store.Querier) error {
+		if newEpisode { // the previous pregnancy's week rows and alerts move to the archive (BE05-1, BE05-5)
+			if err := archivePreviousEpisode(ctx, q, r.userID, r.now); err != nil {
+				return err
+			}
+		}
 		return saveProfile(ctx, q, r.userID, p, jsonx.Obj("pregnancy_mode", true, "cycle_mode", false), r.now)
 	}); err != nil {
 		return err
 	}
-	if p == nil || !p.PregnancyMode { // a new pregnancy episode starts: no grant carries over
+	if newEpisode { // a new pregnancy episode starts: no grant carries over
 		if err := h.resetFamilyGrants(r, companion.ResetPregnancyActivated); err != nil {
 			return err
 		}
@@ -217,17 +214,32 @@ func (h *Handlers) Onboarding(c fiber.Ctx) error {
 		Set("rh_negative_care_flag", hasRh && rh == string(enums.RhFactorNegative)).
 		Set("onboarding_completed", true).
 		Set("onboarding_completed_at", dbNow(r.now))
+	newEpisode := startsEpisode(existing)
+	base, scanBase := existing, existing
+	if newEpisode {
+		// A new pregnancy is saved over a profile without the previous one's dating, fetal-movement record or lock
+		// (BE05-2), and its scan is compared with nothing of the previous pregnancy.
+		base, scanBase = newEpisodeProfile(existing), nil
+	}
 	// The ACOG re-dating rule (D-169) on the scan being saved: age_source is required here, so the user's basis is
 	// kept and the decision only reports the LMP-vs-scan comparison.
-	decision := ApplyScanRule(existing, validated, explicitSource(validated))
+	decision := ApplyScanRule(scanBase, validated, explicitSource(validated))
 	var cl *calc.Calculator
 	// T-M9-30: the profile and its due date are one transaction with one engine revision bump.
 	if err := engineWrite(ctx, h.q, r.userID, func(q store.Querier) error {
-		if err := saveProfile(ctx, q, r.userID, existing, validated, r.now); err != nil {
+		if newEpisode { // the previous pregnancy's week rows and alerts move to the archive (BE05-1, BE05-5)
+			if err := archivePreviousEpisode(ctx, q, r.userID, r.now); err != nil {
+				return err
+			}
+		}
+		if err := saveProfile(ctx, q, r.userID, base, validated, r.now); err != nil {
 			return err
 		}
 		var err error
 		if cl, err = h.calculatorOn(r, q); err != nil {
+			return err
+		}
+		if err := r.datingInRange(cl); err != nil { // the transaction rolls back (BE05-7)
 			return err
 		}
 		if edd := cl.EDD(); edd != nil {
@@ -237,7 +249,7 @@ func (h *Handlers) Onboarding(c fiber.Ctx) error {
 	}); err != nil {
 		return err
 	}
-	if existing == nil || !existing.PregnancyMode { // setup (v1 and the v2 Setup screen) starts a new episode
+	if newEpisode { // setup (v1 and the v2 Setup screen) starts a new episode
 		if err := h.resetFamilyGrants(r, companion.ResetPregnancyActivated); err != nil {
 			return err
 		}
@@ -257,6 +269,34 @@ func (h *Handlers) Onboarding(c fiber.Ctx) error {
 		"estimated_due_date", edd.JSON(),
 		"dating", dating.JSON(),
 	), r.tr("آنبوردینگ بارداری تکمیل شد", "Pregnancy onboarding completed"))
+}
+
+// datingFields are the request fields that date the pregnancy.
+var datingFields = []string{"age_source", "lmp_date", "ultrasound_date", "ultrasound_weeks", "ultrasound_days",
+	"manual_weeks", "manual_days"}
+
+// touchesDating reports whether the request carries a dating field (only then PUT /pregnancy/profile re-checks the
+// range, so an old profile can still save its other fields).
+func touchesDating(validated phpval.Map) bool {
+	for _, k := range datingFields {
+		if _, ok := validated.Get(k); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// datingInRange is the gestational-age bound the v2 Setup preview applies (v2.InDatingRange, 0..42+6, finding BE05-7):
+// a dating the app cannot show — an LMP more than 42+6 weeks ago — is the field error `dating_out_of_range` on the
+// source's field, in the request language (pregnancy_v2 lang files).
+func (r req) datingInRange(cl *calc.Calculator) error {
+	ga := cl.GestationalAge()
+	if !ga.Valid || v2.InDatingRange(ga.TotalDays) {
+		return nil
+	}
+	e := httpx.NewValidationError()
+	e.Add(v2.DatingField(cl.Profile().AgeSource.String), v2.T("validation.dating_out_of_range", r.locale))
+	return e
 }
 
 // Show is GET /pregnancy/profile.
@@ -312,6 +352,11 @@ func (h *Handlers) Update(c fiber.Ctx) error {
 		var err error
 		if cl, err = h.calculatorOn(r, q); err != nil {
 			return err
+		}
+		if touchesDating(validated) { // the transaction rolls back (BE05-7)
+			if err := r.datingInRange(cl); err != nil {
+				return err
+			}
 		}
 		if edd := cl.EDD(); edd != nil {
 			return saveProfile(ctx, q, r.userID, cl.Profile(), jsonx.Obj("estimated_due_date", edd.Date), r.now)

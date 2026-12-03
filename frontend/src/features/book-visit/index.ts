@@ -2,7 +2,6 @@
 export {
   goToGateway,
   useAddPrescriptionReminder,
-  useCancelBooking,
   useCreateBooking,
   useRescheduleBooking,
   useSendMessage,

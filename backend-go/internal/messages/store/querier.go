@@ -141,6 +141,11 @@ type Querier interface {
 	SetMessageRuleActive(ctx context.Context, arg SetMessageRuleActiveParams) error
 	// approved_version NULL keeps the current one (submit, reject: the last approved version stays live, M-03).
 	SetMessageRuleStatus(ctx context.Context, arg SetMessageRuleStatusParams) error
+	// Seen-but-still-true (audit 2026-12 BE02-3, DECISIONS.md M-16a): acknowledged / noted non-urgent rows that matched
+	// again with the same evidence get last_at = now, so the 30-day archive only takes alerts that stopped being true.
+	// One statement per evaluation, at most once per row and local day (the caller filters; last_at < day_start
+	// guards a concurrent request).
+	TouchInboxItems(ctx context.Context, arg TouchInboxItemsParams) (int64, error)
 	// T-M10-02 (M-02, M-03): the version always grows; the caller decides the approval state — a text / condition /
 	// level / kind / topic / variant-content edit of a medical rule leaves it pending while approved_version keeps
 	// serving, an ops-only edit (priority, audience, schedule, hours, caps) keeps the approval.

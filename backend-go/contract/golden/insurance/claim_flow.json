@@ -413,7 +413,9 @@
             "deductible": 540000,
             "payable": 1260000,
             "user_share": 540000,
-            "capped": false
+            "capped": false,
+            "waiting": false,
+            "waiting_ends_on": null
           },
           "events": [
             {
@@ -531,7 +533,9 @@
             "deductible": 540000,
             "payable": 1260000,
             "user_share": 540000,
-            "capped": false
+            "capped": false,
+            "waiting": false,
+            "waiting_ends_on": null
           },
           "events": [
             {
@@ -600,7 +604,9 @@
             "deductible": 510000,
             "payable": 1190000,
             "user_share": 610000,
-            "capped": false
+            "capped": false,
+            "waiting": false,
+            "waiting_ends_on": null
           },
           "events": [
             {
@@ -667,7 +673,9 @@
             "deductible": 510000,
             "payable": 1190000,
             "user_share": 610000,
-            "capped": false
+            "capped": false,
+            "waiting": false,
+            "waiting_ends_on": null
           },
           "events": [
             {

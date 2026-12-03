@@ -2,7 +2,7 @@
 
 `DELETE /api/v1/account` (`backend-go/internal/profile/service.go` → `Service.DeleteAccount`) runs, in one
 transaction: delete the user's refresh + access tokens, the companion pregnancy notices she sent, the OTP rows of her
-number, then the `users` row — every other user row goes by `ON DELETE CASCADE`. After the commit it removes her
+number, her id from the recipient list of admin broadcasts to mobiles (`admin_broadcasts.audience_meta.user_ids`, `broadcasts.ForgetUser`), then the `users` row — every other user row goes by `ON DELETE CASCADE`. After the commit it removes her
 support screenshots and her encrypted files of every purpose (`files.RemoveUser`) and her per-user Redis keys
 (`profile.PurgeUserKeys`).
 
@@ -32,6 +32,7 @@ reachable, stays) · `pending-decision` (may have legal retention — stays unti
 | `city_service_listings.owner_user_id` | anonymised | a venue's public listing outlives the account that claimed it | FK SET NULL |
 | `city_service_reports.user_id` | anonymised | a moderation report about a venue (reason + note) stays for the venue's record | FK SET NULL |
 | `sessions.user_id` | kept | Laravel web sessions; under the `admin` guard it holds an `admins.id`, so no FK is possible; app users never get a web session (API tokens only) | — (Laravel session GC) |
+| `admin_broadcasts.cursor_user_id` | kept | the fan-out job's position in the users id order ("ids up to here are done"), not data about the user; an FK would break batching. The recipient ids of a `mobiles` broadcast (`audience_meta.user_ids`) are not kept: `broadcasts.ForgetUser` takes hers out | — (`ForgetUser` in `DeleteAccount` for `audience_meta.user_ids`) |
 | `oauth_clients.owner_id` | kept | polymorphic (`owner_type`); Ritme's clients are system clients without an owner | — |
 | `plus_admin_actions.user_id` | pending-decision | Plus billing ledger (amounts, gateway refs) written by admins | — kept until the user decides (see below) |
 
@@ -143,15 +144,18 @@ a party to — family alerts and notices only on her side as the owner (a member
 | `oauth_clients` | credentials: OAuth client secrets (system clients, no owner) |
 | `sessions` | credentials: Laravel web sessions (admin guard) |
 | `push_subscriptions` | credentials: the device's Web Push endpoint and keys |
+| `native_devices` | credentials: the Android app's notification channel (sha256 of the device secret, poll cursor); same as `push_subscriptions` |
 | `epds_checks` | user decision D-54 (2026-10-23): EPDS answers and totals are left out of the export |
 | `plus_admin_actions` | admin-only: Plus ledger rows written by admins (retention pending, see above) |
 | `admin_health_access_requests` | admin-only: admin requests to see her health data |
 | `admin_user_activity` | admin-only: derived churn / activity metrics for the admin panel |
+| `admin_broadcasts` | admin-only: an admin's notice sent to many users; only its fan-out cursor is a user id (her copy is the exported inbox row, `user_notifications`) |
 | `engine_daily_snapshots` | derived cache: per-day engine view, recomputed from the exported logs |
 | `user_revisions` | derived cache: engine / analysis revision counters |
 | `lab_jobs` | queue: lab processing jobs (the reports and markers are exported) |
 | `learning_sms_outbox` | queue: course-access SMS outbox (the grants are exported) |
 | `reminder_pushes` | delivery bookkeeping: push de-duplication (reminders and intakes are exported) |
+| `scheduled_pushes` | delivery bookkeeping: push de-duplication of the reminder feed (the plan items, tasks, reminders and settings behind it are exported) |
 | `reminder_sms` | delivery bookkeeping: SMS de-duplication (reminders and intakes are exported) |
 | `learning_courses` | catalog: courses she publishes as an instructor (content, not personal data; her instructor row is exported) |
 | `learning_chapters` | catalog: chapters of her published courses |

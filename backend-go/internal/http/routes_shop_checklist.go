@@ -66,8 +66,7 @@ func (s shopDueDate) DueDate(ctx context.Context, userID uint64, today civildate
 	if err != nil {
 		return civildate.Date{}, false, err
 	}
-	due, ok := pregnancy.CurrentDue(p, today)
-	return due, ok, nil
+	return pregnancy.CurrentDue(ctx, s.q, p, today)
 }
 
 // shopPeriodPredictor is the engine's predicted next period start, only for the cycle-tracking life modes (none,

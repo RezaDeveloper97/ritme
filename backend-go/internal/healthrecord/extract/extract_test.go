@@ -17,6 +17,7 @@ import (
 	"github.com/ritme/backend-go/internal/i18n/lang"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/config"
+	"github.com/ritme/backend-go/internal/pregnancy"
 	pregstore "github.com/ritme/backend-go/internal/pregnancy/store"
 )
 
@@ -85,13 +86,27 @@ func imagingDoc(t *testing.T, state string, fields map[string]any, reviewed map[
 	return store.RecordDocument{ID: 7, UserID: 3, Kind: healthrecord.KindImaging, ReviewState: state, Extracted: storedRaw(t, st)}
 }
 
+// offerOf is offerFor with the profile's due date as pregnancy.CurrentDue gives it (no querier: no correction).
+func offerOf(t *testing.T, doc store.RecordDocument, p *pregstore.PregnancyProfile, today civildate.Date) Offer {
+	t.Helper()
+	var due civildate.Date
+	if p != nil {
+		d, ok, err := pregnancy.CurrentDue(context.Background(), nil, p, today)
+		require.NoError(t, err)
+		if ok {
+			due = d
+		}
+	}
+	return offerFor(doc, p, due, today)
+}
+
 func TestOfferFor(t *testing.T) {
 	today := civildate.MustParse("2026-09-23")
 	scan := map[string]any{"date": "2026-09-18", "ga_weeks": 12.0, "ga_days": 3.0}
 	lmp := &pregstore.PregnancyProfile{ID: 11, PregnancyMode: true, AgeSource: sql.NullString{String: "lmp", Valid: true},
 		LmpDate: civildate.NullDate{Date: civildate.MustParse("2026-06-25"), Valid: true}}
 
-	o := offerFor(imagingDoc(t, healthrecord.ReviewConfirmed, scan, nil, nil), lmp, today)
+	o := offerOf(t, imagingDoc(t, healthrecord.ReviewConfirmed, scan, nil, nil), lmp, today)
 	assert.Equal(t, OfferOffered, o.State, o.Reason)
 	assert.Equal(t, 87, o.AtScan)
 	assert.Equal(t, "2027-03-30", o.Due.String()) // 2026-09-18 + 280 − 87
@@ -115,32 +130,32 @@ func TestOfferFor(t *testing.T) {
 		{"user cleared the GA", imagingDoc(t, healthrecord.ReviewConfirmed, scan, map[string]any{"date": "2026-09-18"}, nil), lmp, ReasonNoDating},
 	}
 	for _, c := range cases {
-		o := offerFor(c.doc, c.p, today)
+		o := offerOf(t, c.doc, c.p, today)
 		assert.Equal(t, OfferUnavailable, o.State, c.name)
 		assert.Equal(t, c.reason, o.Reason, c.name)
 	}
 
 	visit := imagingDoc(t, healthrecord.ReviewConfirmed, scan, nil, nil)
 	visit.Kind = healthrecord.KindVisit
-	assert.Equal(t, ReasonNotImaging, offerFor(visit, lmp, today).Reason)
+	assert.Equal(t, ReasonNotImaging, offerOf(t, visit, lmp, today).Reason)
 
 	// Only a printed due date: the GA at the scan comes from it.
-	o = offerFor(imagingDoc(t, healthrecord.ReviewConfirmed, map[string]any{"date": "2026-09-18", "edd": "2027-03-30"}, nil, nil), lmp, today)
+	o = offerOf(t, imagingDoc(t, healthrecord.ReviewConfirmed, map[string]any{"date": "2026-09-18", "edd": "2027-03-30"}, nil, nil), lmp, today)
 	assert.Equal(t, OfferOffered, o.State)
 	assert.Equal(t, 87, o.AtScan)
 
 	// The user's corrected values win over what was read.
-	o = offerFor(imagingDoc(t, healthrecord.ReviewConfirmed, scan, map[string]any{"date": "2026-09-18", "ga_weeks": 13.0, "ga_days": 0.0}, nil), lmp, today)
+	o = offerOf(t, imagingDoc(t, healthrecord.ReviewConfirmed, scan, map[string]any{"date": "2026-09-18", "ga_weeks": 13.0, "ga_days": 0.0}, nil), lmp, today)
 	assert.Equal(t, 91, o.AtScan)
 
 	applied := DatingApplied
-	assert.Equal(t, OfferApplied, offerFor(imagingDoc(t, healthrecord.ReviewConfirmed, scan, nil, &applied), nil, today).State)
+	assert.Equal(t, OfferApplied, offerOf(t, imagingDoc(t, healthrecord.ReviewConfirmed, scan, nil, &applied), nil, today).State)
 
 	us := *lmp
 	us.AgeSource = sql.NullString{String: "ultrasound", Valid: true}
 	us.UltrasoundDate = civildate.NullDate{Date: civildate.MustParse("2026-09-18"), Valid: true}
 	us.UltrasoundWeeks, us.UltrasoundDays = sql.NullInt32{Int32: 12, Valid: true}, sql.NullInt32{Int32: 3, Valid: true}
-	assert.Equal(t, ReasonSameDating, offerFor(imagingDoc(t, healthrecord.ReviewConfirmed, scan, nil, nil), &us, today).Reason)
+	assert.Equal(t, ReasonSameDating, offerOf(t, imagingDoc(t, healthrecord.ReviewConfirmed, scan, nil, nil), &us, today).Reason)
 }
 
 func TestOfferJSON(t *testing.T) {

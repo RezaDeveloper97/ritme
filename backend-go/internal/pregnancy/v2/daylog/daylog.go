@@ -138,7 +138,10 @@ func (s *Service) dating(ctx context.Context, userID uint64, today civildate.Dat
 	if !p.PregnancyMode {
 		return v2.Dating{}, errNotActive(locale)
 	}
-	d, ok := v2.Resolve(&p, today)
+	d, ok, err := pregnancy.ResolveDating(ctx, s.q, &p, today) // due_date with the optional cycle correction (BE05-6)
+	if err != nil {
+		return v2.Dating{}, err
+	}
 	if !ok {
 		return v2.Dating{}, errNotActive(locale)
 	}

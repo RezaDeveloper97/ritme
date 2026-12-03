@@ -226,7 +226,11 @@ func saveHealthLog(ctx context.Context, svc *healthlog.Service, userID uint64, i
 		body.Set("notes", ptrValue(in.Note))
 	}
 
-	attrs, err := healthlog.ValidateStore(body, locale, now)
+	vnow := now
+	if !in.ValidatedAt.IsZero() {
+		vnow = in.ValidatedAt // the day the handler validated against (user-local under v6, BE03-2)
+	}
+	attrs, err := healthlog.ValidateStore(body, locale, vnow)
 	if err != nil {
 		return nil, fmt.Errorf("fertility: health log rejected the mapped day: %w", err)
 	}

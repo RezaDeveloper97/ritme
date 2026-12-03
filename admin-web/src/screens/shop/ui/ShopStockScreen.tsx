@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { isApiError } from '@/shared/api';
+
 import { useLocalized } from '@/shared/i18n';
 import { formatNumber, toIntOrNull, useListParams } from '@/shared/lib';
 import { Badge, Button, DataTable, Pagination, Panel, SearchInput, Select, TextInput, toast, useNotifyError, type Column } from '@/shared/ui';
@@ -44,7 +46,7 @@ export function ShopStockScreen() {
         </span>
       ),
     },
-    { key: 'edit', header: <span className="sr-only">{t('edit')}</span>, cell: (r) => <StockCell row={r} />, className: 'cell-actions' },
+    { key: 'edit', header: <span className="sr-only">{t('edit')}</span>, cell: (r) => <StockCell key={`${r.id}:${r.stock}`} row={r} onChanged={() => void query.refetch()} />, className: 'cell-actions' },
   ];
 
   return (
@@ -79,7 +81,8 @@ export function ShopStockScreen() {
   );
 }
 
-function StockCell({ row }: { row: StockRow }) {
+/** Quick stock edit; it sends the stock the row was loaded with, so a sale in between is not overwritten (409). */
+function StockCell({ row, onChanged }: { row: StockRow; onChanged: () => void }) {
   const t = useTranslations('shopAdmin.stock');
   const notifyError = useNotifyError();
   const setStock = variantsApi.useAction('stock');
@@ -92,7 +95,20 @@ function StockCell({ row }: { row: StockRow }) {
         disabled={toIntOrNull(value) === row.stock}
         loading={setStock.isPending}
         onClick={() =>
-          setStock.mutate({ id: row.id, body: { stock: toIntOrNull(value) } }, { onSuccess: () => toast.success(t('saved')), onError: notifyError })
+          setStock.mutate(
+            { id: row.id, body: { stock: toIntOrNull(value), expected_stock: row.stock } },
+            {
+              onSuccess: () => toast.success(t('saved')),
+              onError: (e) => {
+                if (isApiError(e) && e.code === 'stock_changed') {
+                  toast.error(t('changed'));
+                  onChanged(); // the row re-renders with the current stock (its key changes)
+                  return;
+                }
+                notifyError(e);
+              },
+            },
+          )
         }
       >
         {t('edit')}

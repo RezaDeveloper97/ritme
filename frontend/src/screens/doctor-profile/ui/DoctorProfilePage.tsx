@@ -8,6 +8,7 @@ import {
   DoctorAvatar,
   LoadError,
   MODE_ICON,
+  DOCTOR_VISITS_AVAILABLE,
   SlotPicker,
   formatClock,
   formatToman,
@@ -22,8 +23,8 @@ import {
 import { getApiErrorStatus } from '@/shared/api';
 import { type Locale, useRouter } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
-import { pilot, pilotOption } from '@/shared/pilot';
-import { Card, EmptyState, Icon, PrimaryButton, ScreenHeader, SkyLayer } from '@/shared/ui';
+import { pilot } from '@/shared/pilot';
+import { Card, EmptyState, Icon, InfoNote, PrimaryButton, ScreenHeader, SkyLayer } from '@/shared/ui';
 import '@/shared/ui/styles/page.css';
 import '@/shared/ui/styles/dr.css';
 
@@ -120,13 +121,17 @@ export function DoctorProfilePage({ doctorId }: { doctorId: number }) {
         {d.bio ? <p className="dr-bio">{d.bio}</p> : null}
       </Card>
 
+      {!DOCTOR_VISITS_AVAILABLE ? (
+        <InfoNote>{t('profile.visitsOff')}</InfoNote>
+      ) : (
+        <>
       <h2 className="dr-h2">{t('profile.visitTypes')}</h2>
       {d.visit_types.length === 0 ? (
         <Card>
           <EmptyState icon="calendar" title={t('profile.noVisitTypes')} />
         </Card>
       ) : (
-        <div role="radiogroup" aria-label={t('profile.visitTypes')} className="dr-types" {...pilot('doctor-profile.mode', 'choice')}>
+        <div role="radiogroup" aria-label={t('profile.visitTypes')} className="dr-types">
           {d.visit_types.map((v) => {
             const on = v.mode === chosen;
             return (
@@ -135,7 +140,6 @@ export function DoctorProfilePage({ doctorId }: { doctorId: number }) {
                 type="button"
                 role="radio"
                 aria-checked={on}
-                {...pilotOption(v.mode)}
                 className={`dr-type ${MODE_TONE[v.mode]}${on ? ' is-on' : ''}`}
                 onClick={() => {
                   setMode(v.mode);
@@ -158,6 +162,8 @@ export function DoctorProfilePage({ doctorId }: { doctorId: number }) {
       )}
 
       {chosen ? <SlotPicker key={chosen} doctorId={d.id} mode={chosen} value={slot} onChange={setSlot} /> : null}
+        </>
+      )}
 
       <Card as="section" aria-label={t('profile.reviews')} className="dr-reviews">
         <div className="dr-slot-head">
@@ -187,10 +193,12 @@ export function DoctorProfilePage({ doctorId }: { doctorId: number }) {
         {allReviews && reviews.isPending ? <p className="dr-slots-sub">{t('common.loading')}</p> : null}
       </Card>
     </div>,
-    <div className="dr-cta">
-      <PrimaryButton icon={chosen ? MODE_ICON[chosen] : undefined} disabled={!slot || !chosen} onClick={book} {...pilot('doctor-profile.book')}>
-        {slot && chosen ? t('profile.book', { mode: modeLabel(chosen), when: formatClock(slot.time, locale) }) : t('profile.pickSlot')}
-      </PrimaryButton>
-    </div>,
+    DOCTOR_VISITS_AVAILABLE ? (
+      <div className="dr-cta">
+        <PrimaryButton icon={chosen ? MODE_ICON[chosen] : undefined} disabled={!slot || !chosen} onClick={book}>
+          {slot && chosen ? t('profile.book', { mode: modeLabel(chosen), when: formatClock(slot.time, locale) }) : t('profile.pickSlot')}
+        </PrimaryButton>
+      </div>
+    ) : null,
   );
 }

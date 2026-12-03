@@ -47,7 +47,8 @@ FOR UPDATE;
 
 -- name: ValidGrants :many
 -- The buckets that count at `now`, in spending order: the period's credits first (earliest end first), then the
--- never-expiring ones (oldest first).
+-- never-expiring ones (oldest first). A trial bucket counts only while no plan subscription runs (rule 8: only the
+-- running period's credits count; a Plus bought during the trial is that period, BE06-3).
 SELECT g.id, g.kind, g.amount, g.remaining, s.ends_at AS subscription_ends_at, t.ends_at AS trial_ends_at
 FROM ai_credit_grants g
 LEFT JOIN plus_subscriptions s ON s.id = g.subscription_id
@@ -55,7 +56,9 @@ LEFT JOIN plus_trials t ON t.id = g.trial_id
 WHERE g.user_id = sqlc.arg(user_id)
   AND (
     (g.kind = 'plan' AND s.status IN ('active', 'canceled') AND s.starts_at <= sqlc.arg(now) AND s.ends_at > sqlc.arg(now))
-    OR (g.kind = 'trial' AND t.started_at <= sqlc.arg(now) AND t.ends_at > sqlc.arg(now))
+    OR (g.kind = 'trial' AND t.started_at <= sqlc.arg(now) AND t.ends_at > sqlc.arg(now)
+      AND NOT EXISTS (SELECT 1 FROM plus_subscriptions ps WHERE ps.user_id = g.user_id
+        AND ps.status IN ('active', 'canceled') AND ps.starts_at <= sqlc.arg(now) AND ps.ends_at > sqlc.arg(now)))
     OR g.kind IN ('extra', 'admin')
   )
 ORDER BY (g.kind IN ('extra', 'admin')), COALESCE(s.ends_at, t.ends_at), g.id;

@@ -25,7 +25,8 @@ never "token".
    ended, it ends with it (never moved to the current period, never turned into extra credits). A refund is idempotent.
 8. **Plan purchases stack** (queued after the running period); each period gets exactly one credit bucket, and only
    the running period's credits count. Settling several invoices of one user at once never overlaps periods (the user
-   row is locked while a period is placed).
+   row is locked while a period is placed). A Plus bought during the trial starts at once and is the running period:
+   the trial's bucket stops counting from that second (BE06-3, `ValidGrants`).
 
 A period without a plan (admin / challenge gift) has no credits of its own; the admin can gift extra credits.
 

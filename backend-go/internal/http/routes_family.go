@@ -47,6 +47,8 @@ func init() {
 			Breaker:  companionAcceptBreaker(d), // the same global breaker as POST /companions/accept (CMP-M3)
 			Send:     companionInviteSender(d),
 			Logger:   d.Logger,
+			// The same Plus paywall as POST /companions (BE09-6); /family/members has no teen-parent role.
+			InviteGate: companionPlusGate(d),
 		})
 		// The same named limiters as /companions/accept: preview, accept and decline draw on one budget (FAM-L3).
 		codeUser := companionThrottle(d, "companion-accept", CompanionAcceptPerUser, auth.ThrottleIdentity)
@@ -66,7 +68,7 @@ func init() {
 		r.Post(f+"/invites/accept", locale, guard, codeIP, codeUser, inv.Accept)
 		r.Post(f+"/invites/decline", locale, guard, codeIP, codeUser, inv.Decline)
 
-		sr := sharerequests.NewHandlers(d.DB, clock.Real{})
+		sr := sharerequests.NewHandlers(d.DB, clock.Real{}).WithLinkGate(companionPlusGate(d)) // BE09-6
 		r.Get(f+"/share-requests", locale, guard, sr.Index)
 		r.Post(f+"/share-requests", locale, guard, writes, sr.Store)
 		r.Post(f+"/share-requests/:id/approve", locale, guard, writes, sr.Approve)

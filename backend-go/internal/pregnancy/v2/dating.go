@@ -5,6 +5,7 @@
 package v2
 
 import (
+	"context"
 	"math"
 
 	"github.com/ritme/backend-go/internal/platform/civildate"
@@ -35,12 +36,32 @@ type Dating struct {
 	BasisDate   civildate.Date // LMP, ultrasound or manual entry date
 }
 
-// Resolve dates p on today; ok is false when the profile lacks dating data.
+// Resolve dates p on today without the optional cycle-length correction of the due date; ok is false when the
+// profile lacks dating data. The correction moves only Due (DaysLeft, BirthRange); week, trimester, Start and week
+// ranges are the same as ResolveFor's, so a week-only consumer may use Resolve (no cycle read). Anything that shows
+// the due date uses ResolveFor (pregnancy.ResolveDating) so it matches /pregnancy/status (BE05-6).
 func Resolve(p *store.PregnancyProfile, today civildate.Date) (Dating, bool) {
+	return ResolveCalc(calc.New(p, "en", today), today)
+}
+
+// ResolveFor is Resolve through the one dating resolver (calc.NewFor): the due date carries the cycle-length
+// correction of src when pregnancy.edd.cycle_correction is on (finding BE05-6).
+func ResolveFor(ctx context.Context, p *store.PregnancyProfile, today civildate.Date, src calc.CycleLength,
+) (Dating, bool, error) {
+	c, err := calc.NewFor(ctx, p, "en", today, src)
+	if err != nil {
+		return Dating{}, false, err
+	}
+	d, ok := ResolveCalc(c, today)
+	return d, ok, nil
+}
+
+// ResolveCalc dates c's profile on today (c built for that day).
+func ResolveCalc(c *calc.Calculator, today civildate.Date) (Dating, bool) {
+	p := c.Profile()
 	if p == nil {
 		return Dating{}, false
 	}
-	c := calc.New(p, "en", today)
 	ga := c.GestationalAge()
 	due, ok := c.EDDDate()
 	if !ga.Valid || !ok {

@@ -37,7 +37,7 @@ import { pilot } from '@/shared/pilot';
 
 import { type ExtractErrorKind, extractErrorOf } from '../model/errors';
 import { useSignedBlob } from '../model/use-signed-blob';
-import { DETAIL_KEYS, detailValue, fileExtension, sizeOf } from '../model/format';
+import { DETAIL_KEYS, detailValue, documentFileName, sizeOf } from '../model/format';
 import { ConfirmSheet, DocConsentSheet, EditSheet } from './DocumentSheets';
 import { ReadSection } from './ReadSection';
 import '@/shared/ui/styles/has.css';
@@ -49,8 +49,7 @@ type SheetId = 'edit' | 'consent' | 'delete' | 'dating' | 'preview';
 /** Polling a pending extraction stops after this long; the screen then offers «دوباره بررسی کن» (audit L3). */
 const POLL_LIMIT_MS = 3 * 60_000;
 
-const fileName = (docId: number, f: DocumentFile, n: number) =>
-  `ritme-document-${docId}-${n}.${fileExtension(f.mime)}`;
+const fileName = documentFileName;
 
 /**
  * `/record/documents/[id]` (CB-REC-04, nbl_Rec_Doc): preview through the 5-minute signed links, the AI reading
@@ -65,7 +64,7 @@ export function RecordDocumentPage({ id }: { id: number }) {
   const [pollStalled, setPollStalled] = useState(false);
   const query = useRecordDocument(id, !pollStalled);
   const [sheet, setSheet] = useState<SheetId | null>(null);
-  const [previewFile, setPreviewFile] = useState<DocumentFile | null>(null);
+  const [previewFile, setPreviewFile] = useState<{ file: DocumentFile; n: number } | null>(null);
   const pending = query.data?.reviewState === 'pending';
   const [pollRound, setPollRound] = useState(0);
   useEffect(() => {
@@ -140,8 +139,8 @@ export function RecordDocumentPage({ id }: { id: number }) {
         onExtract={read}
         onRecheck={recheck}
         onSheet={setSheet}
-        onPreview={(f) => {
-          setPreviewFile(f);
+        onPreview={(f, n) => {
+          setPreviewFile({ file: f, n });
           setSheet('preview');
         }}
       />
@@ -182,7 +181,7 @@ function DocumentBody({
   onExtract: () => void;
   onRecheck: () => void;
   onSheet: (s: SheetId) => void;
-  onPreview: (f: DocumentFile) => void;
+  onPreview: (f: DocumentFile, n: number) => void;
 }) {
   const t = useTranslations('record.doc');
   const [downloading, setDownloading] = useState(false);
@@ -200,7 +199,7 @@ function DocumentBody({
       setDownloading(false);
     }
   };
-  const open = (f: DocumentFile, n: number) => (isImageMime(f.mime) ? onPreview(f) : void save(f, n));
+  const open = (f: DocumentFile, n: number) => (isImageMime(f.mime) ? onPreview(f, n) : void save(f, n));
 
   return (
     <>
@@ -457,7 +456,7 @@ function DocumentSheets({
 }: {
   doc: RecordDocument;
   sheet: SheetId | null;
-  previewFile: DocumentFile | null;
+  previewFile: { file: DocumentFile; n: number } | null;
   onSheet: (s: SheetId | null) => void;
   /** Consent accepted → read the document again. */
   onConsented: () => void;
@@ -473,7 +472,7 @@ function DocumentSheets({
   return (
     <>
       <EditSheet open={sheet === 'edit'} doc={doc} onClose={close} />
-      <PreviewSheet open={sheet === 'preview'} file={previewFile} onClose={close} />
+      <PreviewSheet open={sheet === 'preview'} docId={doc.id} preview={previewFile} onClose={close} />
       <DocConsentSheet
         open={sheet === 'consent'}
         onClose={close}
@@ -515,11 +514,44 @@ const dueOf = (o: DatingOffer | undefined): string | null => o?.proposed?.dueDat
  * The in-app photo viewer (audit L2): a sheet inside the React tree — so the app lock unmounts it — showing the
  * photo from a blob: URL that is revoked when it closes. Signed links never open in a new tab.
  */
-function PreviewSheet({ open, file, onClose }: { open: boolean; file: DocumentFile | null; onClose: () => void }) {
+function PreviewSheet({
+  open,
+  docId,
+  preview,
+  onClose,
+}: {
+  open: boolean;
+  docId: number;
+  preview: { file: DocumentFile; n: number } | null;
+  onClose: () => void;
+}) {
   const t = useTranslations('record.doc');
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const file = preview?.file ?? null;
+  const save = async () => {
+    if (!file?.url || !preview) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await downloadSignedFile(file.url, fileName(docId, file, preview.n));
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
     <AppSheet open={open && !!file} onClose={onClose} size="full" title={t('previewTitle')}>
-      {open && file ? <PreviewBody file={file} /> : null}
+      {open && file ? (
+        <>
+          <PreviewBody file={file} />
+          {failed ? <p className="hrec-error">{t('noPreview')}</p> : null}
+          <SecondaryButton icon="download" loading={saving} onClick={() => void save()} {...pilot('recd.preview-download')}>
+            {t('download')}
+          </SecondaryButton>
+        </>
+      ) : null}
     </AppSheet>
   );
 }

@@ -1,8 +1,8 @@
 // Package reminders plans the cycle reminders of B-N1-09 — before period, PMS start, fertile window, daily log
 // and pill — from a user's notification preferences (internal/notifications) and the cycle engine's prediction.
 //
-// There is no push sender yet: a sender (cron, web-push worker) asks Plan for the occurrences of a day and sends
-// only those whose Decision says Send, rendered through notifications.Render. Every occurrence has already gone
+// The reminder feed (feed.go → care's Web Push and GET /care/upcoming, M13 BE10-4) asks Plan for the occurrences of
+// each day; a direct sender would send only those whose Decision says Send, rendered through notifications.Render. Every occurrence has already gone
 // through notifications.Decide, so a switched-off category, quiet hours and the category's time are honoured in
 // one place. The times are wall-clock on the user's clock (T-M12-21c): the sender sets her zone on the preferences
 // (stored zone for a job, the request's for a handler; none = Asia/Tehran), and day is her local day:

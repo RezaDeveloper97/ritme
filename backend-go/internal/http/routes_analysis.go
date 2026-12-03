@@ -30,10 +30,13 @@ func init() {
 		labsSvc := labs.NewService(labs.Options{ // reads only: the hub's labs card (B-N6-06) and the lab trend (T-M10-26)
 			DB: d.DB, Catalog: catalog.NewReader(catalogstore.New(d.DB), d.Cache, 0, d.Logger), Logger: d.Logger,
 		})
+		plusSvc := plus.NewService(d.DB, d.Config.Plus, nil, d.Logger)
+		// BE04-3: a correlations view a Plus/trial user may see is a «بار دیدی» line of the trial sheet.
+		trackDeep := plus.NewGate(plusSvc, clock.Real{}).Track(plus.DeepAnalysis)
 		h := analysis.NewHandlers(
 			cycleservice.New(d.DB, nil),
 			healthlog.NewService(d.DB),
-			plus.NewService(d.DB, d.Config.Plus, nil, d.Logger), // entitlements only: no gateway needed
+			plusSvc, // entitlements only: no gateway needed
 			i18n.NewTranslationStore(translations.FS, d.Config.StoragePath),
 			languages,
 			clock.Real{},
@@ -47,7 +50,7 @@ func init() {
 		r.Get("/api/v1/analysis/cycle", locale, guard, h.Cycle)
 		r.Get("/api/v1/analysis/period", locale, guard, h.Period)
 		r.Get("/api/v1/analysis/symptoms", locale, guard, h.Symptoms)
-		r.Get("/api/v1/analysis/correlations", locale, guard, h.Correlations)
+		r.Get("/api/v1/analysis/correlations", locale, guard, trackDeep, h.Correlations)
 		r.Get("/api/v1/analysis/body", locale, guard, h.Body)
 		r.Get("/api/v1/analysis/labs", locale, guard, h.LabTrend)
 		r.Get("/api/v1/analysis/monthly/:ym", locale, guard, h.Monthly)

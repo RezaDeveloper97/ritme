@@ -17,7 +17,6 @@ import (
 	"github.com/ritme/backend-go/internal/admin/billing"
 	"github.com/ritme/backend-go/internal/admin/content/admintest"
 	"github.com/ritme/backend-go/internal/metrics"
-	"github.com/ritme/backend-go/internal/payments"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/config"
 	"github.com/ritme/backend-go/internal/platform/db/testdb"
@@ -26,62 +25,17 @@ import (
 
 func TestMain(m *testing.M) { testdb.Main(m) }
 
-// stubRefunder is the payment gateway's refund port.
-type stubRefunder struct {
-	mu    sync.Mutex
-	name  string
-	err   error
-	calls []payments.RefundRequest
-}
-
-func (s *stubRefunder) Name() string { return s.name }
-
-// cancelReqKey carries the request context's cancel func (newCancellingEnv): the stub cancels the request while the
-// provider answers, like a request deadline that runs out during a slow gateway call.
-type cancelReqKey struct{}
-
-func (s *stubRefunder) Refund(ctx context.Context, req payments.RefundRequest) (payments.RefundResult, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.calls = append(s.calls, req)
-	if cancel, ok := ctx.Value(cancelReqKey{}).(context.CancelFunc); ok {
-		cancel()
-	}
-	if s.err != nil {
-		return payments.RefundResult{}, s.err
-	}
-	return payments.RefundResult{RefundID: "RFD-" + strconv.Itoa(len(s.calls)), AmountRials: req.AmountRials}, nil
-}
-
 type env struct {
 	*admintest.Env
-	svc      *plus.Service
-	refunder *stubRefunder
+	svc *plus.Service
 }
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	e := admintest.New(t)
 	svc := plus.NewService(e.DB, config.Plus{VATRateBps: 1000, TrialDays: 7, InvoiceTTL: 30 * time.Minute}, plus.FakeGateway{}, admintest.Quiet)
-	ref := &stubRefunder{name: "fake"}
-	billing.New(e.DB, svc, ref, admintest.Quiet).Routes(e.Route(), e.Kit)
-	return &env{Env: e, svc: svc, refunder: ref}
-}
-
-// newCancellingEnv is newEnv whose request contexts the stub refunder cancels during the provider call.
-func newCancellingEnv(t *testing.T) *env {
-	t.Helper()
-	e := admintest.New(t)
-	e.App.Use(func(c fiber.Ctx) error {
-		ctx, cancel := context.WithCancel(c.Context())
-		defer cancel()
-		c.SetContext(context.WithValue(ctx, cancelReqKey{}, cancel))
-		return c.Next()
-	})
-	svc := plus.NewService(e.DB, config.Plus{VATRateBps: 1000, TrialDays: 7, InvoiceTTL: 30 * time.Minute}, plus.FakeGateway{}, admintest.Quiet)
-	ref := &stubRefunder{name: "fake"}
-	billing.New(e.DB, svc, ref, admintest.Quiet).Routes(e.Route(), e.Kit)
-	return &env{Env: e, svc: svc, refunder: ref}
+	billing.New(e.DB, svc, admintest.Quiet).Routes(e.Route(), e.Kit)
+	return &env{Env: e, svc: svc}
 }
 
 func tehranNow() time.Time { return time.Now().In(civildate.Tehran).Truncate(time.Second) }
@@ -146,9 +100,8 @@ func TestGuards(t *testing.T) {
 		{fiber.MethodPost, "/plus/discount-codes"},
 		{fiber.MethodPut, "/plus/settings"},
 		{fiber.MethodPost, "/plus/subscriptions/" + id(sub) + "/extend"},
-		{fiber.MethodPost, "/plus/payments/" + id(inv) + "/refund"},
 	}
-	body := map[string]any{"mode": "manual", "note": "refund it", "days": 5, "trial_offer_percent": 10}
+	body := map[string]any{"note": "gift days", "days": 5, "trial_offer_percent": 10}
 	for _, w := range writes {
 		r := editor.JSON(w.method, w.path, body)
 		assert.Equal(t, 403, r.Status, "money-changing writes need a super admin: "+w.path)
@@ -158,16 +111,15 @@ func TestGuards(t *testing.T) {
 
 	noToken := e.As(admintest.SuperID)
 	noToken.CSRF = ""
-	r := noToken.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": "manual", "note": "x refund"})
+	r := noToken.JSON(fiber.MethodPost, "/plus/subscriptions/"+id(sub)+"/extend", map[string]any{"days": 3, "note": "gift days"})
 	assert.Equal(t, 419, r.Status, "CSRF")
-	assert.Equal(t, "paid", e.String("SELECT status FROM plus_invoices WHERE id = ?", inv))
+	assert.Equal(t, 0, e.Int("SELECT COUNT(*) FROM plus_admin_actions"))
 
 	super := e.As(admintest.SuperID)
 	for _, path := range []string{"/plus/plans/999999", "/plus/plans/abc", "/plus/discount-codes/999999", "/plus/payments/999999"} {
 		assert.Equal(t, 404, super.Get(path).Status, path)
 	}
 	assert.Equal(t, 404, super.JSON(fiber.MethodPost, "/plus/subscriptions/999999/extend", map[string]any{"days": 3, "note": "gift days"}).Status)
-	assert.Equal(t, 404, super.JSON(fiber.MethodPost, "/plus/payments/999999/refund", map[string]any{"mode": "manual", "note": "gift"}).Status)
 }
 
 func TestPlansCRUD(t *testing.T) {
@@ -503,101 +455,31 @@ func TestExtendRacingSettleNeverOverlaps(t *testing.T) {
 	}
 }
 
-func TestRefundThroughGateway(t *testing.T) {
+// Ritme has no refunds (user decision 2026-12-03): the refund route is gone, the payment detail carries no refund
+// block, and a paid invoice and its period stay as they are. `refunded` is still a readable status (old rows).
+func TestNoRefundAction(t *testing.T) {
 	e := newEnv(t)
 	c := e.As(admintest.SuperID)
 	u := e.user("09121234567", "")
-	plan := e.planID("plus_1m")
-	inv, sub := e.paidInvoice(u, plan, "RPREF001", 1089000, tehranNow().Add(-time.Hour), tehranNow().AddDate(0, 1, 0))
+	inv, sub := e.paidInvoice(u, e.planID("plus_1m"), "RPREF001", 1089000, tehranNow().Add(-time.Hour), tehranNow().AddDate(0, 1, 0))
 
-	st, err := e.svc.Status(t.Context(), u, tehranNow())
-	require.NoError(t, err)
-	require.Equal(t, plus.TierPlus, st.Tier)
+	for _, mode := range []string{"gateway", "manual"} {
+		r := c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": mode, "note": "Refunded from the panel"})
+		assert.Contains(t, []int{404, 405}, r.Status, "no refund route (%s): %s", mode, r.Body)
+	}
+	assert.Equal(t, "paid", e.String("SELECT status FROM plus_invoices WHERE id = ?", inv))
+	assert.Equal(t, "active", e.String("SELECT status FROM plus_subscriptions WHERE id = ?", sub))
+	assert.Equal(t, 0, e.Int("SELECT COUNT(*) FROM plus_admin_actions"))
 
 	r := c.Get("/plus/payments/" + id(inv))
 	require.Equal(t, 200, r.Status, r.Body)
-	pay := r.Obj("payment")
-	assert.Equal(t, true, pay["refund"].(map[string]any)["gateway_available"])
+	assert.NotContains(t, r.Obj("payment"), "refund", "no refund block on the payment detail")
 	assert.NotContains(t, string(r.Raw), "603799", "card data never leaves the API")
 	assert.NotContains(t, string(r.Raw), "card_pan")
 
-	r = c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": "gateway"})
+	r = c.Get("/plus/payments?status=refunded")
 	require.Equal(t, 200, r.Status, r.Body)
-	require.Len(t, e.refunder.calls, 1)
-	call := e.refunder.calls[0]
-	assert.Equal(t, "FAKE-RPREF001", call.Authority)
-	assert.Equal(t, "BANK-RPREF001", call.RefID)
-	assert.EqualValues(t, 1089000, call.AmountRials, "the full receipt amount, never a client value")
-	assert.Equal(t, "refunded", r.Obj("payment")["status"])
-	assert.Equal(t, "refunded", e.String("SELECT status FROM plus_subscriptions WHERE id = ?", sub))
-	assert.Equal(t, 1, e.actions("invoice.refund"))
-	assert.Equal(t, "RFD-1", e.String("SELECT gateway_ref FROM plus_admin_actions WHERE action = 'invoice.refund'"))
-	assert.Equal(t, 1089000, e.Int("SELECT amount_rials FROM plus_admin_actions WHERE action = 'invoice.refund'"))
-
-	st, err = e.svc.Status(t.Context(), u, tehranNow())
-	require.NoError(t, err)
-	assert.Equal(t, plus.TierFree, st.Tier, "a refunded period no longer entitles")
-
-	r = c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": "gateway"})
-	assert.Equal(t, 422, r.Status)
-	assert.Equal(t, billing.CodeNotRefundable, r.Code(), "no double refund")
-	assert.Len(t, e.refunder.calls, 1)
-}
-
-// BE01-3: the provider has refunded, then the request context is cancelled (deadline, client gone). The local writes
-// still commit, so the invoice is not left `paid` with the money already sent back.
-func TestRefundRecordedWhenRequestEndsAfterGateway(t *testing.T) {
-	e := newCancellingEnv(t)
-	c := e.As(admintest.SuperID)
-	u := e.user("09121234567", "")
-	inv, sub := e.paidInvoice(u, e.planID("plus_1m"), "RPREF009", 1089000, tehranNow().Add(-time.Hour), tehranNow().AddDate(0, 1, 0))
-
-	c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": "gateway"})
-	require.Len(t, e.refunder.calls, 1)
-	assert.Equal(t, "refunded", e.String("SELECT status FROM plus_invoices WHERE id = ?", inv))
-	assert.Equal(t, "refunded", e.String("SELECT status FROM plus_subscriptions WHERE id = ?", sub))
-	assert.Equal(t, "RFD-1", e.String("SELECT gateway_ref FROM plus_admin_actions WHERE action = 'invoice.refund'"))
-
-	// A refused refund changes nothing even on this env (the cancel happens before the error is returned).
-	e.refunder.err = payments.ErrRefundRejected
-	inv2, sub2 := e.paidInvoice(u, e.planID("plus_1m"), "RPREF010", 1089000, tehranNow(), tehranNow().AddDate(0, 1, 0))
-	c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv2)+"/refund", map[string]any{"mode": "gateway"})
-	assert.Equal(t, "paid", e.String("SELECT status FROM plus_invoices WHERE id = ?", inv2))
-	assert.Equal(t, "active", e.String("SELECT status FROM plus_subscriptions WHERE id = ?", sub2))
-	assert.Equal(t, 1, e.Int("SELECT COUNT(*) FROM plus_admin_actions"))
-}
-
-func TestRefundNotSupportedThenManual(t *testing.T) {
-	e := newEnv(t)
-	e.refunder.err = payments.ErrRefundNotSupported
-	c := e.As(admintest.SuperID)
-	u := e.user("09121234567", "")
-	inv, sub := e.paidInvoice(u, e.planID("plus_1m"), "RPREF002", 1089000, tehranNow(), tehranNow().AddDate(0, 1, 0))
-
-	r := c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": "gateway"})
-	require.Equal(t, 422, r.Status)
-	assert.Equal(t, billing.CodeRefundNotSupported, r.Code())
-	assert.Equal(t, "paid", e.String("SELECT status FROM plus_invoices WHERE id = ?", inv), "nothing changed")
-	assert.Equal(t, 0, e.Int("SELECT COUNT(*) FROM plus_admin_actions"))
-
-	r = c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": "manual"})
-	require.Equal(t, 422, r.Status)
-	assert.Contains(t, r.Errors(), "note", "a manual refund needs a note")
-
-	r = c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv)+"/refund", map[string]any{"mode": "manual", "note": "Refunded from the Zarinpal panel"})
-	require.Equal(t, 200, r.Status, r.Body)
-	assert.Equal(t, "refunded", e.String("SELECT status FROM plus_invoices WHERE id = ?", inv))
-	assert.Equal(t, "refunded", e.String("SELECT status FROM plus_subscriptions WHERE id = ?", sub))
-	assert.Equal(t, "Refunded from the Zarinpal panel", e.String("SELECT note FROM plus_admin_actions WHERE action = 'invoice.refund_manual'"))
-	actions := r.Obj("payment")["actions"].([]any)
-	require.Len(t, actions, 1)
-	assert.Equal(t, "invoice.refund_manual", actions[0].(map[string]any)["action"])
-
-	e.refunder.err = payments.ErrRefundRejected
-	inv2, _ := e.paidInvoice(u, e.planID("plus_1m"), "RPREF003", 1089000, tehranNow(), tehranNow().AddDate(0, 1, 0))
-	r = c.JSON(fiber.MethodPost, "/plus/payments/"+id(inv2)+"/refund", map[string]any{"mode": "gateway"})
-	assert.Equal(t, 422, r.Status)
-	assert.Equal(t, billing.CodeRefundRejected, r.Code())
+	assert.Contains(t, r.Data()["statuses"], "refunded", "old refunded rows stay filterable")
 }
 
 func TestPaymentLog(t *testing.T) {
@@ -631,4 +513,53 @@ func TestPaymentLog(t *testing.T) {
 	require.Len(t, r.Items(), 1, "search by mobile")
 	r = c.Get("/plus/payments?gateway=zarinpal")
 	assert.Empty(t, r.Items())
+}
+
+// BE01-2: the payment log and the payment detail say what a credit-pack invoice bought (kind, pack, credits); a plan
+// invoice says kind plan and pack null.
+func TestPayments_ShowWhatAPackBought(t *testing.T) {
+	e := newEnv(t)
+	c := e.As(admintest.SuperID)
+	u := e.user("09121234568", "Sara")
+	planInv, _ := e.paidInvoice(u, e.planID("plus_1m"), "RPPLAN01", 990000, tehranNow().Add(-time.Hour), tehranNow().AddDate(0, 1, 0))
+	packID := uint64(e.Int("SELECT id FROM ai_credit_packs WHERE code = 'credits_150'")) //nolint:gosec // test id
+	at := tehranNow()
+	res := e.Exec(`INSERT INTO plus_invoices (reference, user_id, plan_id, kind, credit_pack_id, credits, duration_months,
+		status, currency, subtotal_rials, discount_rials, vat_rate_bps, vat_rials, total_rials, gateway, authority,
+		expires_at, paid_at, created_at, updated_at)
+		VALUES ('RPPACK01', ?, NULL, 'credit_pack', ?, 150, 0, 'paid', 'IRR', 1290000, 0, 0, 0, 1290000, 'fake', 'FAKE-P',
+		?, ?, ?, ?)`, u, packID, at.Add(30*time.Minute), at, at, at)
+	packInv, err := res.LastInsertId()
+	require.NoError(t, err)
+
+	r := c.Get("/plus/payments/" + id(uint64(packInv))) //nolint:gosec // test id
+	require.Equal(t, 200, r.Status, r.Body)
+	pay := r.Obj("payment")
+	assert.Equal(t, "credit_pack", pay["kind"])
+	assert.Nil(t, pay["plan"])
+	pack, ok := pay["pack"].(map[string]any)
+	require.True(t, ok, r.Body)
+	assert.EqualValues(t, packID, pack["id"])
+	assert.Equal(t, "credits_150", pack["code"])
+	assert.EqualValues(t, 150, pack["credits"])
+	assert.Equal(t, "150 credits", pack["title"].(map[string]any)["en"])
+
+	r = c.Get("/plus/payments/" + id(planInv))
+	require.Equal(t, 200, r.Status, r.Body)
+	assert.Equal(t, "plan", r.Obj("payment")["kind"])
+	assert.Nil(t, r.Obj("payment")["pack"])
+
+	r = c.Get("/plus/payments")
+	require.Equal(t, 200, r.Status, r.Body)
+	byRef := map[string]map[string]any{}
+	for _, it := range r.Items() {
+		m := it.(map[string]any)
+		byRef[m["reference"].(string)] = m
+	}
+	require.Contains(t, byRef, "RPPACK01", r.Body)
+	assert.Equal(t, "credit_pack", byRef["RPPACK01"]["kind"])
+	assert.Equal(t, "credits_150", byRef["RPPACK01"]["pack"].(map[string]any)["code"])
+	assert.EqualValues(t, 150, byRef["RPPACK01"]["pack"].(map[string]any)["credits"])
+	assert.Equal(t, "plan", byRef["RPPLAN01"]["kind"])
+	assert.Nil(t, byRef["RPPLAN01"]["pack"])
 }

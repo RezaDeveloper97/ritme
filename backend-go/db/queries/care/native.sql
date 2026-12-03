@@ -20,7 +20,10 @@ DELETE FROM `native_devices` WHERE user_id = ? ORDER BY updated_at ASC, id ASC L
 DELETE FROM `native_devices` WHERE user_id = ? AND token_hash = ?;
 
 -- name: GetNativeDeviceByToken :one
-SELECT * FROM `native_devices` WHERE token_hash = ?;
+-- A blocked user's device answers like an unknown one (BE10-3).
+SELECT nd.* FROM `native_devices` nd
+JOIN `users` u ON u.id = nd.user_id AND u.blocked_at IS NULL
+WHERE nd.token_hash = ?;
 
 -- name: NewestNotificationID :one
 -- The user's newest inbox row (0 = none): where a new device starts and the most a device may confirm.

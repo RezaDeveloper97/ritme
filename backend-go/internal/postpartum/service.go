@@ -32,6 +32,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/postpartum/guide"
 	"github.com/ritme/backend-go/internal/postpartum/store"
+	pregstore "github.com/ritme/backend-go/internal/pregnancy/store"
 )
 
 // Sources of a postpartum profile.
@@ -143,6 +144,13 @@ func (s *Service) Activate(ctx context.Context, userID uint64, in ActivateInput,
 			p.Source = SourcePregnancy
 			p.PregnancyProfileID = sql.NullInt64{Int64: int64(pid), Valid: true} //nolint:gosec // G115: auto-increment id
 			p.PregnancyClosedAt = ts
+		}
+		// The pregnancy's preg.* alerts end with it (finding BE05-5): no badge, modal or alert of this pregnancy shows
+		// in postpartum or in the next pregnancy — the same archive a loss (pregnancy.EndForLoss) and a new episode do.
+		if _, err := pregstore.New(tx).ArchivePregnancyInboxAlerts(ctx, pregstore.ArchivePregnancyInboxAlertsParams{
+			UserID: userID, Now: ts,
+		}); err != nil {
+			return fmt.Errorf("postpartum: archive pregnancy alerts: %w", err)
 		}
 		if err := q.UpsertPostpartumProfile(ctx, p); err != nil {
 			return fmt.Errorf("postpartum: save profile: %w", err)

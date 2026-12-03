@@ -31,20 +31,29 @@ export function hasEnoughReadings(cycle: BbtCycle | undefined): boolean {
   return (cycle?.points.length ?? 0) >= MIN_READINGS;
 }
 
-/** The daily 07:00 BBT reminder this screen created earlier, matched by its title. */
+/** The stable key (`meta.source`) of the daily BBT reminder this screen manages (FE15B-5). */
+export const BBT_REMINDER_SOURCE = "fertility.bbt" as const;
+
+/**
+ * The active daily BBT reminder this screen created earlier, matched by its stable key — never by the translated
+ * title, so a language switch (or an edited translation) neither hides it nor creates a second one. A reminder
+ * created before the key existed (no source) is still found by the old rule: daily 07:00 with the current title.
+ */
 export function findBbtReminder(
   reminders: readonly Reminder[] | undefined,
-  title: string,
+  legacyTitle: string,
 ): Reminder | null {
+  const active = reminders?.filter((r) => r.type === "custom" && r.isActive) ?? [];
   return (
-    reminders?.find(
+    active.find((r) => r.source === BBT_REMINDER_SOURCE) ??
+    active.find(
       (r) =>
-        r.type === "custom" &&
+        r.source === null &&
         r.recurrence === "daily" &&
         r.recurrenceTime === REMINDER_TIME &&
-        r.title === title &&
-        r.isActive,
-    ) ?? null
+        r.title === legacyTitle,
+    ) ??
+    null
   );
 }
 

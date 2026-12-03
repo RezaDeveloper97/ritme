@@ -248,6 +248,8 @@ export const shipmentRowSchema = z.object({
   slot: slotRefSchema,
   items_total: z.number(),
   shipping_fee: z.number(),
+  /** What to collect for this shipment: items + shipping − its share of the order discount (BE04-1). */
+  collectable_total: z.number(),
   payable_total: z.number(),
   discreet: z.boolean(),
   tracking_code: z.string().nullable(),
@@ -294,6 +296,7 @@ const orderSchema = z.object({
       slot: slotRefSchema,
       items_total: z.number(),
       shipping_fee: z.number(),
+      collectable_total: z.number(),
       tracking_code: z.string().nullable(),
       delivered_at: z.string().nullable(),
       items: z.array(

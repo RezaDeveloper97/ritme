@@ -2,7 +2,8 @@
 // PeriodLogController.php): period status/history and the start / end / store / update /
 // destroy writes with their cycle_histories reconciliation (reuse or promote the same-day row,
 // drop onboarding estimates, recompute cycle lengths, re-anchor the profile LMP,
-// markRecalculated).
+// markRecalculated). Start / Store / Update also close a forgotten older open period on its assumed end
+// (CloseStaleOpen, BE03-1 — not in Laravel).
 //
 // Every write runs in one transaction. Eloquent's `update()` writes only dirty attributes and
 // touches updated_at only then; saveDirty reproduces that, so the rows (timestamps included)
@@ -204,6 +205,9 @@ func (s *Service) Start(ctx context.Context, userID uint64, start civildate.Date
 		if err := q.DeleteEstimatesExcept(ctx, store.DeleteEstimatesExceptParams{UserID: userID, ID: period.ID}); err != nil {
 			return fmt.Errorf("periods: delete estimates: %w", err)
 		}
+		if err := CloseStaleOpen(ctx, q, userID, period.ID, start, now); err != nil { // BE03-1
+			return err
+		}
 		prof, err := optional(q.GetProfileByUserID(ctx, userID))
 		if err != nil {
 			return err
@@ -225,7 +229,8 @@ func (s *Service) Start(ctx context.Context, userID uint64, start civildate.Date
 	return res, err
 }
 
-// End is POST /cycle/period/end: closes the ongoing period on endDay (nil = today).
+// End is POST /cycle/period/end: closes the ongoing period on endDay (nil = the Tehran day of now; the handler
+// passes the request's day, user-local under v6 — BE03-2).
 func (s *Service) End(ctx context.Context, userID uint64, endDay *civildate.Date, now time.Time) (*Result, error) {
 	var res *Result
 	err := s.tx(ctx, userID, func(q *store.Queries, _ *profilestore.Queries) error {
@@ -299,6 +304,9 @@ func (s *Service) Store(ctx context.Context, userID uint64, start civildate.Date
 		if err := q.DeleteEstimatesExcept(ctx, store.DeleteEstimatesExceptParams{UserID: userID, ID: id}); err != nil {
 			return fmt.Errorf("periods: delete estimates: %w", err)
 		}
+		if err := CloseStaleOpen(ctx, q, userID, id, start, now); err != nil { // BE03-1
+			return err
+		}
 		row, err := s.reconcile(ctx, q, pq, userID, id, now)
 		if err != nil {
 			return err
@@ -341,6 +349,9 @@ func (s *Service) Update(ctx context.Context, userID, id uint64, start civildate
 		next.IsConfirmed, next.IsEstimated = true, false
 		next.Source = string(enums.DataSourceUserLogged)
 		if _, err := saveDirty(ctx, q, *record, next, now); err != nil {
+			return err
+		}
+		if err := CloseStaleOpen(ctx, q, userID, record.ID, start, now); err != nil { // BE03-1
 			return err
 		}
 		row, err := s.reconcile(ctx, q, pq, userID, record.ID, now)

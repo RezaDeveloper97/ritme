@@ -6,6 +6,7 @@ import type { Reminder } from "@/entities/reminder";
 import { formatNumber } from "@/shared/lib/date";
 
 import {
+  BBT_REMINDER_SOURCE,
   findBbtReminder,
   hasEnoughReadings,
   parseRange,
@@ -42,23 +43,34 @@ describe("fertility-bbt view model", () => {
   it("needs 3 readings", () => {
     expect(hasEnoughReadings(cycle)).toBe(false);
   });
-  it("finds the active daily 07:00 reminder by title", () => {
-    const r: Reminder = {
-      id: "1",
-      type: "custom",
-      title: "BBT",
-      subtitle: null,
-      notes: null,
-      scheduledAt: null,
-      recurrence: "daily",
-      recurrenceTime: "07:00",
-      startsOn: null,
-      endsOn: null,
-      isActive: true,
-    };
-    expect(findBbtReminder([r], "BBT")?.id).toBe("1");
-    expect(findBbtReminder([{ ...r, isActive: false }], "BBT")).toBeNull();
-    expect(findBbtReminder([r], "Other")).toBeNull();
+  const bbt: Reminder = {
+    id: "1",
+    type: "custom",
+    title: "یادآوری دمای پایه",
+    subtitle: null,
+    notes: null,
+    scheduledAt: null,
+    recurrence: "daily",
+    recurrenceTime: "07:00",
+    startsOn: null,
+    endsOn: null,
+    isActive: true,
+    source: BBT_REMINDER_SOURCE,
+  };
+  it("finds the reminder created in fa while the app is in en (stable key, not the title)", () => {
+    expect(findBbtReminder([bbt], "BBT reminder")?.id).toBe("1");
+    expect(findBbtReminder([{ ...bbt, title: "edited", recurrenceTime: "06:30" }], "BBT reminder")?.id).toBe("1");
+    expect(findBbtReminder([{ ...bbt, isActive: false }], "BBT reminder")).toBeNull();
+  });
+  it("ignores the user's own reminder with the same title and time", () => {
+    const own = { ...bbt, id: "2", source: null, title: "My 7am" };
+    expect(findBbtReminder([own], "BBT reminder")).toBeNull();
+    expect(findBbtReminder([own, bbt], "BBT reminder")?.id).toBe("1");
+  });
+  it("still finds a reminder created before the key existed by its current title", () => {
+    const legacy = { ...bbt, source: null, title: "BBT" };
+    expect(findBbtReminder([legacy], "BBT")?.id).toBe("1");
+    expect(findBbtReminder([legacy], "Other")).toBeNull();
   });
 });
 

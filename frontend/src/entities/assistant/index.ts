@@ -16,6 +16,7 @@ export {
   useSaveProfile,
   useStartConversation,
 } from './api/queries';
+export { ASSISTANT_HANDOFF_AVAILABLE } from './model/handoff';
 export { EMERGENCY_PHONE, TRIAGE_TONE, deptIcon, scalarOf, stashDraft, takeDraft } from './model/format';
 export { BodySkeleton, ConsentCard, Disclaimer, EmergencyCard, LoadError, TriagePill, useAssistantError } from './ui/AssistantBits';
 export { ConversationRow, useWhen } from './ui/ConversationRow';

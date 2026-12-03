@@ -76,7 +76,7 @@ func TestDefs_WhoWins(t *testing.T) {
 			symptoms = []string{}
 		}
 		return rules.Facts{"mode": mode, "main_phase": phase, facts.SymptomsToday: symptoms, "is_pms_window": false,
-			"is_fertile_window": phase == "fertile", "is_premium": false}
+			"is_fertile_window": phase == "fertile", "is_premium": false, "plan": "free"}
 	}
 	// a quiet day: the phase message of her mode; the late luteal days read the luteal copy.
 	assert.Equal(t, "tip.cycle.menstrual", winner(day("cycle", "menstrual")))
@@ -94,8 +94,17 @@ func TestDefs_WhoWins(t *testing.T) {
 	assert.Equal(t, "tip.cycle.fertile", winner(day("cycle", "fertile")))
 	free := day("cycle", "luteal", "low_energy")
 	assert.Equal(t, "tip.symptom.low_energy", winner(free))
+	// BE02-2: the legacy, user-writable is_premium unlocks nothing; the plan does.
 	free["is_premium"] = true
-	assert.Equal(t, "tip.corr.luteal_energy_drop", winner(free))
+	assert.Equal(t, "tip.symptom.low_energy", winner(free))
+	for _, plan := range []string{"plus", "trial"} {
+		paid := day("cycle", "luteal", "low_energy")
+		paid["plan"] = plan
+		assert.Equal(t, "tip.corr.luteal_energy_drop", winner(paid), plan)
+		skin := day("cycle", "menstrual", "acne")
+		skin["plan"] = plan
+		assert.Equal(t, "tip.corr.hormone_skin", winner(skin), plan)
+	}
 	// other modes get none of these rules.
 	assert.Empty(t, winner(day("pregnancy", "unknown", "fatigue")))
 	assert.Equal(t, []string{rules.TopicFertileWindow}, byKey(t, "tip.corr.fertile_window_ttc").Topics)
@@ -126,7 +135,7 @@ func TestPregnancyDefs(t *testing.T) {
 		if symptoms == nil {
 			symptoms = []string{}
 		}
-		return rules.Facts{"mode": "pregnancy", "pregnancy_trimester": float64(tri), facts.SymptomsToday: symptoms, "is_premium": false}
+		return rules.Facts{"mode": "pregnancy", "pregnancy_trimester": float64(tri), facts.SymptomsToday: symptoms, "is_premium": false, "plan": "free"}
 	}
 	win := func(f rules.Facts) string {
 		best := Def{}
@@ -142,6 +151,12 @@ func TestPregnancyDefs(t *testing.T) {
 	assert.Equal(t, "tip.preg.corr.first_trimester_combo", win(day(1, "nausea", "fatigue")))
 	assert.Equal(t, "tip.preg.symptom.nausea", win(day(2, "nausea", "fatigue")), "the combination is a first-trimester one")
 	assert.Empty(t, win(rules.Facts{"mode": "cycle", facts.SymptomsToday: []string{"nausea"}}))
+	// BE02-2: the mood insight is for Plus / trial, not for the legacy is_premium.
+	sad := day(2, "mood_sad")
+	sad["is_premium"] = true
+	assert.NotEqual(t, "tip.preg.corr.pregnancy_mood", win(sad))
+	sad["plan"] = "plus"
+	assert.Equal(t, "tip.preg.corr.pregnancy_mood", win(sad))
 	advice := 0
 	for _, d := range PregnancyDefs {
 		if d.SlotOf() == "daily_advice" && match(d, day(3)) {

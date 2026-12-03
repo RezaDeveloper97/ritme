@@ -8,6 +8,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"strings"
 
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
@@ -1030,7 +1031,7 @@ const adminListShipments = `-- name: AdminListShipments :many
 
 SELECT s.id, s.order_id, s.seller_id, s.slot_date, s.slot_starts_at, s.slot_ends_at, s.status, s.items_total,
   s.shipping_fee, s.tracking_code, s.delivered_at, s.created_at,
-  o.code AS order_code, o.user_id AS order_user_id, o.recipient_name, o.pii_enc, o.city, o.payable_total, o.discreet, o.status AS order_status,
+  o.code AS order_code, o.user_id AS order_user_id, o.recipient_name, o.pii_enc, o.city, o.payable_total, o.discount_total, o.discreet, o.status AS order_status,
   se.name AS seller_name
 FROM ` + "`" + `shop_order_shipments` + "`" + ` s
 JOIN ` + "`" + `shop_orders` + "`" + ` o ON o.id = s.order_id
@@ -1069,6 +1070,7 @@ type AdminListShipmentsRow struct {
 	PiiEnc        sql.NullString
 	City          string
 	PayableTotal  uint64
+	DiscountTotal uint64
 	Discreet      bool
 	OrderStatus   string
 	SellerName    string
@@ -1112,6 +1114,7 @@ func (q *Queries) AdminListShipments(ctx context.Context, arg AdminListShipments
 			&i.PiiEnc,
 			&i.City,
 			&i.PayableTotal,
+			&i.DiscountTotal,
 			&i.Discreet,
 			&i.OrderStatus,
 			&i.SellerName,
@@ -1381,19 +1384,84 @@ func (q *Queries) AdminSetReviewStatus(ctx context.Context, arg AdminSetReviewSt
 	return err
 }
 
-const adminSetVariantStock = `-- name: AdminSetVariantStock :exec
-UPDATE ` + "`" + `shop_product_variants` + "`" + ` SET stock = ?, updated_at = ? WHERE id = ?
+const adminSetVariantStock = `-- name: AdminSetVariantStock :execrows
+UPDATE ` + "`" + `shop_product_variants` + "`" + ` SET stock = ?, updated_at = ?
+WHERE id = ? AND (? IS NULL OR stock = ?)
 `
 
 type AdminSetVariantStockParams struct {
-	Stock     uint32
-	UpdatedAt sql.NullTime
-	ID        uint64
+	Stock         uint32
+	UpdatedAt     sql.NullTime
+	ID            uint64
+	ExpectedStock sql.NullInt32
 }
 
-func (q *Queries) AdminSetVariantStock(ctx context.Context, arg AdminSetVariantStockParams) error {
-	_, err := q.db.ExecContext(ctx, adminSetVariantStock, arg.Stock, arg.UpdatedAt, arg.ID)
-	return err
+// AdminSetVariantStock: expected_stock as in AdminUpdateVariant (BE04-2).
+func (q *Queries) AdminSetVariantStock(ctx context.Context, arg AdminSetVariantStockParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, adminSetVariantStock,
+		arg.Stock,
+		arg.UpdatedAt,
+		arg.ID,
+		arg.ExpectedStock,
+		arg.ExpectedStock,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const adminShipmentAmountsOfOrders = `-- name: AdminShipmentAmountsOfOrders :many
+SELECT id, order_id, items_total, shipping_fee FROM ` + "`" + `shop_order_shipments` + "`" + `
+WHERE order_id IN (/*SLICE:order_ids*/?)
+ORDER BY order_id, id
+`
+
+type AdminShipmentAmountsOfOrdersRow struct {
+	ID          uint64
+	OrderID     uint64
+	ItemsTotal  uint64
+	ShippingFee uint64
+}
+
+// The money of every shipment of the listed orders: each queue row's collectable amount needs its siblings (the
+// order discount is split across them, order.Collectables).
+func (q *Queries) AdminShipmentAmountsOfOrders(ctx context.Context, orderIds []uint64) ([]AdminShipmentAmountsOfOrdersRow, error) {
+	query := adminShipmentAmountsOfOrders
+	var queryParams []interface{}
+	if len(orderIds) > 0 {
+		for _, v := range orderIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:order_ids*/?", strings.Repeat(",?", len(orderIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:order_ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AdminShipmentAmountsOfOrdersRow{}
+	for rows.Next() {
+		var i AdminShipmentAmountsOfOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.ItemsTotal,
+			&i.ShippingFee,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const adminSkuTaken = `-- name: AdminSkuTaken :one
@@ -1592,10 +1660,12 @@ func (q *Queries) AdminUpdateSlot(ctx context.Context, arg AdminUpdateSlotParams
 	return err
 }
 
-const adminUpdateVariant = `-- name: AdminUpdateVariant :exec
-UPDATE ` + "`" + `shop_product_variants` + "`" + ` SET sku = ?, size = ?, color = ?, volume = ?, price = ?, compare_at_price = ?,
-  stock = ?, sort_order = ?, is_active = ?, updated_at = ?
-WHERE id = ?
+const adminUpdateVariant = `-- name: AdminUpdateVariant :execrows
+UPDATE ` + "`" + `shop_product_variants` + "`" + ` SET sku = ?, size = ?, color = ?,
+  volume = ?, price = ?, compare_at_price = ?,
+  stock = ?, sort_order = ?, is_active = ?,
+  updated_at = ?
+WHERE id = ? AND (? IS NULL OR stock = ?)
 `
 
 type AdminUpdateVariantParams struct {
@@ -1610,10 +1680,13 @@ type AdminUpdateVariantParams struct {
 	IsActive       bool
 	UpdatedAt      sql.NullTime
 	ID             uint64
+	ExpectedStock  sql.NullInt32
 }
 
-func (q *Queries) AdminUpdateVariant(ctx context.Context, arg AdminUpdateVariantParams) error {
-	_, err := q.db.ExecContext(ctx, adminUpdateVariant,
+// AdminUpdateVariant: expected_stock (the stock the form was loaded with, NULL = not sent) makes the write
+// conditional, so a sale between load and save is not overwritten (0 rows = stock changed, BE04-2).
+func (q *Queries) AdminUpdateVariant(ctx context.Context, arg AdminUpdateVariantParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, adminUpdateVariant,
 		arg.Sku,
 		arg.Size,
 		arg.Color,
@@ -1625,6 +1698,11 @@ func (q *Queries) AdminUpdateVariant(ctx context.Context, arg AdminUpdateVariant
 		arg.IsActive,
 		arg.UpdatedAt,
 		arg.ID,
+		arg.ExpectedStock,
+		arg.ExpectedStock,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

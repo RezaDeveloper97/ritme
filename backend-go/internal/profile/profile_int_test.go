@@ -176,11 +176,22 @@ func TestStore_DeclaredLMPWritesTheColumnNotAPeriod(t *testing.T) {
 	d, l, n = state()
 	assert.Equal(t, [3]any{"2026-09-21", "2026-09-22", 0}, [3]any{d, l, n})
 
-	// Pregnancy mode: period tracking is off, the anchor is left alone (the old seed was skipped there too).
+	// BE08-2: intention «pregnant» without an activated pregnancy (onboarding goal «باردارم», /pregnancy/activate never
+	// finished) is cycle mode — the declared LMP is still the anchor.
+	r = e.do(t, http.MethodPost, "/api/v1/profile", tok, `{"pregnancy_intention":"pregnant","last_period_start":"2026-09-15"}`)
+	require.Equal(t, 200, r.status, r.raw)
+	d, l, n = state()
+	assert.Equal(t, [3]any{"2026-09-15", "2026-09-15", 0}, [3]any{d, l, n})
+
+	// Pregnancy mode (an active pregnancy profile): period tracking is off, the anchor is left alone (the old seed
+	// was skipped there too).
+	_, err = e.db.Exec(`INSERT INTO pregnancy_profiles (user_id, pregnancy_mode, age_source, lmp_date, created_at, updated_at)
+		VALUES (?, 1, 'lmp', '2026-08-01', '2026-09-01 09:00:00', '2026-09-01 09:00:00')`, id)
+	require.NoError(t, err)
 	r = e.do(t, http.MethodPost, "/api/v1/profile", tok, `{"pregnancy_intention":"pregnant","last_period_start":"2026-08-01"}`)
 	require.Equal(t, 200, r.status, r.raw)
 	d, l, n = state()
-	assert.Equal(t, [3]any{"2026-09-21", "2026-08-01", 0}, [3]any{d, l, n})
+	assert.Equal(t, [3]any{"2026-09-15", "2026-08-01", 0}, [3]any{d, l, n})
 }
 
 func TestStore_NullUserGoalIsA500WithNoRow(t *testing.T) {

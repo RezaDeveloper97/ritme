@@ -28,13 +28,13 @@ import (
 //	POST   /api/v1/telemed/bookings                    hold a slot and start the payment (201)
 //	POST   /api/v1/telemed/bookings/verify             settle the payment the user came back from (idempotent)
 //	GET    /api/v1/telemed/bookings/{id}               one booking
-//	POST   /api/v1/telemed/bookings/{id}/cancel        free until CancelWindow before the visit (refund)
 //	POST   /api/v1/telemed/bookings/{id}/reschedule    free until CancelWindow before the visit
 //	PUT    /api/v1/telemed/bookings/{id}/consent       grant / revoke data-share scopes
 //	DELETE /api/v1/telemed/bookings/{id}/consent       revoke every scope
 //
 // Lifecycle: held (slot blocked for Config.HoldTTL while the user pays) → confirmed (paid, care appointment + reminder
-// created) → completed (the visit ended; the doctor's visits_count grows and the user may review), or cancelled /
+// created) → completed (the visit ended; the doctor's visits_count grows and the user may review), or cancelled (old
+// rows only: the user cancel was removed, no cancellations and no refunds — user decision 2026-12-03) /
 // expired (hold lapsed) / failed (payment declined). A slot is blocked by held and confirmed bookings; the doctor row
 // lock plus the UNIQUE slot_key make double-booking impossible even under concurrent requests.
 
@@ -71,13 +71,20 @@ var ForWhom = []string{ForSelf, ForChild, ForOther}
 
 // Data-share consent scopes (telemed_booking_consents.scope), in display order.
 const (
-	ScopeCycleSummary       = "cycle_summary"       // «خلاصه ۶ سیکل اخیر»: cycle length, period, symptoms
-	ScopeBBTLH              = "bbt_lh"              // «دمای پایه و تست LH»: this cycle
 	ScopeAssistantSummaries = "assistant_summaries" // «گفت‌وگو با دستیار سلامت»: recent assistant summaries (B-N7-06)
+
+	// Retired (BE11-1): offered and recorded, but no doctor-side reader ever existed, so the user believed she shared
+	// data that never reached the doctor. No longer offered; old consent rows stay and grant nothing (AuthorizeShare
+	// knows only Scopes). Bring one back only together with its reader behind AuthorizeShare.
+	ScopeCycleSummary = "cycle_summary" // «خلاصه ۶ سیکل اخیر»
+	ScopeBBTLH        = "bbt_lh"        // «دمای پایه و تست LH»
 )
 
-// Scopes lists the consent scopes.
-var Scopes = []string{ScopeCycleSummary, ScopeBBTLH, ScopeAssistantSummaries}
+// Scopes lists the consent scopes a booking offers: only those the doctor side really reads.
+var Scopes = []string{ScopeAssistantSummaries}
+
+// RetiredScopes are still accepted in a request from an older client and ignored (never stored).
+var RetiredScopes = []string{ScopeCycleSummary, ScopeBBTLH}
 
 // GroupVisitReasons holds the «دلیل مراجعه» chips (catalog codes, admin content).
 const GroupVisitReasons = "telemed_visit_reasons"
@@ -87,7 +94,7 @@ const DiscountSourcePlus = "plus"
 
 // Booking limits.
 const (
-	// CancelWindow: cancel and reschedule are free until this long before the visit, and impossible after.
+	// CancelWindow: a booking can be moved until this long before the visit, never after (there is no cancel).
 	CancelWindow = 2 * time.Hour
 	// ConsentGrace: a doctor may read what the user shared until this long after the visit ends (follow-up questions).
 	ConsentGrace = 72 * time.Hour

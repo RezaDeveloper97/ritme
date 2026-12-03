@@ -322,7 +322,8 @@ func (s challengeSection) Build(hc *Context) (*Rendered, error) {
 	if err != nil {
 		return nil, err
 	}
-	payload, err := SuggestionPayload(hc.Ctx, hc.deps.Challenges, hc.UserID, hc.Date, hc.Locale, hc.DefaultLocale, day)
+	payload, err := SuggestionPayload(hc.Ctx, hc.deps.Challenges, hc.UserID, hc.Date, hc.Locale, hc.DefaultLocale, day,
+		hc.suggestionFacts())
 	if err != nil || payload == nil {
 		return nil, err
 	}

@@ -16,12 +16,12 @@ import (
 func TestBooking_ConsentLedgerEvents(t *testing.T) {
 	be := setupBooking(t, true)
 	uid, tok := be.user(t, "Nava", "09120000001")
-	bid := be.pay(t, tok, "16:00", map[string]any{"share": []any{"cycle_summary", "bbt_lh"}})
+	bid := be.pay(t, tok, "16:00", map[string]any{"share": []any{"assistant_summaries", "bbt_lh"}})
 	p := fmt.Sprintf("/api/v1/telemed/bookings/%d/consent", bid)
 
-	r := be.do(t, http.MethodPut, p, tok, "fa", map[string]any{"bbt_lh": false, "cycle_summary": true})
+	r := be.do(t, http.MethodPut, p, tok, "fa", map[string]any{"assistant_summaries": false, "cycle_summary": true})
 	require.Equal(t, http.StatusOK, r.status, r.body)
-	r = be.do(t, http.MethodPut, p, tok, "fa", map[string]any{"bbt_lh": true})
+	r = be.do(t, http.MethodPut, p, tok, "fa", map[string]any{"assistant_summaries": true, "bbt_lh": true})
 	require.Equal(t, http.StatusOK, r.status, r.body)
 	r = be.do(t, http.MethodDelete, p, tok, "fa", nil)
 	require.Equal(t, http.StatusOK, r.status, r.body)
@@ -45,13 +45,13 @@ func TestBooking_ConsentLedgerEvents(t *testing.T) {
 	require.NoError(t, rows.Err())
 	require.Len(t, got, 4)
 	assert.Equal(t, "grant", got[0].action)
-	assert.JSONEq(t, scope(`"cycle_summary", "bbt_lh"`), got[0].scope)
+	assert.JSONEq(t, scope(`"assistant_summaries"`), got[0].scope, "a retired scope (BE11-1) is never recorded")
 	assert.Equal(t, "revoke", got[1].action)
-	assert.JSONEq(t, scope(`"bbt_lh"`), got[1].scope, "cycle_summary was already shared: no event for it")
+	assert.JSONEq(t, scope(`"assistant_summaries"`), got[1].scope)
 	assert.Equal(t, "grant", got[2].action)
-	assert.JSONEq(t, scope(`"bbt_lh"`), got[2].scope)
+	assert.JSONEq(t, scope(`"assistant_summaries"`), got[2].scope)
 	assert.Equal(t, "revoke", got[3].action)
-	assert.ElementsMatch(t, []any{"cycle_summary", "bbt_lh"}, decodeItems(t, got[3].scope), "the second full revoke changed nothing")
+	assert.ElementsMatch(t, []any{"assistant_summaries"}, decodeItems(t, got[3].scope), "the second full revoke changed nothing")
 }
 
 func decodeItems(t *testing.T, scope string) []any {

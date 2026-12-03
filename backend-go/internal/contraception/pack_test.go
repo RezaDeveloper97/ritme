@@ -344,3 +344,25 @@ func TestLangFiles_SameKeys(t *testing.T) {
 	}
 	assert.Len(t, attributes("fa"), len(attributes("en")))
 }
+
+// BE12-4: unticked placebo pills of a 28-pill pack are not missed and don't reset the streak.
+func TestPlaceboDaysNotMissed(t *testing.T) {
+	p, _ := PackFor(MethodCombinedPill, Pack28)
+	start := d("2026-09-01")
+	today := d("2026-09-29") // next pack, day 1
+	logs := NewLogs(civildate.Date{})
+	takenRange(logs, start, d("2026-09-21")) // the 21 hormone pills; placebo 22–28 unticked
+	for x := d("2026-09-22"); x.Before(today); x = x.AddDays(1) {
+		assert.Empty(t, p.StatusOn(start, x, today, logs), x.String())
+	}
+	assert.Equal(t, StatusPending, p.StatusOn(start, today, today, logs))
+	assert.Equal(t, 28, p.Streak(start, today, logs), "21 pills + 7 placebo days, today pending")
+	assert.Equal(t, 0, p.MissedCount(start, today, logs))
+
+	// Today's placebo pill is still pending / upcoming, and a ticked one keeps its status.
+	mid := d("2026-09-24")
+	assert.Equal(t, StatusPending, p.StatusOn(start, mid, mid, logs))
+	assert.Equal(t, StatusUpcoming, p.StatusOn(start, d("2026-09-25"), mid, logs))
+	logs.Days[d("2026-09-22")] = StatusTaken
+	assert.Equal(t, StatusTaken, p.StatusOn(start, d("2026-09-22"), today, logs))
+}

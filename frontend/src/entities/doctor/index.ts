@@ -16,6 +16,7 @@ export {
   useVideoLink,
   type DoctorQuery,
 } from './api/queries';
+export { DOCTOR_VISITS_AVAILABLE } from '@/shared/config';
 export { dayOffset, formatClock, formatToman, startsAtParam, toman, videoWindowOpen, whenLabel } from './model/format';
 export { SlotPicker, type PickedSlot } from './ui/SlotPicker';
 export { BodySkeleton, DoctorAvatar, LoadError, MODE_ICON, ModeTag, useDoctorTitle, useModeLabel, useTelemedError } from './ui/DoctorBits';

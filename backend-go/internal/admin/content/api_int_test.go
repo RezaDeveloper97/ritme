@@ -484,6 +484,9 @@ func TestTranslatableFollowsLanguagesTable(t *testing.T) {
 func TestChallengeSuggestions(t *testing.T) {
 	e := newEnv(t)
 	c := e.As(admintest.EditorID)
+	// goose 00141 seeds the «پیشنهاد امروز» starter rows; start from an empty table so the fixed ids and the list
+	// filters below only see this test's rows.
+	e.Exec(`DELETE FROM challenges`)
 	e.Exec(`INSERT INTO challenges (id, title, description, cycle_day_from, cycle_day_to, category, is_active, sort_order, created_at, updated_at) VALUES
 		(1, '{"fa":"آب بنوش"}', NULL, 1, 5, 'water', 1, 0, NOW(), NOW()),
 		(2, '{"fa":"Walk"}', NULL, NULL, NULL, 'move', 0, 0, NOW(), NOW()),

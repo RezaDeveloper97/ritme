@@ -24,12 +24,11 @@ import { goToGateway, useCreateBooking } from '@/features/book-visit';
 import { getApiErrorCode } from '@/shared/api';
 import { type Locale, useRouter } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
-import { pilot, pilotOption } from '@/shared/pilot';
 import { Card, EmptyState, Icon, InfoNote, PillChip, PrimaryButton, ScreenHeader, SkyLayer, Switch, type IconName } from '@/shared/ui';
 import '@/shared/ui/styles/page.css';
 import '@/shared/ui/styles/dr.css';
 
-const SCOPE_ICON: Record<ConsentScope, IconName> = { cycle_summary: 'chart', bbt_lh: 'thermo', assistant_summaries: 'sparkle' };
+const SCOPE_ICON: Record<ConsentScope, IconName> = { assistant_summaries: 'sparkle' };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}$/;
 
@@ -58,7 +57,7 @@ export function DoctorBookPage({ doctorId }: { doctorId: number }) {
   const [patient, setPatient] = useState('');
   const [reason, setReason] = useState<string>();
   const [note, setNote] = useState('');
-  const [share, setShare] = useState<Record<ConsentScope, boolean>>({ cycle_summary: false, bbt_lh: false, assistant_summaries: false });
+  const [share, setShare] = useState<Record<ConsentScope, boolean>>({ assistant_summaries: false });
 
   const back = () => router.back(`/services/doctors/${doctorId}`);
   const shell = (body: React.ReactNode, footer?: React.ReactNode) => (
@@ -144,39 +143,39 @@ export function DoctorBookPage({ doctorId }: { doctorId: number }) {
 
       <Card as="section" aria-labelledby={`${noteId}-who`} className="dr-form">
         <h2 id={`${noteId}-who`} className="dr-h2">{t('book.forWhom')}</h2>
-        <div role="radiogroup" aria-labelledby={`${noteId}-who`} className="dr-radios" {...pilot('doctor-book.for', 'choice')}>
+        <div role="radiogroup" aria-labelledby={`${noteId}-who`} className="dr-radios">
           {options.map((o) => (
-            <button key={o.value} type="button" role="radio" aria-checked={forWhom === o.value} {...pilotOption(o.value)} className={`dr-radiorow${forWhom === o.value ? ' is-on' : ''}`} onClick={() => setForWhom(o.value)}>
+            <button key={o.value} type="button" role="radio" aria-checked={forWhom === o.value} className={`dr-radiorow${forWhom === o.value ? ' is-on' : ''}`} onClick={() => setForWhom(o.value)}>
               <span>{o.label}</span>
               <span className="dr-radio" aria-hidden />
             </button>
           ))}
         </div>
         {forWhom === 'child' ? (
-          <div className="dr-chiprow is-wrap" role="group" aria-label={t('book.child')} {...pilot('doctor-book.child', 'choice')}>
+          <div className="dr-chiprow is-wrap" role="group" aria-label={t('book.child')}>
             {quote.children.map((c) => (
-              <PillChip key={c.id} pressed={childId === c.id} onPressedChange={() => setChildId(c.id)} {...pilotOption(String(c.id))}>
+              <PillChip key={c.id} pressed={childId === c.id} onPressedChange={() => setChildId(c.id)}>
                 {c.name}
               </PillChip>
             ))}
           </div>
         ) : null}
         {forWhom === 'other' ? (
-          <input className="dr-input" value={patient} maxLength={80} onChange={(e) => setPatient(e.target.value)} placeholder={t('book.patientName')} aria-label={t('book.patientName')} {...pilot('doctor-book.patient', 'text')} />
+          <input className="dr-input" value={patient} maxLength={80} onChange={(e) => setPatient(e.target.value)} placeholder={t('book.patientName')} aria-label={t('book.patientName')} />
         ) : null}
       </Card>
 
       <Card as="section" aria-labelledby={`${noteId}-why`} className="dr-form">
         <h2 id={`${noteId}-why`} className="dr-h2">{t('book.reason')}</h2>
-        <div className="dr-chiprow is-wrap" role="group" aria-labelledby={`${noteId}-why`} {...pilot('doctor-book.reason', 'choice')}>
+        <div className="dr-chiprow is-wrap" role="group" aria-labelledby={`${noteId}-why`}>
           {quote.reasons.map((r) => (
-            <PillChip key={r.code} pressed={reason === r.code} onPressedChange={(on) => setReason(on ? r.code : undefined)} {...pilotOption(r.code)}>
+            <PillChip key={r.code} pressed={reason === r.code} onPressedChange={(on) => setReason(on ? r.code : undefined)}>
               {r.title}
             </PillChip>
           ))}
         </div>
         <label htmlFor={noteId} className="dr-h3">{t('book.note')}</label>
-        <textarea id={noteId} className="dr-input" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('book.notePlaceholder')} {...pilot('doctor-book.note', 'text')} />
+        <textarea id={noteId} className="dr-input" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('book.notePlaceholder')} />
       </Card>
 
       {forWhom === 'self' ? (
@@ -189,7 +188,7 @@ export function DoctorBookPage({ doctorId }: { doctorId: number }) {
                 <strong id={`${noteId}-${s}`}>{t(`consent.${s}.title`)}</strong>
                 <span>{t(`consent.${s}.hint`)}</span>
               </span>
-              <Switch checked={share[s]} onCheckedChange={(v) => setShare((p) => ({ ...p, [s]: v }))} labelledBy={`${noteId}-${s}`} pilot={pilot(`doctor-book.share:${s}`)} />
+              <Switch checked={share[s]} onCheckedChange={(v) => setShare((p) => ({ ...p, [s]: v }))} labelledBy={`${noteId}-${s}`} />
             </div>
           ))}
           <p className="dr-fine">{t('book.shareNote')}</p>

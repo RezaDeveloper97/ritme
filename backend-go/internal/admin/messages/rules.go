@@ -1043,60 +1043,91 @@ func (h *Handlers) WithEngine(states state.UserStates) *Handlers {
 }
 
 // RulePreview is POST /messages/rules/preview {rule_id | rule, user_id?, facts?}: what that user (or those facts)
-// would see — the variant, the rendered text and why a rule does not show. Fact values are never returned; reading a
-// real user's facts is audited.
+// would see — the variant, the rendered text and why the rule does not show. It runs the live v6 selection for the
+// rule's slot (rules.SimulateSlot: kinds, schedule, hours, conditions, invariants such as hormonal contraception,
+// caps and cooldown over the real history), so reasons are the simulator's (one, the first gate that stops it).
+//
+// With user_id it reads a real user's health state exactly like POST /messages/simulate (BE01-5): the admin needs a
+// live health-access grant for that user (else 403 health_access_required, nothing about her answered) and the
+// health_access.read audit row is written, fail closed, before any fact is built. Fact values are never returned.
 func (h *Handlers) RulePreview(c fiber.Ctx) error {
 	r, b, err := h.draftRule(c)
 	if err != nil {
 		return err
 	}
 	ctx := c.Context()
-	now := httpadmin.Now(c)
+	wall := httpadmin.Now(c)
+	now := wall.In(civildate.Tehran)
 	facts := rules.Facts{}
-	var hist rules.History
+	var hist *rules.UserHistory
 	if b.UserID > 0 {
+		grant, err := httpadmin.HealthGrant(c, h.q, b.UserID)
+		if err != nil {
+			return err
+		}
+		if grant == nil {
+			return httpadmin.HealthAccessRequired()
+		}
 		if _, err := h.mq.GetMessageUserName(ctx, b.UserID); errors.Is(err, sql.ErrNoRows) {
 			return httpadmin.NotFound("User")
 		} else if err != nil {
 			return err
 		}
-		today, err := h.user.UserToday(ctx, b.UserID, now) // T-M9-38b: her local day under v6, not Tehran's
+		if z, ok := any(h.user).(userZoner); ok {
+			loc, err := z.UserZone(ctx, b.UserID)
+			if err != nil {
+				return err
+			}
+			now = wall.In(loc)
+		}
+		if err := httpadmin.AuditHealthRead(c, h.logger, b.UserID, grant.ID); err != nil {
+			return err
+		}
+		httpadmin.Audit(c, h.logger, "message_rule.preview", "user", b.UserID, slog.Uint64("rule_id", r.ID),
+			slog.Uint64("request_id", grant.ID))
+		today, err := h.user.UserToday(ctx, b.UserID, wall) // T-M9-38b: her local day under v6, not Tehran's
 		if err != nil {
 			return err
 		}
 		if facts, err = messages.BuildFacts(ctx, h.user, b.UserID, today); err != nil {
 			return err
 		}
-		hist = rules.DBHistory{Ctx: ctx, Q: h.mq, UserID: b.UserID}
-		httpadmin.Audit(c, h.logger, "message_rule.preview", "user", b.UserID, slog.Uint64("rule_id", r.ID))
 	}
 	for k, v := range b.Facts {
 		facts[k] = v
 	}
+	if b.UserID > 0 {
+		if hist, err = rules.LoadHistory(ctx, h.mq, b.UserID, rules.CapWindows(now, facts)); err != nil {
+			return err
+		}
+	}
 	// Served is judged as if published; the other gates run for real.
 	r.IsActive, r.Status = true, rules.StatusApproved
-	eligible, err := rules.Eligible(r, facts, b.UserID, now, hist)
-	if err != nil {
-		return err
+	slot := r.Placement
+	if slot == "alerts" {
+		slot = rules.SlotAlertsInbox // the pre-v6 name of the inbox
 	}
-	variant := r.Assign(b.UserID)
-	v, renderable := rules.RenderVariant(r.VariantContent(variant), facts)
+	winners, dropped := rules.SimulateSlot(slot, []rules.Rule{*r}, facts, hist, b.UserID, now)
+	variant := previewVariant(r, b.UserID)
 	reasons := []string{}
-	if !rules.MatchRule(r, facts) {
-		reasons = append(reasons, "conditions")
+	switch {
+	case len(winners) > 0:
+		variant = winners[0].Variant
+	case len(dropped) > 0:
+		reasons = append(reasons, dropped[0].Reason)
+	default: // a placement outside the slot table
+		reasons = append(reasons, rules.ReasonKindNotAllowed)
 	}
-	if !rules.InWindow(r, now) {
-		reasons = append(reasons, "window")
-	}
-	if b.UserID > 0 && !r.InAudience(b.UserID) {
-		reasons = append(reasons, "audience")
-	}
-	if !eligible && len(reasons) == 0 {
-		reasons = append(reasons, "cap_or_cooldown")
-	}
-	if !renderable {
-		reasons = append(reasons, "missing_variable")
-	}
-	return httpadmin.OK(c, jsonx.Obj("eligible", eligible && renderable, "reasons", reasons, "variant", variant,
+	v, _ := rules.RenderVariant(r.VariantContent(variant), facts)
+	return httpadmin.OK(c, jsonx.Obj("eligible", len(winners) > 0, "reasons", reasons, "variant", variant,
 		"title", v.Title, "body", v.Body, "cta_label", v.CTALabel, "level", r.Level))
+}
+
+// previewVariant is the variant SelectSlot would assign the user (a safety message has no A/B, M-07).
+func previewVariant(r *rules.Rule, userID uint64) string {
+	vs := r.EffectiveVariants()
+	if r.Kind == rules.KindSafety && len(vs) > 0 {
+		return vs[0].Key
+	}
+	return rules.WeightedVariant(userID, r.ID, vs)
 }

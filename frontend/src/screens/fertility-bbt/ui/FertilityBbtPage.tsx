@@ -38,6 +38,7 @@ import {
 } from "@/shared/ui";
 
 import {
+  BBT_REMINDER_SOURCE,
   findBbtReminder,
   hasEnoughReadings,
   parseRange,
@@ -299,7 +300,7 @@ function StatCard({
   );
 }
 
-/** Creates the daily 07:00 custom reminder, or turns it off when it exists. */
+/** Creates the daily 07:00 custom reminder (stable key BBT_REMINDER_SOURCE), or turns it off when it exists. */
 function ReminderButton() {
   const t = useTranslations("fertility.bbt");
   const reminders = useReminders("custom");
@@ -318,6 +319,7 @@ function ReminderButton() {
         title,
         recurrence: "daily",
         recurrenceTime: REMINDER_TIME,
+        source: BBT_REMINDER_SOURCE,
       });
   };
 

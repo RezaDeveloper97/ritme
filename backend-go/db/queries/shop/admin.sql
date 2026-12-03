@@ -68,16 +68,22 @@ INSERT INTO `shop_product_variants` (`product_id`, `sku`, `size`, `color`, `volu
   `stock`, `sort_order`, `is_active`, `created_at`, `updated_at`)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
--- name: AdminUpdateVariant :exec
-UPDATE `shop_product_variants` SET sku = ?, size = ?, color = ?, volume = ?, price = ?, compare_at_price = ?,
-  stock = ?, sort_order = ?, is_active = ?, updated_at = ?
-WHERE id = ?;
+-- AdminUpdateVariant: expected_stock (the stock the form was loaded with, NULL = not sent) makes the write
+-- conditional, so a sale between load and save is not overwritten (0 rows = stock changed, BE04-2).
+-- name: AdminUpdateVariant :execrows
+UPDATE `shop_product_variants` SET sku = sqlc.arg(sku), size = sqlc.arg(size), color = sqlc.arg(color),
+  volume = sqlc.arg(volume), price = sqlc.arg(price), compare_at_price = sqlc.arg(compare_at_price),
+  stock = sqlc.arg(stock), sort_order = sqlc.arg(sort_order), is_active = sqlc.arg(is_active),
+  updated_at = sqlc.arg(updated_at)
+WHERE id = sqlc.arg(id) AND (sqlc.narg(expected_stock) IS NULL OR stock = sqlc.narg(expected_stock));
 
 -- name: AdminDeleteVariant :execrows
 DELETE FROM `shop_product_variants` WHERE id = ?;
 
--- name: AdminSetVariantStock :exec
-UPDATE `shop_product_variants` SET stock = ?, updated_at = ? WHERE id = ?;
+-- AdminSetVariantStock: expected_stock as in AdminUpdateVariant (BE04-2).
+-- name: AdminSetVariantStock :execrows
+UPDATE `shop_product_variants` SET stock = sqlc.arg(stock), updated_at = sqlc.arg(updated_at)
+WHERE id = sqlc.arg(id) AND (sqlc.narg(expected_stock) IS NULL OR stock = sqlc.narg(expected_stock));
 
 -- name: AdminListStock :many
 SELECT v.id, v.product_id, v.sku, v.size, v.color, v.volume, v.price, v.stock, v.is_active, p.title AS product_title,
@@ -117,7 +123,7 @@ DELETE FROM `shop_delivery_slots` WHERE id = ? AND booked = 0;
 -- name: AdminListShipments :many
 SELECT s.id, s.order_id, s.seller_id, s.slot_date, s.slot_starts_at, s.slot_ends_at, s.status, s.items_total,
   s.shipping_fee, s.tracking_code, s.delivered_at, s.created_at,
-  o.code AS order_code, o.user_id AS order_user_id, o.recipient_name, o.pii_enc, o.city, o.payable_total, o.discreet, o.status AS order_status,
+  o.code AS order_code, o.user_id AS order_user_id, o.recipient_name, o.pii_enc, o.city, o.payable_total, o.discount_total, o.discreet, o.status AS order_status,
   se.name AS seller_name
 FROM `shop_order_shipments` s
 JOIN `shop_orders` o ON o.id = s.order_id
@@ -127,6 +133,13 @@ WHERE (sqlc.arg(status) = '' OR s.status = sqlc.arg(status))
   AND (sqlc.arg(code) = '' OR o.code = sqlc.arg(code))
 ORDER BY s.created_at DESC, s.id DESC
 LIMIT ? OFFSET ?;
+
+-- The money of every shipment of the listed orders: each queue row's collectable amount needs its siblings (the
+-- order discount is split across them, order.Collectables).
+-- name: AdminShipmentAmountsOfOrders :many
+SELECT id, order_id, items_total, shipping_fee FROM `shop_order_shipments`
+WHERE order_id IN (sqlc.slice('order_ids'))
+ORDER BY order_id, id;
 
 -- name: AdminCountShipments :one
 SELECT COUNT(*) FROM `shop_order_shipments` s JOIN `shop_orders` o ON o.id = s.order_id

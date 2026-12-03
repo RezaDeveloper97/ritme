@@ -55,6 +55,9 @@ type HandlerOptions struct {
 	Breaker  Breaker
 	Send     Sender
 	Logger   *slog.Logger
+	// InviteGate runs before an invite is created (nil = none): the Ritme Plus paywall of POST /companions (BE09-6).
+	// Its error is the response.
+	InviteGate func(c fiber.Ctx) error
 }
 
 // Handlers serve /api/v1/family/members and /api/v1/family/invites/* (Go only, D-196).
@@ -162,6 +165,11 @@ func (h *Handlers) Store(c fiber.Ctx) error {
 			if d, ok := family.ParseDomain(phpval.ToString(val)); ok {
 				in.Mutual = append(in.Mutual, d)
 			}
+		}
+	}
+	if h.opt.InviteGate != nil {
+		if err := h.opt.InviteGate(c); err != nil {
+			return err
 		}
 	}
 	svc := h.svc(c)
@@ -354,6 +362,16 @@ func (h *Handlers) Accept(c fiber.Ctx) error {
 			in.Mutual[d] = l
 		}
 	}
+	if in.Mutual != nil && hasLevels(in.Mutual) && h.opt.InviteGate != nil {
+		// The reverse link is a new link the caller owns: the same Plus paywall as POST /family/members (BE09-6). A
+		// caller without it still joins the owner's circle; only the reverse link is skipped (mutual_link: null).
+		if err := h.opt.InviteGate(c); err != nil {
+			if !paywalled(err) {
+				return err
+			}
+			in.NoReverse = true
+		}
+	}
 	a, err := h.svc(c).Accept(c.Context(), viewerID, in)
 	if err != nil {
 		return h.refuse(c, locale, err, code != "")
@@ -371,6 +389,13 @@ func (h *Handlers) Accept(c fiber.Ctx) error {
 		mutual = jsonx.Obj("id", a.MutualLinkID, "status", StatusActive)
 	}
 	return httpx.OK(c, jsonx.Obj("link", jsonx.Obj("id", a.LinkID, "status", a.Status), "mutual_link", mutual), msg)
+}
+
+// paywalled reports whether an InviteGate error is the Plus paywall (402 plus_required / 429 quota) rather than a
+// failure of the gate itself.
+func paywalled(err error) bool {
+	var fe *httpx.FailError
+	return errors.As(err, &fe) && (fe.Status == fiber.StatusPaymentRequired || fe.Status == fiber.StatusTooManyRequests)
 }
 
 // Decline is POST /family/invites/decline {code | link_id}: revoked with revoked_by = declined (F-12).

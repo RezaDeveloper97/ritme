@@ -53,6 +53,12 @@ ORDER BY log_date DESC;
 -- name: ListPlanItems :many
 SELECT * FROM `vital_plan_items` WHERE user_id = sqlc.arg(user_id) ORDER BY sort_order, id;
 
+-- name: ListRemindedPlanItemsOfUsers :many
+-- The plan items with a reminder time of the given users (the reminder feed, internal/vitals/feed.go).
+SELECT * FROM `vital_plan_items`
+WHERE user_id IN (sqlc.slice(user_ids)) AND remind_at IS NOT NULL
+ORDER BY user_id, sort_order, id;
+
 -- name: DeletePlanItems :exec
 DELETE FROM `vital_plan_items` WHERE user_id = sqlc.arg(user_id);
 

@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { api, createResource, pagedSchema, translationsSchema } from '@/shared/api';
 
-/** Doctors directory, bookings, refunds and the doctor inbox (admin-api.md §19, §19b, §19c; B-N7-08). */
+/** Doctors directory, bookings and the doctor inbox (admin-api.md §19, §19b, §19c; B-N7-08). */
 
 const list = <T extends z.ZodType>(item: T) => z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(item));
 const nullableNumber = z.number().nullable().catch(null);
@@ -161,15 +161,6 @@ export const bookingsApi = createResource({
   }),
   detail: z.unknown(),
 });
-
-export function useMarkRefunded() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, refundRef }: { id: number; refundRef: string }) =>
-      api.post(`/telemed/bookings/${id}/refunded`, refundRef ? { refund_ref: refundRef } : {}),
-    onSuccess: () => client.invalidateQueries({ queryKey: bookingsApi.keys.all }),
-  });
-}
 
 /* ---- Doctor inbox (§19b) ---- */
 

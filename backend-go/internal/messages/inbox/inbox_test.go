@@ -29,6 +29,9 @@ func openRow(id uint64, r *rules.Rule, state, key string) store.ListUserOpenInbo
 		LastAt: sql.NullTime{Time: time.Date(2026, 10, 30, 9, 0, 0, 0, civildate.Tehran), Valid: true}}
 }
 
+// diffNow is the same local day as openRow's last_at (no M-16a touch).
+var diffNow = time.Date(2026, 10, 30, 12, 0, 0, 0, civildate.Tehran)
+
 func keyOf(t *testing.T, r *rules.Rule, f rules.Facts) string {
 	t.Helper()
 	_, k, ok := EvidenceOf(r, f)
@@ -44,11 +47,11 @@ func TestDiff_Merge(t *testing.T) {
 	win := []rules.Choice{{Rule: r, Variant: "a"}}
 	idx := map[uint64]*rules.Rule{1: r}
 
-	same := Diff(win, []store.ListUserOpenInboxRow{openRow(7, r, StateActive, keyOf(t, r, f))}, idx, f)
+	same := Diff(win, []store.ListUserOpenInboxRow{openRow(7, r, StateActive, keyOf(t, r, f))}, idx, f, diffNow)
 	assert.False(t, same.Changed())
 	assert.Len(t, same.Open, 1)
 
-	newer := Diff(win, []store.ListUserOpenInboxRow{openRow(7, r, StateAcknowledged, "old")}, idx, rules.Facts{"bp_sys": 160.0})
+	newer := Diff(win, []store.ListUserOpenInboxRow{openRow(7, r, StateAcknowledged, "old")}, idx, rules.Facts{"bp_sys": 160.0}, diffNow)
 	require.Len(t, newer.Merges, 1)
 	assert.Equal(t, StateAcknowledged, newer.Merges[0].State)
 	assert.NotEqual(t, "old", newer.Merges[0].Key)
@@ -56,11 +59,39 @@ func TestDiff_Merge(t *testing.T) {
 	u := bpRule(2, rules.LevelFollowSoon, rules.KindSafety)
 	acked := openRow(8, u, StateAcknowledged, "old")
 	acked.AckedAt = sql.NullTime{Time: time.Now(), Valid: true}
-	urgent := Diff([]rules.Choice{{Rule: u}}, []store.ListUserOpenInboxRow{acked}, map[uint64]*rules.Rule{2: u}, f)
+	urgent := Diff([]rules.Choice{{Rule: u}}, []store.ListUserOpenInboxRow{acked}, map[uint64]*rules.Rule{2: u}, f, diffNow)
 	require.Len(t, urgent.Merges, 1)
 	assert.Equal(t, StateActive, urgent.Merges[0].State)
 	assert.False(t, urgent.Merges[0].AckedAt.Valid)
 	assert.Equal(t, StateActive, urgent.Open[0].State)
+}
+
+// M-16a (BE02-3): a seen non-urgent row still holding with the same evidence moves its last_at once a local day; an
+// active row, an urgent row and a row already hit today are left alone.
+func TestDiff_TouchSeenNonUrgent(t *testing.T) {
+	f := rules.Facts{"bp_sys": 150.0}
+	next := time.Date(2026, 10, 31, 8, 0, 0, 0, civildate.Tehran) // the day after openRow's last_at
+	r := bpRule(1, rules.LevelWorthFollowUp, rules.KindClinical)
+	idx := map[uint64]*rules.Rule{1: r}
+	win := []rules.Choice{{Rule: r}}
+
+	for _, st := range []string{StateAcknowledged, StateNoted} {
+		p := Diff(win, []store.ListUserOpenInboxRow{openRow(7, r, st, keyOf(t, r, f))}, idx, f, next)
+		assert.Equal(t, []uint64{7}, p.Touches, st)
+		assert.Empty(t, p.Merges)
+		assert.Equal(t, next, p.Open[0].LastAt)
+		assert.Equal(t, time.Date(2026, 10, 31, 0, 0, 0, 0, civildate.Tehran), p.DayStart)
+	}
+	// already hit today, or still active (never archived): no write
+	today := Diff(win, []store.ListUserOpenInboxRow{openRow(7, r, StateAcknowledged, keyOf(t, r, f))}, idx, f, diffNow)
+	assert.False(t, today.Changed())
+	active := Diff(win, []store.ListUserOpenInboxRow{openRow(7, r, StateActive, keyOf(t, r, f))}, idx, f, next)
+	assert.False(t, active.Changed())
+
+	u := bpRule(2, rules.LevelFollowSoon, rules.KindSafety)
+	p := Diff([]rules.Choice{{Rule: u}}, []store.ListUserOpenInboxRow{openRow(8, u, StateAcknowledged, keyOf(t, u, f))},
+		map[uint64]*rules.Rule{2: u}, f, next)
+	assert.False(t, p.Changed(), "an urgent row ages out and is asked again (once a month)")
 }
 
 // Resolve only when the condition drops over known facts; a missing fact never resolves.
@@ -68,16 +99,16 @@ func TestDiff_Resolve(t *testing.T) {
 	r := bpRule(1, rules.LevelWorthFollowUp, rules.KindClinical)
 	rows := []store.ListUserOpenInboxRow{openRow(7, r, StateActive, "k")}
 	idx := map[uint64]*rules.Rule{1: r}
-	p := Diff(nil, rows, idx, rules.Facts{"bp_sys": 120.0})
+	p := Diff(nil, rows, idx, rules.Facts{"bp_sys": 120.0}, diffNow)
 	assert.Equal(t, []uint64{7}, p.Resolves)
 	assert.Empty(t, p.Open)
 
-	p = Diff(nil, rows, idx, rules.Facts{})
+	p = Diff(nil, rows, idx, rules.Facts{}, diffNow)
 	assert.Empty(t, p.Resolves)
 	assert.Len(t, p.Open, 1)
 
 	// a rule no longer served is left alone (and still counted)
-	p = Diff(nil, rows, map[uint64]*rules.Rule{}, rules.Facts{"bp_sys": 120.0})
+	p = Diff(nil, rows, map[uint64]*rules.Rule{}, rules.Facts{"bp_sys": 120.0}, diffNow)
 	assert.Empty(t, p.Resolves)
 	assert.Len(t, p.Open, 1)
 }
@@ -86,18 +117,18 @@ func TestDiff_Resolve(t *testing.T) {
 func TestDiff_MissingEvidence(t *testing.T) {
 	r := bpRule(1, rules.LevelWorthFollowUp, rules.KindClinical)
 	r.Content.Seen = ""
-	p := Diff([]rules.Choice{{Rule: r}}, nil, map[uint64]*rules.Rule{1: r}, rules.Facts{"bp_sys": 150.0})
+	p := Diff([]rules.Choice{{Rule: r}}, nil, map[uint64]*rules.Rule{1: r}, rules.Facts{"bp_sys": 150.0}, diffNow)
 	assert.Empty(t, p.Inserts)
 	assert.Equal(t, 1, p.Missing)
 
 	r2 := bpRule(2, rules.LevelWorthFollowUp, rules.KindClinical)
 	r2.Content.Seen = "{missing_fact} readings"
-	p = Diff([]rules.Choice{{Rule: r2}}, nil, nil, rules.Facts{"bp_sys": 150.0})
+	p = Diff([]rules.Choice{{Rule: r2}}, nil, nil, rules.Facts{"bp_sys": 150.0}, diffNow)
 	assert.Equal(t, 1, p.Missing)
 
 	info := bpRule(3, rules.LevelInfo, rules.KindContent)
 	info.Content.Seen, info.Content.Confidence = "", ""
-	p = Diff([]rules.Choice{{Rule: info}}, nil, nil, rules.Facts{"bp_sys": 150.0})
+	p = Diff([]rules.Choice{{Rule: info}}, nil, nil, rules.Facts{"bp_sys": 150.0}, diffNow)
 	assert.Len(t, p.Inserts, 1)
 	assert.Equal(t, StateActive, p.Open[0].State)
 }

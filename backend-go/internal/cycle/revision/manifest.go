@@ -143,14 +143,17 @@ var AnalysisManifest = map[string]Entry{
 	"babylog.DeleteMedDose": {Exempt: "no caller (dead query); the hub's baby days read feeds, sleeps and diapers only"},
 
 	// pregnancy logs — v1 handlers (analysisWrite), the v2 day log (its save transaction) and the kick counter.
-	"pregnancy.InsertWeeklyLog":           {Bumps: "TestBumpAnalysis_PregnancyLogs"},
-	"pregnancy.UpdateWeeklyLog":           {Bumps: "TestBumpAnalysis_PregnancyLogs"},
-	"pregnancy.InsertSymptomLog":          {Bumps: "TestBumpAnalysis_PregnancyLogs"},
-	"pregnancy.UpdateSymptomLog":          {Bumps: "TestBumpAnalysis_PregnancyLogs"},
-	"pregnancy.DeleteSymptomLog":          {Bumps: "TestBumpAnalysis_PregnancyLogs"},
-	"pregnancy.UpsertDailyExtras":         {Bumps: "TestBumpAnalysis_PregnancyLogs"},
-	"pregnancy.InsertFetalMovement":       {Bumps: "TestBumpAnalysis_PregnancyLogs"},
-	"pregnancy.UpdateFetalMovement":       {Bumps: "TestBumpAnalysis_PregnancyLogs"},
-	"pregnancy.RecordFlowBleedingSymptom": {Exempt: "runs inside the health-log write that revision.Bump bumps (engine_rev and analysis_rev); bleeding is not a pregnancy-analysis symptom"},
-	"pregnancy.RecordSpottingSymptom":     {Exempt: "runs inside the health-log write that revision.Bump bumps (engine_rev and analysis_rev)"},
+	"pregnancy.InsertWeeklyLog": {Bumps: "TestBumpAnalysis_PregnancyLogs"},
+	"pregnancy.UpdateWeeklyLog": {Bumps: "TestBumpAnalysis_PregnancyLogs"},
+	// a new pregnancy episode archives the previous one's weekly logs inside pregnancy.engineWrite (Bump moves
+	// analysis_rev too; BE05-1).
+	"pregnancy.DeletePregnancyWeeklyLogsForArchive": {Bumps: "TestBump_Pregnancy"},
+	"pregnancy.InsertSymptomLog":                    {Bumps: "TestBumpAnalysis_PregnancyLogs"},
+	"pregnancy.UpdateSymptomLog":                    {Bumps: "TestBumpAnalysis_PregnancyLogs"},
+	"pregnancy.DeleteSymptomLog":                    {Bumps: "TestBumpAnalysis_PregnancyLogs"},
+	"pregnancy.UpsertDailyExtras":                   {Bumps: "TestBumpAnalysis_PregnancyLogs"},
+	"pregnancy.InsertFetalMovement":                 {Bumps: "TestBumpAnalysis_PregnancyLogs"},
+	"pregnancy.UpdateFetalMovement":                 {Bumps: "TestBumpAnalysis_PregnancyLogs"},
+	"pregnancy.RecordFlowBleedingSymptom":           {Exempt: "runs inside the health-log write that revision.Bump bumps (engine_rev and analysis_rev); bleeding is not a pregnancy-analysis symptom"},
+	"pregnancy.RecordSpottingSymptom":               {Exempt: "runs inside the health-log write that revision.Bump bumps (engine_rev and analysis_rev)"},
 }

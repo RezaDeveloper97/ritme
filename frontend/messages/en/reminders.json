@@ -49,10 +49,13 @@
     "subtitleLabel": "Short note (optional)",
     "subtitlePlaceholder": "e.g. Bring the test results",
     "recurrenceLabel": "Repeat",
+    "dateLabel": "Reminder day",
     "timeLabel": "Reminder time",
     "submit": "Save reminder",
     "submitting": "Saving…",
     "cancel": "Cancel",
-    "error": "Couldn't save. Please try again."
+    "error": "Couldn't save. Please try again.",
+    "dateRequired": "Pick the day so we know when to remind you.",
+    "pastDate": "That time has passed; pick a day and time after now."
   }
 }

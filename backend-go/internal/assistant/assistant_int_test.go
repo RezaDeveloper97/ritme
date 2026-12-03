@@ -68,15 +68,23 @@ type spyChat struct {
 	reply   string
 	block   chan struct{}
 	started chan struct{}
+	// safety makes the provider refuse the prompt: Done{Finish: safety} with no delta (BE06-2).
+	safety bool
 }
 
 func (s *spyChat) ChatStream(ctx context.Context, req ai.ChatRequest) (<-chan ai.ChatChunk, error) {
 	s.mu.Lock()
 	s.got = append(s.got, req)
-	reply, block, started := s.reply, s.block, s.started
+	reply, block, started, safety := s.reply, s.block, s.started, s.safety
 	s.mu.Unlock()
 	if started != nil {
 		started <- struct{}{}
+	}
+	if safety {
+		out := make(chan ai.ChatChunk, 1)
+		out <- ai.ChatChunk{Done: true, Finish: ai.FinishSafety}
+		close(out)
+		return out, nil
 	}
 	if reply == "" && block == nil {
 		return s.Fake.ChatStream(ctx, req)
@@ -472,6 +480,37 @@ func TestAssistant_CreditsPerMessage(t *testing.T) {
 	require.Equal(t, 200, r.status, r.raw)
 	assert.Equal(t, 3, e.count(t, `SELECT COUNT(*) FROM ai_credit_spends WHERE user_id = ? AND feature = 'assistant' AND status = 'spent'`, pid))
 	assert.Equal(t, 0, e.count(t, `SELECT COUNT(*) FROM ai_usage_logs WHERE user_id = ? AND feature <> 'assistant'`, pid))
+}
+
+// A prompt the provider blocks for safety before any text (BE06-2): she gets the safety_fallback turn (stored, sent
+// in done) instead of the generic stream_failed error, and the use's credit comes back.
+func TestAssistant_SafetyBlockBeforeTextFallsBackAndRefunds(t *testing.T) {
+	e := setup(t)
+	uid, tok := e.user(t, "09120000001", false)
+	e.accept(t, uid, consent.AIAssistant)
+	conv := e.newConv(t, tok, "general")
+	now, err := time.Parse(time.RFC3339, testNow)
+	require.NoError(t, err)
+	before, err := e.credits.Balance(context.Background(), uid, now)
+	require.NoError(t, err)
+
+	e.spy.set(func(s *spyChat) { s.safety = true })
+	r := e.send(t, tok, conv, map[string]any{"text": "پرسش"})
+	require.Equal(t, 200, r.status, r.raw)
+	evs := events(r.raw)
+	assert.Nil(t, find(evs, "error"), r.raw)
+	done := find(evs, "done")
+	require.NotNil(t, done, r.raw)
+	fallback := assistant.T("safety_fallback", "fa")
+	assert.Equal(t, fallback, done["message"].(map[string]any)["text"])
+	assert.Equal(t, 1, e.count(t, `SELECT COUNT(*) FROM assistant_messages WHERE conversation_id = ? AND role = 'assistant'`, conv),
+		"the fallback turn is stored")
+	assert.Equal(t, 1, e.spy.calls())
+
+	after, err := e.credits.Balance(context.Background(), uid, now)
+	require.NoError(t, err)
+	assert.Equal(t, before.Spendable(), after.Spendable(), "the safety-blocked use is refunded")
+	assert.Equal(t, 0, e.count(t, `SELECT COUNT(*) FROM ai_credit_spends WHERE user_id = ? AND status = 'spent'`, uid))
 }
 
 func mustJSON(t *testing.T, v any) string {

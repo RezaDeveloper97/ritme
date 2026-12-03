@@ -48,7 +48,7 @@ var applyNow = time.Date(2026, 10, 31, 10, 0, 0, 0, civildate.Tehran)
 func TestApply_InsertedRowGetsID(t *testing.T) {
 	a, b := bpRule(1, rules.LevelFollowSoon, rules.KindSafety), bpRule(2, rules.LevelWorthFollowUp, rules.KindClinical)
 	f := rules.Facts{"bp_sys": 150.0}
-	p := Diff([]rules.Choice{{Rule: a}, {Rule: b}}, nil, map[uint64]*rules.Rule{1: a, 2: b}, f)
+	p := Diff([]rules.Choice{{Rule: a}, {Rule: b}}, nil, map[uint64]*rules.Rule{1: a, 2: b}, f, diffNow)
 	require.Len(t, p.Inserts, 2)
 	q := &applyQ{inserts: []insertResult{{id: 42, n: 1}, {id: 0, n: 0}}}
 	require.NoError(t, New(q, nil, nil).apply(context.Background(), 7, &p, applyNow))

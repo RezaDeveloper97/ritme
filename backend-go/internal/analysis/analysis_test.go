@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"encoding/json"
 	"math"
 	"testing"
 
@@ -199,4 +200,29 @@ func TestInput_IgnoresUnconfirmedAndEstimated(t *testing.T) {
 	cur, ok := in.currentCycle()
 	require.True(t, ok)
 	assert.Equal(t, civildate.MustParse("2026-09-14"), cur.Start)
+}
+
+// BE03-3: based_on_cycles is the counted cycles, not every completed cycle in the window: two implausible 55-day
+// cycles (a missed log) leave one counted cycle, which is not yet a trend.
+func TestBasedOn_CountsOnlyCountedCycles(t *testing.T) {
+	hist, _ := history(civildate.MustParse("2026-09-10"), []int{29, 55, 55}, func(int) int { return 5 })
+	in := ranged(&Input{Today: fixtureToday, Histories: hist, Profile: &model.Profile{},
+		Birthday: civildate.MustParse("1996-04-12"), Days: map[civildate.Date]*Day{}}, RangeAll)
+	cr := BuildCycle(in)
+	require.Len(t, cr.Cycles, 3, "every completed cycle stays a row")
+	assert.Equal(t, 1, cr.BasedOn)
+	assert.False(t, cr.Ready())
+	b, err := json.Marshal(cr.JSON())
+	require.NoError(t, err)
+	assert.Contains(t, string(b), `"based_on_cycles":1`)
+
+	reg := BuildCycle(ranged(regularFixture(), Range6M)) // the lone 38-day outlier is excluded
+	counted := 0
+	for _, r := range reg.Cycles {
+		if r.Counted {
+			counted++
+		}
+	}
+	assert.Equal(t, counted, reg.BasedOn)
+	assert.Less(t, reg.BasedOn, len(reg.Cycles))
 }

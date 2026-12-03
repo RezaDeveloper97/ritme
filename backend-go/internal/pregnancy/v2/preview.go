@@ -24,15 +24,22 @@ var Sources = []string{"lmp", "ultrasound", "manual"}
 
 var previewFields = []string{"source", "lmp_date", "ultrasound_date", "ultrasound_weeks", "ultrasound_days", "manual_weeks", "manual_days"}
 
+// The dating rule set the Setup preview and POST /pregnancy/onboarding · PUT /pregnancy/profile share (finding BE05-7):
+// scan and manual weeks 1..42 with days 0..6, and a gestational age today of 0..42+6 (InDatingRange) whatever the
+// source — an LMP more than 42+6 weeks ago is refused with `dating_out_of_range`.
+
+// InDatingRange reports whether a gestational age of totalDays completed days is one the app dates (0..42+6).
+func InDatingRange(totalDays int) bool { return totalDays >= 0 && totalDays <= MaxWeek*7+6 }
+
 func previewRules() validation.Rules {
 	F := validation.F
 	return validation.Rules{
 		F("source", "required", validation.In(Sources...)),
 		F("lmp_date", "required_if:source,lmp", "nullable", "date_format:Y-m-d", "before_or_equal:today"),
 		F("ultrasound_date", "required_if:source,ultrasound", "nullable", "date_format:Y-m-d", "before_or_equal:today"),
-		F("ultrasound_weeks", "required_if:source,ultrasound", "nullable", "integer", "min:0", "max:42"),
+		F("ultrasound_weeks", "required_if:source,ultrasound", "nullable", "integer", "min:1", "max:42"),
 		F("ultrasound_days", "required_if:source,ultrasound", "nullable", "integer", "min:0", "max:6"),
-		F("manual_weeks", "required_if:source,manual", "nullable", "integer", "min:0", "max:42"),
+		F("manual_weeks", "required_if:source,manual", "nullable", "integer", "min:1", "max:42"),
 		F("manual_days", "required_if:source,manual", "nullable", "integer", "min:0", "max:6"),
 	}
 }
@@ -104,18 +111,24 @@ func previewProfile(body phpval.Map, locale string, now time.Time) (*store.Pregn
 
 // Preview is POST /pregnancy/v2/dating-preview: nothing is written. Two queries at most (the
 // pregnancy_setup/result template rows).
-func (s *Service) Preview(ctx context.Context, body phpval.Map, now time.Time, l Lang) (*jsonx.OrderedMap, error) {
+func (s *Service) Preview(ctx context.Context, userID uint64, body phpval.Map, now time.Time, l Lang,
+) (*jsonx.OrderedMap, error) {
 	p, err := previewProfile(body, l.Locale, now)
 	if err != nil {
 		return nil, err
 	}
+	p.UserID = userID // the user's cycle length corrects the previewed due date as the save will (BE05-6)
 	today := civildate.InTehran(now)
-	dating := calc.New(p, "en", today).Dating() // the source chosen + the ACOG LMP-vs-scan comparison (D-169)
-	d, ok := Resolve(p, today)
+	c, err := calc.NewFor(ctx, p, "en", today, s.cycleLen)
+	if err != nil {
+		return nil, err
+	}
+	dating := c.Dating() // the source chosen + the ACOG LMP-vs-scan comparison (D-169)
+	d, ok := ResolveCalc(c, today)
 	if !ok {
 		return nil, fmt.Errorf("pregnancy v2: preview: undated profile")
 	}
-	if d.TotalDays > MaxWeek*7+6 || d.TotalDays < 0 {
+	if !InDatingRange(d.TotalDays) {
 		return nil, failValidation(l.Locale, jsonx.Obj(previewDateField(d.Source),
 			[]string{T("validation.dating_out_of_range", l.Locale)}))
 	}
@@ -162,6 +175,10 @@ func (s *Service) Preview(ctx context.Context, body phpval.Map, now time.Time, l
 // resultCopyKeys are the admin-edited pregnancy_setup/result texts the result step shows as they
 // are (the basis and range templates are filled above); null when the row lacks one.
 var resultCopyKeys = []string{"lead", "suffix", "due_label", "confidence", "primary", "secondary"}
+
+// DatingField is the request field a dating_out_of_range error names for a dating source (the preview's and the v1
+// onboarding's).
+func DatingField(source string) string { return previewDateField(source) }
 
 func previewDateField(source string) string {
 	switch source {

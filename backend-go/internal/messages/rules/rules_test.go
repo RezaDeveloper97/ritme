@@ -11,30 +11,6 @@ import (
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
-type fakeHistory struct {
-	impressions map[uint64][]time.Time
-}
-
-func (f fakeHistory) Count(rule uint64, event string, since time.Time) (int, error) {
-	n := 0
-	for _, t := range f.impressions[rule] {
-		if !t.Before(since) {
-			n++
-		}
-	}
-	return n, nil
-}
-
-func (f fakeHistory) Last(rule uint64, event string) (time.Time, bool, error) {
-	var last time.Time
-	for _, t := range f.impressions[rule] {
-		if t.After(last) {
-			last = t
-		}
-	}
-	return last, !last.IsZero(), nil
-}
-
 func rule(id uint64, kind string, prio int) rules.Rule {
 	return rules.Rule{
 		ID: id, Level: rules.LevelInfo, Kind: kind, Priority: prio, Placement: "smart_tip",
@@ -44,46 +20,6 @@ func rule(id uint64, kind string, prio int) rules.Rule {
 }
 
 var noon = time.Date(2026, 10, 11, 12, 0, 0, 0, civildate.Tehran)
-
-func TestEligible_SafetyBypassesCapsMedicalNeedsApproval(t *testing.T) {
-	s := rule(1, rules.KindSafety, 1000)
-	s.CapCount, s.CapPeriod, s.CooldownDays = 1, "day", 5
-	h := fakeHistory{impressions: map[uint64][]time.Time{1: {noon.Add(-time.Hour)}}}
-	ok, err := rules.Eligible(&s, rules.Facts{}, 1, noon, h)
-	require.NoError(t, err)
-	assert.True(t, ok, "safety has no repeat cap or cooldown")
-
-	s.Status = rules.StatusPending
-	ok, _ = rules.Eligible(&s, rules.Facts{}, 1, noon, h)
-	assert.False(t, ok, "an unapproved medical message is never served")
-
-	p := rule(2, rules.KindProduct, 30)
-	p.Level = rules.LevelSuggestion
-	p.Status = rules.StatusDraft
-	ok, _ = rules.Eligible(&p, rules.Facts{}, 1, noon, nil)
-	assert.True(t, ok, "a product message needs no medical approval")
-}
-
-func TestCooldownAndCaps(t *testing.T) {
-	r := rule(1, rules.KindProduct, 30)
-	r.CooldownDays, r.CapCount, r.CapPeriod = 7, 2, "week"
-	h := fakeHistory{impressions: map[uint64][]time.Time{1: {noon.Add(-8 * 24 * time.Hour)}}}
-	ok, err := rules.Eligible(&r, rules.Facts{}, 1, noon, h)
-	require.NoError(t, err)
-	assert.True(t, ok, "cooldown elapsed, cap not reached")
-
-	h = fakeHistory{impressions: map[uint64][]time.Time{1: {noon.Add(-3 * 24 * time.Hour)}}}
-	ok, _ = rules.Eligible(&r, rules.Facts{}, 1, noon, h)
-	assert.False(t, ok, "inside the cooldown")
-
-	r.CooldownDays = 0
-	h = fakeHistory{impressions: map[uint64][]time.Time{1: {noon.Add(-3 * 24 * time.Hour), noon.Add(-2 * 24 * time.Hour)}}}
-	ok, _ = rules.Eligible(&r, rules.Facts{}, 1, noon, h)
-	assert.False(t, ok, "weekly cap of 2 reached")
-	r.CapPeriod = "day"
-	ok, _ = rules.Eligible(&r, rules.Facts{}, 1, noon, h)
-	assert.True(t, ok, "the same events are outside the daily window")
-}
 
 func TestABStableAndSplit(t *testing.T) {
 	r := rule(42, rules.KindProduct, 30)
@@ -216,46 +152,6 @@ func TestConflictsAndRender(t *testing.T) {
 	assert.Equal(t, "سارا، 3 روز", out)
 	_, ok = rules.Render("{name}", rules.Facts{})
 	assert.False(t, ok)
-}
-
-func TestSimulate_WinnerAndReasons(t *testing.T) {
-	now := time.Date(2026, 10, 3, 9, 0, 0, 0, time.UTC)
-	mk := func(id uint64, kind string, prio int, mode string) rules.Rule {
-		return rules.Rule{ID: id, Level: rules.LevelInfo, Kind: kind, Priority: prio, Placement: "smart_tip", IsActive: true, Status: rules.StatusApproved,
-			Content: rules.Content{A: rules.Variant{Title: "t", Body: "b {name}"}}, HoursFrom: -1, HoursTo: -1, AudiencePercent: 100,
-			Groups: []rules.Group{{Op: "and", Items: []rules.Condition{{Fact: "mode", Op: "eq", Value: mode}}}}}
-	}
-	all := []rules.Rule{mk(1, rules.KindProduct, 50, "cycle"), mk(2, rules.KindClinical, 300, "cycle"), mk(3, rules.KindEngine, 900, "pregnancy"), mk(4, rules.KindSafety, 1000, "cycle")}
-	all[3].Content.A.Body, all[2].Content.A.Body = "b", "b"
-	all[1].Content.A.Body = "b {name}"
-	inactive := mk(5, rules.KindProduct, 90, "cycle")
-	inactive.IsActive = false
-	all = append(all, inactive)
-
-	// the winner is the highest-priority rule that passes every gate and renders; none when nothing does
-	for facts, want := range map[string]uint64{"cycle": 4, "pregnancy": 3, "x": 0} {
-		vs, err := rules.Simulate(all, rules.Facts{"mode": facts, "name": "S"}, 7, now, nil)
-		require.NoError(t, err)
-		var win uint64
-		for _, v := range vs {
-			if v.Winner {
-				assert.Zero(t, win, "one winner")
-				win = v.Rule.ID
-			}
-		}
-		assert.Equal(t, want, win, "mode %s", facts)
-	}
-	vs, _ := rules.Simulate(all, rules.Facts{"mode": "cycle"}, 7, now, nil)
-	byID := map[uint64]rules.Verdict{}
-	for _, v := range vs {
-		byID[v.Rule.ID] = v
-	}
-	assert.True(t, byID[4].Winner, "safety first")
-	assert.Equal(t, rules.ReasonMissingVariable, byID[2].Reason)
-	assert.Equal(t, rules.ReasonConditions, byID[3].Reason)
-	assert.Equal(t, []int{0}, byID[3].FailedGroups)
-	assert.Equal(t, rules.ReasonInactive, byID[5].Reason)
-	assert.Equal(t, uint64(4), vs[0].Rule.ID, "ordered by priority")
 }
 
 // T-M9-38: every allowed {variable} is a fact the engine supplies; pms_start_day and top_symptoms (never filled) are

@@ -31,6 +31,8 @@
         "one_self": "Only one member can be you.",
         "child": "This child was not found in your family.",
         "distinct": "Each coverage category can appear only once.",
+        "outside_policy": "No policy of yours covers this date. Add the policy of that period first.",
+        "outside_claim_policy": "This date is outside the period of this claim's policy.",
         "not_future": "The date cannot be in the future.",
         "deadline": "The deadline must be on or after the step's date.",
         "reference": "This item was not found."

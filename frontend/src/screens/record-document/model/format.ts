@@ -73,3 +73,7 @@ export function capGaField(key: string, raw: string): string {
   const n = Number(latin);
   return Number.isFinite(n) && n > max ? String(max) : raw;
 }
+
+/** The saved file's name: document id and 1-based file number (multi-page documents keep each page). */
+export const documentFileName = (docId: number, f: { mime: string }, n: number): string =>
+  `ritme-document-${docId}-${n}.${fileExtension(f.mime)}`;

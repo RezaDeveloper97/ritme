@@ -7,7 +7,17 @@
         "neutral_title": "یادآور امروز",
         "neutral_body": "یک یادآور برای امروز داری.",
         "notice_title": "اعلان تازه",
-        "notice_body": "یک اعلان تازه در ریتمی داری."
+        "notice_body": "یک اعلان تازه در ریتمی داری.",
+        "cycle": {
+            "before_period_title": "پریودت نزدیکه",
+            "before_period_body": "حدود :days روز دیگه پریودت شروع می‌شه؛ وسایلت رو از الان آماده کن.",
+            "pms_title": "روزهای PMS نزدیکه",
+            "pms_body": "از امروز ممکنه علائم PMS رو حس کنی؛ این چند روز با خودت مهربون‌تر باش.",
+            "fertile_window_title": "پنجره باروری شروع شد",
+            "fertile_window_body": "از امروز روزهای باروری‌ات شروع می‌شه.",
+            "pill_title": "وقت قرص پیشگیری",
+            "pill_body": "قرص امروزت رو یادت نره."
+        }
     },
     "attributes": {
         "categories": "دسته‌ها",

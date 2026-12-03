@@ -41,6 +41,9 @@ type Querier interface {
 	ListLiveSuggestionCopy(ctx context.Context) ([]ListLiveSuggestionCopyRow, error)
 	// Open household tasks assigned to one person across the given owners' lists («شیفت شب», F-24).
 	ListOpenHouseholdTasksAssignedTo(ctx context.Context, arg ListOpenHouseholdTasksAssignedToParams) ([]TodoTask, error)
+	// The open, dated and timed tasks with «یادآور» on of the given users due in [date_from, date_to] (the reminder
+	// feed, internal/todo/feed.go).
+	ListRemindedTasksOfUsers(ctx context.Context, arg ListRemindedTasksOfUsersParams) ([]TodoTask, error)
 	MaxItemSort(ctx context.Context, arg MaxItemSortParams) (int64, error)
 	TouchTask(ctx context.Context, arg TouchTaskParams) error
 	UpdateItem(ctx context.Context, arg UpdateItemParams) (int64, error)

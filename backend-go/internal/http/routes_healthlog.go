@@ -9,6 +9,7 @@ import (
 	"github.com/ritme/backend-go/internal/i18n"
 	i18nstore "github.com/ritme/backend-go/internal/i18n/store"
 	"github.com/ritme/backend-go/internal/platform/clock"
+	"github.com/ritme/backend-go/internal/platform/config"
 	"github.com/ritme/backend-go/internal/platform/etag"
 	"github.com/ritme/backend-go/internal/platform/idempotency"
 )
@@ -25,7 +26,8 @@ func init() {
 			// period button (the handler is registered by routes_cycle.go on the shared job queue).
 			svc.WithStartHook(snapshots.Hook(auth.Jobs(r, d.Cache, d.Logger), d.Logger))
 		}
-		h := healthlog.NewHandlers(svc, clock.Real{})
+		// The save's "not in the future" check uses the day the reads use: user-local under the v6 engine (D-224).
+		h := healthlog.NewHandlers(svc, clock.Real{}).WithLocalDay(cycleEngineOn(d))
 		// Optional Idempotency-Key on the save (D-131).
 		idem := idempotency.New(d.Cache, auth.CurrentUserID, d.Logger).Handler()
 
@@ -35,4 +37,10 @@ func init() {
 		r.Get("/api/v1/health-logs/:date", locale, guard, h.Show)
 		r.Delete("/api/v1/health-logs/:date", locale, guard, h.Destroy)
 	})
+}
+
+// cycleEngineOn: CYCLE_ENGINE is shadow or v6, so the reads use the user-local day (D-126) and the day-log writes
+// must refuse "future" days by that same day (D-224).
+func cycleEngineOn(d *Deps) bool {
+	return d.Config != nil && d.Config.CycleEngine != "" && d.Config.CycleEngine != config.CycleEngineV1
 }

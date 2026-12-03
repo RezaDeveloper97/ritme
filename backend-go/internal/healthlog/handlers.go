@@ -2,12 +2,14 @@ package healthlog
 
 import (
 	"net/url"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/ritme/backend-go/internal/auth"
 	"github.com/ritme/backend-go/internal/healthlog/model"
 	"github.com/ritme/backend-go/internal/i18n"
+	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 	"github.com/ritme/backend-go/internal/platform/validation"
@@ -20,12 +22,29 @@ const notFoundMessage = "No health log found for this date"
 type Handlers struct {
 	svc   *Service
 	clock clock.Clock
+	local bool // the v6 engine serves the reads (CYCLE_ENGINE shadow|v6): "today" is the user's local day (D-126)
 }
 
 // NewHandlers wires the handlers; base is the fallback clock (the request clock from
 // clock.Middleware wins).
 func NewHandlers(svc *Service, base clock.Clock) *Handlers {
 	return &Handlers{svc: svc, clock: base}
+}
+
+// WithLocalDay makes the save validate "not in the future" (log_date before_or_equal:today) on the user-local day
+// (D-126), the day the v6 reads use (D-224, like periods.Handlers.WithLocalDay). Off (v1) keeps the Tehran day.
+func (h *Handlers) WithLocalDay(on bool) *Handlers {
+	h.local = on
+	return h
+}
+
+// vnow is the clock log_date is validated against: under v6 noon of the user-local day (Tehran wall clock), so
+// "today" in the rule is that day; under v1 the request clock, unchanged.
+func (h *Handlers) vnow(c fiber.Ctx, now time.Time) time.Time {
+	if !h.local {
+		return now
+	}
+	return civildate.LocalToday(c, clock.FromContext(c, h.clock)).TehranMidnight().Add(12 * time.Hour)
 }
 
 func (h *Handlers) user(c fiber.Ctx) (uint64, error) {
@@ -79,7 +98,7 @@ func (h *Handlers) Store(c fiber.Ctx) error {
 		return err
 	}
 	now := clock.FromContext(c, h.clock).Now()
-	attrs, err := ValidateStore(validation.Input(c), i18n.Locale(c), now)
+	attrs, err := ValidateStore(validation.Input(c), i18n.Locale(c), h.vnow(c, now))
 	if err != nil {
 		return err
 	}

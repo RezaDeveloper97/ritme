@@ -243,6 +243,7 @@
     "directions": "Directions",
     "reminder": "Reminder",
     "reminderAt": "{before} · {date} at {time}",
+    "reminderTooClose": "Booked too close for a separate reminder",
     "reminderToggle": "Turn the appointment reminder on or off",
     "prepTitle": "Before the appointment",
     "addToCalendar": "Add to calendar",

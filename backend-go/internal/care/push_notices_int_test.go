@@ -89,7 +89,7 @@ func (f *fakePush) all() []pushed {
 }
 
 func (e *env) pusher(f *fakePush) *care.Pusher {
-	return care.NewPusher(e.db, profilestore.New(e.db), config.Push{VAPIDPublicKey: "x", VAPIDPrivateKey: "y"}, quiet).WithSender(f.send)
+	return care.NewPusher(e.db, profilestore.New(e.db), config.Push{VAPIDPublicKey: "x", VAPIDPrivateKey: "y"}, quiet).WithSender(f.send).WithFeed(e.feed...)
 }
 
 func (e *env) subscribe(t *testing.T, userID uint64, endpoint, locale string) {

@@ -311,6 +311,7 @@ export const CARE_TARGETS: readonly CatalogTarget[] = [
   { id: 'recd.edit', value: 'action', titleKey: 'targets.recd_edit', module: 'record' },
   { id: 'recd.manual', value: 'action', titleKey: 'targets.recd_manual', module: 'record' },
   { id: 'recd.download', value: 'action', titleKey: 'targets.recd_download', module: 'record' },
+  { id: 'recd.preview-download', value: 'action', titleKey: 'targets.recd_preview_download', module: 'record' },
   { id: 'recd.dating-apply', value: 'action', titleKey: 'targets.recd_dating_apply', module: 'record' },
   { id: 'recd.dating-dismiss', value: 'action', titleKey: 'targets.recd_dating_dismiss', module: 'record' },
   { id: 'recd.kind', value: 'single', titleKey: 'targets.recd_kind', reveal: () => [{ do: 'expand', target: `recd.edit` }], module: 'record', options: [{ value: 'lab', titleKey: 'options.recd_kind.lab' }, { value: 'imaging', titleKey: 'options.recd_kind.imaging' }, { value: 'visit', titleKey: 'options.recd_kind.visit' }, { value: 'prescription', titleKey: 'options.recd_kind.prescription' }, { value: 'hospital', titleKey: 'options.recd_kind.hospital' }, { value: 'other', titleKey: 'options.recd_kind.other' }] },

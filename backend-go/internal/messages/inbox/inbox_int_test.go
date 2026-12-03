@@ -209,6 +209,66 @@ func TestInboxInt_ArchiveDay30(t *testing.T) {
 	assert.Equal(t, inbox.StateActive, e.rows(2)[0].State)
 }
 
+// M-16a (audit 2026-12 BE02-3): 31 daily sweeps over the same evidence. Acknowledged info and follow-up rows keep
+// their one row (last_at moves once a day, so the 30-day archive never takes them); an acknowledged urgent row is
+// archived at day 30 and asked again as a new active row. A changed evidence still merges into the open row, and a
+// hit after the row closed opens a new one (M-16).
+func TestInboxInt_SweepSameEvidence31Days(t *testing.T) {
+	e := newSvc(t, rule(1, rules.LevelInfo, rules.KindContent, bpHigh),
+		rule(2, rules.LevelWorthFollowUp, rules.KindClinical, bpHigh), rule(3, rules.LevelFollowSoon, rules.KindSafety, bpHigh))
+	ctx := context.Background()
+	bp := 150.0
+	e.s.WithFacts(func(_ context.Context, _ uint64, at time.Time) (rules.Facts, time.Time, error) {
+		return rules.Facts{"bp_sys": bp}, at, nil
+	})
+	e.eval(rules.Facts{"bp_sys": bp}, t0)
+	for _, rid := range []uint64{1, 2, 3} {
+		var id uint64
+		require.NoError(t, e.db.QueryRow(`SELECT id FROM message_inbox WHERE user_id = ? AND rule_id = ?`, e.uid, rid).Scan(&id))
+		_, err := e.s.Ack(ctx, e.uid, id, t0.Add(time.Minute))
+		require.NoError(t, err)
+	}
+	var lastUpdated time.Time
+	for d := 1; d <= 31; d++ {
+		at := t0.AddDate(0, 0, d)
+		_, _, err := e.s.Sweep(ctx, at)
+		require.NoError(t, err)
+		// a second evaluation on the same day writes nothing (once per local day)
+		require.NoError(t, e.db.QueryRow(`SELECT updated_at FROM message_inbox WHERE user_id = ? AND rule_id = 2`, e.uid).Scan(&lastUpdated))
+		e.eval(rules.Facts{"bp_sys": bp}, at.Add(time.Hour))
+		var again time.Time
+		require.NoError(t, e.db.QueryRow(`SELECT updated_at FROM message_inbox WHERE user_id = ? AND rule_id = 2`, e.uid).Scan(&again))
+		require.True(t, again.Equal(lastUpdated), "day %d: second same-day hit wrote", d)
+	}
+	end := t0.AddDate(0, 0, 31)
+	for _, rid := range []uint64{1, 2} {
+		r := e.rows(rid)
+		require.Len(t, r, 1, "rule %d: no new row while the same evidence holds", rid)
+		assert.Equal(t, inbox.StateAcknowledged, r[0].State)
+		assert.Equal(t, 1, r[0].Hits)
+		assert.True(t, r[0].LastAt.Equal(end), "rule %d last_at %s", rid, r[0].LastAt)
+	}
+	u := e.rows(3)
+	require.Len(t, u, 2, "urgent: asked again once a month")
+	assert.Equal(t, inbox.StateArchived, u[0].State)
+	assert.Equal(t, inbox.StateActive, u[1].State)
+
+	// changed evidence → the open row merges (count + 1, M-16) and stays acknowledged for a non-urgent level
+	bp = 162.0
+	e.eval(rules.Facts{"bp_sys": bp}, end.Add(2*time.Hour))
+	r := e.rows(2)
+	require.Len(t, r, 1)
+	assert.Equal(t, 2, r[0].Hits)
+	assert.Equal(t, inbox.StateAcknowledged, r[0].State)
+	// the condition drops → resolved; a later hit opens a new active row
+	e.eval(rules.Facts{"bp_sys": 120.0}, end.Add(3*time.Hour))
+	e.eval(rules.Facts{"bp_sys": 150.0}, end.Add(4*time.Hour))
+	r = e.rows(2)
+	require.Len(t, r, 2)
+	assert.Equal(t, inbox.StateResolved, r[0].State)
+	assert.Equal(t, inbox.StateActive, r[1].State)
+}
+
 // The sweep re-evaluates users with open rows (resolve) through the fact builder.
 func TestInboxInt_SweepResolves(t *testing.T) {
 	e := newSvc(t, rule(1, rules.LevelWorthFollowUp, rules.KindClinical, bpHigh))

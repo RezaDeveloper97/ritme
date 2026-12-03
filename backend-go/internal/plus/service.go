@@ -326,6 +326,15 @@ func (s *Service) Consume(ctx context.Context, userID uint64, key Key, now time.
 	return Entitlement{}, ErrUnknownFeature
 }
 
+// Count records one use of key that already happened (the trial sheet's «این روزها از پلاس استفاده کردی» lines,
+// BE04-3). It never denies: a use the user's tier does not include (or a spent quota) is simply not counted.
+func (s *Service) Count(ctx context.Context, userID uint64, key Key, now time.Time) error {
+	if _, err := s.Consume(ctx, userID, key, now); err != nil && !errors.Is(err, ErrNotEntitled) && !errors.Is(err, ErrQuotaExceeded) {
+		return err
+	}
+	return nil
+}
+
 // Refund gives back one use of key that Consume counted at reservedAt (B-N6-05b: AI features reserve their use at
 // the gate, before the provider runs, and give it back only when the provider failed). It decrements the counter
 // of reservedAt's period, never below zero, so a refund can never create a free use.

@@ -470,6 +470,43 @@ func (q *Queries) LockAdminBroadcast(ctx context.Context, id uint64) (AdminBroad
 	return i, err
 }
 
+const lockBroadcastsNamingUser = `-- name: LockBroadcastsNamingUser :many
+SELECT id, audience_meta FROM ` + "`" + `admin_broadcasts` + "`" + `
+WHERE JSON_CONTAINS(audience_meta, CAST(? AS CHAR), '$.user_ids') = 1
+ORDER BY id
+FOR UPDATE
+`
+
+type LockBroadcastsNamingUserRow struct {
+	ID           uint64
+	AudienceMeta json.RawMessage
+}
+
+// Account deletion: the `mobiles` broadcasts whose recipient list (audience_meta.user_ids) still names this user,
+// locked for the delete's transaction (the fan-out job locks the same rows).
+func (q *Queries) LockBroadcastsNamingUser(ctx context.Context, userID interface{}) ([]LockBroadcastsNamingUserRow, error) {
+	rows, err := q.db.QueryContext(ctx, lockBroadcastsNamingUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockBroadcastsNamingUserRow{}
+	for rows.Next() {
+		var i LockBroadcastsNamingUserRow
+		if err := rows.Scan(&i.ID, &i.AudienceMeta); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const nextBroadcastBound = `-- name: NextBroadcastBound :one
 SELECT CAST(COALESCE(MAX(t.id), 0) AS UNSIGNED) AS bound
 FROM (SELECT u.id FROM ` + "`" + `users` + "`" + ` u WHERE u.id > ? ORDER BY u.id LIMIT ?) t
@@ -486,4 +523,18 @@ func (q *Queries) NextBroadcastBound(ctx context.Context, arg NextBroadcastBound
 	var bound int64
 	err := row.Scan(&bound)
 	return bound, err
+}
+
+const setAdminBroadcastAudienceMeta = `-- name: SetAdminBroadcastAudienceMeta :exec
+UPDATE ` + "`" + `admin_broadcasts` + "`" + ` SET audience_meta = ? WHERE id = ?
+`
+
+type SetAdminBroadcastAudienceMetaParams struct {
+	AudienceMeta json.RawMessage
+	ID           uint64
+}
+
+func (q *Queries) SetAdminBroadcastAudienceMeta(ctx context.Context, arg SetAdminBroadcastAudienceMetaParams) error {
+	_, err := q.db.ExecContext(ctx, setAdminBroadcastAudienceMeta, arg.AudienceMeta, arg.ID)
+	return err
 }

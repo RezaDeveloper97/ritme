@@ -6,6 +6,7 @@ import { buildIcs } from '@/shared/lib/ics';
 import {
   appointmentIcsEvent,
   daysUntil,
+  effectiveReminder,
   mapsHref,
   pregnancyWeekAt,
   splitScheduled,
@@ -69,6 +70,25 @@ describe('reminderMoment', () => {
     const { reminderMoment } = await import('./detail');
     expect(reminderMoment({ date: '2026-10-01', time: '01:30' }, '3h')).toEqual({ date: '2026-09-30', time: '22:30' });
     expect(reminderMoment({ date: '2026-10-05', time: '10:30' }, '1d')).toEqual({ date: '2026-10-04', time: '10:30' });
+  });
+});
+
+// BE10-7: the screen shows the moment the reminder really fires (the API's remind_at), not a past one.
+describe('effectiveReminder', () => {
+  const today = { ...appt, scheduledAt: '2026-09-23 18:00:00', remindBefore: '1d' as const };
+  it('uses the shorter lead the API fell back to', () => {
+    expect(effectiveReminder({ ...today, remindAt: '2026-09-23 15:00:00' })).toEqual({
+      before: '3h',
+      at: { date: '2026-09-23', time: '15:00' },
+    });
+  });
+  it('says none when no lead was ahead, and drops the calendar alarm', () => {
+    expect(effectiveReminder({ ...today, remindAt: null })).toBe('none');
+    expect(buildIcs(appointmentIcsEvent({ ...today, remindAt: null }, 'x', null)!)).not.toContain('VALARM');
+  });
+  it('derives it from remind_before without remind_at, and is null without a time', () => {
+    expect(effectiveReminder(today)).toEqual({ before: '1d', at: { date: '2026-09-22', time: '18:00' } });
+    expect(effectiveReminder({ ...today, scheduledAt: null })).toBeNull();
   });
 });
 

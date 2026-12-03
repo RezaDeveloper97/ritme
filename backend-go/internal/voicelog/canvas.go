@@ -60,6 +60,8 @@ const (
 const (
 	nightFlashHour = 3
 	dayFlashHour   = 12
+	// flashDedupeWindow: a committed flash of the same length starting this close to an existing one is that one.
+	flashDedupeWindow = 2 * time.Minute
 )
 
 // Canvas field types (ai.VocabEntry.Type).
@@ -514,7 +516,10 @@ func (s *Service) saveFlashes(ctx context.Context, userID uint64, date civildate
 	if v, ok := plan.get(TargetHotFlash, "duration"); ok {
 		dur = int(v.(float64)) * 60
 	}
-	in := menopause.FlashInput{Set: map[string]bool{}, Duration: &dur}
+	// A retried or double-tapped commit must not log the flashes twice (BE06-7): the canvas places them at fixed
+	// times, so the same flash again is the same (start, duration); flashDedupeWindow absorbs a start that moved with now
+	// (flashStarts clamps the latest to now − duration before the hour has come).
+	in := menopause.FlashInput{Set: map[string]bool{}, Duration: &dur, DedupeWithin: flashDedupeWindow}
 	hour := dayFlashHour
 	if v, ok := plan.get(TargetHotFlash, "night"); ok {
 		b := v.(bool)
@@ -530,11 +535,16 @@ func (s *Service) saveFlashes(ctx context.Context, userID uint64, date civildate
 	if v, ok := plan.get(TargetHotFlash, "severity"); ok {
 		in.Severity = v.(string)
 	}
+	var written []uint64
 	for _, start := range flashStarts(date, hour, dur, count, now) {
 		one := in
-		one.StartedAt = &start
-		if _, _, err := s.writers.Flashes.StartFlash(ctx, userID, one, now); err != nil {
+		one.StartedAt, one.DedupeExclude = &start, written
+		f, created, err := s.writers.Flashes.StartFlash(ctx, userID, one, now)
+		if err != nil {
 			return err
+		}
+		if created {
+			written = append(written, f.ID)
 		}
 	}
 	return nil

@@ -89,3 +89,14 @@ INSERT INTO `user_notifications` (user_id, `type`, title, body, action_url, data
 SELECT u.id, 'announcement', sqlc.arg(title), sqlc.arg(body), sqlc.arg(action_url), sqlc.arg(data), sqlc.arg(now), sqlc.arg(now)
 FROM `users` u
 WHERE u.id IN (sqlc.slice(user_ids)) AND u.blocked_at IS NULL;
+
+-- name: LockBroadcastsNamingUser :many
+-- Account deletion: the `mobiles` broadcasts whose recipient list (audience_meta.user_ids) still names this user,
+-- locked for the delete's transaction (the fan-out job locks the same rows).
+SELECT id, audience_meta FROM `admin_broadcasts`
+WHERE JSON_CONTAINS(audience_meta, CAST(sqlc.arg(user_id) AS CHAR), '$.user_ids') = 1
+ORDER BY id
+FOR UPDATE;
+
+-- name: SetAdminBroadcastAudienceMeta :exec
+UPDATE `admin_broadcasts` SET audience_meta = sqlc.arg(audience_meta) WHERE id = sqlc.arg(id);

@@ -22,7 +22,9 @@ import (
 // Doctors directory «پزشکان و ماماها» (bloom B-N7-02, D-67) and visit booking (B-N7-03, D-80), Go only: the
 // directory with filters, a doctor's profile, free slots and reviews; booking = hold a slot → pay through the payments
 // adapter (PAYMENT_PROVIDER, fake outside production) with the Plus visit discount → confirmed (care appointment +
-// reminder), free cancel / reschedule until 2 h before, scoped data-share consent. All auth:api and localized by
+// reminder), free reschedule until 2 h before, scoped data-share consent. There is no user cancel (no cancellations and
+// no refunds, user decision 2026-12-03), and while telemed.VisitsAvailable is off every booking / consultation route
+// answers 403 visits_unavailable (the directory and the user's existing bookings stay readable). All auth:api and localized by
 // Accept-Language; writes per-user throttled; a user only ever sees her own bookings and reviews (anything else is a
 // uniform 404). Lapsed holds are expired and ended visits completed by a once-a-minute sweeper.
 func init() {
@@ -33,6 +35,14 @@ func init() {
 		h := telemed.NewHandlers(bookings.Directory(), clock.Real{}, d.Config.App.URL)
 		bh := telemed.NewBookingHandlers(bookings, clock.Real{}, d.Config.App.URL)
 		writes := writeThrottle(d)
+		// visit wraps a booking / consultation action: telemed.VisitsClosed while online visits are off (after the guard,
+		// so anonymous calls are still the 401).
+		visit := func(h fiber.Handler) fiber.Handler {
+			if !telemed.VisitsAvailable {
+				return telemed.VisitsClosed
+			}
+			return h
+		}
 		if d.DB != nil {
 			mustJobs(bookings.RegisterJobs(auth.Jobs(r, d.Cache, d.Logger), tehranNow))
 		}
@@ -41,29 +51,28 @@ func init() {
 		r.Get(p, locale, guard, h.List)
 		r.Get(p+"/filters", locale, guard, h.Filters)
 		r.Get(p+"/:id", locale, guard, h.Show)
-		r.Get(p+"/:id/slots", locale, guard, h.Slots)
+		r.Get(p+"/:id/slots", locale, guard, visit(h.Slots))
 		r.Get(p+"/:id/reviews", locale, guard, h.Reviews)
 		r.Post(p+"/:id/reviews", locale, guard, writes, h.StoreReview)
 		r.Delete(p+"/:id/reviews/:review", locale, guard, writes, h.DestroyReview)
 
 		b := "/api/v1/telemed/bookings"
 		r.Get(b, locale, guard, bh.Index)
-		r.Get(b+"/quote", locale, guard, bh.Quote)
-		r.Post(b, locale, guard, writes, bh.Store)
-		r.Post(b+"/verify", locale, guard, writes, bh.Verify)
+		r.Get(b+"/quote", locale, guard, visit(bh.Quote))
+		r.Post(b, locale, guard, writes, visit(bh.Store))
+		r.Post(b+"/verify", locale, guard, writes, visit(bh.Verify))
 		r.Get(b+"/:id", locale, guard, bh.Show)
-		r.Post(b+"/:id/cancel", locale, guard, writes, bh.Cancel)
-		r.Post(b+"/:id/reschedule", locale, guard, writes, bh.Reschedule)
+		r.Post(b+"/:id/reschedule", locale, guard, writes, visit(bh.Reschedule))
 		r.Put(b+"/:id/consent", locale, guard, writes, bh.UpdateConsent)
 		r.Delete(b+"/:id/consent", locale, guard, writes, bh.DestroyConsent)
 
 		// B-N7-04: chat, e-prescription → medication reminder, video link.
 		ch := telemed.NewChatHandlers(telemedChat(d, bookings), clock.Real{})
-		r.Get(b+"/:id/messages", locale, guard, ch.Messages)
-		r.Post(b+"/:id/messages", locale, guard, writes, ch.SendMessage)
+		r.Get(b+"/:id/messages", locale, guard, visit(ch.Messages))
+		r.Post(b+"/:id/messages", locale, guard, writes, visit(ch.SendMessage))
 		r.Get(b+"/:id/prescription", locale, guard, ch.Prescription)
 		r.Post(b+"/:id/prescription/:item/reminder", locale, guard, writes, ch.AddReminder)
-		r.Get(b+"/:id/video", locale, guard, ch.Video)
+		r.Get(b+"/:id/video", locale, guard, visit(ch.Video))
 	})
 }
 

@@ -800,11 +800,16 @@ func claimRules() validation.Rules {
 	}
 }
 
-func (h *Handlers) parseClaim(c fiber.Ctx, userID uint64, pv PolicyView, locale string, now time.Time) (ClaimInput, error) {
+// parseClaim validates the claim form. policyFor picks the policy the claim belongs to from its service date (the
+// member must be on it); ErrNotCovered / ErrOutsideClaim from it are service_date field errors.
+func (h *Handlers) parseClaim(c fiber.Ctx, userID uint64, policyFor func(civildate.Date) (PolicyView, error), locale string,
+	now time.Time,
+) (ClaimInput, PolicyView, error) {
+	var pv PolicyView
 	data := pick(validation.Input(c), "member_id", "cost_type", "title", "centre_id", "centre_name", "service_date", "amount",
 		"over_tariff", "note", "documents")
 	if err := validate(data, claimRules(), locale, now); err != nil {
-		return ClaimInput{}, err
+		return ClaimInput{}, pv, err
 	}
 	in := ClaimInput{MemberID: uid(data, "member_id"), CostType: text(data, "cost_type"), Title: text(data, "title"),
 		CentreID: uid(data, "centre_id"), CentreName: text(data, "centre_name"), Note: longText(data, "note")}
@@ -814,9 +819,19 @@ func (h *Handlers) parseClaim(c fiber.Ctx, userID uint64, pv PolicyView, locale 
 	}
 	d := date(data, "service_date")
 	if !d.Valid || d.Date.After(civildate.InTehran(now)) {
-		return in, fieldFail(locale, "service_date", "not_future")
+		return in, pv, fieldFail(locale, "service_date", "not_future")
 	}
 	in.Date = d.Date
+	pv, err := policyFor(d.Date)
+	switch {
+	case errors.Is(err, ErrNotCovered):
+		return in, pv, fieldFail(locale, "service_date", "outside_policy")
+	case errors.Is(err, ErrOutsideClaim):
+		return in, pv, fieldFail(locale, "service_date", "outside_claim_policy")
+	}
+	if err != nil {
+		return in, pv, mapErr(err, locale)
+	}
 	docs, sent := data.Get("documents")
 	in.DocsSent = sent
 	seen := map[uint64]bool{}
@@ -829,19 +844,19 @@ func (h *Handlers) parseClaim(c fiber.Ctx, userID uint64, pv PolicyView, locale 
 	}
 	field, err := h.svc.CheckClaimRefs(c, userID, pv, in)
 	if err != nil {
-		return in, err
+		return in, pv, err
 	}
 	if field != "" {
-		return in, fieldFail(locale, field, "reference")
+		return in, pv, fieldFail(locale, field, "reference")
 	}
 	if in.CentreID != 0 { // the catalog name is the display name of a catalog centre
 		ct, err := h.svc.q.GetActiveCentre(c, in.CentreID)
 		if err != nil {
-			return in, err
+			return in, pv, err
 		}
 		in.CentreName = ct.Name
 	}
-	return in, nil
+	return in, pv, nil
 }
 
 func (h *Handlers) claimResponse(c fiber.Ctx, userID, id uint64, status int, msg string) error {
@@ -868,13 +883,15 @@ func (h *Handlers) claimResponse(c fiber.Ctx, userID, id uint64, status int, msg
 			cov = &cv
 		}
 	}
-	var remaining *int64
+	var u Usage
 	if cov != nil {
-		remaining = UsageOf(*cov, periodOfRow(pv.Policy), Facts(all), cl.ID, today).Remaining
+		u = UsageOf(*cov, periodOfRow(pv.Policy), Facts(all), cl.ID, today)
 	}
-	p, known := ExpectedPayable(int64(cl.Amount), int64(cl.OverTariff), cov, remaining) //nolint:gosec // G115: ≤ MaxAmount
+	p, known := ExpectedPayable(int64(cl.Amount), int64(cl.OverTariff), cov, u.Remaining, //nolint:gosec // G115: ≤ MaxAmount
+		cl.ServiceDate, u.WaitingEndsOn)
 	o.Set("payable", jsonx.Obj("known", known, "invoice", p.Invoice, "over_tariff", p.OverTariff, "deductible_pct", p.Pct,
-		"deductible", p.Deductible, "payable", p.Payable, "user_share", p.UserShare, "capped", p.Capped))
+		"deductible", p.Deductible, "payable", p.Payable, "user_share", p.UserShare, "capped", p.Capped,
+		"waiting", p.Waiting, "waiting_ends_on", dateOrNil(p.WaitingEndsOn)))
 
 	events := make([]*jsonx.OrderedMap, 0, len(d.Events))
 	for _, e := range d.Events {
@@ -898,18 +915,23 @@ func (h *Handlers) claimResponse(c fiber.Ctx, userID, id uint64, status int, msg
 	return httpx.OK(c, o)
 }
 
-// StoreClaim is POST /insurance/claims → 201: a claim on her current policy (404 insurance_no_policy without one).
+// StoreClaim is POST /insurance/claims → 201 (404 insurance_no_policy without any policy). The claim goes on the policy
+// whose period contains its service_date (BE04-5, user decision 2026-12-03): the current one, or a past one for a
+// visit before the renewal — like the late timeline steps of 2026-10-12, filing a claim is allowed on a past policy;
+// 422 on service_date when no policy period contains the day.
 func (h *Handlers) StoreClaim(c fiber.Ctx) error {
 	userID, err := user(c)
 	if err != nil {
 		return err
 	}
 	now, locale := h.now(c), i18n.Locale(c)
-	pv, err := h.svc.Policy(c, userID, civildate.InTehran(now))
-	if err != nil {
+	today := civildate.InTehran(now)
+	if _, err := h.svc.Policy(c, userID, today); err != nil {
 		return mapErr(err, locale)
 	}
-	in, err := h.parseClaim(c, userID, pv, locale, now)
+	in, pv, err := h.parseClaim(c, userID, func(d civildate.Date) (PolicyView, error) {
+		return h.svc.PolicyForDate(c, userID, d, today)
+	}, locale, now)
 	if err != nil {
 		return err
 	}
@@ -948,7 +970,14 @@ func (h *Handlers) UpdateClaim(c fiber.Ctx) error {
 	if err != nil {
 		return mapErr(err, locale)
 	}
-	in, err := h.parseClaim(c, userID, pv, locale, now)
+	// The claim stays on its policy: a service_date outside that policy's period is refused (BE04-5), so a claim is
+	// never counted against a period its visit is not in.
+	in, _, err := h.parseClaim(c, userID, func(d civildate.Date) (PolicyView, error) {
+		if !periodOfRow(pv.Policy).Contains(d) {
+			return pv, ErrOutsideClaim
+		}
+		return pv, nil
+	}, locale, now)
 	if err != nil {
 		return err
 	}

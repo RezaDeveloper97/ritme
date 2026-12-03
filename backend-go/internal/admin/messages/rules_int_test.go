@@ -10,6 +10,7 @@ import (
 
 	"github.com/ritme/backend-go/internal/admin/content/admintest"
 	"github.com/ritme/backend-go/internal/admin/messages"
+	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
 const (
@@ -153,12 +154,55 @@ func TestRules_ConflictCheckAndPreview(t *testing.T) {
 	assert.Equal(t, false, pv.Data()["eligible"])
 	assert.Contains(t, pv.Data()["reasons"], "conditions")
 
-	// A real user id: audited, and 404 for an unknown one.
+	// A real user id needs a health-access grant (BE01-5): without one 403 and nothing read or audited.
 	e.Exec(`INSERT INTO users (id, name, mobile, created_at, updated_at) VALUES (50, 'Sara K', '09120000050', NOW(), NOW())`)
 	pv = mk.JSON(fiber.MethodPost, "/messages/rules/preview", map[string]any{"rule": clinicalRule(), "user_id": 50})
+	assert.Equal(t, 403, pv.Status, pv.Body)
+	assert.Equal(t, "health_access_required", pv.Code())
+	assert.Equal(t, 0, e.Int("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'message_rule.preview'"))
+	// A grant row is not enough without the health capability (marketing); with both: 200, audited.
+	grant(e, marketingID, 50)
+	pv = mk.JSON(fiber.MethodPost, "/messages/rules/preview", map[string]any{"rule": clinicalRule(), "user_id": 50})
+	assert.Equal(t, 403, pv.Status, pv.Body)
+	grant(e, admintest.SuperID, 50)
+	pv = e.As(admintest.SuperID).JSON(fiber.MethodPost, "/messages/rules/preview", map[string]any{"rule": clinicalRule(), "user_id": 50})
 	require.Equal(t, 200, pv.Status, pv.Body)
-	assert.Equal(t, 404, mk.JSON(fiber.MethodPost, "/messages/rules/preview", map[string]any{"rule": clinicalRule(), "user_id": 9999}).Status)
 	assert.Equal(t, 1, e.Int("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'message_rule.preview'"))
+	assert.Equal(t, 1, e.Int("SELECT COUNT(*) FROM admin_audit_logs WHERE action = 'health_access.read' AND target_id = 50"))
+}
+
+// BE02-4: the preview judges with the live v6 selection — a fertile-window tip for a user on hormonal contraception
+// is not eligible (the feed drops it: contraception), and a kind the slot never serves says so.
+func TestRules_PreviewUsesV6Selection(t *testing.T) {
+	e := rulesEnv(t)
+	mk := e.As(marketingID)
+	tip := clinicalRule()
+	tip["conditions"] = []any{}
+	tip["topics"] = []any{"fertile_window"}
+	tip["content"] = map[string]any{"a": map[string]any{"title": "fertile", "body": "b"}, "seen": "s", "confidence": "c"}
+
+	pv := mk.JSON(fiber.MethodPost, "/messages/rules/preview", map[string]any{"rule": tip, "facts": map[string]any{"hormonal_contraception": false}})
+	require.Equal(t, 200, pv.Status, pv.Body)
+	assert.Equal(t, true, pv.Data()["eligible"], pv.Body)
+	pv = mk.JSON(fiber.MethodPost, "/messages/rules/preview", map[string]any{"rule": tip, "facts": map[string]any{"hormonal_contraception": true}})
+	assert.Equal(t, false, pv.Data()["eligible"])
+	assert.Equal(t, []any{"contraception"}, pv.Data()["reasons"])
+
+	// The same for a real user behind a grant, over her real facts and history.
+	uid := simUser(t, e, "09120000061", "non_ttc", civildate.MustParse("2026-10-10"))
+	grant(e, admintest.SuperID, uid)
+	pv = e.As(admintest.SuperID).JSON(fiber.MethodPost, "/messages/rules/preview", map[string]any{"rule": tip, "user_id": uid,
+		"facts": map[string]any{"hormonal_contraception": true}})
+	require.Equal(t, 200, pv.Status, pv.Body)
+	assert.Equal(t, false, pv.Data()["eligible"])
+	assert.Equal(t, []any{"contraception"}, pv.Data()["reasons"])
+
+	// A product message in smart_tip: v6 never serves it there.
+	prod := productRule()
+	prod["placement"] = "smart_tip"
+	pv = mk.JSON(fiber.MethodPost, "/messages/rules/preview", map[string]any{"rule": prod, "facts": map[string]any{}})
+	assert.Equal(t, false, pv.Data()["eligible"])
+	assert.Equal(t, []any{"kind_not_allowed"}, pv.Data()["reasons"])
 }
 
 func itoa(i int) string { return strconv.Itoa(i) }
@@ -182,26 +226,10 @@ func TestRules_EngineViewAndSimulate(t *testing.T) {
 	require.Equal(t, 200, v.Status, v.Body)
 	assert.Contains(t, v.Data(), "placements")
 
-	sim := func(mode string) map[string]any {
-		r := mk.JSON(fiber.MethodPost, "/messages/rules/simulate", map[string]any{
-			"facts": map[string]any{"mode": mode, "name": "Sara"}, "placements": []string{"smart_tip"}})
-		require.Equal(t, 200, r.Status, r.Body)
-		return r.Data()["placements"].([]any)[0].(map[string]any)
-	}
-	p := sim("cycle")
-	w := p["winner"].(map[string]any)
-	assert.Equal(t, "hi", w["title"])
-	assert.Equal(t, "t Sara", w["message_title"])
-	assert.Len(t, p["trace"], 2)
-	p = sim("pregnancy")
-	assert.Nil(t, p["winner"])
-	assert.Equal(t, "conditions", p["trace"].([]any)[0].(map[string]any)["reason"])
-	assert.Equal(t, 0, e.Int("SELECT COUNT(*) FROM message_events"))
-
-	assert.Equal(t, 403, e.As(5).JSON(fiber.MethodPost, "/messages/rules/simulate", map[string]any{"facts": map[string]any{}}).Status)
+	// The pre-v6 simulator is gone (BE02-4): POST /messages/simulate is the only one.
+	// (405: only the GET/PUT/DELETE of /messages/rules/:id match the path now.)
+	assert.Equal(t, 405, mk.JSON(fiber.MethodPost, "/messages/rules/simulate", map[string]any{"facts": map[string]any{}}).Status)
 	assert.Equal(t, 403, e.As(5).Get("/messages/rules/engine").Status)
-	assert.Equal(t, 422, mk.JSON(fiber.MethodPost, "/messages/rules/simulate", map[string]any{"placements": []string{"nope"}}).Status)
-	assert.Equal(t, 401, e.Anonymous().JSON(fiber.MethodPost, "/messages/rules/simulate", map[string]any{}).Status)
 }
 
 // D-215: one clinical approval is enough and the author may give it — a draft is approved directly, no submit step.

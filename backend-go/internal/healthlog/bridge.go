@@ -13,8 +13,9 @@ package healthlog
 //     period stays open until the user confirms an end or the next period starts; no log is never "bleeding stopped".
 //   - Removing flow (clearing it, deleting the log or the day): the bleeding_log period around the day is rebuilt
 //     from the remaining bleeding days with the same adjacency (shrink, split, or delete when none is left).
-//   - Rows of the period button (any source but bleeding_log) are never edited, moved, closed or deleted; a flow day
-//     they cover is just a log.
+//   - Rows of the period button (any source but bleeding_log) are never edited, moved or deleted; a flow day
+//     they cover is just a log. The one exception (BE03-1, 2026-12-03): a new or moved-back start closes every
+//     older open period of any source on its assumed end (periods.CloseStaleOpen), as the period button does.
 //   - Every write recomputes the stored cycle_length of every row and re-anchors the profile LMP
 //     (periods.RecomputeCycleLengths / periods.Reanchor) in the same transaction, under the per-user lock
 //     (periods.LockUser, D-131) the period button takes too.
@@ -196,7 +197,10 @@ func (s *Service) addBleedingDay(ctx context.Context, userID uint64, d, flowFrom
 		if bleeding.Valid {
 			bleeding.Int32 += int32(d.DiffDays(next.PeriodStartDate)) //nolint:gosec // G115: day counts fit int32
 		}
-		return true, s.writePeriod(ctx, userID, next, d, next.PeriodEndDate, bleeding, ts)
+		if err := s.writePeriod(ctx, userID, next, d, next.PeriodEndDate, bleeding, ts); err != nil {
+			return false, err
+		}
+		return true, s.closeStaleOpen(ctx, userID, next.ID, d, now)
 	}
 
 	params := store.InsertCycleHistoryParams{UserID: userID, PeriodStartDate: d, Now: ts}
@@ -214,8 +218,18 @@ func (s *Service) addBleedingDay(ctx context.Context, userID uint64, d, flowFrom
 	}
 	// A new confirmed bleeding_log row is a real period start (the prediction log, T-M9-39b). Moving a start back,
 	// extending, merging or a split on removal is an edit of existing periods, not a new start.
-	s.markStart(uint64(id)) //nolint:gosec // G115: AUTO_INCREMENT ids are positive
-	return true, nil
+	newID := uint64(id) //nolint:gosec // G115: AUTO_INCREMENT ids are positive
+	s.markStart(newID)
+	return true, s.closeStaleOpen(ctx, userID, newID, d, now)
+}
+
+// closeStaleOpen closes every older open period behind the start d of row id — a button row included — on its
+// assumed end (periods.CloseStaleOpen, BE03-1), so the engine anchors on the new start instead of dropping it.
+func (s *Service) closeStaleOpen(ctx context.Context, userID, id uint64, d civildate.Date, now time.Time) error {
+	if err := periods.CloseStaleOpen(ctx, cyclestore.New(s.raw), userID, id, d, now); err != nil {
+		return fmt.Errorf("healthlog: close stale open period: %w", err)
+	}
+	return nil
 }
 
 // extendPeriod moves bleeding_log period h's end forward to d, then merges the next period into it when that one is

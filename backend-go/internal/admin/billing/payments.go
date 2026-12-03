@@ -1,7 +1,6 @@
 package billing
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"strings"
@@ -11,21 +10,8 @@ import (
 	"github.com/ritme/backend-go/internal/admin/content/form"
 	"github.com/ritme/backend-go/internal/admin/httpadmin"
 	"github.com/ritme/backend-go/internal/admin/store"
-	"github.com/ritme/backend-go/internal/payments"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
-	"github.com/ritme/backend-go/internal/platform/validation"
 	"github.com/ritme/backend-go/internal/plus"
-)
-
-// Refund modes and error codes.
-const (
-	RefundGateway = "gateway" // ask the payment provider to send the money back
-	RefundManual  = "manual"  // the money was returned outside Ritme (gateway panel, bank transfer): record it
-
-	CodeNotRefundable      = "invoice_not_refundable" // not paid (pending / failed / already refunded) or nothing was charged
-	CodeRefundNotSupported = "refund_not_supported"   // the provider cannot refund through Ritme → refund in its panel, then mark manually
-	CodeRefundRejected     = "refund_rejected"        // the provider refused (already refunded there, amount, …)
-	CodeRefundFailed       = "refund_failed"          // transport / provider failure; nothing changed
 )
 
 var invoiceStatuses = []string{plus.InvoicePending, plus.InvoicePaid, plus.InvoiceFailed, plus.InvoiceExpired, plus.InvoiceRefunded}
@@ -98,7 +84,9 @@ func (h *Handlers) ListPayments(c fiber.Ctx) error {
 			"id", r.ID,
 			"reference", r.Reference,
 			"user", userJSON(r.UserID, r.UserName, r.UserMobile),
+			"kind", r.Kind,
 			"plan", planRef(r.PlanID, r.PlanCode, r.PlanTitle),
+			"pack", packRef(r.CreditPackID, r.PackCode, r.PackTitle, r.Credits),
 			"duration_months", r.DurationMonths,
 			"status", r.Status,
 			"effective_status", effective,
@@ -155,12 +143,13 @@ func (h *Handlers) paymentJSON(c fiber.Ctx, id uint64) (*jsonx.OrderedMap, error
 		receipt = jsonx.Obj("gateway", httpadmin.NullString(r.ReceiptGateway), "ref_id", r.ReceiptRefID.String,
 			"amount_rials", nullInt64(r.ReceiptAmountRials), "paid_at", httpadmin.Time(r.ReceiptPaidAt))
 	}
-	gatewayRefund := h.refunder != nil && r.ReceiptGateway.Valid && r.ReceiptGateway.String == h.refunder.Name()
 	return jsonx.Obj("payment", jsonx.Obj(
 		"id", r.ID,
 		"reference", r.Reference,
 		"user", userJSON(r.UserID, r.UserName, r.UserMobile),
+		"kind", r.Kind,
 		"plan", planRef(r.PlanID, r.PlanCode, r.PlanTitle),
+		"pack", packRef(r.CreditPackID, r.PackCode, r.PackTitle, r.Credits),
 		"duration_months", r.DurationMonths,
 		"status", r.Status,
 		"currency", r.Currency,
@@ -178,11 +167,6 @@ func (h *Handlers) paymentJSON(c fiber.Ctx, id uint64) (*jsonx.OrderedMap, error
 		"created_at", httpadmin.Time(r.CreatedAt),
 		"updated_at", httpadmin.Time(r.UpdatedAt),
 		"subscriptions", subList,
-		"refund", jsonx.Obj(
-			"refundable", r.Status == plus.InvoicePaid,
-			"gateway_available", gatewayRefund && r.TotalRials > 0,
-			"amount_rials", r.TotalRials,
-		),
 		"actions", actions,
 	)), nil
 }
@@ -199,129 +183,4 @@ func (h *Handlers) ShowPayment(c fiber.Ctx) error {
 		return err
 	}
 	return httpadmin.OK(c, body)
-}
-
-// RefundPayment is POST /plus/payments/:id/refund {mode: gateway|manual, note} (super). Full refunds only:
-//   - gateway: the payment provider refunds the receipt amount (payments.Gateway.Refund). A provider that cannot
-//     refund through Ritme (Zarinpal) answers 422 refund_not_supported — refund in its panel, then mark manually.
-//   - manual: records a refund made outside Ritme; the note (how / where) is required.
-//
-// Either way the invoice becomes refunded and the subscription period it bought is revoked (status refunded), in
-// one transaction holding the invoice row lock (a second refund sees refunded → 422 invoice_not_refundable).
-func (h *Handlers) RefundPayment(c fiber.Ctx) error {
-	id, ok := httpadmin.ID(c, "id")
-	if !ok {
-		return httpadmin.NotFound("Payment")
-	}
-	in := validation.Input(c)
-	noteRule := "nullable|string|max:500"
-	if m, _ := in.Get("mode"); m == RefundManual {
-		noteRule = "required|string|min:3|max:500"
-	}
-	data, err := form.ValidateInput(c, in, validation.Rules{
-		validation.F("mode", "required", validation.In(RefundGateway, RefundManual)),
-		validation.F("note", noteRule),
-	})
-	if err != nil {
-		return err
-	}
-	mode := httpadmin.String(data, "mode")
-	note := strings.TrimSpace(httpadmin.String(data, "note"))
-	stamp := httpadmin.DBTime(httpadmin.Now(c))
-	// The transaction runs on a context the request deadline cannot cancel: once the provider has sent the money
-	// back, the local writes must still commit (a cancelled context would roll them back after the refund). Only
-	// the provider call itself keeps the request's deadline.
-	ctx := context.WithoutCancel(c.Context())
-	var sent *action // set once the provider refunded: a local failure after that is logged with its refund id
-	err = h.inTx(ctx, func(q *store.Queries) error {
-		inv, err := q.AdminLockPlusInvoice(ctx, id)
-		if errors.Is(err, sql.ErrNoRows) {
-			return httpadmin.NotFound("Payment")
-		}
-		if err != nil {
-			return err
-		}
-		if inv.Status != plus.InvoicePaid {
-			return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeNotRefundable, "Only a paid invoice can be refunded.")
-		}
-		rec := action{name: "invoice.refund_manual", targetType: "invoice", targetID: inv.ID, userID: inv.UserID,
-			amount: inv.TotalRials, note: note, details: jsonx.Obj("reference", inv.Reference)}
-		if mode == RefundGateway {
-			if err := h.gatewayRefund(ctx, c, q, &inv, note, &rec); err != nil {
-				return err
-			}
-			sent = &rec
-		}
-		n, err := q.AdminMarkPlusInvoiceRefunded(ctx, store.AdminMarkPlusInvoiceRefundedParams{Now: stamp, ID: inv.ID})
-		if err != nil {
-			return err
-		}
-		if n == 0 {
-			return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeNotRefundable, "Only a paid invoice can be refunded.")
-		}
-		revoked, err := q.AdminRefundPlusSubscriptionsOfInvoice(ctx, store.AdminRefundPlusSubscriptionsOfInvoiceParams{
-			Now: stamp, InvoiceID: nullU64(inv.ID),
-		})
-		if err != nil {
-			return err
-		}
-		rec.details.(*jsonx.OrderedMap).Set("subscriptions_revoked", revoked)
-		return h.recordCtx(ctx, c, q, rec)
-	})
-	if err != nil {
-		if sent != nil {
-			h.logger.ErrorContext(ctx, "plus admin: gateway refund sent but not recorded; mark the invoice refunded manually",
-				"invoice_id", id, "gateway", sent.gateway, "refund_id", sent.ref, "amount_rials", sent.amount, "error", err.Error())
-		}
-		return err
-	}
-	body, err := h.paymentJSON(c, id)
-	if err != nil {
-		return err
-	}
-	if mode == RefundManual {
-		return httpadmin.OK(c, body, "Marked as refunded.")
-	}
-	return httpadmin.OK(c, body, "Refund sent through the gateway.")
-}
-
-// gatewayRefund asks the provider to refund inv's receipt in full and fills the ledger row. Runs inside the
-// refund transaction (the invoice row is locked), so two admins cannot refund the same payment twice. ctx is the
-// transaction's context (queries); the provider call keeps the request's own deadline (c).
-func (h *Handlers) gatewayRefund(ctx context.Context, c fiber.Ctx, q *store.Queries, inv *store.PlusInvoice, note string, rec *action) error {
-	unsupported := func() error {
-		return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeRefundNotSupported,
-			"This payment cannot be refunded through the gateway from Ritme. Refund it in the gateway's panel, then mark it refunded manually.")
-	}
-	if inv.TotalRials == 0 || !inv.Authority.Valid {
-		return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeNotRefundable,
-			"Nothing was charged for this invoice; mark it refunded manually to revoke the subscription.")
-	}
-	receipt, err := q.AdminPlusInvoiceReceipt(ctx, inv.ID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return unsupported()
-	}
-	if err != nil {
-		return err
-	}
-	if h.refunder == nil || receipt.Gateway != h.refunder.Name() {
-		return unsupported()
-	}
-	res, err := h.refunder.Refund(c.Context(), payments.RefundRequest{
-		Authority: inv.Authority.String, RefID: receipt.RefID, AmountRials: receipt.AmountRials, Reason: note,
-	})
-	switch {
-	case errors.Is(err, payments.ErrRefundNotSupported):
-		return unsupported()
-	case errors.Is(err, payments.ErrRefundRejected), errors.Is(err, payments.ErrInvalidRequest):
-		return httpadmin.Fail(fiber.StatusUnprocessableEntity, CodeRefundRejected, "The gateway refused the refund.")
-	case err != nil:
-		h.logger.WarnContext(c.Context(), "plus admin: gateway refund failed", "invoice_id", inv.ID, "gateway", receipt.Gateway, "error", err.Error())
-		return httpadmin.Fail(fiber.StatusBadGateway, CodeRefundFailed, "The gateway did not answer; nothing was changed. Try again.")
-	}
-	rec.name, rec.gateway, rec.ref = "invoice.refund", receipt.Gateway, res.RefundID
-	if res.AmountRials > 0 {
-		rec.amount = res.AmountRials
-	}
-	return nil
 }

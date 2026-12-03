@@ -13,6 +13,8 @@ export interface SetupDraft {
   packType: PackType;
   packStartedOn: string;
   reminderTime: string;
+  /** Kept as saved, so re-saving never turns a reminder the user switched off back on. */
+  reminderEnabled: boolean;
   /** Kept as saved; the refill row on the pack screen edits it. */
   packsLeft: number | null;
   insertedOn: string | null;
@@ -31,6 +33,7 @@ export function initialDraft(saved: ContraceptionMethod | null, today: string): 
     packType: saved?.packType ?? '21_7',
     packStartedOn: saved?.packStartedOn ?? today,
     reminderTime: saved?.reminder?.time ?? DEFAULT_REMINDER_TIME,
+    reminderEnabled: saved?.reminder?.enabled ?? true,
     packsLeft: saved?.packsLeft ?? null,
     insertedOn: saved?.insertedOn ?? null,
     iudYears:
@@ -97,7 +100,7 @@ export function draftToPayload(draft: SetupDraft & { method: ContraceptionMethod
       pack_started_on: draft.packStartedOn,
       packs_left: draft.packsLeft,
       reminder_time: draft.reminderTime,
-      reminder_enabled: true,
+      reminder_enabled: draft.reminderEnabled,
     };
   }
   switch (method) {

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { useModuleEnabled } from '@/entities/app-module';
+import { DOCTOR_VISITS_AVAILABLE } from '@/shared/config';
 import {
   type BookingStatus,
   type CityServiceBooking,
@@ -180,8 +181,8 @@ export function BookingsPage() {
               {error}
             </p>
           ) : null}
-          {doctorsOn ? (
-            <Link href="/services/bookings" className="csv-link" {...pilot('city-bookings.doctors')}>
+          {doctorsOn && DOCTOR_VISITS_AVAILABLE ? (
+            <Link href="/services/bookings" className="csv-link">
               <Icon name="doctor" size={18} />
               {t('bookings.doctorBookings')}
             </Link>

@@ -110,7 +110,7 @@ function Body({ detail }: { detail: CheckupDetail }) {
   const records = useCheckupRecords({ type: detail.id });
   const todayYmd = toApiDate(today());
   const loaded = records.data?.pages.flatMap((p) => p.records) ?? [];
-  const done = doneThisMonth(loaded, todayYmd) || create.isSuccess;
+  const done = doneThisMonth(loaded, todayYmd, locale) || create.isSuccess;
   const hasFinding = findings.some((k) => !exclusive.includes(k));
 
   const submit = () =>
@@ -216,7 +216,7 @@ function Body({ detail }: { detail: CheckupDetail }) {
         >
           <Icon name="history" size={15} />
           {t('selfExam.adherence', {
-            done: formatNumber(adherence(loaded, todayYmd) + (create.isSuccess && !doneThisMonth(loaded, todayYmd) ? 1 : 0), locale),
+            done: formatNumber(adherence(loaded, todayYmd, locale) + (create.isSuccess && !doneThisMonth(loaded, todayYmd, locale) ? 1 : 0), locale),
             total: formatNumber(12, locale),
           })}
         </Link>

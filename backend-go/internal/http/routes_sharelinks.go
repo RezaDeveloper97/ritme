@@ -54,7 +54,8 @@ func init() {
 
 		p := "/api/v1/health-record/share-links"
 		r.Get(p, locale, guard, h.Index)
-		r.Post(p, locale, guard, h.RequireDoctorSharing, gate.Require(plus.PDFShare), writes, h.Store)
+		r.Post(p, locale, guard, h.RequireDoctorSharing, gate.Require(plus.PDFShare), writes,
+			gate.Track(plus.PDFShare), h.Store) // BE04-3: a created link is a «گزارش» line of the trial sheet
 		r.Delete(p+"/:id", locale, guard, writes, h.Destroy)
 		r.Get("/api/v1/shared-reports/:token", public, locale, h.Show)
 	})

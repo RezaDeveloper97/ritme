@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/ritme/backend-go/internal/catalog"
+	"github.com/ritme/backend-go/internal/cityservices/store"
 )
 
 // Listing statuses (CB-DIR-01). Only published listings are public.
@@ -62,7 +63,6 @@ const (
 	MaxSlotsShown   = 200
 	ratingPrior     = 4.0 // Bayesian prior: an unrated place counts as 4.0 over ratingPriorN votes
 	ratingPriorN    = 5
-	publicWhere     = " WHERE l.is_active = 1 AND l.status = 'published' AND c.is_active = 1 AND t.is_active = 1"
 	catalogAmenity  = "dir_amenities"
 	catalogAgeRange = "dir_age_ranges"
 )
@@ -94,18 +94,9 @@ type Dir struct {
 	FilePhotoURLs []string
 }
 
-const dirColumns = `, l.status, l.verified_at IS NOT NULL, l.lat, l.lng, l.about, l.age_ranges, l.amenities,
-	l.weekly_hours, l.photo_file_ids, l.website_url, l.cancel_free_hours, l.cancel_policy, l.rules, l.rating_avg,
-	l.rating_count`
-
-// dirScan is the scan target of dirColumns; apply() decodes the JSON lists (a malformed column reads as empty).
+// dirScan holds the JSON list columns of a listing; apply() decodes them (a malformed column reads as empty).
 type dirScan struct {
 	ages, amenities, hours, photos sql.NullString
-}
-
-func (d *Dir) targets(s *dirScan) []any {
-	return []any{&d.Status, &d.Verified, &d.Lat, &d.Lng, &d.About, &s.ages, &s.amenities, &s.hours, &s.photos,
-		&d.WebsiteURL, &d.CancelFreeHours, &d.CancelPolicy, &d.Rules, &d.RatingAvg, &d.RatingCount}
 }
 
 func (d *Dir) apply(s dirScan) {
@@ -150,48 +141,35 @@ func escapeLike(s string) string {
 // SearchCandidates returns up to MaxCandidates public listings matching the SQL-side filters (city, category, q,
 // amenities, bbox, the radius' bounding box). Age fit, open-now, the exact radius and the ranking run in Go.
 func (s *Store) SearchCandidates(ctx context.Context, q Search) ([]Listing, error) {
-	where := publicWhere
-	var args []any
-	if q.CityID > 0 {
-		where += " AND l.city_id = ?"
-		args = append(args, q.CityID)
-	}
-	if q.Category != "" {
-		where += " AND c.slug = ?"
-		args = append(args, q.Category)
-	}
+	arg := store.SearchListingsParams{CityID: q.CityID, Category: q.Category, InBbox: 0, InRadius: 0, Limit: MaxCandidates}
 	if q.Q != "" {
 		like := "%" + escapeLike(q.Q) + "%"
-		where += " AND (l.name LIKE ? OR l.district LIKE ? OR l.description LIKE ? OR l.about LIKE ?)"
-		args = append(args, like, like, like, like)
+		arg.QLike, arg.QLikeText = like, sql.NullString{String: like, Valid: true}
 	}
-	for _, a := range q.Amenities {
-		where += " AND JSON_CONTAINS(COALESCE(l.amenities, '[]'), JSON_QUOTE(?))"
-		args = append(args, a)
+	if len(q.Amenities) > 0 { // every code must be carried: JSON_CONTAINS of the whole list
+		b, err := json.Marshal(q.Amenities)
+		if err != nil {
+			return nil, err
+		}
+		arg.Amenities = string(b)
 	}
+	coord := func(f float64) sql.NullString { return decText(sql.NullFloat64{Float64: f, Valid: true}) }
 	if q.BBox != nil {
-		where += " AND l.lat BETWEEN ? AND ? AND l.lng BETWEEN ? AND ?"
-		args = append(args, q.BBox.MinLat, q.BBox.MaxLat, q.BBox.MinLng, q.BBox.MaxLng)
+		arg.InBbox = 1
+		arg.BboxMinLat, arg.BboxMaxLat = coord(q.BBox.MinLat), coord(q.BBox.MaxLat)
+		arg.BboxMinLng, arg.BboxMaxLng = coord(q.BBox.MinLng), coord(q.BBox.MaxLng)
 	}
 	if q.At != nil && q.RadiusKm > 0 {
 		b := around(*q.At, q.RadiusKm)
-		where += " AND l.lat BETWEEN ? AND ? AND l.lng BETWEEN ? AND ?"
-		args = append(args, b.MinLat, b.MaxLat, b.MinLng, b.MaxLng)
+		arg.InRadius = 1
+		arg.RadiusMinLat, arg.RadiusMaxLat = coord(b.MinLat), coord(b.MaxLat)
+		arg.RadiusMinLng, arg.RadiusMaxLng = coord(b.MinLng), coord(b.MaxLng)
 	}
-	rows, err := s.db.QueryContext(ctx, listingSelect+where+" ORDER BY l.sort_order, l.id LIMIT ?", append(args, MaxCandidates)...)
+	rows, err := s.q.SearchListings(ctx, arg)
 	if err != nil {
 		return nil, fmt.Errorf("cityservices: search: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-	out := []Listing{}
-	for rows.Next() {
-		var l Listing
-		if err := scanListing(rows, &l); err != nil {
-			return nil, err
-		}
-		out = append(out, l)
-	}
-	return out, rows.Err()
+	return mapRows(rows, func(r store.SearchListingsRow) Listing { return fromListing(listingRow(r)) }), nil
 }
 
 // around is the bounding box of a circle (a cheap index prefilter; the exact distance is checked in Go).
@@ -220,25 +198,15 @@ func (s *Store) ServiceAgeFit(ctx context.Context, ids []uint64, ageMonths int) 
 	if len(ids) == 0 {
 		return out, nil
 	}
-	in, args := inList(ids)
-	//nolint:gosec // G202: inList only adds "?" placeholders
-	rows, err := s.db.QueryContext(ctx, `SELECT listing_id,
-		MAX(COALESCE(age_min_months, 0) <= ? AND COALESCE(age_max_months, 65535) >= ?)
-		FROM city_service_services WHERE is_active = 1 AND (age_min_months IS NOT NULL OR age_max_months IS NOT NULL)
-		AND listing_id IN (`+in+`) GROUP BY listing_id`, append([]any{ageMonths, ageMonths}, args...)...)
+	rows, err := s.q.ServiceAgeFit(ctx, store.ServiceAgeFitParams{
+		AgeMonths: to16(sql.NullInt64{Int64: int64(ageMonths), Valid: true}), Ids: ids}) // ≤ MaxAgeMonths
 	if err != nil {
 		return nil, fmt.Errorf("cityservices: age fit: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var id uint64
-		var fit bool
-		if err := rows.Scan(&id, &fit); err != nil {
-			return nil, err
-		}
-		out[id] = fit
+	for _, r := range rows {
+		out[r.ListingID] = r.Fit != 0
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // CardExtras are the per-card aggregates: the lowest active service price and the next slot with a free seat.
@@ -253,41 +221,25 @@ func (s *Store) Extras(ctx context.Context, ids []uint64, now time.Time) (CardEx
 	if len(ids) == 0 {
 		return ex, nil
 	}
-	in, args := inList(ids)
-	//nolint:gosec // G202: inList only adds "?" placeholders
-	rows, err := s.db.QueryContext(ctx, `SELECT listing_id, MIN(price_toman) FROM city_service_services
-		WHERE is_active = 1 AND price_toman IS NOT NULL AND listing_id IN (`+in+`) GROUP BY listing_id`, args...)
+	prices, err := s.q.PriceFrom(ctx, ids)
 	if err != nil {
 		return ex, fmt.Errorf("cityservices: price from: %w", err)
 	}
-	for rows.Next() {
-		var id uint64
-		var p int64
-		if err := rows.Scan(&id, &p); err != nil {
-			_ = rows.Close()
-			return ex, err
-		}
-		ex.PriceFrom[id] = p
+	for _, r := range prices {
+		ex.PriceFrom[r.ListingID] = r.PriceFrom
 	}
-	_ = rows.Close()
-	//nolint:gosec // G202: inList only adds "?" placeholders
-	rows, err = s.db.QueryContext(ctx, `SELECT s.listing_id, MIN(s.starts_at) FROM city_service_slots s
-		LEFT JOIN city_service_services v ON v.id = s.service_id
-		WHERE s.status = 'open' AND s.booked_count < s.capacity AND s.starts_at > ? AND (s.service_id IS NULL OR v.is_active = 1)
-		AND s.listing_id IN (`+in+`) GROUP BY s.listing_id`, append([]any{now}, args...)...)
+	slots, err := s.q.NextFreeSlot(ctx, store.NextFreeSlotParams{Now: now, Ids: ids})
 	if err != nil {
 		return ex, fmt.Errorf("cityservices: next slot: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var id uint64
-		var t time.Time
-		if err := rows.Scan(&id, &t); err != nil {
+	for _, r := range slots {
+		t, err := anyTime(r.NextAt)
+		if err != nil {
 			return ex, err
 		}
-		ex.NextSlot[id] = t
+		ex.NextSlot[r.ListingID] = t
 	}
-	return ex, rows.Err()
+	return ex, nil
 }
 
 // PhotoPaths maps public place_photo file ids to their stored path (the URL is /api/v1/files/public/{id}/{name}).
@@ -296,31 +248,14 @@ func (s *Store) PhotoPaths(ctx context.Context, ids []uint64) (map[uint64]string
 	if len(ids) == 0 {
 		return out, nil
 	}
-	in, args := inList(ids)
-	//nolint:gosec // G202: inList only adds "?" placeholders
-	rows, err := s.db.QueryContext(ctx, `SELECT id, path FROM files WHERE purpose = 'place_photo' AND visibility = 'public'
-		AND id IN (`+in+`)`, args...)
+	rows, err := s.q.PlacePhotoPaths(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("cityservices: photos: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var id uint64
-		var p string
-		if err := rows.Scan(&id, &p); err != nil {
-			return nil, err
-		}
-		out[id] = p
+	for _, r := range rows {
+		out[r.ID] = r.Path
 	}
-	return out, rows.Err()
-}
-
-func inList(ids []uint64) (string, []any) {
-	args := make([]any, len(ids))
-	for i, id := range ids {
-		args[i] = id
-	}
-	return strings.TrimSuffix(strings.Repeat("?,", len(ids)), ","), args
+	return out, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -371,30 +306,16 @@ type ReviewSummary struct {
 
 // Services lists a place's active services in display order.
 func (s *Store) Services(ctx context.Context, listingID uint64) ([]Service, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, kind, name, description, format, duration_minutes, age_min_months,
-		age_max_months, capacity, price_toman, package_sessions, package_validity_days FROM city_service_services
-		WHERE listing_id = ? AND is_active = 1 ORDER BY sort_order, id`, listingID)
+	rows, err := s.q.ActiveServices(ctx, listingID)
 	if err != nil {
 		return nil, fmt.Errorf("cityservices: services: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-	out := []Service{}
-	for rows.Next() {
-		var v Service
-		if err := rows.Scan(&v.ID, &v.Kind, &v.Name, &v.Description, &v.Format, &v.DurationMinutes, &v.AgeMinMonths,
-			&v.AgeMaxMonths, &v.Capacity, &v.PriceToman, &v.PackageSessions, &v.PackageValidityDays); err != nil {
-			return nil, err
-		}
-		out = append(out, v)
-	}
-	return out, rows.Err()
+	return mapRows(rows, fromService), nil
 }
 
 // ActiveService reports whether serviceID is an active service of listingID.
 func (s *Store) ActiveService(ctx context.Context, listingID, serviceID uint64) (bool, error) {
-	var one int
-	err := s.db.QueryRowContext(ctx, `SELECT 1 FROM city_service_services WHERE id = ? AND listing_id = ? AND is_active = 1`,
-		serviceID, listingID).Scan(&one)
+	_, err := s.q.ActiveServiceRow(ctx, store.ActiveServiceRowParams{ID: serviceID, ListingID: listingID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -404,56 +325,39 @@ func (s *Store) ActiveService(ctx context.Context, listingID, serviceID uint64) 
 // Slots lists a place's open slots in [from, to) after now, earliest first; serviceID 0 = every service (slots of an
 // inactive service are skipped), else that service's slots plus the place-wide ones (service_id NULL).
 func (s *Store) Slots(ctx context.Context, listingID, serviceID uint64, from, to, now time.Time, limit int) ([]Slot, error) {
-	q := `SELECT s.id, s.service_id, s.starts_at, s.ends_at, s.capacity, s.booked_count FROM city_service_slots s
-		LEFT JOIN city_service_services v ON v.id = s.service_id
-		WHERE s.listing_id = ? AND s.status = 'open' AND s.starts_at > ? AND s.starts_at >= ? AND s.starts_at < ?
-		AND (s.service_id IS NULL OR v.is_active = 1)`
-	args := []any{listingID, now, from, to}
-	if serviceID > 0 {
-		q += " AND (s.service_id IS NULL OR s.service_id = ?)"
-		args = append(args, serviceID)
-	}
-	rows, err := s.db.QueryContext(ctx, q+" ORDER BY s.starts_at, s.id LIMIT ?", append(args, limit)...)
+	rows, err := s.q.OpenSlots(ctx, store.OpenSlotsParams{ListingID: listingID, Now: now, FromAt: from, ToAt: to,
+		ServiceID: validID(serviceID), Limit: int32(limit)}) //nolint:gosec // G115: limit is a package constant
 	if err != nil {
 		return nil, fmt.Errorf("cityservices: slots: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-	out := []Slot{}
-	for rows.Next() {
-		var v Slot
-		if err := rows.Scan(&v.ID, &v.ServiceID, &v.StartsAt, &v.EndsAt, &v.Capacity, &v.BookedCount); err != nil {
-			return nil, err
-		}
-		out = append(out, v)
-	}
-	return out, rows.Err()
+	return mapRows(rows, fromSlot), nil
 }
 
 // Reviews is the summary of a place's published reviews plus the latest few.
 func (s *Store) Reviews(ctx context.Context, listingID uint64) (ReviewSummary, error) {
 	var r ReviewSummary
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*), AVG(rating), AVG(score_cleanliness), AVG(score_instructor),
-		AVG(score_amenities) FROM city_service_reviews WHERE listing_id = ? AND status = 'published'`, listingID).
-		Scan(&r.Count, &r.Avg, &r.Cleanliness, &r.Instructor, &r.Amenities); err != nil {
+	sum, err := s.q.ReviewSummary(ctx, listingID)
+	if err != nil {
 		return r, fmt.Errorf("cityservices: review summary: %w", err)
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT r.id, r.rating, r.body, u.name, r.created_at FROM city_service_reviews r
-		JOIN users u ON u.id = r.user_id WHERE r.listing_id = ? AND r.status = 'published'
-		ORDER BY r.created_at DESC, r.id DESC LIMIT ?`, listingID, ReviewsShown)
+	r.Count = int(sum.ReviewCount)
+	for _, f := range []struct {
+		dst *sql.NullFloat64
+		v   any
+	}{{&r.Avg, sum.AvgRating}, {&r.Cleanliness, sum.AvgCleanliness}, {&r.Instructor, sum.AvgInstructor},
+		{&r.Amenities, sum.AvgAmenities}} {
+		if *f.dst, err = anyFloat(f.v); err != nil {
+			return r, fmt.Errorf("cityservices: review summary: %w", err)
+		}
+	}
+	rows, err := s.q.LatestReviews(ctx, store.LatestReviewsParams{ListingID: listingID, Limit: ReviewsShown})
 	if err != nil {
 		return r, fmt.Errorf("cityservices: reviews: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-	r.Latest = []Review{}
-	for rows.Next() {
-		var v Review
-		if err := rows.Scan(&v.ID, &v.Rating, &v.Body, &v.Author, &v.CreatedAt); err != nil {
-			return r, err
-		}
-		v.Author = firstName(v.Author)
-		r.Latest = append(r.Latest, v)
-	}
-	return r, rows.Err()
+	r.Latest = mapRows(rows, func(v store.LatestReviewsRow) Review {
+		return Review{ID: v.ID, Rating: int(v.Rating), Body: v.Body, Author: firstName(v.Author), CreatedAt: v.CreatedAt}
+	})
+	return r, nil
 }
 
 // firstName keeps the first word of a display name (nothing else about an author is ever shown).

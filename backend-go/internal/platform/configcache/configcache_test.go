@@ -140,6 +140,29 @@ func TestGet_DisabledHubAlwaysLoads(t *testing.T) {
 	assert.Equal(t, int64(2), src.loads.Load())
 }
 
+// Switching caching back on drops every earlier snapshot: rows written while it was off never called Changed
+// (integration tests reset tables between tests, and one test's snapshot leaked into the next one's goldens).
+func TestSetEnabled_OnDropsOldSnapshots(t *testing.T) {
+	h := configcache.NewHubAt(time.Minute, newClock().now)
+	src := &source{}
+	src.val.Store(1)
+	c := configcache.New("t", []string{"widgets"}, src.load, configcache.WithHub(h))
+	ctx := context.Background()
+	v, _ := c.Get(ctx)
+	require.Equal(t, int64(1), v)
+
+	h.SetEnabled(false)
+	src.val.Store(2) // a direct write, no Changed
+	h.SetEnabled(true)
+	v, _ = c.Get(ctx)
+	assert.Equal(t, int64(2), v, "re-enabled: reloaded, not the old snapshot")
+
+	src.val.Store(3)
+	h.SetEnabled(true) // already on: no-op, the snapshot stays
+	v, _ = c.Get(ctx)
+	assert.Equal(t, int64(2), v)
+}
+
 // Run with -race: readers never block on, nor race with, a reload; concurrent stale readers share one load.
 func TestGet_ConcurrentDuringReload(t *testing.T) {
 	h := configcache.NewHubAt(time.Minute, time.Now)

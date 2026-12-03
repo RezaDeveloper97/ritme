@@ -71,6 +71,49 @@ type AppointmentMeta struct {
 	// SMS is the appointment's own «یادآور پیامکی» tick: its reminder is also texted (internal/remindersms, which
 	// sends only to Ritme Plus subscribers — care itself never asks about Plus). Omitted when false.
 	SMS bool `json:"sms,omitempty"`
+	// RemindFrom is when the visit was saved with a reminder moment (visit − remind_before) already in the past
+	// (BE10-7): Tehran wall-clock "Y-m-d H:i:s". The reminder then fires at the next shorter lead still after it
+	// (RemindAt). Set by anchorReminder whenever the visit time, the lead or the reminder switch changes; omitted when
+	// the chosen lead was still ahead, so other rows stay byte-identical.
+	RemindFrom *string `json:"remind_from,omitempty"`
+}
+
+// anchorReminder records RemindFrom for a visit saved at now: now when visit − remind_before is not after now,
+// otherwise none.
+func (m *AppointmentMeta) anchorReminder(visit, now time.Time) {
+	m.RemindFrom = nil
+	if visit.IsZero() || visit.Add(-RemindOffset(m.RemindBefore)).After(now) {
+		return
+	}
+	s := now.In(civildate.Tehran).Format(wallClock)
+	m.RemindFrom = &s
+}
+
+// RemindAt is when the appointment's reminder fires: scheduled_at − remind_before, or — when that moment had already
+// passed when the visit was saved (Meta.RemindFrom) — the next shorter lead of RemindBefore that was still ahead then.
+// ok is false without a time, or when no lead was ahead (the visit itself is too close: nothing extra is sent).
+func (a Appointment) RemindAt() (time.Time, bool) {
+	if !a.Row.ScheduledAt.Valid {
+		return time.Time{}, false
+	}
+	visit := a.Row.ScheduledAt.Time.In(civildate.Tehran)
+	lead := RemindOffset(a.Meta.RemindBefore)
+	at := visit.Add(-lead)
+	if a.Meta.RemindFrom == nil {
+		return at, true
+	}
+	from, err := time.ParseInLocation(wallClock, *a.Meta.RemindFrom, civildate.Tehran)
+	if err != nil || at.After(from) {
+		return at, true
+	}
+	// RemindBefore is ordered shortest first: walk it back from the chosen lead.
+	for i := len(RemindBefore) - 1; i >= 0; i-- {
+		d := RemindOffset(RemindBefore[i])
+		if d < lead && visit.Add(-d).After(from) {
+			return visit.Add(-d), true
+		}
+	}
+	return time.Time{}, false
 }
 
 // Subtitle is the legacy reminders.subtitle "with · specialty" (the parts that are set);
@@ -201,7 +244,8 @@ func (a Appointment) Upcoming(now time.Time) bool {
 	return a.Meta.Status == StatusScheduled && a.Row.ScheduledAt.Valid && !a.Row.ScheduledAt.Time.Before(now)
 }
 
-// JSON is the /care/appointments resource; remind_at = scheduled_at − remind_before and
+// JSON is the /care/appointments resource; remind_at = when the reminder fires (RemindAt: scheduled_at −
+// remind_before, or a shorter lead when that was already past at save; null when no lead was ahead) and
 // days_until = civil days from today (Tehran) to the appointment day (negative when past).
 func (a Appointment) JSON(now time.Time) *jsonx.OrderedMap {
 	r := a.Row
@@ -209,7 +253,9 @@ func (a Appointment) JSON(now time.Time) *jsonx.OrderedMap {
 	if r.ScheduledAt.Valid {
 		at := r.ScheduledAt.Time.In(civildate.Tehran)
 		scheduledAt = at.Format(wallClock)
-		remindAt = at.Add(-RemindOffset(a.Meta.RemindBefore)).Format(wallClock)
+		if fires, ok := a.RemindAt(); ok {
+			remindAt = fires.Format(wallClock)
+		}
 		daysUntil = civildate.InTehran(now).DiffDays(civildate.FromTime(at))
 	}
 	return jsonx.Obj(

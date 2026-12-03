@@ -18,6 +18,7 @@
  "deleted_all": "All conversations deleted.",
  "saved": "Saved.",
  "handoff_sent": "The summary was sent to the doctor.",
+ "handoff_unavailable": "Sending the summary to a doctor is not available yet.",
  "emergency_title": "This may be an emergency",
  "emergency_body": "What you wrote may be a sign of an emergency. Call 115 now or go to the nearest emergency department. The Ritme assistant does not replace emergency care.",
  "emergency_call": "Call 115",

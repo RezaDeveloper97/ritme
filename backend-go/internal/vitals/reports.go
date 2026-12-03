@@ -4,6 +4,7 @@ import (
 	"math"
 	"sort"
 
+	"github.com/ritme/backend-go/internal/messages/pregnancyalerts"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 	"github.com/ritme/backend-go/internal/platform/phpround"
@@ -167,16 +168,50 @@ func bpAverage(typ string, rs []Reading) any {
 		return nil
 	}
 	var sys, dia []float64
-	var last civildate.Date // an average is classified with the thresholds of its latest reading's day
 	for _, r := range rs {
 		sys, dia = append(sys, r.Systolic), append(dia, r.Diastolic)
-		if r.Date.After(last) {
-			last = r.Date
-		}
 	}
 	s, d := whole(avg(sys)), whole(avg(dia))
 	return jsonx.Obj("systolic", s, "diastolic", d, "readings", len(rs),
-		"classification", ClassJSON(typ, ThresholdsOn(last).ClassifyBP(float64(s), float64(d))))
+		"classification", ClassJSON(typ, ClassifyBPAverage(rs, float64(s), float64(d))))
+}
+
+// latestBP is the reading of rs on the latest day (the first one met on that day; ok false when rs is empty).
+func latestBP(rs []Reading) (Reading, bool) {
+	if len(rs) == 0 {
+		return Reading{}, false
+	}
+	last := rs[0]
+	for _, r := range rs[1:] {
+		if r.Date.After(last.Date) {
+			last = r
+		}
+	}
+	return last, true
+}
+
+// ClassifyBPAverage is the class of the average systolic / diastolic of the BP readings rs. An average is classified
+// with the table of its latest reading's day (B-N9-11): the pregnancy table when that reading is a pregnancy reading
+// (BE07-3; Pregnant is set per day, so every reading of that day agrees), else ACC/AHA with the thresholds of the day.
+func ClassifyBPAverage(rs []Reading, systolic, diastolic float64) string {
+	last, ok := latestBP(rs)
+	if !ok {
+		return ""
+	}
+	if last.Pregnant {
+		return pregnancyBP(systolic, diastolic, last.Date)
+	}
+	return ThresholdsOn(last.Date).ClassifyBP(systolic, diastolic)
+}
+
+// bpTargetJSON is the BP target of a report: the pregnancy «high» threshold (140/90) when the latest reading is a
+// pregnancy reading (BE07-4), else the ACC/AHA ceiling of th.
+func bpTargetJSON(th Thresholds, rs []Reading) *jsonx.OrderedMap {
+	if last, ok := latestBP(rs); ok && last.Pregnant {
+		return jsonx.Obj("systolic_max", pregnancyalerts.BPTierThreshold("high", "systolic", last.Date),
+			"diastolic_max", pregnancyalerts.BPTierThreshold("high", "diastolic", last.Date))
+	}
+	return jsonx.Obj("systolic_max", th.BPElevatedSystolic, "diastolic_max", th.BPStage1Diastolic)
 }
 
 func glucoseAverage(rs []Reading) any {
@@ -348,7 +383,7 @@ func Report(typ string, rs []Reading, rng Range, filter string) *jsonx.OrderedMa
 		out.Set("distribution", stat(distribution(typ, BPClasses, in)))
 		out.Set("morning_vs_night", stat(morningVsNight(typ, in)))
 		out.Set("time_in_range", stat(jsonx.Obj("in_range", normal, "readings", len(in), "percent", percent(normal, len(in)))))
-		out.Set("target", jsonx.Obj("systolic_max", th.BPElevatedSystolic, "diastolic_max", th.BPStage1Diastolic))
+		out.Set("target", bpTargetJSON(th, in))
 		out.Set("series", series(typ, in, false))
 	case TypeGlucose:
 		if filter == "" {
@@ -455,5 +490,12 @@ func glucoseTargetJSON(th Thresholds, context string, r Reading) *jsonx.OrderedM
 		}
 	}
 	b := th.GlucoseBands[context]
+	if r.Pregnant { // the GDM target is the ceiling the pregnancy class uses (BE07-4, pregnancyGlucose)
+		if slot := GDMSlot(context); slot != "" {
+			if m := pregnancyalerts.GDMTarget(slot, th.On); m > 0 {
+				b.TargetMax = m
+			}
+		}
+	}
 	return jsonx.Obj("min", b.TargetMin, "max", b.TargetMax)
 }

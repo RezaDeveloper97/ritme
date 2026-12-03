@@ -151,9 +151,12 @@ func (q *Queries) ListIntakesBetween(ctx context.Context, arg ListIntakesBetween
 }
 
 const listPushSubscriptions = `-- name: ListPushSubscriptions :many
-SELECT id, user_id, endpoint, endpoint_hash, p256dh, auth, locale, created_at, updated_at FROM ` + "`" + `push_subscriptions` + "`" + ` WHERE user_id = ? ORDER BY id
+SELECT ps.id, ps.user_id, ps.endpoint, ps.endpoint_hash, ps.p256dh, ps.auth, ps.locale, ps.created_at, ps.updated_at FROM ` + "`" + `push_subscriptions` + "`" + ` ps
+JOIN ` + "`" + `users` + "`" + ` u ON u.id = ps.user_id AND u.blocked_at IS NULL
+WHERE ps.user_id = ? ORDER BY ps.id
 `
 
+// A blocked user gets no push (BE10-3; the block also deletes her rows, this covers any left behind).
 func (q *Queries) ListPushSubscriptions(ctx context.Context, userID uint64) ([]PushSubscription, error) {
 	rows, err := q.db.QueryContext(ctx, listPushSubscriptions, userID)
 	if err != nil {
@@ -190,7 +193,8 @@ func (q *Queries) ListPushSubscriptions(ctx context.Context, userID uint64) ([]P
 const listPushableMedications = `-- name: ListPushableMedications :many
 SELECT r.id, r.user_id, r.type, r.title, r.subtitle, r.notes, r.scheduled_at, r.recurrence, r.recurrence_time, r.starts_on, r.ends_on, r.is_active, r.meta, r.created_at, r.updated_at FROM ` + "`" + `reminders` + "`" + ` r
 WHERE r.` + "`" + `type` + "`" + ` = 'medication' AND r.is_active = 1
-  AND r.user_id IN (SELECT user_id FROM ` + "`" + `push_subscriptions` + "`" + `)
+  AND r.user_id IN (SELECT ps.user_id FROM ` + "`" + `push_subscriptions` + "`" + ` ps
+                    JOIN ` + "`" + `users` + "`" + ` u ON u.id = ps.user_id AND u.blocked_at IS NULL)
 ORDER BY r.user_id, r.id
 `
 

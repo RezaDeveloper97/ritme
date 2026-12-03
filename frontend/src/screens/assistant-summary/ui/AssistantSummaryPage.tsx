@@ -4,7 +4,6 @@ import { clsx } from 'clsx';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useModuleEnabled } from '@/entities/app-module';
 import {
   BodySkeleton,
   EmergencyCard,
@@ -17,14 +16,13 @@ import {
   useWhen,
 } from '@/entities/assistant';
 import { useAiGate } from '@/features/ai-gate';
-import { pilot } from '@/shared/pilot';
 import { useRouter } from '@/shared/i18n';
 import { Card, EmptyState, Icon, PrimaryButton, ScreenHeader, SecondaryButton, SkyLayer, InfoNote } from '@/shared/ui';
 import '@/shared/ui/styles/as.css';
 
 /**
  * `/assistant/chat/[id]/summary` — «خلاصه گفت‌وگو» (nbl_/nbd_v18_Summary): the triage scale, what she said, self-care
- * suggestions, and the way to hand the summary to a doctor. The summary document is (re)written once per visit when
+ * suggestions (the hand-off to a doctor is closed for now, ASSISTANT_HANDOFF_AVAILABLE). The summary document is (re)written once per visit when
  * the conversation has changed since it was last written.
  */
 export function AssistantSummaryPage({ id }: { id: number }) {
@@ -32,7 +30,6 @@ export function AssistantSummaryPage({ id }: { id: number }) {
   const router = useRouter();
   const when = useWhen();
   const errText = useAssistantError();
-  const doctorsOn = useModuleEnabled('doctors');
   const q = useConversation(id);
   const prepare = usePrepareSummary(id);
   const gate = useAiGate('assistant');
@@ -110,13 +107,7 @@ export function AssistantSummaryPage({ id }: { id: number }) {
           ) : null}
         </Card>
         {!page.summary.up_to_date ? <InfoNote icon="info">{t('summary.stale')}</InfoNote> : null}
-        {doctorsOn ? (
-          <Card className="as-handoff-cta">
-            <h3 className="as-h3">{t('summary.connect')}</h3>
-            <p className="as-text">{t('summary.consentNote')}</p>
-            <PrimaryButton block icon="stetho" onClick={() => router.push(`/assistant/chat/${id}/handoff`)} {...pilot('assistant.open:handoff')}>{t('summary.send')}</PrimaryButton>
-          </Card>
-        ) : null}
+        {/* «وصل شدن به پزشک» (the handoff CTA) is hidden until a doctor side exists: ASSISTANT_HANDOFF_AVAILABLE (BE06-5). */}
         <SecondaryButton block onClick={() => router.push(`/assistant/chat/${id}`)}>{t('summary.backToChat')}</SecondaryButton>
         <InfoNote icon="shield">{t('summary.footnote')}</InfoNote>
       </div>

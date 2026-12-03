@@ -85,8 +85,9 @@ func dateOf(v any) (civildate.Date, bool) {
 	return d, err == nil
 }
 
-// offerFor works the offer out from the document and the user's pregnancy profile (nil = not pregnant).
-func offerFor(doc store.RecordDocument, p *pregstore.PregnancyProfile, today civildate.Date) Offer {
+// offerFor works the offer out from the document, the user's pregnancy profile (nil = not pregnant) and its current due
+// date (zero = undated; currentDue gives it through pregnancy's one dating resolver, BE05-6).
+func offerFor(doc store.RecordDocument, p *pregstore.PregnancyProfile, due civildate.Date, today civildate.Date) Offer {
 	o := Offer{State: OfferUnavailable, Today: today}
 	st := parseStored(doc.Extracted)
 	switch {
@@ -131,9 +132,7 @@ func offerFor(doc store.RecordDocument, p *pregstore.PregnancyProfile, today civ
 	if p != nil {
 		o.ProfileID = p.ID
 		o.CurrentSource = p.AgeSource.String
-		if due, ok := pregnancy.CurrentDue(p, today); ok {
-			o.CurrentDue = due
-		}
+		o.CurrentDue = due
 	}
 	if st.Dating != nil {
 		o.State = *st.Dating
@@ -158,6 +157,19 @@ func offerFor(doc store.RecordDocument, p *pregstore.PregnancyProfile, today civ
 	}
 	o.State = OfferOffered
 	return o
+}
+
+// currentDue is p's due date on today through pregnancy's one dating resolver (zero when p is nil or undated).
+func currentDue(ctx context.Context, pq pregstore.Querier, p *pregstore.PregnancyProfile, today civildate.Date,
+) (civildate.Date, error) {
+	if p == nil {
+		return civildate.Date{}, nil
+	}
+	due, ok, err := pregnancy.CurrentDue(ctx, pq, p, today)
+	if err != nil || !ok {
+		return civildate.Date{}, err
+	}
+	return due, nil
 }
 
 // activeProfile is the user's pregnancy profile in pregnancy mode, nil when not pregnant (or no querier is wired).
@@ -185,7 +197,11 @@ func (s *Service) DatingOffer(ctx context.Context, userID, docID uint64, today c
 	if err != nil {
 		return Offer{}, err
 	}
-	return offerFor(doc, p, today), nil
+	due, err := currentDue(ctx, s.preg, p, today)
+	if err != nil {
+		return Offer{}, err
+	}
+	return offerFor(doc, p, due, today), nil
 }
 
 // setDating records the offer's outcome on the document in ONE transaction (security audit MEDIUM-1): the document
@@ -218,7 +234,11 @@ func (s *Service) setDating(ctx context.Context, userID, docID uint64, outcome s
 	if err != nil {
 		return out, err
 	}
-	o := offerFor(doc, p, today)
+	due, err := currentDue(ctx, pq, p, today)
+	if err != nil {
+		return out, err
+	}
+	o := offerFor(doc, p, due, today)
 	if o.State != OfferOffered {
 		return out, &ErrDatingUnavailable{Offer: o}
 	}
@@ -238,7 +258,11 @@ func (s *Service) setDating(ctx context.Context, userID, docID uint64, outcome s
 			return out, fmt.Errorf("extract: link pregnancy: %w", err)
 		}
 		if p, err := activeProfile(ctx, pq, userID); err == nil && p != nil {
-			if due, ok := pregnancy.CurrentDue(p, today); ok {
+			due, ok, err := pregnancy.CurrentDue(ctx, pq, p, today)
+			if err != nil {
+				return out, err
+			}
+			if ok {
 				o.CurrentDue, o.CurrentSource = due, p.AgeSource.String
 			}
 		}

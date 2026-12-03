@@ -37,3 +37,15 @@ SELECT `id`, `user_id`, `week`, `done_task_keys`, `created_at`, `updated_at`
 FROM `pregnancy_week_user_state`
 WHERE user_id = CAST(sqlc.arg(uid) AS UNSIGNED)
 ORDER BY week, id;
+
+-- name: AcctExportPregnancyWeeklyLogsArchive :many
+SELECT `id`, `user_id`, `source_id`, `episode_lmp_date`, `episode_due_date`, `archived_at`, `log_date`, `pregnancy_week`, `weight`, `swelling_locations`, `has_swelling`, `has_shortness_of_breath`, `has_blood_pressure_device`, `systolic_pressure`, `diastolic_pressure`, `fasting_blood_sugar`, `post_meal_blood_sugar`, `overall_mood`, `has_anxiety`, `anxiety_severity`, `has_mood_swings`, `mood_swings_severity`, `has_depression_feelings`, `depression_severity`, `notes`, `created_at`, `updated_at`
+FROM `pregnancy_weekly_logs_archive`
+WHERE user_id = CAST(sqlc.arg(uid) AS UNSIGNED)
+ORDER BY archived_at, pregnancy_week, id;
+
+-- name: AcctExportPregnancyWeekUserStateArchive :many
+SELECT `id`, `user_id`, `source_id`, `episode_lmp_date`, `episode_due_date`, `archived_at`, `week`, `done_task_keys`, `created_at`, `updated_at`
+FROM `pregnancy_week_user_state_archive`
+WHERE user_id = CAST(sqlc.arg(uid) AS UNSIGNED)
+ORDER BY archived_at, week, id;

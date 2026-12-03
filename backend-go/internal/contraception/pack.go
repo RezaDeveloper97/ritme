@@ -161,15 +161,20 @@ type Logs struct {
 func NewLogs(since civildate.Date) Logs { return Logs{Days: map[civildate.Date]string{}, Since: since} }
 
 // StatusOn is the grid status of day d of a pack: the logged status, else upcoming (after today), pending (today),
-// untracked (before tracking began) or missed (an earlier pill day). Break days have no status ("").
+// untracked (before tracking began) or missed (an earlier pill day). Break days have no status (""), and neither has
+// an unlogged earlier placebo day (BE12-4): a sugar pill she did not tick is not a missed pill, so it neither shows
+// as missed nor ends the streak (MissedCount already skips it).
 func (p Pack) StatusOn(start, d, today civildate.Date, logs Logs) string {
-	if p.DayKind(start, d) == KindBreak {
+	kind := p.DayKind(start, d)
+	if kind == KindBreak {
 		return ""
 	}
 	if s, ok := logs.Days[d]; ok {
 		return s
 	}
 	switch {
+	case kind == KindPlacebo && d.Before(today):
+		return ""
 	case d.After(today):
 		return StatusUpcoming
 	case d == today:

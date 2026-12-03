@@ -144,7 +144,7 @@ func (s *Service) Build(ctx context.Context, userID uint64, today civildate.Date
 	if allergiesOn {
 		allergies = listOrEmpty(sectionValue(rec, healthrecord.SectionAllergies, "items"))
 	}
-	meds, err := s.permanentMedications(ctx, userID, locale)
+	meds, publicMeds, err := s.permanentMedications(ctx, userID, locale)
 	if err != nil {
 		return Card{}, err
 	}
@@ -166,18 +166,20 @@ func (s *Service) Build(ctx context.Context, userID uint64, today civildate.Date
 		"conditions", jsonx.Obj(
 			"chronic_illnesses", listOrEmpty(sectionValue(rec, healthrecord.SectionConditions, "chronic_illnesses")),
 		),
-		"medications", meds,
+		"medications", publicMeds,
 		"pregnancy", preg,
 		"emergency_contact", contact,
 	)
 	// The owner's card adds what stays off the public / lock-screen card (security review M2): the full name, the
-	// gynaecological conditions and the onboarding medication list (may hold contraception / hormone therapy).
+	// gynaecological conditions and the onboarding medication list (may hold contraception / hormone therapy), and the
+	// IVF / menopause treatment medicines among the permanent medications (BE12-5).
 	owner := jsonx.NewArray()
 	for _, k := range public.Keys() {
 		v, _ := public.Get(k)
 		owner.Set(k, v)
 	}
 	owner.Set("name", name)
+	owner.Set("medications", meds)
 	owner.Set("conditions", jsonx.Obj(
 		"chronic_illnesses", listOrEmpty(sectionValue(rec, healthrecord.SectionConditions, "chronic_illnesses")),
 		"gyn_conditions", listOrEmpty(sectionValue(rec, healthrecord.SectionConditions, "gyn_conditions")),
@@ -193,13 +195,25 @@ func nullOrStr(s sql.NullString) any {
 	return s.String
 }
 
-// permanentMedications are the active care medications taken with no end («ongoing»): title and dose only.
-func (s *Service) permanentMedications(ctx context.Context, userID uint64, locale string) ([]*jsonx.OrderedMap, error) {
+// permanentMedications are the active care medications taken with no end («ongoing»): title and dose only. all is
+// the owner's list; public leaves out the medicines an IVF cycle (ivf_meds) or a menopause treatment item
+// (treatment_items) created, which would reveal fertility treatment or hormone therapy to anyone holding the link or
+// the phone (BE12-5). Medicines she typed herself stay on both.
+func (s *Service) permanentMedications(ctx context.Context, userID uint64, locale string,
+) (all, public []*jsonx.OrderedMap, err error) {
 	rows, err := s.care.ListActiveMedications(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("emergency: medications: %w", err)
+		return nil, nil, fmt.Errorf("emergency: medications: %w", err)
 	}
-	out := []*jsonx.OrderedMap{}
+	ids, err := s.q.ListTreatmentMedicationReminderIDs(ctx, store.ListTreatmentMedicationReminderIDsParams{UserID: userID})
+	if err != nil {
+		return nil, nil, fmt.Errorf("emergency: treatment medications: %w", err)
+	}
+	private := make(map[uint64]bool, len(ids))
+	for _, id := range ids {
+		private[id] = true
+	}
+	all, public = []*jsonx.OrderedMap{}, []*jsonx.OrderedMap{}
 	for _, r := range rows {
 		m := care.ParseMedication(r)
 		if m.Meta.Duration != care.DurationOngoing {
@@ -209,9 +223,13 @@ func (s *Service) permanentMedications(ctx context.Context, userID uint64, local
 		if sub := m.DisplaySubtitle(locale); sub.Valid && sub.String != "" {
 			dose = sub.String
 		}
-		out = append(out, jsonx.Obj("title", r.Title, "dose", dose))
+		item := jsonx.Obj("title", r.Title, "dose", dose)
+		all = append(all, item)
+		if !private[r.ID] {
+			public = append(public, item)
+		}
 	}
-	return out, nil
+	return all, public, nil
 }
 
 // pregnancy is {week} while a pregnancy is active (nil otherwise — an ended pregnancy shows nothing).

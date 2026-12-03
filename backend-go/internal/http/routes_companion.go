@@ -53,8 +53,7 @@ func init() {
 			auth.FailStartup(r, d.Logger, err)
 		}
 		disabled := d.Config.Companion.PepperMissing(d.Config.App)
-		teenPolicy := teen.NewPolicy(d.DB)
-		plusGate := plus.NewGate(plus.NewService(d.DB, d.Config.Plus, nil, d.Logger), clock.Real{}) // entitlements only
+		plusGate := companionPlusGate(d)
 		h := companion.NewHandlers(d.DB, clock.Real{}, companion.HandlerOptions{
 			Service: companion.Options{CodePepper: []byte(d.Config.Companion.CodePepper),
 				ReadAudit:         family.NewReadAudit(d.Cache), // F-16, D-203: Redis read-audit coalescing
@@ -66,23 +65,12 @@ func init() {
 			Disabled: disabled,
 			Logger:   d.Logger,
 			SendGate: companionSendGate(d),
-			// «ریتمی همراه» is a Ritme Plus feature: a partner / spouse invite needs plus.companion. A teen's parent
-			// link stays free, and a teen-mode account is never shown a paywall (CB-TEEN-01: it cannot buy Plus) —
-			// its partner invite goes on to the teen_parent_only refusal.
+			// «ریتمی همراه» is a Ritme Plus feature (companionPlusGate); a teen's parent link stays free.
 			InviteGate: func(c fiber.Ctx, t companion.Type) error {
 				if t == companion.TypeParent {
 					return nil
 				}
-				if userID, ok := auth.CurrentUserID(c); ok {
-					commercial, err := teenPolicy.AllowsCommercial(c.Context(), userID)
-					if err != nil {
-						return err
-					}
-					if !commercial {
-						return nil
-					}
-				}
-				return plusGate.Check(c, plus.Companion)
+				return plusGate(c)
 			},
 			Breaker: companionAcceptBreaker(d), // CMP-M3 (companion_guards.go)
 		})
@@ -105,6 +93,27 @@ func init() {
 		r.Put(c+"/:id/children", locale, guard, writes, h.UpdateChildren)
 		r.Put(c+"/:id/preferences", locale, guard, writes, h.UpdatePreferences) // «ریتمی همراه» v2
 	})
+}
+
+// companionPlusGate is the Ritme Plus paywall of a new companion / family link (plus.companion), shared by POST
+// /companions, POST /family/members and a share-request approval that creates a link (BE09-6), so no route is a way
+// around it. A teen-mode account is never shown a paywall (CB-TEEN-01: it cannot buy Plus) — its request goes on to
+// the teen_parent_only refusal. A teen's parent link is exempt at the caller (it knows the link type).
+func companionPlusGate(d *Deps) func(c fiber.Ctx) error {
+	teenPolicy := teen.NewPolicy(d.DB)
+	plusGate := plus.NewGate(plus.NewService(d.DB, d.Config.Plus, nil, d.Logger), clock.Real{}) // entitlements only
+	return func(c fiber.Ctx) error {
+		if userID, ok := auth.CurrentUserID(c); ok {
+			commercial, err := teenPolicy.AllowsCommercial(c.Context(), userID)
+			if err != nil {
+				return err
+			}
+			if !commercial {
+				return nil
+			}
+		}
+		return plusGate.Check(c, plus.Companion)
+	}
 }
 
 // companionThrottle is a named per-user (identity) or per-IP (nil identity) limit with the localized companion 429.

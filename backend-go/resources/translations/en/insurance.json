@@ -386,6 +386,7 @@
     "yourShare": "Your share",
     "estimateHint": "An estimate from the deductible you entered in your policy. The insurer decides the final amount.",
     "cappedHint": "The estimate is limited by what's left of the cap in your policy.",
+    "waitingHint": "This service fell in the coverage's waiting period, so the insurer usually pays nothing. Coverage starts on {date}.",
     "unknownHint": "Add this cost type's deductible to your policy to see an estimate.",
     "missingTitle": "Documents missing",
     "docsTitle": "Documents",

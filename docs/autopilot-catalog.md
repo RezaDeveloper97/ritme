@@ -757,6 +757,7 @@
 | `recd.edit` | action | ویرایش سند | — | — | — |
 | `recd.manual` | action | وارد کردن دستی | — | — | — |
 | `recd.download` | action | دانلود سند | — | — | — |
+| `recd.preview-download` | action | ذخیرهٔ تصویر | — | — | — |
 | `recd.dating-apply` | action | اعمال تاریخ پیشنهادی زایمان | — | — | — |
 | `recd.dating-dismiss` | action | رد تاریخ پیشنهادی | — | — | — |
 | `recd.kind` | single | نوع سند | — | yes | `lab` `imaging` `visit` `prescription` `hospital` `other` |
@@ -1056,6 +1057,7 @@
 | `reminders.title` | text | عنوان یادآور | sheet `reminders` | yes | — |
 | `reminders.subtitle` | text | توضیح یادآور | sheet `reminders` | yes | — |
 | `reminders.recurrence` | single | تکرار یادآور | sheet `reminders` | yes | — |
+| `reminders.date` | date | روز یادآور یک‌باره | sheet `reminders` | yes | — |
 | `reminders.time` | time | ساعت یادآور | sheet `reminders` | yes | — |
 | `reminders.submit` | action | ذخیره‌ی یادآور | sheet `reminders` | yes | — |
 | `reminders.toggle:*` | bool | — | sheet `reminders` | — | — |
@@ -1103,7 +1105,6 @@
 | `assistant.open:assistant` | action | بازگشت به دستیار | route `/assistant/history` | — | — |
 | `assistant.open:services-doctors` | action | پیدا کردن پزشک | — | — | — |
 | `assistant.open:services-doctors-all` | action | همه‌ی پزشک‌ها | — | — | — |
-| `assistant.open:handoff` | action | فرستادن خلاصه برای پزشک | — | — | — |
 | `assistant.history-tab:*` | action | — | route `/assistant/history` | — | — |
 | `assistant.export-pdf` | action | خروجی PDF سابقه‌ی گفت‌وگوها | route `/assistant/history` | — | — |
 | `assistant.share:*` | bool | — | route `/assistant/profile` | — | — |
@@ -1171,32 +1172,15 @@
 | `invite.preview` | action | پیش‌نمایش آنچه می‌بیند | route `/companions/new` | — | — |
 | `invite.done` | action | پایان دعوت | route `/companions/new` | — | — |
 | `doctors.tab:*` | single | — | route `/services/doctors` | — | — |
-| `doctors.today` | bool | فقط امروز | route `/services/doctors` | — | — |
 | `doctors.specialty:*` | bool | — | route `/services/doctors` | — | — |
 | `doctors.city:*` | bool | — | route `/services/doctors` | — | — |
 | `doctors.insurer:*` | bool | — | route `/services/doctors` | — | — |
 | `doctors.prev` | action | صفحه‌ی قبل دکترها | route `/services/doctors` | — | — |
 | `doctors.next` | action | صفحه‌ی بعد دکترها | route `/services/doctors` | — | — |
-| `doctors.bookings` | action | نوبت‌های من | route `/services/doctors` | — | — |
-| `doctor.day` | single | روز نوبت | — | — | — |
-| `doctor.slot` | single | ساعت نوبت | — | — | — |
-| `doctor.slots-prev` | action | هفته‌ی قبل | — | — | — |
-| `doctor.slots-next` | action | هفته‌ی بعد | — | — | — |
-| `doctor-profile.mode` | single | نوع ویزیت | — | — | `video` `phone` `in_person` |
 | `doctor-profile.all-reviews` | action | دیدن همه‌ی نظرها | — | — | — |
-| `doctor-profile.book` | action | ادامه‌ی رزرو نوبت | — | — | — |
-| `doctor-book.for` | single | نوبت برای کیه | — | — | `self` `child` `other` |
-| `doctor-book.child` | single | انتخاب فرزند | — | — | — |
-| `doctor-book.patient` | text | نام بیمار | — | — | — |
-| `doctor-book.reason` | single | دلیل ویزیت | — | — | — |
-| `doctor-book.note` | text | توضیح برای دکتر | — | — | — |
-| `doctor-book.share:*` | bool | — | — | — | — |
 | `doctor-booked.reminders` | action | یادآورها | — | — | — |
-| `doctor-booked.chat` | action | گفتگو با دکتر | — | — | — |
 | `doctor-booked.home` | action | برگشت به خانه | — | — | — |
 | `doctor-booked.consent:*` | bool | — | — | — | — |
-| `doctor-booked.reschedule` | action | جابه‌جایی نوبت | — | — | — |
-| `doctor-booked.move-confirm` | action | تأیید زمان جدید | — | — | — |
 | `doctor-chat.add-reminder:*` | action | — | — | — | — |
 | `doctor-bookings.tab:*` | single | — | route `/services/bookings` | — | — |
 | `doctor-bookings.find` | action | پیدا کردن دکتر | route `/services/bookings` | — | — |
@@ -1272,7 +1256,6 @@
 | `city-bookings.review:*` | action | — | route `/profile/bookings` | — | — |
 | `city-bookings.again:*` | action | — | route `/profile/bookings` | — | — |
 | `city-bookings.browse` | action | دیدن مکان‌ها | route `/profile/bookings` | — | — |
-| `city-bookings.doctors` | action | نوبت‌های دکتر | route `/profile/bookings` | — | — |
 | `city-join.business-name` | text | نام مجموعه | route `/city-services/join` | — | — |
 | `city-join.kind` | multi | نوع مجموعه | route `/city-services/join` | — | `class` `pool` `playhouse` `music_art` `postpartum_fitness` `baby_massage` `parenting_workshop` `other` |
 | `city-join.city` | single | شهر مجموعه | route `/city-services/join` | — | — |

@@ -199,6 +199,21 @@ func (q *Queries) ListRemindersByType(ctx context.Context, arg ListRemindersByTy
 	return items, nil
 }
 
+const setReminderSource = `-- name: SetReminderSource :exec
+UPDATE ` + "`" + `reminders` + "`" + ` SET meta = JSON_OBJECT('source', ?) WHERE id = ?
+`
+
+type SetReminderSourceParams struct {
+	Source interface{}
+	ID     uint64
+}
+
+// Go only (FE15B-5, D-223): the stable key of a screen-managed reminder (meta.source), set right after the insert.
+func (q *Queries) SetReminderSource(ctx context.Context, arg SetReminderSourceParams) error {
+	_, err := q.db.ExecContext(ctx, setReminderSource, arg.Source, arg.ID)
+	return err
+}
+
 const updateReminder = `-- name: UpdateReminder :exec
 UPDATE ` + "`" + `reminders` + "`" + `
 SET ` + "`" + `type` + "`" + ` = ?, title = ?, subtitle = ?, notes = ?, scheduled_at = ?, recurrence = ?,

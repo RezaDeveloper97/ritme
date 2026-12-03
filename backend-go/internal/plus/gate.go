@@ -15,8 +15,9 @@ import (
 
 // Plus gating (B-N2-06). A Plus feature's route adds Gate.Require(key) after the locale and auth middleware; it
 // checks the entitlement without counting a use. Every production key is unlimited on Plus and locked for free
-// users (entitlements.go), so today nothing counts uses: no handler calls Service.Consume, and the quota responses
-// below are kept only for a future limited key (BE04-3 / BE04-9: whether to count uses again is an open decision).
+// users (entitlements.go). Uses are counted only for the trial sheet's usage lines: Track (Service.Count, never
+// denies) after a successful deep-analysis view or share-link creation (BE04-3). The quota responses below are kept
+// only for a future limited key.
 //
 // Responses (httpx envelope, never 401 — clients wipe the session only on auth 401s):
 //
@@ -68,6 +69,28 @@ func (g *Gate) Check(c fiber.Ctx, key Key) error {
 		return nil
 	}
 	return Denied(e, tier, now, i18n.Locale(c))
+}
+
+// Track counts one use of key (Service.Count) after the rest of the chain answered below 400, for the trial sheet's
+// usage lines (BE04-3). It never denies and never changes the response: a failed count is only logged.
+func (g *Gate) Track(key Key) fiber.Handler {
+	if _, ok := Lookup(key); !ok {
+		panic("plus: Track of unknown entitlement " + string(key))
+	}
+	return func(c fiber.Ctx) error {
+		if err := c.Next(); err != nil {
+			return err
+		}
+		userID, ok := auth.CurrentUserID(c)
+		if !ok || c.Response().StatusCode() >= fiber.StatusBadRequest {
+			return nil
+		}
+		now := clock.FromContext(c, g.clock).Now().In(civildate.Tehran).Truncate(time.Second)
+		if err := g.svc.Count(c, userID, key, now); err != nil {
+			g.svc.logger.WarnContext(c, "plus: usage count failed", "feature", string(key), "error", err.Error())
+		}
+		return nil
+	}
 }
 
 // GateError maps a Service.Consume error to the gating response (other errors pass through unchanged).

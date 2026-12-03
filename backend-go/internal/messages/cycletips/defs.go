@@ -83,6 +83,9 @@ func all(items ...rules.Condition) []rules.Group { return []rules.Group{{Op: "an
 func has(code string) rules.Condition            { return cond(facts.SymptomsToday, "contains", code) }
 func oneOf(codes ...string) rules.Condition      { return cond(facts.SymptomsToday, "in", codes) }
 
+// paid targets a Plus or trial user (the plan fact, goose 00145), never the legacy, user-writable is_premium.
+var paid = cond("plan", "in", []string{"plus", "trial"})
+
 var cycleModes = cond("mode", "in", []string{"cycle", "ttc"})
 
 // phases: the legacy phase item → the engine's main_phase values it covers (the late luteal «period expected» days
@@ -130,9 +133,9 @@ var correlations = []struct {
 		"روزهای پیش از قاعدگی", "Premenstrual days"},
 	{"correlation_cycle", "fertile_window_ttc", []rules.Condition{cond("mode", "eq", "ttc"), cond("is_fertile_window", "eq", true)},
 		[]string{rules.TopicFertileWindow}, "پنجرهٔ باروری", "Fertile window"},
-	{"correlation_cycle", "luteal_energy_drop", []rules.Condition{cond("is_premium", "eq", true),
+	{"correlation_cycle", "luteal_energy_drop", []rules.Condition{paid,
 		cond("main_phase", "eq", "luteal"), has("low_energy")}, nil, "افت انرژی در فاز لوتئال", "Luteal energy dip"},
-	{"correlation_cycle", "hormone_skin", []rules.Condition{cond("is_premium", "eq", true),
+	{"correlation_cycle", "hormone_skin", []rules.Condition{paid,
 		cond("main_phase", "in", []string{"luteal", "menstrual"}), has("acne")}, nil, "پوست و هورمون\u200cها", "Skin and hormones"},
 	{"correlation_common", "dehydration_indicator", []rules.Condition{has("headache"), has("fatigue")}, nil,
 		"شاید کم\u200cآبی", "Possibly dehydration"},

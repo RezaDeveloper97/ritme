@@ -66,12 +66,19 @@ func concrete(path string) string {
 
 func norm(s string) string { return strings.NewReplacer("-", "", "_", "").Replace(strings.ToLower(s)) }
 
+// moduleAliases are first path segments that belong to a module whose key they do not contain: the family v6 API
+// (/api/v1/family/*) is the newer form of the companion feature (BE13-2).
+var moduleAliases = map[string]string{"family": modules.Companion}
+
 // namesModule reports the module a path's own words point at (segment after /api/v1, and after /analysis).
 func namesModule(path string) string {
 	segs := strings.Split(strings.TrimPrefix(path, "/api/v1/"), "/")
 	cands := segs[:1]
 	if segs[0] == "analysis" && len(segs) > 1 {
 		cands = append(cands, segs[1])
+	}
+	if k, ok := moduleAliases[segs[0]]; ok {
+		return k
 	}
 	for _, c := range cands {
 		n := norm(c)

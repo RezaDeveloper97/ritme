@@ -26,6 +26,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 
+	"github.com/ritme/backend-go/internal/cityservices/store"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
@@ -87,24 +88,6 @@ type BookingDir struct {
 	ReviewID        sql.NullInt64
 	ReviewRating    sql.NullInt64
 	ReviewStatus    sql.NullString
-}
-
-const bookingDirColumns = `, b.code, b.service_id, b.slot_id, b.child_id, b.price_toman, b.confirmed_at, b.cancelled_at,
-	b.cancelled_by, b.completed_at, v.name, v.duration_minutes, s.starts_at, s.ends_at, ch.name, ch.birth_date,
-	l.lat, l.lng, l.cancel_free_hours, l.cancel_policy, r.id, r.rating, r.status`
-
-// bookingDirJoins never widens the row count: every join is on a unique key; the child join re-checks the owner.
-const bookingDirJoins = `
-	LEFT JOIN city_service_services v ON v.id = b.service_id
-	LEFT JOIN city_service_slots s ON s.id = b.slot_id
-	LEFT JOIN children ch ON ch.id = b.child_id AND ch.owner_id = b.user_id
-	LEFT JOIN city_service_reviews r ON r.booking_id = b.id`
-
-func (d *BookingDir) targets() []any {
-	return []any{&d.Code, &d.ServiceID, &d.SlotID, &d.ChildID, &d.PriceToman, &d.ConfirmedAt, &d.CancelledAt,
-		&d.CancelledBy, &d.CompletedAt, &d.ServiceName, &d.ServiceDuration, &d.SlotStartsAt, &d.SlotEndsAt, &d.ChildName,
-		&d.ChildBirth, &d.PlaceLat, &d.PlaceLng, &d.CancelFreeHours, &d.CancelPolicy, &d.ReviewID, &d.ReviewRating,
-		&d.ReviewStatus}
 }
 
 // wall reads a DATETIME (Tehran wall clock) as a Tehran instant whatever location the driver scanned it in.
@@ -224,30 +207,31 @@ func AgeFits(v Service, ageMonths int) bool {
 
 // UserBookingsScoped lists the caller's bookings: upcoming soonest first, past latest first, "" = bloom's order.
 func (s *Store) UserBookingsScoped(ctx context.Context, userID uint64, scope string, now time.Time) ([]Booking, error) {
-	const upcoming = ` AND b.status IN ('requested','confirmed') AND (
-		(s.starts_at IS NOT NULL AND s.starts_at >= ?) OR (s.starts_at IS NULL AND b.preferred_date >= ?))`
 	today := civildate.FromTime(now.In(civildate.Tehran))
 	switch scope {
 	case ScopeUpcoming:
-		return s.bookings(ctx, " WHERE b.user_id = ?"+upcoming+
-			" ORDER BY COALESCE(s.starts_at, b.preferred_date), b.id LIMIT ?", userID, now, today, maxBookingsShown)
+		rows, err := s.q.UserBookingsUpcoming(ctx, store.UserBookingsUpcomingParams{UserID: userID, Now: now, Today: today,
+			Limit: maxBookingsShown})
+		if err != nil {
+			return nil, fmt.Errorf("cityservices: bookings: %w", err)
+		}
+		return mapRows(rows, func(r store.UserBookingsUpcomingRow) Booking { return fromBooking(bookingRow(r)) }), nil
 	case ScopePast:
-		return s.bookings(ctx, " WHERE b.user_id = ? AND NOT (b.status IN ('requested','confirmed') AND COALESCE("+
-			"(s.starts_at IS NOT NULL AND s.starts_at >= ?) OR (s.starts_at IS NULL AND b.preferred_date >= ?), 0))"+
-			" ORDER BY COALESCE(s.starts_at, b.preferred_date) DESC, b.id DESC LIMIT ?", userID, now, today, maxBookingsShown)
+		rows, err := s.q.UserBookingsPast(ctx, store.UserBookingsPastParams{UserID: userID, Now: now, Today: today,
+			Limit: maxBookingsShown})
+		if err != nil {
+			return nil, fmt.Errorf("cityservices: bookings: %w", err)
+		}
+		return mapRows(rows, func(r store.UserBookingsPastRow) Booking { return fromBooking(bookingRow(r)) }), nil
 	}
 	return s.UserBookings(ctx, userID)
 }
 
 // BookingCounts counts the caller's upcoming and past bookings («پیش رو · ۲»).
 func (s *Store) BookingCounts(ctx context.Context, userID uint64, now time.Time) (upcoming, past int, err error) {
-	today := civildate.FromTime(now.In(civildate.Tehran))
-	err = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(u), 0), COALESCE(SUM(1 - u), 0) FROM (
-		SELECT (b.status IN ('requested','confirmed') AND COALESCE(
-			(s.starts_at IS NOT NULL AND s.starts_at >= ?) OR (s.starts_at IS NULL AND b.preferred_date >= ?), 0)) AS u
-		FROM city_service_bookings b LEFT JOIN city_service_slots s ON s.id = b.slot_id WHERE b.user_id = ?) x`,
-		now, today, userID).Scan(&upcoming, &past)
-	return upcoming, past, err
+	r, err := s.q.BookingCounts(ctx, store.BookingCountsParams{Now: now, Today: civildate.FromTime(now.In(civildate.Tehran)),
+		UserID: userID})
+	return int(r.Upcoming), int(r.Past), err
 }
 
 // Child is the caller's own child (bloom `children`), first name and birth day only.
@@ -259,48 +243,36 @@ type Child struct {
 
 // UserChild is one child of ownerID (ErrNotFound for anyone else's).
 func (s *Store) UserChild(ctx context.Context, ownerID, id uint64) (Child, error) {
-	var c Child
-	err := s.db.QueryRowContext(ctx, `SELECT id, name, birth_date FROM children WHERE id = ? AND owner_id = ?`, id, ownerID).
-		Scan(&c.ID, &c.Name, &c.Birth)
+	r, err := s.q.UserChild(ctx, store.UserChildParams{ID: id, OwnerID: ownerID})
 	if errors.Is(err, sql.ErrNoRows) {
-		return c, ErrNotFound
+		return Child{}, ErrNotFound
 	}
-	return c, err
+	return Child{ID: r.ID, Name: r.Name, Birth: r.BirthDate}, err
 }
 
 // UserContact is the account's display name and mobile (the default contact of a request).
 func (s *Store) UserContact(ctx context.Context, userID uint64) (name, mobile string, err error) {
-	var n, m sql.NullString
-	err = s.db.QueryRowContext(ctx, `SELECT name, mobile FROM users WHERE id = ?`, userID).Scan(&n, &m)
-	return n.String, m.String, err
+	r, err := s.q.UserContact(ctx, userID)
+	return r.Name.String, r.Mobile.String, err
 }
 
 // ActiveServiceRow is an active service of listingID (ErrNotFound otherwise).
 func (s *Store) ActiveServiceRow(ctx context.Context, listingID, id uint64) (Service, error) {
-	var v Service
-	err := s.db.QueryRowContext(ctx, `SELECT id, kind, name, description, format, duration_minutes, age_min_months,
-		age_max_months, capacity, price_toman, package_sessions, package_validity_days FROM city_service_services
-		WHERE id = ? AND listing_id = ? AND is_active = 1`, id, listingID).
-		Scan(&v.ID, &v.Kind, &v.Name, &v.Description, &v.Format, &v.DurationMinutes, &v.AgeMinMonths,
-			&v.AgeMaxMonths, &v.Capacity, &v.PriceToman, &v.PackageSessions, &v.PackageValidityDays)
+	r, err := s.q.ActiveServiceRow(ctx, store.ActiveServiceRowParams{ID: id, ListingID: listingID})
 	if errors.Is(err, sql.ErrNoRows) {
-		return v, ErrNotFound
+		return Service{}, ErrNotFound
 	}
-	return v, err
+	return fromService(serviceRow(r)), err
 }
 
 // BookableSlot is a future open slot of listingID whose service (if any) is active (ErrSlotUnavailable otherwise).
 // Seats are NOT checked here — the transaction does.
 func (s *Store) BookableSlot(ctx context.Context, listingID, id uint64, now time.Time) (Slot, error) {
-	var v Slot
-	err := s.db.QueryRowContext(ctx, `SELECT s.id, s.service_id, s.starts_at, s.ends_at, s.capacity, s.booked_count
-		FROM city_service_slots s LEFT JOIN city_service_services v ON v.id = s.service_id
-		WHERE s.id = ? AND s.listing_id = ? AND s.status = 'open' AND s.starts_at > ? AND (s.service_id IS NULL OR v.is_active = 1)`,
-		id, listingID, now).Scan(&v.ID, &v.ServiceID, &v.StartsAt, &v.EndsAt, &v.Capacity, &v.BookedCount)
+	r, err := s.q.BookableSlot(ctx, store.BookableSlotParams{ID: id, ListingID: listingID, Now: now})
 	if errors.Is(err, sql.ErrNoRows) {
-		return v, ErrSlotUnavailable
+		return Slot{}, ErrSlotUnavailable
 	}
-	return v, err
+	return fromSlot(slotRow(r)), err
 }
 
 // ---------------------------------------------------------------------------
@@ -337,47 +309,41 @@ func isDuplicate(err error) bool {
 }
 
 // takeSeat locks the slot row and takes one seat; ErrSlotUnavailable / ErrSlotFull when it cannot.
-func takeSeat(ctx context.Context, tx *sql.Tx, listingID, slotID uint64, now time.Time) error {
-	var capacity, booked int
-	var status string
-	var starts time.Time
-	err := tx.QueryRowContext(ctx, `SELECT capacity, booked_count, status, starts_at FROM city_service_slots
-		WHERE id = ? AND listing_id = ? FOR UPDATE`, slotID, listingID).Scan(&capacity, &booked, &status, &starts)
+func takeSeat(ctx context.Context, q *store.Queries, listingID, slotID uint64, now time.Time) error {
+	r, err := q.LockSlot(ctx, store.LockSlotParams{ID: slotID, ListingID: listingID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrSlotUnavailable
 	}
 	if err != nil {
 		return fmt.Errorf("cityservices: lock slot: %w", err)
 	}
-	if status != "open" || !wall(starts).After(now) {
+	if r.Status != "open" || !wall(r.StartsAt).After(now) {
 		return ErrSlotUnavailable
 	}
-	if booked >= capacity {
+	if r.BookedCount >= r.Capacity {
 		return ErrSlotFull
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE city_service_slots SET booked_count = booked_count + 1, updated_at = ? WHERE id = ?`,
-		now, slotID); err != nil {
+	if err := q.TakeSeat(ctx, store.TakeSeatParams{UpdatedAt: at(now), ID: slotID}); err != nil {
 		return fmt.Errorf("cityservices: take seat: %w", err)
 	}
 	return nil
 }
 
 // releaseSeat gives one seat back (never below zero).
-func releaseSeat(ctx context.Context, tx *sql.Tx, slotID sql.NullInt64, now time.Time) error {
+func releaseSeat(ctx context.Context, q *store.Queries, slotID sql.NullInt64, now time.Time) error {
 	if !slotID.Valid {
 		return nil
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE city_service_slots SET booked_count = booked_count - 1, updated_at = ?
-		WHERE id = ? AND booked_count > 0`, now, slotID.Int64)
-	return err
+	return q.ReleaseSeat(ctx, store.ReleaseSeatParams{UpdatedAt: at(now), ID: uint64(slotID.Int64)}) //nolint:gosec // G115: ids are positive
 }
 
-func (s *Store) inTx(ctx context.Context, fn func(tx *sql.Tx) error) error {
+// inTx runs fn in one transaction with the queries bound to it.
+func (s *Store) inTx(ctx context.Context, fn func(tx *sql.Tx, q *store.Queries) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	if err := fn(tx); err != nil {
+	if err := fn(tx, s.q.WithTx(tx)); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
@@ -394,34 +360,30 @@ func (s *Store) inTx(ctx context.Context, fn func(tx *sql.Tx) error) error {
 func (s *Store) CreateDirBooking(ctx context.Context, userID uint64, in NewBooking, d DirBooking, today civildate.Date,
 	now time.Time) (Booking, error) {
 	var id int64
-	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		var locked uint64
-		if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id = ? FOR UPDATE", userID).Scan(&locked); err != nil {
+	err := s.inTx(ctx, func(_ *sql.Tx, q *store.Queries) error {
+		if _, err := q.LockUser(ctx, userID); err != nil {
 			return fmt.Errorf("cityservices: lock user: %w", err)
 		}
 		if d.SlotID.Valid {
-			if err := takeSeat(ctx, tx, in.ListingID, uint64(d.SlotID.Int64), now); err != nil { //nolint:gosec // G115: ids are positive
+			if err := takeSeat(ctx, q, in.ListingID, uint64(d.SlotID.Int64), now); err != nil { //nolint:gosec // G115: ids are positive
 				return err
 			}
-			var n int
-			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM city_service_bookings WHERE user_id = ? AND slot_id = ?
-				AND status IN ('requested','confirmed')`, userID, d.SlotID.Int64).Scan(&n); err != nil {
+			n, err := q.CountOpenOnSlot(ctx, store.CountOpenOnSlotParams{UserID: userID, SlotID: d.SlotID})
+			if err != nil {
 				return fmt.Errorf("cityservices: open on slot: %w", err)
 			}
 			if n > 0 {
 				return ErrSlotTaken
 			}
 		}
-		var total, forListing int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(listing_id = ?), 0) FROM city_service_bookings
-			WHERE user_id = ? AND status IN ('requested','confirmed') AND preferred_date >= ?`, in.ListingID, userID, today).
-			Scan(&total, &forListing); err != nil {
+		open, err := q.OpenBookingCounts(ctx, store.OpenBookingCountsParams{ListingID: in.ListingID, UserID: userID, Today: today})
+		if err != nil {
 			return fmt.Errorf("cityservices: open bookings: %w", err)
 		}
-		if !d.SlotID.Valid && forListing > 0 {
+		if !d.SlotID.Valid && open.ForListing > 0 {
 			return ErrAlreadyOpen
 		}
-		if total >= MaxOpenBookings {
+		if open.Total >= MaxOpenBookings {
 			return ErrTooManyOpen
 		}
 		for range 5 {
@@ -429,20 +391,18 @@ func (s *Store) CreateDirBooking(ctx context.Context, userID uint64, in NewBooki
 			if err != nil {
 				return err
 			}
-			res, err := tx.ExecContext(ctx, `INSERT INTO city_service_bookings
-				(user_id, listing_id, contact_name, contact_phone, preferred_date, child_age_range, note, status, code,
-				 service_id, slot_id, child_id, price_toman, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, 'requested', ?, ?, ?, ?, ?, ?, ?)`,
-				userID, in.ListingID, in.ContactName, in.ContactPhone, in.PreferredDate, in.ChildAgeRange, in.Note, code,
-				d.ServiceID, d.SlotID, d.ChildID, d.PriceToman, now, now)
+			id, err = q.InsertBooking(ctx, store.InsertBookingParams{UserID: userID, ListingID: in.ListingID,
+				ContactName: in.ContactName, ContactPhone: in.ContactPhone, PreferredDate: in.PreferredDate,
+				ChildAgeRange: in.ChildAgeRange, Note: in.Note, Code: sql.NullString{String: code, Valid: true},
+				ServiceID: d.ServiceID, SlotID: d.SlotID, ChildID: d.ChildID, PriceToman: to32(d.PriceToman),
+				CreatedAt: at(now), UpdatedAt: at(now)})
 			if isDuplicate(err) {
 				continue // a code clash (40 random bits): draw again
 			}
 			if err != nil {
 				return fmt.Errorf("cityservices: create booking: %w", err)
 			}
-			id, err = res.LastInsertId()
-			return err
+			return nil
 		}
 		return errors.New("cityservices: no free booking code")
 	})
@@ -456,18 +416,17 @@ func (s *Store) CreateDirBooking(ctx context.Context, userID uint64, in NewBooki
 // row moved meanwhile.
 func (s *Store) CancelOwnBooking(ctx context.Context, userID uint64, b Booking, now time.Time) (bool, error) {
 	done := false
-	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `UPDATE city_service_bookings SET status = 'cancelled', cancelled_at = ?,
-			cancelled_by = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status = ?`, now, CancelledByUser, now, b.ID,
-			userID, b.Status)
+	err := s.inTx(ctx, func(_ *sql.Tx, q *store.Queries) error {
+		n, err := q.CancelOwnBooking(ctx, store.CancelOwnBookingParams{Now: at(now),
+			CancelledBy: sql.NullString{String: CancelledByUser, Valid: true}, ID: b.ID, UserID: userID, Status: b.Status})
 		if err != nil {
 			return fmt.Errorf("cityservices: cancel: %w", err)
 		}
-		if n, _ := res.RowsAffected(); n == 0 {
+		if n == 0 {
 			return nil
 		}
 		done = true
-		return releaseSeat(ctx, tx, b.SlotID, now)
+		return releaseSeat(ctx, q, b.SlotID, now)
 	})
 	return done, err
 }
@@ -477,32 +436,30 @@ func (s *Store) CancelOwnBooking(ctx context.Context, userID uint64, b Booking, 
 // ErrSlotTaken when she already holds the new slot with another open booking (the create rule: one seat per mother and
 // slot); the user row is locked first, as in CreateDirBooking, so the check cannot race a parallel create.
 func (s *Store) Reschedule(ctx context.Context, userID uint64, b Booking, slot Slot, now time.Time) error {
-	return s.inTx(ctx, func(tx *sql.Tx) error {
-		var locked uint64
-		if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id = ? FOR UPDATE", userID).Scan(&locked); err != nil {
+	return s.inTx(ctx, func(_ *sql.Tx, q *store.Queries) error {
+		if _, err := q.LockUser(ctx, userID); err != nil {
 			return fmt.Errorf("cityservices: lock user: %w", err)
 		}
-		if err := takeSeat(ctx, tx, b.ListingID, slot.ID, now); err != nil {
+		if err := takeSeat(ctx, q, b.ListingID, slot.ID, now); err != nil {
 			return err
 		}
-		var n int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM city_service_bookings WHERE user_id = ? AND slot_id = ?
-			AND status IN ('requested','confirmed') AND id <> ?`, userID, slot.ID, b.ID).Scan(&n); err != nil {
+		n, err := q.CountOpenOnSlot(ctx, store.CountOpenOnSlotParams{UserID: userID, SlotID: validID(slot.ID), ExceptID: b.ID})
+		if err != nil {
 			return fmt.Errorf("cityservices: open on slot: %w", err)
 		}
 		if n > 0 {
 			return ErrSlotTaken
 		}
-		res, err := tx.ExecContext(ctx, `UPDATE city_service_bookings SET slot_id = ?, preferred_date = ?, status = 'requested',
-			confirmed_at = NULL, updated_at = ? WHERE id = ? AND user_id = ? AND status = ? AND slot_id = ?`,
-			slot.ID, civildate.FromTime(wall(slot.StartsAt)), now, b.ID, userID, b.Status, b.SlotID)
+		n, err = q.RescheduleBooking(ctx, store.RescheduleBookingParams{NewSlotID: validID(slot.ID),
+			PreferredDate: civildate.FromTime(wall(slot.StartsAt)), UpdatedAt: at(now), ID: b.ID, UserID: userID,
+			Status: b.Status, OldSlotID: b.SlotID})
 		if err != nil {
 			return fmt.Errorf("cityservices: reschedule: %w", err)
 		}
-		if n, _ := res.RowsAffected(); n == 0 {
+		if n == 0 {
 			return ErrNotOpen
 		}
-		return releaseSeat(ctx, tx, b.SlotID, now)
+		return releaseSeat(ctx, q, b.SlotID, now)
 	})
 }
 
@@ -516,11 +473,9 @@ type NewReview struct {
 // CreateReview stores the review of a completed booking in status pending (moderated before it is public).
 // ErrAlreadyReviewed when the booking has one (booking_id is unique).
 func (s *Store) CreateReview(ctx context.Context, userID uint64, b Booking, in NewReview, now time.Time) (uint64, error) {
-	res, err := s.db.ExecContext(ctx, `INSERT INTO city_service_reviews (listing_id, booking_id, user_id, rating,
-		score_cleanliness, score_instructor, score_amenities, body, status, created_at, updated_at)
-		SELECT b.listing_id, b.id, b.user_id, ?, ?, ?, ?, ?, ?, ?, ? FROM city_service_bookings b
-		WHERE b.id = ? AND b.user_id = ? AND b.status = 'completed'`,
-		in.Rating, in.Cleanliness, in.Instructor, in.Amenities, in.Body, ReviewPending, now, now, b.ID, userID)
+	res, err := s.q.InsertReview(ctx, store.InsertReviewParams{Rating: uint8(in.Rating), //nolint:gosec // G115: validated 1..5
+		ScoreCleanliness: to16(in.Cleanliness), ScoreInstructor: to16(in.Instructor), ScoreAmenities: to16(in.Amenities),
+		Body: in.Body, Status: ReviewPending, CreatedAt: at(now), UpdatedAt: at(now), BookingID: b.ID, UserID: userID})
 	if isDuplicate(err) {
 		return 0, ErrAlreadyReviewed
 	}
@@ -536,19 +491,16 @@ func (s *Store) CreateReview(ctx context.Context, userID uint64, b Booking, in N
 
 // OpenReport reports whether the caller already has an open report about the place.
 func (s *Store) OpenReport(ctx context.Context, userID, listingID uint64) (bool, error) {
-	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM city_service_reports WHERE user_id = ? AND listing_id = ?
-		AND status = 'open'`, userID, listingID).Scan(&n)
+	n, err := s.q.CountOpenReports(ctx, store.CountOpenReportsParams{UserID: validID(userID), ListingID: listingID})
 	return n > 0, err
 }
 
 // CreateReport stores a wrong-information report (worked in admin).
 func (s *Store) CreateReport(ctx context.Context, userID, listingID uint64, reason string, note sql.NullString, now time.Time) (uint64, error) {
-	res, err := s.db.ExecContext(ctx, `INSERT INTO city_service_reports (listing_id, user_id, reason, note, status, created_at, updated_at)
-		VALUES (?, ?, ?, ?, 'open', ?, ?)`, listingID, userID, reason, note, now, now)
+	id, err := s.q.InsertReport(ctx, store.InsertReportParams{ListingID: listingID, UserID: validID(userID), Reason: reason,
+		Note: note, CreatedAt: at(now), UpdatedAt: at(now)})
 	if err != nil {
 		return 0, fmt.Errorf("cityservices: report: %w", err)
 	}
-	id, err := res.LastInsertId()
-	return uint64(id), err //nolint:gosec // G115: auto-increment ids are positive
+	return uint64(id), nil //nolint:gosec // G115: auto-increment ids are positive
 }
