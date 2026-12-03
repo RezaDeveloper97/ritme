@@ -9,7 +9,13 @@ export {
   type DeviceNotificationState,
   type NotificationChannel,
 } from './channel';
-export { captureNativeDevice, nativeDeviceToken } from './device';
+export {
+  captureNativeDevice,
+  nativeChannelVersion,
+  nativeDeviceInitScript,
+  nativeDeviceToken,
+  pokeNativeChannel,
+} from './device';
 export {
   hasNativeBridge,
   NATIVE_NOTIFICATIONS_EVENT,

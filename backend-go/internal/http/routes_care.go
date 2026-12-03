@@ -37,6 +37,7 @@ func init() {
 
 		prefs := profilestore.New(d.DB)
 		h.SetPush(d.Config.Push, prefs)
+		h.SetLogger(d.Logger)
 		// Web Push sender for due doses (VAPID_* set; API_RUN_WORKERS / the worker role decide who runs it).
 		if d.DB != nil && d.Config.Push.Enabled() {
 			pusher := care.NewPusher(d.DB, prefs, d.Config.Push, d.Logger)

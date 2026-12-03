@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"time"
 
@@ -37,6 +38,7 @@ type Handlers struct {
 	push       config.Push   // VAPID settings (SetPush); zero = web push off
 	prefs      PrefsGetter   // notification settings reader (SetPush); nil = /care/upcoming is empty
 	zones      *usertz.Zones // each user's stored zone (SetPush): the native poll has no request zone
+	logger     *slog.Logger  // the native poll's log line (SetLogger); nil = slog.Default
 }
 
 // NewHandlers wires the handlers; base is the fallback clock (tests pin it per request).

@@ -68,6 +68,7 @@ function useApplyToday() {
 export function useLogIvfDose() {
   const apply = useApplyToday();
   return useMutation<IvfDoseDay, unknown, IvfDoseInput>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async ({ medId, date, slot, site }) => {
       const { data } = await apiClient.post<ApiEnvelope<unknown>>(`/ivf/meds/${medId}/doses`, {
         date,
@@ -84,6 +85,7 @@ export function useLogIvfDose() {
 export function useUnlogIvfDose() {
   const apply = useApplyToday();
   return useMutation<IvfDoseDay, unknown, IvfDoseInput>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async ({ medId, date, slot }) => {
       // The shared client sends no DELETE body; the API reads the same keys from the query (Laravel input()).
       const { data } = await apiClient.delete<ApiEnvelope<unknown>>(`/ivf/meds/${medId}/doses`, {
@@ -133,6 +135,7 @@ export function useSetIvfCompanionNotify() {
 export function useStartIvfCycle() {
   const queryClient = useQueryClient();
   return useMutation<IvfHome, unknown, IvfCycleStartInput | void>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async (input) => {
       const body = input ? toIvfCycleStartBody(input) : {};
       const { data } = await apiClient.post<ApiEnvelope<unknown>>('/ivf/cycles', body);
@@ -153,6 +156,7 @@ export function useStartIvfCycle() {
 export function useUpdateIvfCycle() {
   const queryClient = useQueryClient();
   return useMutation<IvfHome, unknown, IvfCyclePatch>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async (patch) => {
       const { data } = await apiClient.put<ApiEnvelope<unknown>>('/ivf/cycles/current', toIvfCyclePatchBody(patch));
       return ivfHomeSchema.parse(data.data);

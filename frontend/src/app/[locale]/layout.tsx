@@ -16,7 +16,7 @@ import {
   pickNamespaces,
 } from '@/shared/i18n';
 import { NoZoom, ViewportHeight } from '@/shared/lib/viewport';
-import { UpdateGate } from '@/shared/pwa';
+import { nativeDeviceInitScript, UpdateGate } from '@/shared/pwa';
 import { SessionGuard } from '@/shared/session';
 import { ThemeApplier, themeInitScript } from '@/shared/theme';
 
@@ -162,6 +162,8 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
     <html lang={locale} dir={direction} suppressHydrationWarning>
       <body className={vazirmatn.className}>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* The Android app's launch hash (#nd=…&nv=…): kept for the tab before the splash navigates it away. */}
+        <script dangerouslySetInnerHTML={{ __html: nativeDeviceInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: chromeInitScript }} />
         {/* B-N1-12: hides the shell before first paint while an app lock is set. */}
         <script dangerouslySetInnerHTML={{ __html: appLockInitScript }} />

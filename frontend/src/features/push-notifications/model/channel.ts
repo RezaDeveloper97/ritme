@@ -29,7 +29,8 @@ import {
   unbindNativeDevice,
 } from '../api/requests';
 
-// The Android app passes its secret in the launch URL's hash; take it before any navigation drops the hash.
+// The Android app passes its secret in the launch URL's hash. The `[locale]` layout's inline script has normally
+// taken it already (this chunk loads late); this covers a page that reached here without it.
 captureNativeDevice();
 
 /**
@@ -81,6 +82,8 @@ async function syncWebPush(): Promise<void> {
   const device = nativeDeviceToken();
   if (device !== null) {
     await bindNativeDevice(device);
+    // No poke here: nothing was tapped, so Chrome would refuse it. The app's own burst of polls after a launch
+    // (NativeChannel) is what picks up a fresh sign-in.
     await dropWebPush(true); // the app delivers from now on; a push subscription would announce everything twice
     return;
   }

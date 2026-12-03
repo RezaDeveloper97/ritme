@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -40,6 +41,14 @@ const (
 	// NativeUpcomingHours is how far ahead a poll lists reminders: the app re-arms its alarms on every poll, so two
 	// days outlast a long stretch without one (battery saver, no network).
 	NativeUpcomingHours = 48
+	// NativeNoticeLookback is how old an inbox row may be and still be handed to a poll. Longer than the Web Push
+	// sender's NoticeLookback on purpose: the server cannot reach the app, the app asks only when the phone lets it
+	// run (some makers stop background work for as long as the app stays closed), so a row must survive until the
+	// next time the app is opened.
+	NativeNoticeLookback = 72 * time.Hour
+	// The outcomes of a poll in the log line (logNativePoll).
+	nativePollBound   = "bound"
+	nativePollUnknown = "unknown_device"
 	// ErrorCodeUnknownDevice is the 404 of a poll whose secret is bound to no account (never bound, or signed out).
 	ErrorCodeUnknownDevice = "unknown_device"
 )
@@ -131,15 +140,18 @@ func (h *Handlers) UnbindDevice(c fiber.Ctx) error {
 func (h *Handlers) NativePoll(c fiber.Ctx) error {
 	token := c.Get(NativeTokenHeader)
 	if !ValidDeviceToken(token) {
+		h.logNativePoll(c, nativePollUnknown, 0)
 		return unknownDevice()
 	}
 	dev, err := h.q.GetNativeDeviceByToken(c, endpointHash(token))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
+			h.logNativePoll(c, nativePollUnknown, 0)
 			return unknownDevice()
 		}
 		return fmt.Errorf("care: native device: %w", err)
 	}
+	h.logNativePoll(c, nativePollBound, dev.ID)
 	now := h.now(c)
 	newest, err := h.q.NewestNotificationID(c, dev.UserID)
 	if err != nil {
@@ -167,7 +179,7 @@ func (h *Handlers) NativePoll(c fiber.Ctx) error {
 		prefs = prefs.InZone(loc)
 		rows, err := h.q.ListNativeNotices(c, store.ListNativeNoticesParams{
 			UserID: dev.UserID, AfterID: cursor, Limit: nativeNoticeBatch,
-			CreatedAfter: sql.NullTime{Time: now.Add(-NoticeLookback), Valid: true},
+			CreatedAfter: sql.NullTime{Time: now.Add(-NativeNoticeLookback), Valid: true},
 		})
 		if err != nil {
 			return fmt.Errorf("care: native notices: %w", err)
@@ -204,6 +216,23 @@ func (h *Handlers) nativePollSeconds() int {
 		return s
 	}
 	return int((30 * time.Minute).Seconds())
+}
+
+// SetLogger gives the handlers a logger (slog.Default when unset).
+func (h *Handlers) SetLogger(logger *slog.Logger) { h.logger = logger }
+
+// logNativePoll writes the one line that shows a phone is still asking: the outcome and, when the secret is bound,
+// the device row's id. Nothing else — never the secret, the account or what the answer carries.
+func (h *Handlers) logNativePoll(c fiber.Ctx, outcome string, deviceID uint64) {
+	logger := h.logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	attrs := []slog.Attr{slog.String("outcome", outcome)}
+	if outcome == nativePollBound {
+		attrs = append(attrs, slog.Uint64("device", deviceID))
+	}
+	logger.LogAttrs(c, slog.LevelInfo, "care: native poll", attrs...)
 }
 
 func unknownDevice() error {

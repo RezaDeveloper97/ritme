@@ -86,6 +86,7 @@ function parseView(data: ApiEnvelope<unknown>): IvfMedsView {
 export function useAddIvfMed() {
   const apply = useApplyMeds();
   return useMutation<IvfMedsView, unknown, IvfMedInput>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async (input) =>
       parseView((await apiClient.post<ApiEnvelope<unknown>>('/ivf/meds', toIvfMedBody(input))).data),
     onSuccess: apply,
@@ -96,6 +97,7 @@ export function useAddIvfMed() {
 export function useUpdateIvfMed() {
   const apply = useApplyMeds();
   return useMutation<IvfMedsView, unknown, { id: number; input: IvfMedInput }>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async ({ id, input }) =>
       parseView((await apiClient.put<ApiEnvelope<unknown>>(`/ivf/meds/${id}`, toIvfMedBody(input))).data),
     onSuccess: apply,
@@ -106,6 +108,7 @@ export function useUpdateIvfMed() {
 export function useDeleteIvfMed() {
   const apply = useApplyMeds();
   return useMutation<IvfMedsView, unknown, number>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async (id) => parseView((await apiClient.delete<ApiEnvelope<unknown>>(`/ivf/meds/${id}`)).data),
     onSuccess: apply,
   });
@@ -115,6 +118,7 @@ export function useDeleteIvfMed() {
 export function useLogIvfScheduleDose() {
   const apply = useApplyMeds();
   return useMutation<IvfMedsView, unknown, IvfDoseInput>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async ({ medId, date, slot, site }) =>
       parseView(
         (
@@ -133,6 +137,7 @@ export function useLogIvfScheduleDose() {
 export function useUnlogIvfScheduleDose() {
   const apply = useApplyMeds();
   return useMutation<IvfMedsView, unknown, IvfDoseInput>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async ({ medId, date, slot }) =>
       parseView(
         (await apiClient.delete<ApiEnvelope<unknown>>(`/ivf/meds/${medId}/doses`, { params: { date, slot } })).data,
@@ -150,6 +155,7 @@ export function useUnlogIvfScheduleDose() {
 export function useSetIvfMedActive() {
   const queryClient = useQueryClient();
   return useMutation<void, unknown, { reminderId: number; active: boolean }>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async ({ reminderId, active }) => {
       await apiClient.put<ApiEnvelope<unknown>>(`/care/medications/${reminderId}`, { is_active: active });
     },

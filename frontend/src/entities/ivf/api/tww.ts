@@ -86,6 +86,7 @@ export function useSetIvfTwwMood() {
 export function useRecordIvfOutcome() {
   const queryClient = useQueryClient();
   return useMutation<IvfOutcome, unknown, IvfOutcomeResult>({
+    mutationKey: ivfKeys.reminderWrite(),
     mutationFn: async (result) => {
       const { data } = await apiClient.post<ApiEnvelope<unknown>>('/ivf/cycles/current/outcome', { result });
       return ivfOutcomeSchema.parse(data.data);
