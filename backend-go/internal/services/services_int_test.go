@@ -137,7 +137,8 @@ func TestHub_SeededCatalog(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, raw)
 	assert.Equal(t, services.SectionCodes, codes(d["sections"]))
 	assert.Nil(t, d["upcoming_booking"])
-	assert.Equal(t, []string{"assistant", "doctors", "record", "labs", "vitals", "insurance"}, codes(d["care"]))
+	// goose 00151: «پزشک و ماما» is hidden until telemedicine opens.
+	assert.Equal(t, []string{"assistant", "record", "labs", "vitals", "insurance"}, codes(d["care"]))
 	// no profile → cycle mode: every program incl. contraception
 	assert.Equal(t, []string{"pain_endometriosis", "pmdd", "heavy_bleeding", "pelvic_floor", "contraception"}, codes(d["programs"]))
 
@@ -146,9 +147,12 @@ func TestHub_SeededCatalog(t *testing.T) {
 	assert.Equal(t, "/record", care["href"])
 	assert.Equal(t, "live", care["status"])
 	assert.Equal(t, float64(0), care["count"])
-	for _, c := range []string{"assistant", "doctors", "insurance"} {
-		assert.Equal(t, "soon", byCode(d["care"], c)["status"], c)
-	}
+	assert.Equal(t, "soon", byCode(d["care"], "insurance")["status"])
+	// goose 00151: the health assistant is live with the «آزمایشی» badge.
+	ast := byCode(d["care"], "assistant")
+	assert.Equal(t, "/assistant", ast["href"])
+	assert.Equal(t, "live", ast["status"])
+	assert.Equal(t, "beta", ast["badge"])
 	sos := byCode(d["sections"], "emergency")
 	assert.Equal(t, "115", sos["phone"])
 

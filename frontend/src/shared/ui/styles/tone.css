@@ -8,10 +8,6 @@
 
 .me-mode-pill.tone-data { --tone: var(--data); }
 
-.sup-tile-disc.tone-data { background: var(--data-soft); color: var(--data-deep); }
-
-.sup-tile-disc.tone-warm { background: var(--warm-soft); color: var(--warm-deep); }
-
 .mchip.tone-period { --tone: var(--period); }
 
 .mchip.tone-warm { --tone: var(--warm); }

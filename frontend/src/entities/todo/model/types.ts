@@ -24,6 +24,8 @@ export interface TodoTask {
   dueDate: string | null;
   dueTime: string | null;
   remind: boolean;
+  /** «یادآور پیامکی» (Ritme Plus): the reminder is also texted; always false without `remind`. */
+  sms: boolean;
   done: boolean;
   doneAt: string | null;
   overdue: boolean;
@@ -77,4 +79,6 @@ export interface TodoTaskInput {
   dueDate: string | null;
   dueTime: string | null;
   remind: boolean;
+  /** «یادآور پیامکی» — only offered to a Plus subscriber (features/sms-reminder); dropped with the reminder. */
+  sms: boolean;
 }

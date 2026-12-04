@@ -19,5 +19,24 @@
     "alerts": "Health alerts",
     "notifications": "Notifications",
     "history": "Past alerts"
+  },
+  "filter": {
+    "label": "Show notifications",
+    "all": "All",
+    "unread": "Unread",
+    "unreadCount": "Unread ({count, number})"
+  },
+  "summary": "{count, plural, one {# unread} other {# unread}}",
+  "groups": {
+    "new": "New",
+    "earlier": "Earlier"
+  },
+  "row": {
+    "read": "Read",
+    "markRead": "{title} — mark as read"
+  },
+  "caughtUp": {
+    "title": "You're all caught up",
+    "body": "Nothing unread left."
   }
 }

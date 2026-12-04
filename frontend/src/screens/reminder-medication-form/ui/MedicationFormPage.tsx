@@ -563,7 +563,15 @@ function MedicationForm({
           <Switch on={state.notify} label={tf('notify')} onClick={() => set('notify', !state.notify)} pilotId="med.notify" />
         </div>
 
-        {!forOwner && <SmsReminderRow checked={state.sms} onCheckedChange={(next) => set('sms', next)} pilotId="med.sms" />}
+        {!forOwner && (
+          <SmsReminderRow
+            kind="medications"
+            checked={state.sms}
+            onCheckedChange={(next) => set('sms', next)}
+            pilotId="med.sms"
+            pilotSettingsId="med.sms-settings"
+          />
+        )}
 
         <label className="cfm-group">
           <span className="cfm-label">{tf('notes')}</span>

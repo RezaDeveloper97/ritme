@@ -24,6 +24,7 @@ type Querier interface {
 	// phase_contents (App\Models\PhaseContent).
 	// PhaseContent::getByPhase($phase): where('phase', $phase)->first().
 	GetPhaseContent(ctx context.Context, phase string) (GetPhaseContentRow, error)
+	// Any audience: the companion reads his blog's articles through this route too.
 	GetPublishedArticleBySlug(ctx context.Context, slug string) (GetPublishedArticleBySlugRow, error)
 	// Sponsored slots (kind = 'ad', B-N10-02): the same active window / ordering as ListActiveBanners. The advertiser
 	// label is deliberately not selected (admin-only). Mode targeting is applied by the caller.
@@ -40,11 +41,13 @@ type Querier interface {
 	ListActiveInfoSections(ctx context.Context, group string) ([]ListActiveInfoSectionsRow, error)
 	// ArticleController::categories(): distinct non-empty categories of published articles.
 	ListPublishedArticleCategories(ctx context.Context) ([]sql.NullString, error)
-	// listQuery()->paginate(): sort_order, published_at DESC, id DESC.
+	// listQuery()->paginate(): sort_order, published_at DESC, id DESC. Companion articles (audience = companion, goose
+	// 00148) are the companion's blog (GET /companion/articles) and never list here.
 	ListPublishedArticles(ctx context.Context, arg ListPublishedArticlesParams) ([]ListPublishedArticlesRow, error)
 	// ArticleController::related(): published, not the article itself, and (same category
 	// OR tagged with any of its phases — json_contains per phase, i.e. JSON_OVERLAPS with the
-	// phase list); with neither to match on, any article. Newest first, at most 4.
+	// phase list); with neither to match on, any article. Newest first, at most 4. Always within the article's own
+	// audience (goose 00148): a woman's article never relates a companion one, and the other way round.
 	ListRelatedArticles(ctx context.Context, arg ListRelatedArticlesParams) ([]ListRelatedArticlesRow, error)
 }
 

@@ -3,8 +3,6 @@ package skips
 import (
 	"embed"
 	"errors"
-	"io/fs"
-	"sync"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -90,16 +88,6 @@ func (h *Handlers) Destroy(c fiber.Ctx) error {
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	tr, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err) // embedded files are checked by the package tests
-	}
-	return tr
-})
+var translator = lang.Package(langFS, "lang")
 
 func t(key, locale string) string { return translator().Trans("skips."+key, nil, locale) }

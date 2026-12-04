@@ -7,6 +7,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
+
+	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
 const acctExportTodoItems = `-- name: AcctExportTodoItems :many
@@ -91,24 +94,44 @@ func (q *Queries) AcctExportTodoSuggestionEvents(ctx context.Context, uid int64)
 
 const acctExportTodoTasks = `-- name: AcctExportTodoTasks :many
 
-SELECT ` + "`" + `id` + "`" + `, ` + "`" + `user_id` + "`" + `, ` + "`" + `title` + "`" + `, ` + "`" + `note` + "`" + `, ` + "`" + `category` + "`" + `, ` + "`" + `due_date` + "`" + `, ` + "`" + `due_time` + "`" + `, ` + "`" + `remind` + "`" + `, ` + "`" + `done_at` + "`" + `, ` + "`" + `suggestion_key` + "`" + `, ` + "`" + `created_at` + "`" + `, ` + "`" + `updated_at` + "`" + `, ` + "`" + `created_by` + "`" + `, ` + "`" + `updated_by` + "`" + `, ` + "`" + `scope` + "`" + `, ` + "`" + `assigned_to` + "`" + `
+SELECT ` + "`" + `id` + "`" + `, ` + "`" + `user_id` + "`" + `, ` + "`" + `title` + "`" + `, ` + "`" + `note` + "`" + `, ` + "`" + `category` + "`" + `, ` + "`" + `due_date` + "`" + `, ` + "`" + `due_time` + "`" + `, ` + "`" + `remind` + "`" + `, ` + "`" + `sms` + "`" + `, ` + "`" + `done_at` + "`" + `, ` + "`" + `suggestion_key` + "`" + `, ` + "`" + `created_at` + "`" + `, ` + "`" + `updated_at` + "`" + `, ` + "`" + `created_by` + "`" + `, ` + "`" + `updated_by` + "`" + `, ` + "`" + `scope` + "`" + `, ` + "`" + `assigned_to` + "`" + `
 FROM ` + "`" + `todo_tasks` + "`" + `
 WHERE user_id = CAST(? AS UNSIGNED)
 ORDER BY id
 `
 
+type AcctExportTodoTasksRow struct {
+	ID            uint64
+	UserID        uint64
+	Title         string
+	Note          sql.NullString
+	Category      string
+	DueDate       civildate.NullDate
+	DueTime       sql.NullString
+	Remind        bool
+	Sms           bool
+	DoneAt        sql.NullTime
+	SuggestionKey sql.NullString
+	CreatedAt     sql.NullTime
+	UpdatedAt     sql.NullTime
+	CreatedBy     sql.NullInt64
+	UpdatedBy     sql.NullInt64
+	Scope         string
+	AssignedTo    sql.NullInt64
+}
+
 // T-M12-14b: the account export reads each table with an explicit column list (an allow-list):
 // a column the export must not carry (hash, token, path, sealed blob) is simply not selected here.
 // Generated once from the schema, kept by hand; TestAccountExport_ColumnGuard fails when a table gains a column.
-func (q *Queries) AcctExportTodoTasks(ctx context.Context, uid int64) ([]TodoTask, error) {
+func (q *Queries) AcctExportTodoTasks(ctx context.Context, uid int64) ([]AcctExportTodoTasksRow, error) {
 	rows, err := q.db.QueryContext(ctx, acctExportTodoTasks, uid)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []TodoTask{}
+	items := []AcctExportTodoTasksRow{}
 	for rows.Next() {
-		var i TodoTask
+		var i AcctExportTodoTasksRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
@@ -118,6 +141,7 @@ func (q *Queries) AcctExportTodoTasks(ctx context.Context, uid int64) ([]TodoTas
 			&i.DueDate,
 			&i.DueTime,
 			&i.Remind,
+			&i.Sms,
 			&i.DoneAt,
 			&i.SuggestionKey,
 			&i.CreatedAt,

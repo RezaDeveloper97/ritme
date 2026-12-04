@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { boxesSchema, contactOf, filterFaq, isReportValid } from './support';
+import { boxesSchema, contactOf, isReportValid, sniffImage } from './support';
 
 const boxes = boxesSchema.parse({
   sections: [
@@ -19,10 +19,15 @@ describe('support model', () => {
     expect(boxes[3]?.linkUrl).toBeNull();
   });
 
-  it('filters the FAQ ignoring ZWNJ and Arabic letter variants', () => {
-    expect(filterFaq(boxes, 'پیشبینی').map((b) => b.id)).toEqual([1]);
-    expect(filterFaq(boxes, 'ثبت كن').map((b) => b.id)).toEqual([1]);
-    expect(filterFaq(boxes, '  ')).toHaveLength(4);
+  it('accepts only JPEG, PNG and WebP judged by their bytes', () => {
+    const bytes = (...b: number[]) => new Uint8Array(b);
+    expect(sniffImage(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe('jpeg');
+    expect(sniffImage(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))).toBe('png');
+    expect(sniffImage(new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 '))).toBe('webp');
+    expect(sniffImage(new TextEncoder().encode('<svg onload="alert(1)">'))).toBeNull();
+    expect(sniffImage(new TextEncoder().encode('<html><script>'))).toBeNull();
+    expect(sniffImage(new TextEncoder().encode('GIF89a'))).toBeNull();
+    expect(sniffImage(bytes())).toBeNull();
   });
 
   it('validates the report length', () => {

@@ -16,7 +16,8 @@ const localizeNum = (n: number, loc: Locale) => (loc === 'fa' ? String(n).replac
 
 /**
  * The one header bell (home, services, postpartum…). It always opens the same notifications sheet, which lists
- * open health alerts first and then in-app notifications. The badge counts both; an urgent alert tints it red.
+ * open health alerts first and then in-app notifications. The badge counts the unread of both (alerts not acknowledged
+ * yet, notifications not read); an unread urgent alert tints it red.
  * `className` is the host header's button style (`home-hdr-btn` or `nb-hbtn is-soft`).
  */
 export function NotificationBell({ className }: { className: string }) {
@@ -26,8 +27,9 @@ export function NotificationBell({ className }: { className: string }) {
   const alerts = useMessageFeed().data?.alerts;
   const unread = useNotifications().data?.unreadCount ?? 0;
 
-  const openAlerts = alerts?.open ?? 0;
-  const urgent = alerts?.urgent ?? 0;
+  // Only alerts not acknowledged yet: an alert she has read stays open (until it resolves) but leaves the badge.
+  const openAlerts = alerts?.unread ?? 0;
+  const urgent = alerts?.unreadUrgent ?? 0;
   const count = mounted ? openAlerts + unread : 0;
   const isUrgent = mounted && urgent > 0;
 

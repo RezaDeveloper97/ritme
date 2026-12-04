@@ -180,6 +180,19 @@ func TestValidateTask(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, TaskInput{Title: "Buy pads", Category: "shopping", DueDate: today.AddDays(1), DueTime: "18:00", Remind: true}, in)
 
+	// «یادآور پیامکی» is kept with the reminder and dropped without it.
+	in, err = ValidateTask(body("title", "x", "category", "work", "due_date", "2026-10-07", "due_time", "18:00",
+		"remind", true, "sms", true), nil, "en", now)
+	require.NoError(t, err)
+	assert.True(t, in.SMS)
+	in, err = ValidateTask(body("title", "x", "category", "work", "sms", true), nil, "en", now)
+	require.NoError(t, err)
+	assert.False(t, in.SMS)
+	in, err = ValidateTask(body("remind", false), &Task{ID: 1, Title: "Old", Category: "work", DueDate: today,
+		DueTime: "10:00", Remind: true, SMS: true}, "en", now)
+	require.NoError(t, err)
+	assert.False(t, in.SMS)
+
 	_, err = ValidateTask(body("category", "food"), nil, "en", now)
 	assert.ElementsMatch(t, []string{"title", "category"}, errorKeys(t, err))
 

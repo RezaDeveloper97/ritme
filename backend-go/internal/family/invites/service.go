@@ -396,6 +396,55 @@ func teenRule(ctx context.Context, q *store.Queries, ownerID uint64, linkType st
 	return nil
 }
 
+// isMale reports whether userID is a male (companion) account (user_life_profiles.gender; no row = a woman's account).
+func isMale(ctx context.Context, q *store.Queries, userID uint64) (bool, error) {
+	g, err := q.GetUserGender(ctx, userID)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return false, nil
+	case err != nil:
+		return false, fmt.Errorf("family invites: gender: %w", err)
+	}
+	return g.Valid && g.String == string(enums.GenderMale), nil
+}
+
+// MemberRule: a male account is the companion of one partner only. Joining a partner link (legacy type partner /
+// spouse, v6 role partner) is refused with ErrMemberTaken while he holds another live one; a teen's parent link, a
+// carer or a friend link is not a partner link and is never refused here. A woman's account is not limited.
+func MemberRule(ctx context.Context, q *store.Queries, memberID uint64, linkType, role string) error {
+	if family.ParseRole(role, linkType) != family.RolePartner {
+		return nil
+	}
+	male, err := isMale(ctx, q, memberID)
+	if err != nil || !male {
+		return err
+	}
+	n, err := q.CountMemberPartnerLinks(ctx, nid(memberID))
+	if err != nil {
+		return fmt.Errorf("family invites: member links: %w", err)
+	}
+	if n > 0 {
+		return ErrMemberTaken
+	}
+	return nil
+}
+
+// OwnerRule: a male (companion) account never hands out a partner code — he joins his partner's code instead
+// (ErrMaleOwner). Other roles are not concerned.
+func OwnerRule(ctx context.Context, q *store.Queries, ownerID uint64, linkType, role string) error {
+	if family.ParseRole(role, linkType) != family.RolePartner {
+		return nil
+	}
+	male, err := isMale(ctx, q, ownerID)
+	if err != nil {
+		return err
+	}
+	if male {
+		return ErrMaleOwner
+	}
+	return nil
+}
+
 // intent is what an invite asked for beyond its grants, kept on its `invited` activity row (diff_json, levels only).
 type intent struct {
 	Mutual         []string `json:"mutual_request,omitempty"`

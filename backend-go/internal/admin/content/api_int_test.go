@@ -169,9 +169,37 @@ func TestArticlesCRUDAndSanitizedBody(t *testing.T) {
 	assert.Len(t, r.Items(), 1)
 	assert.EqualValues(t, 1, r.Data()["meta"].(map[string]any)["total"])
 
+	assert.Equal(t, "user", r.Items()[0].(map[string]any)["audience"], "a new article is a women's one")
+
+	// A companion article (goose 00148): partner phases validated, the women's sub-phases cleared; the list filters by
+	// audience.
+	r = c.JSON(fiber.MethodPost, "/articles", map[string]any{
+		"slug": "for-him", "title": map[string]any{"fa": "x"}, "audience": "companion",
+		"companion_phases": []string{"luteal", "nope"},
+	})
+	require.Equal(t, 422, r.Status)
+	assert.Contains(t, r.Errors(), "companion_phases.1")
+	r = c.JSON(fiber.MethodPost, "/articles", map[string]any{"slug": "x2", "title": map[string]any{"fa": "x"}, "audience": "men"})
+	require.Equal(t, 422, r.Status)
+	assert.Contains(t, r.Errors(), "audience")
+	r = c.JSON(fiber.MethodPost, "/articles", map[string]any{
+		"slug": "for-him", "title": map[string]any{"fa": "x"}, "audience": "companion",
+		"companion_phases": []string{"luteal", "luteal", "pregnancy"}, "cycle_phases": []string{"follicular"},
+	})
+	require.Equal(t, 201, r.Status, r.Body)
+	a = r.Obj("article")
+	assert.Equal(t, "companion", a["audience"])
+	assert.Equal(t, []any{"luteal", "pregnancy"}, a["companion_phases"])
+	assert.Nil(t, a["cycle_phases"], "a companion article carries partner phases only")
+	r = c.Get("/articles?audience=companion")
+	require.Equal(t, 200, r.Status)
+	assert.Len(t, r.Items(), 1)
+
 	r = c.Get("/articles/options")
 	require.Equal(t, 200, r.Status)
 	assert.NotEmpty(t, r.Data()["phases"])
+	assert.Equal(t, []any{"user", "companion"}, r.Data()["audiences"])
+	assert.Len(t, r.Data()["companion_phases"], 5)
 
 	r = c.JSON(fiber.MethodDelete, "/articles/"+aid, nil)
 	require.Equal(t, 200, r.Status)

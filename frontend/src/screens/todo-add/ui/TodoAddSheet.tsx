@@ -2,7 +2,9 @@
 
 import { clsx } from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
+
+import { findEntitlement, PLUS_SMS_REMINDERS, usePlusStatus } from '@/entities/plus';
 
 import {
   CATEGORY_LOOK,
@@ -18,10 +20,11 @@ import {
   type TodoTask,
   type TodoTaskInput,
 } from '@/entities/todo';
-import type { Locale } from '@/shared/i18n';
+import { Link, type Locale } from '@/shared/i18n';
 import { addDays, formatDayMonth, formatNumber, fromApiDate, partsToDate, toApiDate, toParts, today } from '@/shared/lib/date';
 import { AppSheet, closeSheet, type SheetContentProps } from '@/shared/sheet';
-import { CalendarPicker, Icon, PrimaryButton, SecondaryButton, Skeleton, SkeletonGroup } from '@/shared/ui';
+import { CalendarPicker, Icon, PrimaryButton, SecondaryButton, Skeleton, SkeletonGroup, Switch } from '@/shared/ui';
+import { PlusBadge } from '@/shared/ui/plus-gate';
 import { pilot, pilotOption } from '@/shared/pilot';
 
 import { parseTodoAddArg } from '../model/arg';
@@ -36,7 +39,8 @@ export function TodoAddTitle({ arg }: SheetContentProps) {
 
 /**
  * `?sheet=todo-add` (nbl_/nbd_Todo_Add): title, optional note, date chips
- * (امروز · فردا · تاریخ), time, category and reminder, and the round ✓.
+ * (امروز · فردا · تاریخ), time, category and reminder, the «یادآور پیامکی» row
+ * (Ritme Plus) and the round ✓.
  * `arg` = a category to preset (the board's active chip) or a task id to edit.
  */
 export function TodoAddSheet({ arg }: SheetContentProps) {
@@ -67,9 +71,17 @@ export function TodoAddSheet({ arg }: SheetContentProps) {
 
 function initial(task: TodoTask | undefined, category: TodoCategory): TodoTaskInput {
   if (task) {
-    return { title: task.title, note: task.note, category: task.category, dueDate: task.dueDate, dueTime: task.dueTime, remind: task.remind };
+    return {
+      title: task.title,
+      note: task.note,
+      category: task.category,
+      dueDate: task.dueDate,
+      dueTime: task.dueTime,
+      remind: task.remind,
+      sms: task.sms,
+    };
   }
-  return { title: '', note: null, category, dueDate: toApiDate(today()), dueTime: null, remind: false };
+  return { title: '', note: null, category, dueDate: toApiDate(today()), dueTime: null, remind: false, sms: false };
 }
 
 function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?: TodoCategory }) {
@@ -101,6 +113,8 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
       const next = { ...f, ...patch };
       // A reminder needs a date and a time (server rule): drop it when either goes.
       if (next.remind && (!next.dueDate || !next.dueTime)) next.remind = false;
+      // The SMS is a copy of the reminder (server rule): it goes with it.
+      if (!next.remind) next.sms = false;
       return next;
     });
   };
@@ -113,6 +127,20 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
       return;
     }
     set({ remind: !form.remind });
+  };
+
+  // «یادآور پیامکی» on also switches the reminder on when the task has a date and a time.
+  const toggleSms = (next: boolean) => {
+    if (next && !form.remind) {
+      if (!form.dueDate || !form.dueTime) {
+        setHint(t('sms.needsRemind'));
+        if (!form.dueTime) setTimeOpen(true);
+        return;
+      }
+      set({ remind: true, sms: true });
+      return;
+    }
+    set({ sms: next });
   };
 
   const submit = (e: FormEvent) => {
@@ -240,6 +268,8 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
         </div>
       ) : null}
 
+      <SmsRow checked={form.sms} onCheckedChange={toggleSms} />
+
       {hint ? (
         <p className="td-hint" role="status">
           {hint}
@@ -313,5 +343,57 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
         </div>
       </AppSheet>
     </form>
+  );
+}
+
+/**
+ * «یادآور پیامکی» (Ritme Plus, entitlement `plus.sms_reminders`): a switch for a subscriber — the task's reminder is
+ * then texted on top of the notification — and a link to the paywall for everyone else. Nothing until the
+ * entitlement is known, so the form never offers a switch it would have to take back.
+ */
+function SmsRow({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (next: boolean) => void }) {
+  const t = useTranslations('todo.sms');
+  const titleId = useId();
+  const hintId = useId();
+  const sms = findEntitlement(usePlusStatus().data, PLUS_SMS_REMINDERS);
+  if (!sms) return null;
+  const icon = (
+    <span className="td-sms-icon" aria-hidden>
+      <Icon name="chat" size={18} />
+    </span>
+  );
+  if (!sms.allowed) {
+    return (
+      <Link href="/plus" className="td-sms-row is-locked">
+        {icon}
+        <span className="td-sms-text">
+          <span className="td-sms-title">{t('title')}</span>
+          <span className="td-sms-body">{t('lockedHint')}</span>
+        </span>
+        <PlusBadge label={t('plus')} />
+      </Link>
+    );
+  }
+  return (
+    <div className={clsx('td-sms-row', !checked && 'is-off')}>
+      {icon}
+      <span className="td-sms-text">
+        <span className="td-sms-title" id={titleId}>
+          {t('title')}
+          <PlusBadge label={t('plus')} />
+        </span>
+        <span className="td-sms-body" id={hintId}>
+          {t('hint')}
+        </span>
+      </span>
+      <Switch
+        compact
+        checked={checked}
+        labelledBy={titleId}
+        describedBy={hintId}
+        onCheckedChange={onCheckedChange}
+        pilot={pilot('tdadd.sms')}
+      />
+    </div>
   );
 }

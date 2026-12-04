@@ -4,7 +4,7 @@ import { ICON_ART } from './Art3d';
 
 export type IconName =
   | 'bell' | 'sparkle' | 'chevronRight' | 'chevronLeft' | 'chevronDown'
-  | 'pencil' | 'check' | 'checkCircle' | 'loader' | 'drop'
+  | 'pencil' | 'check' | 'checkCheck' | 'checkCircle' | 'loader' | 'drop'
   | 'calendar' | 'plus' | 'heart' | 'moon' | 'zap' | 'smile'
   | 'book' | 'alarm' | 'pill' | 'flame' | 'info' | 'x'
   | 'user' | 'chart' | 'grid' | 'arrowL' | 'refresh'
@@ -42,6 +42,7 @@ const PATHS: Record<IconName, string> = {
   chevronDown:  '<path d="M6 9l6 6 6-6"/>',
   pencil:       '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   check:        '<path d="M20 6L9 17l-5-5"/>',
+  checkCheck:   '<path d="M18 6L7 17l-5-5"/><path d="M22 10l-7.5 7.5L13 16"/>',
   checkCircle:  '<circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/>',
   loader:       '<path d="M12 3v3M12 18v3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M3 12h3M18 12h3M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
   drop:         '<path d="M12 2.7s6 6.2 6 10.3a6 6 0 0 1-12 0c0-4.1 6-10.3 6-10.3z"/>',

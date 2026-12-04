@@ -12,7 +12,7 @@
 | `/cycle` | چرخه و سابقه‌ی پریود | — |
 | `/log` | ثبت روزانه | — |
 | `/log/customize` | شخصی‌سازی ثبت | — |
-| `/profile` | من | — |
+| `/profile` | پروفایل | — |
 | `/profile/notifications` | اعلان‌ها | — |
 | `/profile/credits` | مصرف اعتبار | — |
 | `/plus/credits` | خرید اعتبار | — |
@@ -117,6 +117,7 @@
 | `/companion` | خانه‌ی همدم | companion |
 | `/companion/actions` | پیشنهادهای همدم | companion |
 | `/companion/calendar` | تقویم همدم | companion |
+| `/companion/learn` | یادگیری همدم (نوشته‌ها) | companion |
 | `/companion/links` | کد همدم | companion |
 | `/companions` | همدم‌ها | companion |
 | `/companions/new` | دعوت از همدم | companion |
@@ -505,6 +506,7 @@
 | `med.duration` | action | مدت مصرف | route `/reminders/medication/new` | — | — |
 | `med.notify` | bool | یادآوری با اعلان | route `/reminders/medication/new` | — | — |
 | `med.sms` | bool | پیامک یادآور دارو (پلاس) | route `/reminders/medication/new` | — | — |
+| `med.sms-settings` | action | رفتن به تنظیمات پیامک (دارو) | route `/reminders/medication/new` | — | — |
 | `med.notes` | text | یادداشت دارو | route `/reminders/medication/new` | — | — |
 | `med.save` | action | ذخیره‌ی یادآور دارو | route `/reminders/medication/new` | — | — |
 | `med.date` | date | تاریخ شروع | route `/reminders/medication/new` | yes | — |
@@ -530,6 +532,7 @@
 | `appt.location` | text | محل یا لینک | route `/reminders/appointment/new` | — | — |
 | `appt.remind` | single | یادآوری قبل از نوبت | route `/reminders/appointment/new` | — | `1h` `3h` `1d` `2d` |
 | `appt.sms` | bool | پیامک یادآور نوبت (پلاس) | route `/reminders/appointment/new` | — | — |
+| `appt.sms-settings` | action | رفتن به تنظیمات پیامک (نوبت) | route `/reminders/appointment/new` | — | — |
 | `appt.prep` | text | چیزهایی که باید ببرم | route `/reminders/appointment/new` | — | — |
 | `appt.save` | action | ذخیره‌ی نوبت | route `/reminders/appointment/new` | — | — |
 | `appt.date-pick` | date | روز نوبت | route `/reminders/appointment/new` | yes | — |
@@ -650,6 +653,7 @@
 | `todo.new` | action | کار جدید | route `/todo` | — | — |
 | `todo.done-section` | section | کارهای انجام‌شده | route `/todo` | — | — |
 | `todo.suggest-add` | action | افزودن پیشنهاد | route `/todo` | — | — |
+| `todo.sms-promo` | action | باز کردن ریتمی پلاس از کارها | route `/todo` | — | — |
 | `todo.suggest-dismiss` | action | رد پیشنهاد | route `/todo` | — | — |
 | `todo.task:*` | bool | — | — | — | — |
 | `todo.open:*` | action | — | — | — | — |
@@ -664,6 +668,7 @@
 | `tdadd.category-open` | section | دسته‌ی کار | sheet `todo-add` | — | — |
 | `tdadd.category` | single | دسته‌ی کار | sheet `todo-add` | yes | `shopping` `work` `personal` `health` |
 | `tdadd.remind` | bool | یادآوری کار | sheet `todo-add` | — | — |
+| `tdadd.sms` | bool | یادآور پیامکی کار | sheet `todo-add` | — | — |
 | `tdadd.save` | action | ذخیره‌ی کار | sheet `todo-add` | — | — |
 | `tdadd.calendar` | date | تاریخ کار | sheet `todo-add` | yes | — |
 | `tdadd.clear-date` | action | بدون تاریخ | sheet `todo-add` | yes | — |
@@ -1065,6 +1070,9 @@
 | `reminders.toggle:*` | bool | — | sheet `reminders` | — | — |
 | `notifications.history` | action | سابقه‌ی هشدارها | sheet `notifications` | — | — |
 | `notifications.mark-all` | action | همه خوانده شد | sheet `notifications` | — | — |
+| `notifications.filter:all` | action | فیلتر اعلان‌ها: همه | sheet `notifications` | — | — |
+| `notifications.filter:unread` | action | فیلتر اعلان‌ها: خوانده‌نشده | sheet `notifications` | — | — |
+| `notifications.read:*` | action | — | sheet `notifications` | — | — |
 | `notif.category:*` | bool | — | route `/profile/notifications` | — | — |
 | `notif.reminder:pill` | bool | یادآور قرص پیشگیری | route `/profile/notifications` | — | — |
 | `notif.reminder-edit:*` | section | — | route `/profile/notifications` | — | — |
@@ -1076,6 +1084,7 @@
 | `notif.quiet-end` | time | پایان ساعت سکوت | route `/profile/notifications` | yes | — |
 | `notif.quiet-done` | action | تأیید بازه‌ی سکوت | route `/profile/notifications` | yes | — |
 | `notif.sms` | bool | پیامک یادآور | route `/profile/notifications` | — | — |
+| `notif.sms-kind:*` | bool | پیامک برای این نوع یادآور | route `/profile/notifications` | — | — |
 | `notif.neutral-copy` | bool | متن خنثی اعلان‌ها | route `/profile/notifications` | — | — |
 | `privacy.open:companions` | action | همدم‌ها | route `/profile/privacy` | — | — |
 | `privacy.open:companions-footer` | action | مدیریت همدم‌ها | route `/profile/privacy` | — | — |
@@ -1087,11 +1096,10 @@
 | `about.open:terms` | action | شرایط استفاده | route `/profile/about` | — | — |
 | `about.open:privacy` | action | سیاست حریم خصوصی | route `/profile/about` | — | — |
 | `legal.tab:*` | action | — | route `/profile/legal` | — | — |
-| `support.search` | text | جست‌وجو در پرسش‌های متداول | route `/profile/support` | — | — |
 | `support.faq:*` | section | — | route `/profile/support` | — | — |
-| `support.report` | action | گزارش مشکل | route `/profile/support` | — | — |
-| `report.message` | text | متن گزارش مشکل | — | yes | — |
-| `report.send` | action | ارسال گزارش | — | yes | — |
+| `report.message` | text | متن پیام به پشتیبانی | route `/profile/support` | — | — |
+| `report.send` | action | ارسال پیام به پشتیبانی | route `/profile/support` | — | — |
+| `support.new-message` | action | ارسال پیام دیگر | route `/profile/support` | — | — |
 | `plus.open:plus-manage` | action | مدیریت اشتراک | route `/plus` | — | — |
 | `plus.open:plus-plans` | action | دیدن پلن‌ها | route `/plus` | — | — |
 | `plus.plan` | single | پلن اشتراک | route `/plus/plans` | — | — |
@@ -1105,8 +1113,6 @@
 | `assistant.dept:*` | action | — | route `/assistant` | — | — |
 | `assistant.open:assistant-profile` | action | داده‌هایی که دستیار می‌داند | route `/assistant` | — | — |
 | `assistant.open:assistant` | action | بازگشت به دستیار | route `/assistant/history` | — | — |
-| `assistant.open:services-doctors` | action | پیدا کردن پزشک | — | — | — |
-| `assistant.open:services-doctors-all` | action | همه‌ی پزشک‌ها | — | — | — |
 | `assistant.history-tab:*` | action | — | route `/assistant/history` | — | — |
 | `assistant.export-pdf` | action | خروجی PDF سابقه‌ی گفت‌وگوها | route `/assistant/history` | — | — |
 | `assistant.share:*` | bool | — | route `/assistant/profile` | — | — |
@@ -1132,6 +1138,7 @@
 | `lesson.tab:*` | action | — | — | — | — |
 | `search.query` | text | جست‌وجو در اپ | route `/search` | — | — |
 | `services.tile:*` | action | — | route `/services` | — | — |
+| `services.todo` | action | کارت «کارهای من» | route `/services` | — | — |
 | `articles.search` | text | جست‌وجو در مقاله‌ها | sheet `articles` | — | — |
 | `articles.more` | action | مقاله‌های بیشتر | sheet `articles` | — | — |
 | `companion.mute` | bool | بی‌صدا کردن پیشنهادها | route `/companion/actions` | — | — |
@@ -1139,10 +1146,19 @@
 | `companion.join-submit` | action | اتصال با کد | route `/companion/links` | — | — |
 | `companion.join-confirm` | action | شروع همراهی | route `/companion/links` | — | — |
 | `companion.open:companion` | action | صفحه‌ی همدم | route `/companion/links` | — | — |
+| `companion.open:companion-calendar` | action | دیدن روزهای احتمالی در تقویم | route `/companion` | — | — |
 | `companion.open:companion-actions` | action | پیشنهادهای همدم | route `/companion` | — | — |
 | `companion.open:companion-links` | action | کد همدم | route `/companion` | — | — |
 | `companion.add-for` | action | افزودن برای همسر | route `/companion` | — | — |
 | `companion.partner:*` | action | — | route `/companion` | — | — |
+| `companion.learn-article:*` | action | — | route `/companion` | — | — |
+| `companion.open:companion-learn` | action | رفتن به همهٔ نوشته‌های یادگیری | route `/companion` | — | — |
+| `companion-learn.partner:*` | action | — | route `/companion/learn` | — | — |
+| `companion-learn.phase-article:*` | action | — | route `/companion/learn` | — | — |
+| `companion-learn.article:*` | action | — | route `/companion/learn` | — | — |
+| `companion-learn.more` | action | نوشته‌های بیشتر | route `/companion/learn` | — | — |
+| `companion-learn.topic:*` | action | — | route `/companion/learn` | — | — |
+| `companion-learn.retry` | action | تلاش دوباره برای بارگذاری نوشته‌ها | route `/companion/learn` | — | — |
 | `companion-calendar.add-medication` | action | افزودن یادآور دارو از تقویم همدم | route `/companion/calendar` | — | — |
 | `companion-calendar.add-appointment` | action | افزودن نوبت پزشک از تقویم همدم | route `/companion/calendar` | — | — |
 | `companion-calendar.open:companion-links` | action | باز کردن اتصال همدم از تقویم | route `/companion/calendar` | — | — |
@@ -1159,6 +1175,7 @@
 | `companion.signal:energy` | bool | نمایش «انرژی» به همدم | — | — | — |
 | `companion.signal:sleep` | bool | نمایش «خواب» به همدم | — | — | — |
 | `companion.period-days` | bool | نمایش «روزهای احتمالی پریود» به همدم | — | — | — |
+| `companion.fertile-days` | bool | نمایش «روزهای احتمالی تخمک‌گذاری» به همدم | — | — | — |
 | `companion.access:*` | single | — | — | — | — |
 | `companion.child:*` | bool | — | — | — | — |
 | `companion.prefs-save` | action | ذخیره‌ی ترجیحات همراهی | — | — | — |

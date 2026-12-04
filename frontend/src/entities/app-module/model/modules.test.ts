@@ -26,13 +26,12 @@ describe('app modules', () => {
     expect(moduleOfRoute('/profile/devices')).toBe('devices');
     expect(moduleOfRoute('/services/doctors/4/book')).toBe('doctors');
     expect(moduleOfRoute('/services/bookings/9/chat')).toBe('doctors');
-    expect(moduleOfRoute('/assistant/chat/7/handoff')).toBe('doctors');
     expect(moduleOfRoute('/todo/lists/2')).toBe('todo');
     expect(moduleOfRoute('/reminders/')).toBe('reminders');
   });
 
   it('leaves every other route alone', () => {
-    for (const path of ['/', '/home', '/pregnancy', '/analysis', '/analysis/cycle', '/companionship', '/childrens', '/onboarding/gender', '/record/emergency', '/profile', '/profile/mode', '/services/home-lab', '/reminders/appointment/new', '/reminders/medication/3', '/assistant/chat/7/summary']) {
+    for (const path of ['/', '/home', '/pregnancy', '/analysis', '/analysis/cycle', '/companionship', '/childrens', '/onboarding/gender', '/record/emergency', '/profile', '/profile/mode', '/services/home-lab', '/reminders/appointment/new', '/reminders/medication/3', '/assistant/chat/7']) {
       expect(moduleOfRoute(path)).toBeNull();
     }
   });

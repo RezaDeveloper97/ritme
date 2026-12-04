@@ -1,16 +1,23 @@
 package view
 
 import (
+	"embed"
 	"strconv"
 
 	"github.com/ritme/backend-go/internal/enums"
+	"github.com/ritme/backend-go/internal/i18n/lang"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/phpround"
 )
 
-// Port of DailyCardBuilder.php / DailyCard.php. The copy is hardcoded fa/en exactly as in PHP:
-// locale "fa" gets Persian (digits via strtr), every other locale gets English. This is a
-// deliberate PHP behaviour (domain-inventory §8.7), not the language registry.
+// Port of DailyCardBuilder.php / DailyCard.php. The copy is data: lang/<code>/daily_card.json, editable by the admin
+// (Languages → Translations → server texts) without a deploy. The shipped fa/en text is PHP's, so a locale without
+// its own file reads English, as in PHP (domain-inventory §8.7); numbers are Persian digits for "fa" only.
+//
+//go:embed lang/*/*.json
+var langFS embed.FS
+
+var cardLang = lang.Package(langFS, "lang")
 
 const (
 	actionLogSymptoms        = "log_symptoms"
@@ -63,11 +70,16 @@ type CardInput struct {
 // cardBuilder carries the locale for one build (PHP $currentLocale).
 type cardBuilder struct{ locale string }
 
-func (b cardBuilder) t(fa, en string) string {
-	if b.locale == "fa" {
-		return fa
+// t is the daily_card line key in the card's locale, with :params replaced (numbers in the locale's digits).
+func (b cardBuilder) t(key string, params ...any) string {
+	var p map[string]string
+	if len(params) > 0 {
+		p = make(map[string]string, len(params)/2)
+		for i := 0; i+1 < len(params); i += 2 {
+			p[params[i].(string)] = b.num(params[i+1].(int))
+		}
 	}
-	return en
+	return cardLang().Trans("daily_card."+key, p, b.locale)
 }
 
 func (b cardBuilder) num(v int) string {
@@ -77,8 +89,8 @@ func (b cardBuilder) num(v int) string {
 	return phpround.PersianDigits(strconv.Itoa(v))
 }
 
-func (b cardBuilder) action(typ, fa, en string) *Action {
-	return &Action{Type: typ, Label: b.t(fa, en)}
+func (b cardBuilder) action(typ, key string) *Action {
+	return &Action{Type: typ, Label: b.t("actions." + key)}
 }
 
 // BuildDailyCard is DailyCardBuilder::build: title chain actual > incomplete > needs_confirmation > predicted.
@@ -141,12 +153,11 @@ func (b cardBuilder) card(title, subtitle string, status enums.DataStatus, ferti
 
 func (b cardBuilder) actualPeriodDay(cycleDay, periodDay int) DailyCard {
 	return b.card(
-		b.t("روز "+b.num(periodDay)+" پریود", "Day "+strconv.Itoa(periodDay)+" of your period"),
-		b.t("این روز به\u200cعنوان روز پریود ثبت شده است. مراقبت ملایم می\u200cتواند کمک\u200cکننده باشد.",
-			"This day is logged as a period day. Gentle self-care can help."),
+		b.t("titles.period_day", "day", periodDay),
+		b.t("subtitles.period_logged"),
 		enums.DataStatusActual, enums.FertilityLevelLow,
 		b.badges(cycleDay, enums.DataStatusActual),
-		b.action(actionLogSymptoms, "ثبت علائم امروز", "Log today's symptoms"),
+		b.action(actionLogSymptoms, "log_symptoms"),
 		b.detailsAction(true, true),
 	)
 }
@@ -154,38 +165,35 @@ func (b cardBuilder) actualPeriodDay(cycleDay, periodDay int) DailyCard {
 func (b cardBuilder) openPeriodDay(cycleDay, periodDay int, open OpenPeriodState, isToday bool) DailyCard {
 	if isToday && open.EndOverdue {
 		return b.card(
-			b.t("پایان پریود ثبت نشده", "Period end not logged yet"),
-			b.t("برای دقیق\u200cتر شدن تقویم، مشخص کن خون\u200cریزی چه زمانی تمام شده است.",
-				"To keep your calendar accurate, tell us when the bleeding stopped."),
+			b.t("titles.period_end_missing"),
+			b.t("subtitles.period_end_missing"),
 			enums.DataStatusIncomplete, enums.FertilityLevelLow,
 			b.badges(cycleDay, enums.DataStatusIncomplete),
-			b.action(actionLogPeriodEnd, "ثبت پایان پریود", "Log period end"),
-			b.action(actionStillBleeding, "هنوز ادامه دارد", "Still ongoing"),
+			b.action(actionLogPeriodEnd, "log_period_end"),
+			b.action(actionStillBleeding, "still_bleeding"),
 			b.detailsAction(false, true),
 		)
 	}
 
 	return b.card(
-		b.t("روز "+b.num(periodDay)+" پریود", "Day "+strconv.Itoa(periodDay)+" of your period"),
-		b.t("پریود هنوز باز است. هر وقت خون\u200cریزی تمام شد، پایان آن را ثبت کن.",
-			"This period is still open. Log its end once the bleeding stops."),
+		b.t("titles.period_day", "day", periodDay),
+		b.t("subtitles.period_open"),
 		enums.DataStatusIncomplete, enums.FertilityLevelLow,
 		b.badges(cycleDay, enums.DataStatusIncomplete),
-		b.action(actionLogSymptoms, "ثبت علائم امروز", "Log today's symptoms"),
-		b.action(actionLogPeriodEnd, "ثبت پایان پریود", "Log period end"),
+		b.action(actionLogSymptoms, "log_symptoms"),
+		b.action(actionLogPeriodEnd, "log_period_end"),
 		b.detailsAction(!isToday, isToday),
 	)
 }
 
 func (b cardBuilder) periodDue(cycleDay int) DailyCard {
 	return b.card(
-		b.t("موعد پریود پیش\u200cبینی\u200cشده رسیده", "Your predicted period is due"),
-		b.t("تا وقتی شروع پریود را ثبت نکنی، این وضعیت فقط یک پیش\u200cبینی است.",
-			"Until you log the start, this is only a prediction."),
+		b.t("titles.period_due"),
+		b.t("subtitles.period_due"),
 		enums.DataStatusNeedsConfirmation, enums.FertilityLevelLow,
 		b.badges(cycleDay, enums.DataStatusNeedsConfirmation),
-		b.action(actionConfirmPeriodStart, "پریودت شروع شده؟", "Has your period started?"),
-		b.action(actionPeriodNotStarted, "هنوز شروع نشده", "Not started yet"),
+		b.action(actionConfirmPeriodStart, "confirm_period_start"),
+		b.action(actionPeriodNotStarted, "period_not_started"),
 		b.detailsAction(false, true),
 	)
 }
@@ -196,30 +204,28 @@ func isMenstrualSubphase(s enums.CycleSubphase) bool {
 
 func (b cardBuilder) predictedPeriodDay(cycleDay int, isToday bool) DailyCard {
 	return b.card(
-		b.t("روز "+b.num(cycleDay)+" پریود پیش\u200cبینی\u200cشده", "Day "+strconv.Itoa(cycleDay)+" of your predicted period"),
-		b.t("این فقط یک پیش\u200cبینی است. اگر پریودت از این روز شروع شده، ثبتش کن تا تقویم دقیق\u200cتر شود.",
-			"This is only a prediction. If your period started on this day, log it to keep your calendar accurate."),
+		b.t("titles.predicted_period_day", "day", cycleDay),
+		b.t("subtitles.predicted_period_day"),
 		enums.DataStatusNeedsConfirmation, enums.FertilityLevelLow,
 		b.badges(cycleDay, enums.DataStatusNeedsConfirmation),
-		b.action(actionConfirmPeriodStart, "پریودم از این روز شروع شد", "My period started this day"),
-		b.action(actionPeriodNotStarted, "شروع نشده بود", "It didn't start"),
+		b.action(actionConfirmPeriodStart, "period_started_this_day"),
+		b.action(actionPeriodNotStarted, "period_did_not_start"),
 		b.detailsAction(!isToday, isToday),
 	)
 }
 
 func (b cardBuilder) periodOverdue(daysSince int) DailyCard {
-	title := b.t("هنوز شروع پریود ثبت نشده", "Period start not logged yet")
+	title := b.t("titles.period_start_missing")
 	if daysSince <= 2 {
-		title = b.t(b.num(daysSince)+" روز از موعد پیش\u200cبینی\u200cشده گذشته", strconv.Itoa(daysSince)+" day(s) past the predicted date")
+		title = b.t("titles.past_predicted_date", "days", daysSince)
 	}
 	return b.card(
 		title,
-		b.t("چند روز اختلاف با پیش\u200cبینی طبیعی است، مخصوصاً اگر زمان تخمک\u200cگذاری جابه\u200cجا شده باشد.",
-			"A few days off from the prediction is normal, especially if ovulation shifted."),
+		b.t("subtitles.period_overdue"),
 		enums.DataStatusNeedsConfirmation, enums.FertilityLevelLow,
 		[]string{enums.DataStatusNeedsConfirmation.Label(b.locale)},
-		b.action(actionLogPeriodStart, "ثبت شروع پریود", "Log period start"),
-		b.action(actionPeriodNotStarted, "هنوز شروع نشده", "Not started yet"),
+		b.action(actionLogPeriodStart, "log_period_start"),
+		b.action(actionPeriodNotStarted, "period_not_started"),
 		b.detailsAction(true, false),
 	)
 }
@@ -236,40 +242,38 @@ func (b cardBuilder) predictedDay(cycleDay int, sub enums.CycleSubphase, daysUnt
 	var title, subtitle string
 	switch {
 	case daysUntilPeriod >= 3 && daysUntilPeriod <= 7:
-		title = b.t("حدود "+b.num(daysUntilPeriod)+" روز تا پریود بعدی", "About "+strconv.Itoa(daysUntilPeriod)+" days to your next period")
-		subtitle = b.t("در روزهای پایانی چرخه، انرژی، خواب یا خلق ممکن است تغییر کند.", "Late in the cycle, energy, sleep or mood may shift for some.")
+		title = b.t("titles.about_days_to_period", "days", daysUntilPeriod)
+		subtitle = b.t("subtitles.late_cycle")
 	case daysUntilPeriod == 2:
-		title = b.t("حدود ۲ روز تا پریود بعدی", "About 2 days to your next period")
-		subtitle = b.t("پریود احتمالاً نزدیک است.", "Your period is likely close.")
+		title = b.t("titles.about_days_to_period", "days", 2)
+		subtitle = b.t("subtitles.period_close")
 	case daysUntilPeriod == 1:
-		title = b.t("احتمالاً پریود نزدیک است", "Your period is likely near")
-		subtitle = b.t("ممکن است به\u200cزودی خون\u200cریزی شروع شود.", "Bleeding may start soon.")
+		title = b.t("titles.period_likely_near")
+		subtitle = b.t("subtitles.bleeding_soon")
 	case fertility && sub == enums.CycleSubphaseFertileRising:
-		title = b.t("پنجره باروری ممکن است نزدیک باشد", "Your fertile window may be approaching")
+		title = b.t("titles.fertile_rising")
 		subtitle = b.fertileNote()
 	case fertility && sub == enums.CycleSubphaseHighFertility:
-		title = b.t("احتمالاً در پنجره باروری هستی", "You're likely in your fertile window")
+		title = b.t("titles.high_fertility")
 		subtitle = b.fertileNote()
 	case fertility && sub == enums.CycleSubphaseOvulationLikely:
-		title = b.t("تخمک\u200cگذاری احتمالی نزدیک است", "Ovulation is likely near")
+		title = b.t("titles.ovulation_likely")
 		subtitle = b.fertileNote()
 	case fertility && sub == enums.CycleSubphasePostOvulation:
-		title = b.t("احتمالاً از پنجره باروری عبور کرده\u200cای", "You've likely passed your fertile window")
+		title = b.t("titles.post_ovulation")
 		subtitle = b.postOvulationNote() // D-27: Laravel reuses fertileNote() ("fertility is higher") on a low day
 	case fertility && hasDaysToFertile && daysToFertile > 0:
-		title = b.t(b.num(daysToFertile)+" روز تا پنجره باروری", strconv.Itoa(daysToFertile)+" day(s) to your fertile window")
-		subtitle = b.t("بر اساس پیش\u200cبینی چرخه، پنجره باروری از حدود "+b.num(daysToFertile)+" روز دیگر شروع می\u200cشود.",
-			"Based on your cycle prediction, your fertile window starts in about "+strconv.Itoa(daysToFertile)+" day(s).")
+		title = b.t("titles.days_to_fertile", "days", daysToFertile)
+		subtitle = b.t("subtitles.days_to_fertile", "days", daysToFertile)
 	case daysUntilPeriod > 7:
-		title = b.t(b.num(daysUntilPeriod)+" روز تا پریود بعدی", strconv.Itoa(daysUntilPeriod)+" day(s) to your next period")
-		subtitle = b.t("بر اساس پیش\u200cبینی، پریود بعدی حدود "+b.num(daysUntilPeriod)+" روز دیگر شروع می\u200cشود.",
-			"Based on the prediction, your next period starts in about "+strconv.Itoa(daysUntilPeriod)+" day(s).")
+		title = b.t("titles.days_to_period", "days", daysUntilPeriod)
+		subtitle = b.t("subtitles.days_to_period", "days", daysUntilPeriod)
 	case isFuture && daysUntilPeriod <= 0:
-		title = b.t("روز "+b.num(cycleDay)+" چرخه پیش\u200cبینی\u200cشده", "Day "+strconv.Itoa(cycleDay)+" of the predicted cycle")
-		subtitle = b.t("این یک پیش\u200cبینی تقویمی است و ممکن است تغییر کند.", "This is a calendar prediction and may change.")
+		title = b.t("titles.predicted_cycle_day", "day", cycleDay)
+		subtitle = b.t("subtitles.predicted_cycle_day")
 	default:
-		title = b.t("روز "+b.num(cycleDay)+" چرخه", "Day "+strconv.Itoa(cycleDay)+" of your cycle")
-		subtitle = b.t("یک روز معمول چرخه بر اساس پیش\u200cبینی.", "A typical predicted cycle day.")
+		title = b.t("titles.cycle_day", "day", cycleDay)
+		subtitle = b.t("subtitles.cycle_day")
 	}
 
 	return b.card(
@@ -284,40 +288,34 @@ func (b cardBuilder) predictedDay(cycleDay int, sub enums.CycleSubphase, daysUnt
 func (b cardBuilder) predictedPrimaryAction(isFuture, isToday bool) *Action {
 	switch {
 	case isFuture:
-		return b.action(actionSetReminder, "یادآوری برای این روز", "Set a reminder")
+		return b.action(actionSetReminder, "set_reminder")
 	case isToday:
-		return b.action(actionLogSymptoms, "ثبت علائم امروز", "Log today's symptoms")
+		return b.action(actionLogSymptoms, "log_symptoms")
 	default:
-		return b.action(actionCompleteDay, "تکمیل اطلاعات این روز", "Complete this day")
+		return b.action(actionCompleteDay, "complete_day")
 	}
-}
-
-func (b cardBuilder) fertileNote() string {
-	return b.t("در این بازه احتمال باروری بر اساس پیش\u200cبینی چرخه بالاتر است، اما زمان واقعی تخمک\u200cگذاری می\u200cتواند متفاوت باشد.",
-		"Fertility is estimated higher here based on your cycle, but real ovulation timing can differ.")
-}
-
-// postOvulationNote is the subtitle of the day after ovulation (fertility level low, §26). Laravel
-// shows fertileNote() here, which says the chance is *higher* right under «کم» (D-27).
-func (b cardBuilder) postOvulationNote() string {
-	return b.t("بر اساس پیش\u200cبینی چرخه، پنجره باروری احتمالاً تمام شده و احتمال باروری از این روز کمتر است، اما زمان واقعی تخمک\u200cگذاری می\u200cتواند متفاوت باشد.",
-		"Based on your cycle, your fertile window has likely closed and fertility is estimated lower from here, but real ovulation timing can differ.")
 }
 
 func (b cardBuilder) detailsAction(isPast, isToday bool) *Action {
 	switch {
 	case isPast:
-		return b.action(actionViewDetails, "جزئیات این روز", "This day's details")
+		return b.action(actionViewDetails, "day_details")
 	case isToday:
-		return b.action(actionViewDetails, "جزئیات امروز", "Today's details")
+		return b.action(actionViewDetails, "today_details")
 	default:
-		return b.action(actionViewDetails, "جزئیات پیش\u200cبینی", "Prediction details")
+		return b.action(actionViewDetails, "prediction_details")
 	}
 }
 
 func (b cardBuilder) badges(cycleDay int, status enums.DataStatus) []string {
 	return []string{
-		b.t("روز "+b.num(cycleDay)+" چرخه", "Day "+strconv.Itoa(cycleDay)),
+		b.t("badges.cycle_day", "day", cycleDay),
 		status.Label(b.locale),
 	}
 }
+
+func (b cardBuilder) fertileNote() string { return b.t("subtitles.fertile") }
+
+// postOvulationNote is the subtitle of the day after ovulation (fertility level low, §26). Laravel
+// shows fertileNote() here, which says the chance is *higher* right under «کم» (D-27).
+func (b cardBuilder) postOvulationNote() string { return b.t("subtitles.post_ovulation") }

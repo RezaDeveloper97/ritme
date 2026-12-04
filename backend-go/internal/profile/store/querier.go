@@ -165,7 +165,7 @@ type Querier interface {
 	// T-M12-14b: the account export reads each table with an explicit column list (an allow-list):
 	// a column the export must not carry (hash, token, path, sealed blob) is simply not selected here.
 	// Generated once from the schema, kept by hand; TestAccountExport_ColumnGuard fails when a table gains a column.
-	AcctExportTodoTasks(ctx context.Context, uid int64) ([]TodoTask, error)
+	AcctExportTodoTasks(ctx context.Context, uid int64) ([]AcctExportTodoTasksRow, error)
 	AcctExportUserActivityDays(ctx context.Context, uid int64) ([]UserActivityDay, error)
 	AcctExportUserChallengeCompletions(ctx context.Context, uid int64) ([]UserChallengeCompletion, error)
 	AcctExportUserCheckupSettings(ctx context.Context, uid int64) ([]UserCheckupSetting, error)
