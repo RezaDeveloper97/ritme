@@ -51,6 +51,7 @@ const tileRaw = z.object({
   tone: z.enum(TONES).catch('neutral' satisfies Tone),
   href,
   count: z.number().int().nonnegative().nullable().optional().catch(null),
+  badge: z.literal('beta').nullable().optional().catch(null),
 });
 
 const bookingRaw = z.object({
@@ -86,6 +87,7 @@ function tiles(list: unknown[]): ServiceTile[] {
       href: t.href,
       status: t.href ? 'live' : 'soon',
       count: t.count ?? null,
+      badge: t.href && t.badge ? t.badge : null,
     });
   }
   return out;

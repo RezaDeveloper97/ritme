@@ -6,8 +6,6 @@ import (
 	"embed"
 	"errors"
 	"fmt"
-	"io/fs"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -31,17 +29,7 @@ const ListWindowDays = v2.AlertsWindowDays
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err)
-	}
-	return t
-})
+var translator = lang.Package(langFS, "lang")
 
 // T is the pregnancy_alerts line for key in locale.
 func T(key, locale string) string { return translator().Trans("pregnancy_alerts."+key, nil, locale) }

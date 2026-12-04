@@ -244,10 +244,8 @@ export const ROUTE_NAMESPACES = {
   webShop: ['common', 'shop', 'webShop', 'webShell'],
   doctors: ['common', 'doctors'], // B-N7-05 /services/doctors*, /services/bookings* (directory, profile, book, return, booked, chat)
   assistant: ['aiCredit', 'assistant', 'common', 'nav'], // B-N7-07 /assistant (hub; bottom nav)
-  assistantDept: ['common', 'assistant'], // B-N7-07 /assistant/[dept]
+  assistantDept: ['aiCredit', 'aiGate', 'assistant', 'common', 'plus'], // B-N7-07 /assistant/[dept] — the new-chat screen (AI gate on the first send)
   assistantChat: ['aiCredit', 'aiGate', 'assistant', 'common', 'plus'], // B-N7-07 /assistant/chat/[id]; T-M10-29 fair-use cap
-  assistantSummary: ['aiCredit', 'aiGate', 'assistant', 'common', 'plus'], // B-N7-07 /assistant/chat/[id]/summary; T-M13-17 the summary call runs behind the AI gate
-  assistantHandoff: ['common', 'assistant', 'doctors'], // B-N7-07 /assistant/chat/[id]/handoff (own bookings use the doctors copy)
   assistantHistory: ['common', 'assistant', 'doctors'], // B-N7-07 /assistant/history
   assistantProfile: ['common', 'assistant'], // B-N7-07 /assistant/profile
 } as const satisfies Record<string, readonly MessageScope[]>;

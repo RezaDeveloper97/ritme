@@ -19,10 +19,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"slices"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -73,17 +71,7 @@ func init() { metrics.Registry().MustRegister(missingEvidence, pushSent, jobUser
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err) // embedded files are checked by the package tests
-	}
-	return t
-})
+var translator = lang.Package(langFS, "lang")
 
 // T is the inbox line for key ("messages.ack_required") in locale.
 func T(key, locale string) string { return translator().Trans("inbox."+key, nil, locale) }

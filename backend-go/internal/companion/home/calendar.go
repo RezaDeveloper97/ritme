@@ -25,16 +25,20 @@ import (
 // trailing weeks fits).
 const CalendarMaxSpan = 62
 
-// ForecastReader reads the owner's likely period days for a link's companion (internal/companion/shared).
+// ForecastReader reads the owner's likely period / fertile / ovulation days for a link's companion
+// (internal/companion/shared), each part behind its own consent on the link.
 type ForecastReader interface {
-	PeriodForecastFor(ctx context.Context, link companion.Link, from, to civildate.Date, now time.Time) (projections.PeriodForecast, error)
+	CycleForecastFor(ctx context.Context, link companion.Link, from, to civildate.Date,
+		now time.Time) (projections.PeriodForecast, projections.FertileForecast, error)
 }
 
 // Calendar is GET /companion/calendar?from=Y-m-d&to=Y-m-d — the partner overlay of a male (companion) account's
-// calendar: per active partner/spouse link, the days in the window her period is likely to fall on, today onwards.
-// period_days is null unless she turned on «روزهای احتمالی پریود» for this link *and* the cycle grant is readable
-// (family.Decide), so «not shared» and «nothing predicted in this window» ([]) stay distinct. Each read is audited
-// as a cycle read. His own medications and appointments come from /care/* as for any account.
+// calendar: per active partner/spouse link, the days in the window her period is likely to fall on (period_days) and
+// the days of her likely fertile window and ovulation (fertile_days, ovulation_days), today onwards. Each list is null
+// unless she turned on its consent for this link («روزهای احتمالی پریود» / «روزهای احتمالی تخمک‌گذاری») *and* the
+// cycle grant is readable (family.Decide), so «not shared» and «nothing predicted in this window» ([]) stay
+// distinct. Each read is audited as a cycle read. His own medications and appointments come from /care/* as for any
+// account.
 func (h *Handlers) Calendar(c fiber.Ctx) error {
 	companion.NoStore(c)
 	u := auth.CurrentUser(c)
@@ -77,37 +81,72 @@ func (h *Handlers) Calendar(c fiber.Ctx) error {
 	}
 	partners := make([]*jsonx.OrderedMap, 0, len(links))
 	for _, l := range links {
-		days, err := h.periodDays(ctx, svc, l, u.ID, from, to, now)
+		f, err := h.cycleForecast(ctx, svc, l, u.ID, from, to, now)
 		if err != nil {
 			return err
 		}
 		partners = append(partners, jsonx.Obj(
 			"link_id", l.ID,
 			"partner_name", nullable(names[l.OwnerID]),
-			"period_days", days,
+			"period_days", f.periodDays(),
+			"fertile_days", f.fertileDays(),
+			"ovulation_days", f.ovulationDays(),
 		))
 	}
 	return httpx.OK(c, jsonx.Obj("from", from.String(), "to", to.String(), "partners", partners))
 }
 
-// periodDays is the link's forecast list, or nil (JSON null) when it is not shared. The read is audited only when
-// the owner consented and the cycle grant reads, i.e. when data may actually be returned.
-func (h *Handlers) periodDays(ctx context.Context, svc *companion.Service, l companion.Link, viewerID uint64,
-	from, to civildate.Date, now time.Time) (any, error) {
-	if h.forecast == nil || !l.Preferences.PeriodDays || !l.Grants.Of(companion.SectionCycle).CanRead() {
-		return nil, nil
+// linkForecast is one link's forecast as the companion may see it: each part only when shared (consent + grant).
+type linkForecast struct {
+	period        *projections.PeriodForecast
+	fertile       *projections.FertileForecast
+	periodShared  bool
+	fertileShared bool
+}
+
+// periodDays is the period list, or nil (JSON null) when it is not shared.
+func (f linkForecast) periodDays() any {
+	if !f.periodShared || f.period == nil {
+		return nil
+	}
+	return f.period.Days
+}
+
+// fertileDays is the fertile-window list, or nil (JSON null) when it is not shared.
+func (f linkForecast) fertileDays() any {
+	if !f.fertileShared || f.fertile == nil {
+		return nil
+	}
+	return f.fertile.FertileDays
+}
+
+// ovulationDays is the likely ovulation list, or nil (JSON null) when it is not shared.
+func (f linkForecast) ovulationDays() any {
+	if !f.fertileShared || f.fertile == nil {
+		return nil
+	}
+	return f.fertile.OvulationDays
+}
+
+// cycleForecast reads the link's forecast for [from, to]. The read is audited only when the owner consented to at
+// least one part and the cycle grant reads, i.e. when data may actually be returned.
+func (h *Handlers) cycleForecast(ctx context.Context, svc *companion.Service, l companion.Link, viewerID uint64,
+	from, to civildate.Date, now time.Time) (linkForecast, error) {
+	prefs := l.Preferences
+	if h.forecast == nil || (!prefs.PeriodDays && !prefs.FertileDays) || !l.Grants.Of(companion.SectionCycle).CanRead() {
+		return linkForecast{}, nil
 	}
 	if err := svc.Audit(ctx, l.OwnerID, viewerID, l.ID, companion.SectionCycle, companion.ActionRead); err != nil {
-		return nil, err
+		return linkForecast{}, err
 	}
-	f, err := h.forecast.PeriodForecastFor(ctx, l, from, to, now)
+	p, f, err := h.forecast.CycleForecastFor(ctx, l, from, to, now)
 	if errors.Is(err, companion.ErrProjectionDenied) {
-		return nil, nil
+		return linkForecast{}, nil
 	}
 	if err != nil {
-		return nil, err
+		return linkForecast{}, err
 	}
-	return f.Days, nil
+	return linkForecast{period: &p, fertile: &f, periodShared: prefs.PeriodDays, fertileShared: prefs.FertileDays}, nil
 }
 
 // calendarWindow validates ?from / ?to (Y-m-d, both optional: from defaults to today, to to from + 41 days) and

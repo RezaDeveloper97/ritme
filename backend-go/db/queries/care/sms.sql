@@ -32,7 +32,7 @@ AS SIGNED) AS sent_count;
 DELETE FROM `reminder_sms` WHERE sent_at < ?;
 
 -- name: ListSMSTasksOfUsers :many
--- To-do tasks (goose 00147) whose reminder is also texted: open, «یادآور» and «پیامک» on, dated and timed, due in
+-- To-do tasks (goose 00151) whose reminder is also texted: open, «یادآور» and «پیامک» on, dated and timed, due in
 -- [date_from, date_to] (the caller places each on the user's own clock).
 SELECT id, user_id, title, due_date, due_time FROM `todo_tasks`
 WHERE user_id IN (sqlc.slice('user_ids')) AND remind = 1 AND sms = 1 AND done_at IS NULL AND due_time IS NOT NULL

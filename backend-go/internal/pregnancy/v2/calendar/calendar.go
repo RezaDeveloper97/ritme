@@ -12,9 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -32,17 +30,7 @@ import (
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err)
-	}
-	return t
-})
+var translator = lang.Package(langFS, "lang")
 
 // T is the pregnancy_calendar line for key in locale.
 func T(key, locale string) string {

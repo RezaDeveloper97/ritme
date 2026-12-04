@@ -49,9 +49,17 @@ export const provisionSchema = z
   .passthrough();
 
 // ── Translation editor: GET/PUT /languages/:id/translations ──
+// scope "app" = the user app's UI strings; "server" = the texts the API itself answers with (errors, alerts, cards).
+
+export type TranslationScope = 'app' | 'server';
+
+export function translationScopeOf(value: string | null | undefined): TranslationScope {
+  return value === 'server' ? 'server' : 'app';
+}
 
 const translationsSchema = z.object({
   language: languageSchema,
+  scope: z.enum(['app', 'server']).catch('app'),
   namespaces: z.array(z.string()),
   namespace: z.string(),
   rows: z.array(z.object({ key: z.string(), value: z.string().nullable(), reference: z.string().nullable() })),
@@ -63,24 +71,24 @@ export type TranslationsPage = z.infer<typeof translationsSchema>;
 
 export const translationKeys = {
   all: ['language-translations'] as const,
-  page: (id: number, namespace: string) => [...translationKeys.all, id, namespace] as const,
+  page: (id: number, scope: TranslationScope, namespace: string) => [...translationKeys.all, id, scope, namespace] as const,
 };
 
-export function useTranslationsPage(id: number, namespace: string) {
+export function useTranslationsPage(id: number, scope: TranslationScope, namespace: string) {
   return useQuery({
-    queryKey: translationKeys.page(id, namespace),
+    queryKey: translationKeys.page(id, scope, namespace),
     queryFn: ({ signal }) =>
-      api.get(`/languages/${id}/translations`, { query: { namespace }, schema: translationsSchema, signal }),
+      api.get(`/languages/${id}/translations`, { query: { scope, namespace }, schema: translationsSchema, signal }),
   });
 }
 
 export function useSaveTranslations(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { namespace: string; rows: { key: string; value: string }[] }) =>
+    mutationFn: (body: { scope: TranslationScope; namespace: string; rows: { key: string; value: string }[] }) =>
       api.put(`/languages/${id}/translations`, body, {
         schema: z.object({ namespace: z.string(), saved: z.number() }).passthrough(),
       }),
-    onSuccess: (_data, body) => client.invalidateQueries({ queryKey: translationKeys.page(id, body.namespace) }),
+    onSuccess: (_data, body) => client.invalidateQueries({ queryKey: translationKeys.page(id, body.scope, body.namespace) }),
   });
 }

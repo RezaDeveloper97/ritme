@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/ritme/backend-go/internal/i18n"
+	"github.com/ritme/backend-go/internal/i18n/lang"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
 )
@@ -93,6 +95,64 @@ func (b *Bundles) GenerateFor(code, source, defaultCode string) (int, error) {
 	return n, nil
 }
 
+// ---------------------------------------------------------------------------
+// Server texts: the translator groups the API itself answers with (resources/lang and every domain package's
+// lang/<code>/<group>.json, see lang.Package), edited as STORAGE_PATH/app/lang/<code>/<group>.json.
+
+// ServerGroups lists the editable server groups, sorted.
+func (b *Bundles) ServerGroups() []string { return lang.Groups() }
+
+// ServerRaw is code's own lines for a server group: the stored edit merged over the embedded file (no fallback).
+func (b *Bundles) ServerRaw(code, group string) any {
+	embedded, _ := lang.Embedded(code, group)
+	return lang.Merge(embedded, b.storedGroup(code, group))
+}
+
+func (b *Bundles) storedGroup(code, group string) any {
+	dir, err := b.dir(b.langDir, code)
+	if err != nil || !namePattern.MatchString(group) {
+		return nil
+	}
+	data, err := os.ReadFile(filepath.Join(dir, group+".json")) //nolint:gosec // G304: code and group pattern-checked
+	if err != nil {
+		return nil
+	}
+	v, err := phpval.Decode(data)
+	if err != nil {
+		return nil
+	}
+	return v
+}
+
+// WriteServerGroup stores code's edit of a server group: only the lines that differ from the embedded file (an empty
+// value falls back to it), so a line nobody edited keeps following the code. Nothing left = the stored file is
+// removed. It returns the number of lines stored.
+func (b *Bundles) WriteServerGroup(code, group string, flat map[string]string, order []string) (int, error) {
+	if !lang.HasGroup(group) || !namePattern.MatchString(group) {
+		return 0, errUnsafe
+	}
+	dir, err := b.dir(b.langDir, code)
+	if err != nil {
+		return 0, err
+	}
+	embedded, _ := lang.Embedded(code, group)
+	base := Flatten(embedded)
+	keep := maps.Clone(flat)
+	for k, v := range flat {
+		if v == "" || base[k] == v {
+			delete(keep, k)
+		}
+	}
+	target := filepath.Join(dir, group+".json")
+	if len(keep) == 0 {
+		if err := os.Remove(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return 0, fmt.Errorf("languages: remove %s: %w", filepath.Base(target), err)
+		}
+		return 0, nil
+	}
+	return len(keep), writeJSON(target, Unflatten(keep, order))
+}
+
 // CopyLangFiles is LanguageProvisioner::copyLangFiles on the volume (D-04): source's lang
 // groups (embedded seed, or a volume copy made for an earlier language) are copied to
 // app/lang/<code>/ unless the target already exists. It returns the files copied.
@@ -117,6 +177,9 @@ func (b *Bundles) CopyLangFiles(code, source string) (int, error) {
 			for _, e := range entries {
 				if _, seen := files[e.Name()]; seen || e.IsDir() {
 					continue
+				}
+				if _, edit := lang.Embedded(source, strings.TrimSuffix(e.Name(), ".json")); edit {
+					continue // an admin edit of a shipped group holds only the changed lines, not a whole group
 				}
 				if data, err := os.ReadFile(filepath.Join(srcDir, e.Name())); err == nil { //nolint:gosec // G304: code-checked dir
 					files[e.Name()] = data

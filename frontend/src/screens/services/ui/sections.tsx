@@ -14,7 +14,8 @@ import './svc.css';
 
 /*
  * The «خدمات» hub sections (B-N7-01, v17_Main). Copy comes from the API (admin catalog) with the bundled strings as
- * fallback. A destination with status `soon` is plain text plus a «به‌زودی» pill — never a link, never a button.
+ * fallback. A destination with status `soon` is plain text plus a «به‌زودی» pill — never a link, never a button. A live
+ * tile with `badge: beta` is linked and carries an «آزمایشی» pill.
  */
 
 /**
@@ -38,6 +39,11 @@ const ART_BY_CODE: Partial<Record<string, Art3dName>> = {
   medication_reminders: 'medication',
   beauty: 'beauty',
 };
+
+function BetaPill() {
+  const t = useTranslations('services');
+  return <StatusPill tone="brand">{t('beta')}</StatusPill>;
+}
 
 function SoonPill() {
   const t = useTranslations('services');
@@ -77,16 +83,17 @@ export function BookingCard({ booking, locale }: { booking: UpcomingBooking; loc
 }
 
 function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
-  const t = useTranslations('services');
   const title = tile.title ?? tile.code;
-  const sub = tile.count !== null && tile.count > 0 ? t('care.docCount', { count: tile.count }) : tile.subtitle;
   const live = tile.status === 'live' && tile.href;
   const art = ART_BY_CODE[tile.code];
   return (
     <li className={live ? `${className} is-live` : className}>
       <div className="svc-tile-top">
-        {art ? <Art3d name={art} size={48} /> : <IconCircle icon={tile.icon} tone={tile.tone} />}
-        {live ? null : <SoonPill />}
+        <span className="svc-tile-icon">
+          {art ? <Art3d name={art} size={48} /> : <IconCircle icon={tile.icon} tone={tile.tone} />}
+        </span>
+        {!live ? <SoonPill /> : null}
+        {live && tile.badge === 'beta' ? <BetaPill /> : null}
       </div>
       <p className="svc-tile-title">
         {live ? (
@@ -97,7 +104,6 @@ function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
           title
         )}
       </p>
-      {sub ? <p className="svc-tile-sub">{sub}</p> : null}
     </li>
   );
 }
@@ -170,6 +176,7 @@ export function CheckupsGrid({ section, remindersOn, todoOn }: { section: Servic
     href,
     status: href ? 'live' : 'soon',
     count: null,
+    badge: null,
   });
   const tiles: ServiceTile[] = [
     tile('checkups', t('checkups.checkup'), 'stetho', section.href),

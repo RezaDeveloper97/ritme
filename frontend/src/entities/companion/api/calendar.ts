@@ -10,6 +10,8 @@ import type { CompanionCalendar } from '../model/calendar';
 import { companionSideKeys } from './companion-side';
 
 const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+/** A shared day list; absent, null or malformed = not shared (null). */
+const days = z.array(z.string().regex(isoDay)).nullable().catch(null).optional();
 
 /** Lenient: a malformed list reads as «not shared» (null), the most private reading. */
 export const companionCalendarSchema = z
@@ -21,7 +23,9 @@ export const companionCalendarSchema = z
         z.object({
           link_id: z.number(),
           partner_name: z.string().nullable().catch(null).optional(),
-          period_days: z.array(z.string().regex(isoDay)).nullable().catch(null).optional(),
+          period_days: days,
+          fertile_days: days,
+          ovulation_days: days,
         }),
       )
       .catch([]),
@@ -34,6 +38,8 @@ export const companionCalendarSchema = z
         linkId: p.link_id,
         partnerName: p.partner_name ?? null,
         periodDays: p.period_days ?? null,
+        fertileDays: p.fertile_days ?? null,
+        ovulationDays: p.ovulation_days ?? null,
       })),
     }),
   );

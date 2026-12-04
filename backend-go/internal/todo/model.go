@@ -57,7 +57,7 @@ type Task struct {
 	DueDate  civildate.Date // zero = no date
 	DueTime  string         // HH:MM, "" = no time
 	Remind   bool
-	// SMS is the task's own «یادآور پیامکی» tick (Ritme Plus, goose 00147): the reminder is also texted by
+	// SMS is the task's own «یادآور پیامکی» tick (Ritme Plus, goose 00151): the reminder is also texted by
 	// internal/remindersms for a Plus subscriber. Needs Remind.
 	SMS           bool
 	DoneAt        time.Time // zero = open

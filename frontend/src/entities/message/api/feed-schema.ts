@@ -46,7 +46,20 @@ const challengeSchema = z.object({
   reason: str,
 });
 
-const alertsSchema = z.object({ open: z.number().catch(0), urgent: z.number().catch(0) });
+// `unread` / `unread_urgent` are newer than `open` / `urgent`: an older API without them falls back to the open counts.
+const alertsSchema = z
+  .object({
+    open: z.number().catch(0),
+    urgent: z.number().catch(0),
+    unread: z.number().optional().catch(undefined),
+    unread_urgent: z.number().optional().catch(undefined),
+  })
+  .transform((a) => ({
+    open: a.open,
+    urgent: a.urgent,
+    unread: a.unread ?? a.open,
+    unreadUrgent: a.unread_urgent ?? a.urgent,
+  }));
 
 /**
  * Boundary parser for GET /messages/feed (CLAUDE.md §10). Tolerant by design: unknown slots and fields are
@@ -102,7 +115,7 @@ export function parseFeed(raw: unknown): MessageFeed | null {
 
   return {
     slots,
-    alerts: alerts.success ? alerts.data : { open: 0, urgent: 0 },
+    alerts: alerts.success ? alerts.data : { open: 0, urgent: 0, unread: 0, unreadUrgent: 0 },
     rulesRev: typeof data.rules_rev === 'number' ? data.rules_rev : 0,
     dailyChallenge,
   };

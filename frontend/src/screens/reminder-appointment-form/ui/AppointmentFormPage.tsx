@@ -494,7 +494,15 @@ function AppointmentForm({
               </div>
             </div>
             {/* «یادآور پیامکی» texts her own phone: not offered while recording for someone else. */}
-            {!forOwner && <SmsReminderRow checked={form.sms} onCheckedChange={(next) => set('sms', next)} pilotId="appt.sms" />}
+            {!forOwner && (
+              <SmsReminderRow
+                kind="appointments"
+                checked={form.sms}
+                onCheckedChange={(next) => set('sms', next)}
+                pilotId="appt.sms"
+                pilotSettingsId="appt.sms-settings"
+              />
+            )}
             {/* The prep checklist stays the owner's own (B-N4-02). */}
             {!forOwner && (
               <label className="cfm-group">

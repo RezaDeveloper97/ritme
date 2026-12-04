@@ -2,8 +2,6 @@ package conditions
 
 import (
 	"embed"
-	"io/fs"
-	"sync"
 
 	"github.com/ritme/backend-go/internal/i18n/lang"
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
@@ -16,17 +14,7 @@ import (
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err) // embedded files are checked by the package tests
-	}
-	return t
-})
+var translator = lang.Package(langFS, "lang")
 
 // T is the conditions line for key ("messages.pain_saved") in locale.
 func T(key, locale string) string { return translator().Trans("conditions."+key, nil, locale) }

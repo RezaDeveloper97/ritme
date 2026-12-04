@@ -90,7 +90,7 @@ type Querier interface {
 	ListReleasedReminderPushes(ctx context.Context, arg ListReleasedReminderPushesParams) ([]ListReleasedReminderPushesRow, error)
 	// The released claims among the keys due in this tick (push_retry.go marker).
 	ListReleasedScheduledPushes(ctx context.Context, arg ListReleasedScheduledPushesParams) ([]ListReleasedScheduledPushesRow, error)
-	// To-do tasks (goose 00147) whose reminder is also texted: open, «یادآور» and «پیامک» on, dated and timed, due in
+	// To-do tasks (goose 00151) whose reminder is also texted: open, «یادآور» and «پیامک» on, dated and timed, due in
 	// [date_from, date_to] (the caller places each on the user's own clock).
 	ListSMSTasksOfUsers(ctx context.Context, arg ListSMSTasksOfUsersParams) ([]ListSMSTasksOfUsersRow, error)
 	// Inbox rows the push sender has not handled yet (goose 00123) or released after a passing failure (pushed_at =

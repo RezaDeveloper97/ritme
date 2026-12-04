@@ -5,10 +5,12 @@
 // Only the PHP group files exist (validation, profile, cycle); there are no lang/<locale>.json
 // files in the Laravel app, so JSON-string keys are not supported.
 //
-// D-04: groups of admin-created languages live on the storage volume as
-// STORAGE_PATH/app/lang/<code>/<group>.json (written by internal/admin/languages). They are
-// overlaid on the embedded files per group (storage wins), loaded lazily per locale and
-// re-read when the directory's files change (see storage.go), so no restart is needed.
+// D-04: groups of admin-created languages, and admin edits of any language's server texts,
+// live on the storage volume as STORAGE_PATH/app/lang/<code>/<group>.json (written by
+// internal/admin/languages). They are overlaid on the embedded files key by key (a stored key
+// wins), loaded lazily per locale and re-read when the directory's files change (see
+// storage.go), so no restart is needed. Domain packages register their own embedded groups
+// with Package (registry.go), so the admin can edit those too.
 package lang
 
 import (
@@ -102,15 +104,15 @@ func (t *Translator) Get(key, locale string) (any, bool) {
 	return nil, false
 }
 
-// group is the decoded <locale>/<group> file: the storage copy when there is one,
-// else the embedded one.
+// group is the decoded <locale>/<group> file: the storage copy merged over the embedded one
+// when there is one, else the embedded one.
 func (t *Translator) group(locale, group string) (any, bool) {
+	file, ok := t.lines[locale][group]
 	if t.storage != nil {
-		if file, ok := t.storage.groups(locale)[group]; ok {
-			return file, true
+		if stored, has := t.storage.group(locale, group, file); has {
+			return stored, true
 		}
 	}
-	file, ok := t.lines[locale][group]
 	return file, ok
 }
 

@@ -7833,7 +7833,7 @@ CREATE TABLE IF NOT EXISTS `scheduled_pushes` (
   KEY `scheduled_pushes_user_id_foreign` (`user_id`),
   CONSTRAINT `scheduled_pushes_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- goose 00147 / Laravel 2026_12_04_000147
+-- goose 00151 / Laravel 2026_12_04_000151
 ALTER TABLE `todo_tasks` ADD COLUMN IF NOT EXISTS `sms` tinyint(1) NOT NULL DEFAULT 0 AFTER `remind`;
 CREATE TABLE IF NOT EXISTS `todo_reminder_sms` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -7851,6 +7851,12 @@ CREATE TABLE IF NOT EXISTS `todo_reminder_sms` (
 -- goose 00126 (companions.goal widened) and 00132 (share_period_days).
 ALTER TABLE `companions` MODIFY `goal` varchar(64) DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS `share_period_days` tinyint(1) NOT NULL DEFAULT 0 AFTER `action_prefs`;
+-- goose 00151 (share_fertile_days).
+ALTER TABLE `companions` ADD COLUMN IF NOT EXISTS `share_fertile_days` tinyint(1) NOT NULL DEFAULT 0 AFTER `share_period_days`;
+-- goose 00148 (articles.audience + companion_phases; no fixture article is a companion one).
+ALTER TABLE `articles` ADD COLUMN IF NOT EXISTS `audience` varchar(16) NOT NULL DEFAULT 'user',
+  ADD COLUMN IF NOT EXISTS `companion_phases` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`companion_phases`)),
+  ADD KEY IF NOT EXISTS `articles_audience_is_published_index` (`audience`,`is_published`);
 -- goose 00131 (inbox listing index).
 ALTER TABLE `user_notifications` ADD KEY IF NOT EXISTS `user_notifications_user_id_created_at_id_index` (`user_id`,`created_at` DESC,`id`);
 -- goose 00129 (user foreign keys cascade on account delete).

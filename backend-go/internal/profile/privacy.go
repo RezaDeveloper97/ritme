@@ -5,10 +5,8 @@ import (
 	"database/sql"
 	"embed"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"math"
-	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -47,17 +45,7 @@ var ConsentCodes = []string{ConsentAILabAnalysis, ConsentAssistantProfile, Conse
 //go:embed lang/*/*.json
 var privacyLangFS embed.FS
 
-var privacyTranslator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(privacyLangFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err) // embedded files are checked by the package tests
-	}
-	return t
-})
+var privacyTranslator = lang.Package(privacyLangFS, "lang")
 
 // PT is the privacy line for key ("messages.consents_saved") in locale.
 func PT(key, locale string) string { return privacyTranslator().Trans("privacy."+key, nil, locale) }

@@ -292,7 +292,7 @@ func TestTick_AppointmentPastLeadFallsBackOnce(t *testing.T) {
 	assert.Equal(t, "15:00", ticks[0].Format("15:04"))
 }
 
-// A to-do task with «یادآور» and «پیامک» on (goose 00147) is texted once at its due time on the user's clock; one
+// A to-do task with «یادآور» and «پیامک» on (goose 00151) is texted once at its due time on the user's clock; one
 // without the SMS tick, a ticked (done) one and one without a reminder are not. The cap counts it with the doses.
 func TestTick_TodoTaskWithSMSIsTextedOnce(t *testing.T) {
 	e := setup(t)
@@ -325,4 +325,32 @@ func TestTick_TodoTaskWithSMSIsTextedOnce(t *testing.T) {
 	assert.Equal(t, remindersms.KindTodo, sent[0].SMS.Kind)
 	assert.Equal(t, "خرید", sent[0].SMS.Name)
 	assert.Equal(t, "18:00", sent[0].SMS.Clock)
+}
+
+// The SMS follows its own switches, not the push ones: a medication with «اعلان روی گوشی» off but its SMS tick on is
+// texted, and so is it with the push category «داروها» off; switching «پیامک دارو» off in the SMS section stops it.
+func TestTick_SMSIndependentOfPushSwitches(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name, categories string
+		want             int
+	}{
+		{"push category off", `{"medications":false}`, 1},
+		{"medication SMS off", `{"sms_medications":false}`, 0},
+		{"all SMS off", `{"sms_reminders":false}`, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := setup(t)
+			uid := e.user(t, "09120000208", "", true)
+			_, err := e.db.Exec(`INSERT INTO notification_preferences (user_id, categories, quiet_hours_enabled, neutral_copy, created_at, updated_at)
+				VALUES (?, ?, 0, 0, '2026-01-01 09:00:00', '2026-01-01 09:00:00')`, uid, tc.categories)
+			require.NoError(t, err)
+			e.reminder(t, uid, "medication", "آهن", nil, `{"v":1,"form":"tablet","times":["08:00"],"notify":false,"sms":true}`)
+
+			f := remindersms.NewFake(quiet)
+			sent, err := e.worker(f, 10).Tick(ctx, time.Date(2026, 9, 24, 8, 0, 30, 0, civildate.Tehran))
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, sent)
+		})
+	}
 }

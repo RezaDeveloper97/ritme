@@ -84,14 +84,4 @@ func TestPhases(t *testing.T) {
 	assert.Equal(t, PhasePregnancy, tipPhase(map[companion.Section]any{
 		companion.SectionCycle: cycle, companion.SectionPregnancy: projections.Pregnancy{CurrentWeek: &week},
 	}))
-
-	for phase, tag := range map[string]string{PhaseMenstrual: "menstruation", PhaseFollicular: "follicular", PhaseFertile: "ovulation", PhaseLuteal: "luteal"} {
-		got, ok := legacyPhase(phase)
-		assert.True(t, ok, phase)
-		assert.Equal(t, tag, got, phase)
-	}
-	for _, phase := range []string{PhasePregnancy, PhaseGeneral, ""} {
-		_, ok := legacyPhase(phase)
-		assert.False(t, ok, phase)
-	}
 }

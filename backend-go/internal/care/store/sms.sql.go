@@ -246,7 +246,7 @@ type ListSMSTasksOfUsersRow struct {
 	DueTime sql.NullString
 }
 
-// To-do tasks (goose 00147) whose reminder is also texted: open, «یادآور» and «پیامک» on, dated and timed, due in
+// To-do tasks (goose 00151) whose reminder is also texted: open, «یادآور» and «پیامک» on, dated and timed, due in
 // [date_from, date_to] (the caller places each on the user's own clock).
 func (q *Queries) ListSMSTasksOfUsers(ctx context.Context, arg ListSMSTasksOfUsersParams) ([]ListSMSTasksOfUsersRow, error) {
 	query := listSMSTasksOfUsers
