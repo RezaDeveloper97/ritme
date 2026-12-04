@@ -1065,6 +1065,9 @@
 | `reminders.toggle:*` | bool | — | sheet `reminders` | — | — |
 | `notifications.history` | action | سابقه‌ی هشدارها | sheet `notifications` | — | — |
 | `notifications.mark-all` | action | همه خوانده شد | sheet `notifications` | — | — |
+| `notifications.filter:all` | action | فیلتر اعلان‌ها: همه | sheet `notifications` | — | — |
+| `notifications.filter:unread` | action | فیلتر اعلان‌ها: خوانده‌نشده | sheet `notifications` | — | — |
+| `notifications.read:*` | action | — | sheet `notifications` | — | — |
 | `notif.category:*` | bool | — | route `/profile/notifications` | — | — |
 | `notif.reminder:pill` | bool | یادآور قرص پیشگیری | route `/profile/notifications` | — | — |
 | `notif.reminder-edit:*` | section | — | route `/profile/notifications` | — | — |

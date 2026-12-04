@@ -1195,7 +1195,9 @@
     "notif_reminder_pill": "Birth control pill reminder",
     "preg_dates_save": "Save pregnancy dates",
     "account_avatar": "Change avatar",
-    "avatar_pick": "Choose avatar"
+    "avatar_pick": "Choose avatar",
+    "notifications_filter_all": "Notifications filter: all",
+    "notifications_filter_unread": "Notifications filter: unread"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

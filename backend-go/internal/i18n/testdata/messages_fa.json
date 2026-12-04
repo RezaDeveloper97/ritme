@@ -2531,7 +2531,11 @@
     "cycle_settings_edit_height": "ویرایش قد",
     "notif_days_before": "چند روز قبل از پریود یادآوری شود",
     "notif_reminder_pill": "یادآور قرص پیشگیری",
-    "preg_dates_save": "ذخیره‌ی تاریخ بارداری"
+    "preg_dates_save": "ذخیره‌ی تاریخ بارداری",
+    "account_avatar": "تغییر آواتار",
+    "avatar_pick": "انتخاب آواتار",
+    "notifications_filter_all": "فیلتر اعلان‌ها: همه",
+    "notifications_filter_unread": "فیلتر اعلان‌ها: خوانده‌نشده"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -3220,6 +3224,16 @@
      "ultrasound": "سونوگرافی",
      "due": "تاریخ زایمان",
      "week": "هفته‌ی فعلی"
+    },
+    "avatar_pick": {
+     "classic": "موی بلند",
+     "hijab": "روسری",
+     "bun": "گوجه‌ای با عینک",
+     "curly": "فرفری",
+     "bob": "کوتاه چتری",
+     "ponytail": "دم‌اسبی با پاپیون",
+     "pigtails": "دو دم‌اسبی",
+     "headphones": "هدفون"
     }
    },
    "units": {
@@ -11058,7 +11072,7 @@
    "time": {
     "today": "امروز",
     "yesterday": "دیروز",
-    "daysAgo": "{days} روز پیش"
+    "daysAgo": "{days, number} روز پیش"
    },
    "bell": {
     "count": "اعلان‌ها: {count, number} مورد تازه",
@@ -11068,6 +11082,25 @@
     "alerts": "هشدارهای سلامت",
     "notifications": "اعلان‌ها",
     "history": "هشدارهای قبلی"
+   },
+   "filter": {
+    "label": "نمایش اعلان‌ها",
+    "all": "همه",
+    "unread": "خوانده‌نشده",
+    "unreadCount": "خوانده‌نشده ({count, number})"
+   },
+   "summary": "{count, number} مورد خوانده‌نشده",
+   "groups": {
+    "new": "تازه",
+    "earlier": "قبلی‌تر"
+   },
+   "row": {
+    "read": "خوانده شد",
+    "markRead": "{title} — علامت خوانده‌شده"
+   },
+   "caughtUp": {
+    "title": "همه را خوانده‌ای",
+    "body": "مورد خوانده‌نشده‌ای نمانده است."
    }
   },
   "onboarding": {
@@ -12711,6 +12744,23 @@
     "birthdayFuture": "تاریخ تولد باید پیش از امروز باشد.",
     "nameRequired": "اسمت را وارد کن.",
     "lastPeriodFuture": "شروع آخرین پریود نمی‌تواند در آینده باشد."
+   },
+   "avatar": {
+    "title": "انتخاب آواتار",
+    "open": "تغییر آواتار",
+    "hint": "یکی رو انتخاب کن",
+    "choice": "آواتار",
+    "kinds": {
+     "classic": "موی بلند",
+     "hijab": "روسری",
+     "bun": "گوجه‌ای با عینک",
+     "curly": "فرفری",
+     "bob": "کوتاه چتری",
+     "ponytail": "دم‌اسبی با پاپیون",
+     "pigtails": "دو دم‌اسبی",
+     "headphones": "هدفون"
+    },
+    "done": "تمام"
    }
   },
   "profile-info": {

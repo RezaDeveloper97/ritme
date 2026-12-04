@@ -1195,7 +1195,9 @@
     "notif_reminder_pill": "یادآور قرص پیشگیری",
     "preg_dates_save": "ذخیره‌ی تاریخ بارداری",
     "account_avatar": "تغییر آواتار",
-    "avatar_pick": "انتخاب آواتار"
+    "avatar_pick": "انتخاب آواتار",
+    "notifications_filter_all": "فیلتر اعلان‌ها: همه",
+    "notifications_filter_unread": "فیلتر اعلان‌ها: خوانده‌نشده"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

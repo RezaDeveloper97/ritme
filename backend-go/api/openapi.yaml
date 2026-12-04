@@ -11297,7 +11297,8 @@ paths:
         urgent (`contact` only on urgent), `dismissible` false on urgent; text is in the request language when the rule
         has a translation, else the default language. The status banner's copy and CTA come from the seeded `engine`
         rules `banner.<today_ui.banner>` (M-14); an empty slot means the client keeps its built-in copy. `alerts` counts
-        the open alerts inbox rows and the urgent ones. `rules_rev` is the compiled snapshot revision (debugging).
+        the open alerts inbox rows and the urgent ones; `unread` / `unread_urgent` only the open rows not acknowledged
+        yet (state active) — the header bell's badge, which reading an alert clears. `rules_rev` is the compiled snapshot revision (debugging).
         `Cache-Control: private, no-store`. Companion accounts get 409.
       operationId: getMessagesFeed
       security:
@@ -11333,10 +11334,12 @@ paths:
                           items: {$ref: "#/components/schemas/MessageFeedItem"}
                       alerts:
                         type: object
-                        required: [open, urgent]
+                        required: [open, urgent, unread, unread_urgent]
                         properties:
                           open: {type: integer, minimum: 0}
                           urgent: {type: integer, minimum: 0}
+                          unread: {type: integer, minimum: 0}
+                          unread_urgent: {type: integer, minimum: 0}
                       rules_rev: {type: integer, minimum: 0}
                       daily_challenge:
                         description: "«پیشنهاد امروز» (D-219): today's suggestion, present only when `daily_challenge` is requested (v6). The same pick as the home `challenge` section: the active suggestions whose conditions (mode, cycle phase / PMS, today's logged symptoms) hold for the user, the most specific matching tier, then crc32(\"{user_id}:{Y-m-d}\") % n. null when none matches, after a safety message (24 h) or while the engine needs input."
@@ -11363,7 +11366,7 @@ paths:
                     daily_advice: []
                     daily_challenge: []
                     modal: []
-                  alerts: {open: 0, urgent: 0}
+                  alerts: {open: 0, urgent: 0, unread: 0, unread_urgent: 0}
                   rules_rev: 4
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '409': {$ref: "#/components/responses/CompanionAccount"}

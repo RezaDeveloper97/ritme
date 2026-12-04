@@ -19,7 +19,8 @@ func (r *Result) JSON(locale string) *jsonx.OrderedMap {
 		}
 		slots.Set(s.Name, items)
 	}
-	out := jsonx.Obj("slots", slots, "alerts", jsonx.Obj("open", r.Alerts.Open, "urgent", r.Alerts.Urgent),
+	out := jsonx.Obj("slots", slots, "alerts", jsonx.Obj("open", r.Alerts.Open, "urgent", r.Alerts.Urgent,
+		"unread", r.Alerts.Unread, "unread_urgent", r.Alerts.UnreadUrgent),
 		"rules_rev", r.Rev)
 	if r.Challenge != nil { // D-219: only when the request computed the suggestion
 		out.Set("daily_challenge", challengeJSON(r.Challenge, locale))

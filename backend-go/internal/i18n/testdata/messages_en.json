@@ -2531,7 +2531,11 @@
     "cycle_settings_edit_height": "Edit height",
     "notif_days_before": "Days before period to remind",
     "notif_reminder_pill": "Birth control pill reminder",
-    "preg_dates_save": "Save pregnancy dates"
+    "preg_dates_save": "Save pregnancy dates",
+    "account_avatar": "Change avatar",
+    "avatar_pick": "Choose avatar",
+    "notifications_filter_all": "Notifications filter: all",
+    "notifications_filter_unread": "Notifications filter: unread"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -3220,6 +3224,16 @@
      "ultrasound": "Ultrasound",
      "due": "Due date",
      "week": "Current week"
+    },
+    "avatar_pick": {
+     "classic": "Long hair",
+     "hijab": "Headscarf",
+     "bun": "Bun with glasses",
+     "curly": "Curly",
+     "bob": "Bob with bangs",
+     "ponytail": "Ponytail with bow",
+     "pigtails": "Pigtails",
+     "headphones": "Headphones"
     }
    },
    "units": {
@@ -11068,6 +11082,25 @@
     "alerts": "Health alerts",
     "notifications": "Notifications",
     "history": "Past alerts"
+   },
+   "filter": {
+    "label": "Show notifications",
+    "all": "All",
+    "unread": "Unread",
+    "unreadCount": "Unread ({count, number})"
+   },
+   "summary": "{count, plural, one {# unread} other {# unread}}",
+   "groups": {
+    "new": "New",
+    "earlier": "Earlier"
+   },
+   "row": {
+    "read": "Read",
+    "markRead": "{title} — mark as read"
+   },
+   "caughtUp": {
+    "title": "You're all caught up",
+    "body": "Nothing unread left."
    }
   },
   "onboarding": {
@@ -12711,6 +12744,23 @@
     "birthdayFuture": "The date of birth must be before today.",
     "nameRequired": "Please enter your name.",
     "lastPeriodFuture": "The last period start date can't be in the future."
+   },
+   "avatar": {
+    "title": "Choose an avatar",
+    "open": "Change avatar",
+    "hint": "Pick one",
+    "choice": "Avatar",
+    "kinds": {
+     "classic": "Long hair",
+     "hijab": "Headscarf",
+     "bun": "Bun with glasses",
+     "curly": "Curly",
+     "bob": "Bob with bangs",
+     "ponytail": "Ponytail with bow",
+     "pigtails": "Pigtails",
+     "headphones": "Headphones"
+    },
+    "done": "Done"
    }
   },
   "profile-info": {
