@@ -1105,8 +1105,6 @@
 | `assistant.dept:*` | action | — | route `/assistant` | — | — |
 | `assistant.open:assistant-profile` | action | داده‌هایی که دستیار می‌داند | route `/assistant` | — | — |
 | `assistant.open:assistant` | action | بازگشت به دستیار | route `/assistant/history` | — | — |
-| `assistant.open:services-doctors` | action | پیدا کردن پزشک | — | — | — |
-| `assistant.open:services-doctors-all` | action | همه‌ی پزشک‌ها | — | — | — |
 | `assistant.history-tab:*` | action | — | route `/assistant/history` | — | — |
 | `assistant.export-pdf` | action | خروجی PDF سابقه‌ی گفت‌وگوها | route `/assistant/history` | — | — |
 | `assistant.share:*` | bool | — | route `/assistant/profile` | — | — |

@@ -344,9 +344,10 @@ func TestAssistant_HubDepartmentsAndAuth(t *testing.T) {
 	r := e.do(t, "GET", "/api/v1/assistant", tok, nil)
 	require.Equal(t, 200, r.status, r.raw)
 	depts := r.data()["departments"].([]any)
-	require.Len(t, depts, 6)
-	assert.Equal(t, "general", depts[0].(map[string]any)["code"])
-	assert.Equal(t, "مشاور پزشکی عمومی", depts[0].(map[string]any)["name"])
+	require.Len(t, depts, 5, "general merged into gynecology (00147)")
+	assert.Equal(t, "gynecology", depts[0].(map[string]any)["code"])
+	assert.Equal(t, "نیلا", depts[0].(map[string]any)["name"])
+	assert.Equal(t, "مشاور زنان و سلامت عمومی", depts[0].(map[string]any)["tagline"])
 	assert.NotContains(t, r.raw, "system_prompt")
 	assert.NotContains(t, r.raw, "You are")
 	assert.JSONEq(t, `{"unlimited":false,"allowed":true,"limit":100,"used":0,"remaining":100}`, mustJSON(t, r.data()["quota"]),
@@ -406,13 +407,16 @@ func TestAssistant_EmergencyBeforeModelAndConsent(t *testing.T) {
 	assert.NotContains(t, m["text"], "[[")
 	assert.Contains(t, e.spy.last().System, "You are a health assistant in Ritme")
 	assert.Contains(t, e.spy.last().System, "gynecology advisor")
+	assert.Contains(t, e.spy.last().System, "Your name is Nila.", "the persona paragraph leads the department prompt (00147)")
+	assert.Contains(t, e.spy.last().System, "everyday general health", "gynecology also covers what general did")
+	assert.Contains(t, e.spy.last().System, `"رها" (مشاور سلامت جنسی)`, "the scope rule names the other characters with their role")
 }
 
 func TestAssistant_DiagnosisGuardAndProfileFence(t *testing.T) {
 	e := setup(t)
 	uid, tok := e.user(t, "09120000001", false)
 	e.accept(t, uid, consent.AIAssistant)
-	conv := e.newConv(t, tok, "general")
+	conv := e.newConv(t, tok, "gynecology")
 
 	r := e.send(t, tok, conv, map[string]any{"text": "لطفاً تشخیص بده چه بیماری دارم"})
 	require.Equal(t, 200, r.status, r.raw)
@@ -488,7 +492,7 @@ func TestAssistant_SafetyBlockBeforeTextFallsBackAndRefunds(t *testing.T) {
 	e := setup(t)
 	uid, tok := e.user(t, "09120000001", false)
 	e.accept(t, uid, consent.AIAssistant)
-	conv := e.newConv(t, tok, "general")
+	conv := e.newConv(t, tok, "gynecology")
 	now, err := time.Parse(time.RFC3339, testNow)
 	require.NoError(t, err)
 	before, err := e.credits.Balance(context.Background(), uid, now)

@@ -141,8 +141,6 @@ export const ACCOUNT_TARGETS: readonly CatalogTarget[] = [
   { id: 'assistant.dept:*', value: 'action', surface: { route: '/assistant' } },
   { id: 'assistant.open:assistant-profile', value: 'action', titleKey: 'targets.assistant_open_assistant_profile', surface: { route: '/assistant' } },
   { id: 'assistant.open:assistant', value: 'action', titleKey: 'targets.assistant_open_assistant', surface: { route: '/assistant/history' } },
-  { id: 'assistant.open:services-doctors', value: 'action', titleKey: 'targets.assistant_open_services_doctors' },
-  { id: 'assistant.open:services-doctors-all', value: 'action', titleKey: 'targets.assistant_open_services_doctors_all' },
   { id: 'assistant.history-tab:*', value: 'action', surface: { route: '/assistant/history' } },
   { id: 'assistant.export-pdf', value: 'action', titleKey: 'targets.assistant_export_pdf', surface: { route: '/assistant/history' } },
   { id: 'assistant.share:*', value: 'bool', surface: { route: '/assistant/profile' } },
