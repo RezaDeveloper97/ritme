@@ -1567,7 +1567,13 @@
     "hintOther": "The middle column is the default language ({language}); empty cells show that text in the app.",
     "placeholders": "Keep placeholders like '{count}' unchanged.",
     "key": "Key",
-    "empty": "No strings in this section."
+    "empty": "No strings in this section.",
+    "scopes": "Text type",
+    "scopeApp": "App texts",
+    "scopeServer": "Server texts",
+    "hintServer": "Texts the server itself answers with: error messages, alerts, the day card and section copy. Only the cells you change are stored; an empty or unchanged cell shows the shipped text, and a language without its own text shows English.",
+    "placeholdersServer": "Keep placeholders like :attribute or :days unchanged.",
+    "serverSavedToast": "Section \"{namespace}\" saved ({count} changed strings)."
   },
   "admins": {
     "title": "Admins",

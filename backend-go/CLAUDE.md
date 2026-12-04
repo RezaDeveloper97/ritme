@@ -118,6 +118,10 @@ db/migrations/        goose        db/queries/  sqlc queries per domain
   builder (only the default language is required).
 - Translatable columns are JSON keyed by language code; the key set grows with the `languages` table.
 - `GET /languages` and `GET /languages/{code}/messages` are public; the frontend loads languages at runtime.
+- **Text the API answers with is data, never a Go literal** (errors, alerts, card titles/subtitles, labels): put it in
+  your package's `lang/<code>/<group>.json` and load it with `var tr = lang.Package(langFS, "lang")` (group names are
+  global — one per package). Every registered group is editable in the admin (Languages → Translations → server
+  texts); an edit lands in `STORAGE_PATH/app/lang/<code>/<group>.json` and is overlaid key by key without a restart.
 - `resources/translations/<code>/*.json` (embedded) is the seed copy of `frontend/messages/<code>/`. Resync with
   `cp ../frontend/messages/<code>/*.json resources/translations/<code>/` (and `php artisan translations:import` in
   `backend/` until cutover); then the `public` contract goldens and `internal/i18n/testdata/messages_*.json`

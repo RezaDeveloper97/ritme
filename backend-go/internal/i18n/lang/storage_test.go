@@ -107,3 +107,23 @@ func TestWithStorage_EmptyPathIsEmbeddedOnly(t *testing.T) {
 	require.NoError(t, err)
 	assert.Same(t, base, base.WithStorage(""))
 }
+
+func TestStorage_EditKeepsTheOtherEmbeddedLines(t *testing.T) {
+	tr, dir := storageTranslator(t)
+	// An admin edit stores only the changed line; the rest of the fa group still comes from the embedded file.
+	writeLang(t, dir, "fa", "validation", `{"required": "پر کردن :attribute لازم است."}`)
+	assert.Equal(t, "پر کردن نام لازم است.", tr.Trans("validation.required", map[string]string{"attribute": "نام"}, "fa"))
+	assert.Equal(t, ":attribute باید حداقل :min باشد.", tr.Trans("validation.min.numeric", nil, "fa"))
+}
+
+func TestStorage_OnlyTheTranslatorsOwnGroupsAreRead(t *testing.T) {
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	tr, dir := storageTranslator(t)
+	writeLang(t, dir, "fa", "some_package_group", `not json`)
+	assert.Equal(t, "خطای اعتبارسنجی: x", tr.Trans("profile.validation_failed", map[string]string{"first": "x"}, "fa"))
+	assert.NotContains(t, logs.String(), "some_package_group", "another package's file is not this translator's business")
+}

@@ -790,9 +790,9 @@ func (s articlesSection) Build(hc *Context) (*Rendered, error) {
 	}
 	return &Rendered{
 		Key: s.Key(), Type: "articles", Order: s.Order(),
-		Title:  str(hc.T("بر اساس سیکل فعلی شما", "Based on your current cycle")),
+		Title:  str(hc.L("articles.title")),
 		Data:   jsonx.Obj("items", items),
-		Action: action("view_more", hc.T("مشاهده بیشتر", "View more")),
+		Action: action("view_more", hc.L("articles.more")),
 	}, nil
 }
 

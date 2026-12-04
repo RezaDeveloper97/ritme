@@ -25,9 +25,21 @@ func namespaceOf(requested string, namespaces []string) string {
 	return "common"
 }
 
-// Translations is GET /languages/:id/translations?namespace=: the language's own strings
+// scopeServer selects the server texts (the API's own translator groups) instead of the app's UI strings.
+const scopeServer = "server"
+
+// scopeOf is "app" (UI-string namespaces, the default) or "server".
+func scopeOf(s string) string {
+	if s == scopeServer {
+		return scopeServer
+	}
+	return "app"
+}
+
+// Translations is GET /languages/:id/translations?namespace=&scope=: the language's own strings
 // for one namespace next to the default language's (reference), one row per key of
-// either, sorted by key.
+// either, sorted by key. scope=server lists the API's own texts (error messages, alerts,
+// card copy — Bundles.ServerGroups) instead of the app's UI strings.
 func (h *Handlers) Translations(c fiber.Ctx) error {
 	l, err := h.find(c)
 	if err != nil {
@@ -35,10 +47,15 @@ func (h *Handlers) Translations(c fiber.Ctx) error {
 	}
 	langs := h.reg.All(c.Context())
 	def := langs.DefaultCode()
+	scope := scopeOf(c.Query("scope"))
 	namespaces := h.bundles.Namespaces(def)
+	raw := h.bundles.Raw
+	if scope == scopeServer {
+		namespaces, raw = h.bundles.ServerGroups(), h.bundles.ServerRaw
+	}
 	ns := namespaceOf(c.Query("namespace"), namespaces)
-	current := Flatten(h.bundles.Raw(l.Code, ns))
-	reference := Flatten(h.bundles.Raw(def, ns))
+	current := Flatten(raw(l.Code, ns))
+	reference := Flatten(raw(def, ns))
 	var keys []string
 	for k := range reference {
 		keys = append(keys, k)
@@ -55,6 +72,7 @@ func (h *Handlers) Translations(c fiber.Ctx) error {
 	}
 	return httpadmin.OK(c, jsonx.Obj(
 		"language", languageJSON(l),
+		"scope", scope,
 		"namespaces", jsonx.List(namespaces),
 		"namespace", ns,
 		"rows", rows,
@@ -74,7 +92,11 @@ func (h *Handlers) UpdateTranslations(c fiber.Ctx) error {
 		return err
 	}
 	def := h.reg.DefaultCode(c.Context())
+	scope := scopeOf(httpadmin.String(validation.Input(c), "scope"))
 	namespaces := h.bundles.Namespaces(def)
+	if scope == scopeServer {
+		namespaces = h.bundles.ServerGroups()
+	}
 	ns := namespaceOf(httpadmin.String(validation.Input(c), "namespace"), namespaces)
 	data, err := form.Validate(c, validation.Rules{
 		validation.F("rows", "nullable|array"),
@@ -95,12 +117,17 @@ func (h *Handlers) UpdateTranslations(c fiber.Ctx) error {
 		}
 		flat[key] = phpval.ToString(mustGet(it, "value"))
 	}
-	if err := h.bundles.WriteNamespace(l.Code, ns, Unflatten(flat, order)); err != nil {
+	saved := len(order)
+	if scope == scopeServer {
+		if saved, err = h.bundles.WriteServerGroup(l.Code, ns, flat, order); err != nil {
+			return err
+		}
+	} else if err := h.bundles.WriteNamespace(l.Code, ns, Unflatten(flat, order)); err != nil {
 		return err
 	}
-	httpadmin.Audit(c, h.logger, "language.translations", "language", l.ID, slog.String("namespace", ns),
-		slog.Int("rows", len(order)))
-	return httpadmin.OK(c, jsonx.Obj("language", languageJSON(l), "namespace", ns, "saved", len(order)),
+	httpadmin.Audit(c, h.logger, "language.translations", "language", l.ID, slog.String("scope", scope),
+		slog.String("namespace", ns), slog.Int("rows", saved))
+	return httpadmin.OK(c, jsonx.Obj("language", languageJSON(l), "scope", scope, "namespace", ns, "saved", saved),
 		"Translations saved.")
 }
 

@@ -355,8 +355,8 @@ the updated record.
 | DELETE | `/languages/:id` | S | — | `{id}`; removes `app/translations/<code>`, `app/lang/<code>` and the language's smart messages (422 `default_language_protected` for the default) |
 | POST | `/languages/:id/toggle` | S | — | `{language}` (422 `default_language_protected` for the active default) |
 | POST | `/languages/:id/regenerate` | S | `copy_from?` | `{language, source, provisioned}` — bundles rewritten, missing lang files / message rows filled |
-| GET | `/languages/:id/translations` | S | `namespace` (unknown → first) | `{language, namespaces, namespace, rows:[{key,value,reference}], default_code, default_name, is_default_locale}` |
-| PUT | `/languages/:id/translations` | S | `namespace`, `rows:[{key (≤255), value?}]` | `{language, namespace, saved}` — writes `app/translations/<code>/<ns>.json` (empty values dropped → fall back to the default) |
+| GET | `/languages/:id/translations` | S | `namespace` (unknown → first), `scope` = `app` (default) \| `server` | `{language, scope, namespaces, namespace, rows:[{key,value,reference}], default_code, default_name, is_default_locale}`. `scope=server`: the API's own translator groups (`resources/lang` + every package's `lang/<code>/<group>.json`, `lang.Groups()`), value = embedded file with the stored edit on top |
+| PUT | `/languages/:id/translations` | S | `scope?`, `namespace`, `rows:[{key (≤255), value?}]` | `{language, scope, namespace, saved}` — app: writes `app/translations/<code>/<ns>.json` (empty values dropped → fall back to the default). server: writes `app/lang/<code>/<group>.json` with **only the lines that differ** from the embedded file (`saved` = their count; none left → the file is removed); the translators overlay it key by key, re-read within a second, no restart |
 
 Record shapes are the table columns (translatable ones as objects, timestamps ISO 8601) — `Article` adds `cover_url`,
 `Banner` adds `image_url`. Options are `{value, label}` in the default language.
