@@ -45,3 +45,26 @@ func TestTemplate(t *testing.T) {
 	_, _, ok = Template(cfg, SMS{Kind: "other"})
 	assert.False(t, ok)
 }
+
+func TestTemplate_Todo(t *testing.T) {
+	cfg := config.ReminderSMS{TodoTemplate: "todo", NeutralTemplate: "neutral"}
+	task := SMS{Kind: KindTodo, Name: "خرید نوار بهداشتی", Clock: "18:00"}
+
+	tpl, tokens, ok := Template(cfg, task)
+	assert.True(t, ok)
+	assert.Equal(t, "todo", tpl)
+	assert.Equal(t, map[string]string{"token": "18:00", "token10": "خرید نوار بهداشتی"}, tokens)
+
+	// «متن خنثی»: the task title never leaves in the SMS.
+	task.Discreet = true
+	tpl, tokens, ok = Template(cfg, task)
+	assert.True(t, ok)
+	assert.Equal(t, "neutral", tpl)
+	assert.Equal(t, map[string]string{"token": "18:00"}, tokens)
+
+	// No to-do template configured: nothing is sent.
+	task.Discreet = false
+	cfg.TodoTemplate = ""
+	_, _, ok = Template(cfg, task)
+	assert.False(t, ok)
+}

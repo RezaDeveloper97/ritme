@@ -291,3 +291,38 @@ func TestTick_AppointmentPastLeadFallsBackOnce(t *testing.T) {
 	require.Len(t, ticks, 1, "texted exactly once")
 	assert.Equal(t, "15:00", ticks[0].Format("15:04"))
 }
+
+// A to-do task with «یادآور» and «پیامک» on (goose 00147) is texted once at its due time on the user's clock; one
+// without the SMS tick, a ticked (done) one and one without a reminder are not. The cap counts it with the doses.
+func TestTick_TodoTaskWithSMSIsTextedOnce(t *testing.T) {
+	e := setup(t)
+	uid := e.user(t, "09120000020", "", false)
+	task := func(title string, remind, sms bool, doneAt any) {
+		_, err := e.db.Exec(`INSERT INTO todo_tasks (user_id, title, category, due_date, due_time, remind, sms, done_at, created_at, updated_at)
+			VALUES (?, ?, 'personal', '2026-06-10', '18:00', ?, ?, ?, '2026-01-01 09:00:00', '2026-01-01 09:00:00')`,
+			uid, title, remind, sms, doneAt)
+		require.NoError(t, err)
+	}
+	task("خرید", true, true, nil)
+	task("بدون پیامک", true, false, nil)
+	task("انجام‌شده", true, true, "2026-06-09 10:00:00")
+	task("بدون یادآور", false, true, nil)
+
+	f := remindersms.NewFake(quiet)
+	w := e.worker(f, 8)
+	tehran := zone(t, "Asia/Tehran")
+	for _, at := range []time.Time{
+		time.Date(2026, 6, 10, 17, 55, 0, 0, tehran),
+		time.Date(2026, 6, 10, 18, 0, 0, 0, tehran),
+		time.Date(2026, 6, 10, 18, 1, 0, 0, tehran),
+		time.Date(2026, 6, 10, 18, 5, 0, 0, tehran),
+	} {
+		_, err := w.Tick(context.Background(), at)
+		require.NoError(t, err)
+	}
+	sent := f.Drain()
+	require.Len(t, sent, 1)
+	assert.Equal(t, remindersms.KindTodo, sent[0].SMS.Kind)
+	assert.Equal(t, "خرید", sent[0].SMS.Name)
+	assert.Equal(t, "18:00", sent[0].SMS.Clock)
+}

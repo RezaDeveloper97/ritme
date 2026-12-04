@@ -29352,7 +29352,7 @@ components:
       enum: [shopping, work, personal, health]
     TodoTask:
       type: object
-      required: [id, title, note, category, due_date, due_time, remind, done, done_at, overdue, suggestion_key, list, created_at]
+      required: [id, title, note, category, due_date, due_time, remind, sms, done, done_at, overdue, suggestion_key, list, created_at]
       properties:
         id: {type: integer}
         title: {type: string}
@@ -29361,6 +29361,7 @@ components:
         due_date: {oneOf: [{$ref: "#/components/schemas/Date"}, {type: "null"}]}
         due_time: {type: [string, "null"], description: "HH:MM (Tehran)"}
         remind: {type: boolean}
+        sms: {type: boolean, description: "«یادآور پیامکی» (Ritme Plus): the reminder is also texted to a Plus subscriber (internal/remindersms); always false without remind"}
         done: {type: boolean}
         done_at: {oneOf: [{$ref: "#/components/schemas/IsoDateTime"}, {type: "null"}]}
         overdue: {type: boolean, description: open with a due date before today}
@@ -29483,6 +29484,7 @@ components:
         due_date: {type: [string, "null"], format: date, description: "Y-m-d; one year back to five years ahead"}
         due_time: {type: [string, "null"], description: "H:i"}
         remind: {type: [boolean, "null"], description: needs due_date and due_time}
+        sms: {type: [boolean, "null"], description: "«یادآور پیامکی» (Ritme Plus); dropped when remind is off. Stored for anyone, texted only for a running Plus subscription (entitlement plus.sms_reminders)"}
     TodoTaskUpdate:
       type: object
       properties:
@@ -29492,6 +29494,7 @@ components:
         due_date: {type: [string, "null"], format: date}
         due_time: {type: [string, "null"]}
         remind: {type: [boolean, "null"]}
+        sms: {type: [boolean, "null"]}
         done: {type: boolean}
     TodoItemInput:
       type: object

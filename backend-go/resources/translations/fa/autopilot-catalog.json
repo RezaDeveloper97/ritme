@@ -1195,7 +1195,10 @@
     "notif_reminder_pill": "یادآور قرص پیشگیری",
     "preg_dates_save": "ذخیره‌ی تاریخ بارداری",
     "account_avatar": "تغییر آواتار",
-    "avatar_pick": "انتخاب آواتار"
+    "avatar_pick": "انتخاب آواتار",
+    "tdadd_sms": "یادآور پیامکی کار",
+    "todo_sms_promo": "باز کردن ریتمی پلاس از کارها",
+    "services_todo": "کارت «کارهای من»"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

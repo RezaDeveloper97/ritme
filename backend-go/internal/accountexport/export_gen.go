@@ -69,7 +69,7 @@ var exportColumns = map[string][]string{
 	"family_owner_state":                {"owner_id", "mode", "mode_epoch", "review_pending", "updated_at"},
 	"family_proposals":                  {"id", "subject_type", "subject_id", "link_id", "actor_id", "approver_id", "kind", "domain", "payload_key_id", "status", "expires_at", "decided_by", "decided_at", "applied_ref", "created_at", "updated_at"},
 	"family_share_requests":             {"id", "from_user_id", "to_user_id", "link_id", "domains", "status", "expires_at", "decided_at", "created_at"},
-	"todo_tasks":                        {"id", "user_id", "title", "note", "category", "due_date", "due_time", "remind", "done_at", "suggestion_key", "created_at", "updated_at", "created_by", "updated_by", "scope", "assigned_to"},
+	"todo_tasks":                        {"id", "user_id", "title", "note", "category", "due_date", "due_time", "remind", "sms", "done_at", "suggestion_key", "created_at", "updated_at", "created_by", "updated_by", "scope", "assigned_to"},
 	"todo_items":                        {"id", "task_id", "user_id", "title", "due_date", "done_at", "sort_order", "created_at", "updated_at", "created_by", "updated_by"},
 	"todo_suggestion_events":            {"id", "user_id", "suggestion_key", "ref_date", "action", "created_at", "updated_at"},
 	"teen_profiles":                     {"id", "user_id", "age_band", "menarche", "parent_note", "created_at", "updated_at"},

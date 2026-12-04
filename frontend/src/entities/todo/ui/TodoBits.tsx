@@ -73,7 +73,7 @@ function Meta({ category, parts, danger }: { category: TodoCategory; parts: Reac
   );
 }
 
-/** The meta line of a task row: «۱۰:۰۰ · کار», «خرید · ۳ قلم», «بدون تاریخ · شخصی». */
+/** The meta line of a task row: «کار», «خرید · ۳ قلم», «بدون تاریخ · شخصی» (the time is the row's trailing chip). */
 export function useTaskMeta(task: TodoTask, group: TodoGroupKey | 'done'): { parts: ReactNode[]; danger: boolean } {
   const t = useTranslations('todo');
   const locale = useLocale() as Locale;
@@ -87,7 +87,6 @@ export function useTaskMeta(task: TodoTask, group: TodoGroupKey | 'done'): { par
   } else if (group === 'later') {
     parts.push(task.dueDate ? formatDayMonth(fromApiDate(task.dueDate), locale) : t('meta.noDate'));
   }
-  if (task.dueTime && group !== 'done') parts.push(<bdi dir="ltr">{formatNumber(task.dueTime, locale)}</bdi>);
   parts.push(t(`categories.${task.category}`));
   // «خرید · ۳ قلم»: the items still to buy (all of them once the list is done).
   if (task.list) parts.push(t('meta.items', { count: task.list.open || task.list.total }));
@@ -103,7 +102,36 @@ interface TaskRowProps {
   onEdit?: (task: TodoTask) => void;
 }
 
-/** A row of the board (nbl_Todo_Home): check, title (struck through when done), meta. */
+/**
+ * The trailing part of an open task row: the due time as a chip («۱۸:۰۰», red when overdue) and the reminder glyphs
+ * (bell = «یادآور», chat = «یادآور پیامکی» of Ritme Plus). Decorative; the screen-reader text is in the row.
+ */
+function RowEnd({ task, danger }: { task: TodoTask; danger: boolean }) {
+  const t = useTranslations('todo');
+  const locale = useLocale() as Locale;
+  if (task.done || (!task.dueTime && !task.remind)) return null;
+  return (
+    <span className="td-row-end">
+      {task.dueTime ? (
+        <span className={clsx('td-time-chip', danger && 'is-danger')}>
+          <bdi dir="ltr">{formatNumber(task.dueTime, locale)}</bdi>
+        </span>
+      ) : null}
+      {task.remind || task.sms ? (
+        <span className="td-row-flags">
+          {task.remind ? <Icon name="bellRing" size={14} /> : null}
+          {task.sms ? <Icon name="chat" size={14} className="td-flag-sms" /> : null}
+          <span className="sr-only">{t(task.sms ? 'meta.sms' : 'meta.remind')}</span>
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * A row of the board (nbl_Todo_Home, redesign 2026-12-04 after Mobbin's Amie / Liven / Attio boards): a category
+ * accent on the start edge, check, title (struck through when done), meta, and the time chip + reminder glyphs.
+ */
 export function TaskRow({ task, group, onToggle, href, onEdit }: TaskRowProps) {
   const t = useTranslations('todo');
   const { parts, danger } = useTaskMeta(task, group);
@@ -115,7 +143,7 @@ export function TaskRow({ task, group, onToggle, href, onEdit }: TaskRowProps) {
     </>
   );
   return (
-    <li className={clsx('td-row', task.done && 'is-done')}>
+    <li className={clsx('td-row is-task', `nb-tone-${tone}`, task.done && 'is-done')}>
       <TodoCheck
         done={task.done}
         tone={tone}
@@ -138,6 +166,7 @@ export function TaskRow({ task, group, onToggle, href, onEdit }: TaskRowProps) {
           {body}
         </button>
       )}
+      {group === 'done' ? null : <RowEnd task={task} danger={danger} />}
     </li>
   );
 }

@@ -87,11 +87,65 @@ type due struct {
 	at                 time.Time
 	category           notifications.Category
 	dose               *care.Occurrence // medications: to skip a dose already ticked
+	todo               bool             // a to-do task (reminderID = todo_tasks.id, claimed in todo_reminder_sms)
 	sms                SMS
 }
 
+// claim records the occurrence in its log table (reminder_sms, or todo_reminder_sms for a to-do task).
+func (w *Worker) claim(ctx context.Context, d due, now time.Time) (int64, error) {
+	if d.todo {
+		return w.q.ClaimTodoSMS(ctx, store.ClaimTodoSMSParams{UserID: d.userID, TaskID: d.reminderID, Occurrence: d.key, SentAt: now})
+	}
+	return w.q.ClaimReminderSMS(ctx, store.ClaimReminderSMSParams{
+		UserID: d.userID, ReminderID: d.reminderID, Occurrence: d.key, SentAt: now,
+	})
+}
+
+func (w *Worker) markSent(ctx context.Context, d due) error {
+	if d.todo {
+		return w.q.MarkTodoSMSSent(ctx, store.MarkTodoSMSSentParams{TaskID: d.reminderID, Occurrence: d.key})
+	}
+	return w.q.MarkReminderSMSSent(ctx, store.MarkReminderSMSSentParams{ReminderID: d.reminderID, Occurrence: d.key})
+}
+
+// todoDue lists the to-do task reminders (todo_tasks.sms, goose 00147) due in [from, to): an open task with «یادآور»
+// and «پیامک» on fires at its due date and time on the user's own clock, under the same category as its push
+// (todo.ReminderCategory = «قرارها»).
+func (w *Worker) todoDue(ctx context.Context, users []uint64, from, to time.Time, zone func(uint64) (*time.Location, error)) ([]due, error) {
+	// A user's clock is at most a day away from Tehran's: one day either side covers every zone.
+	rows, err := w.q.ListSMSTasksOfUsers(ctx, store.ListSMSTasksOfUsersParams{
+		UserIds:  users,
+		DateFrom: civildate.NullDate{Date: civildate.FromTime(from).AddDays(-1), Valid: true},
+		DateTo:   civildate.NullDate{Date: civildate.FromTime(to).AddDays(1), Valid: true},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("remindersms: tasks: %w", err)
+	}
+	var out []due
+	for _, r := range rows {
+		minute, ok := notifications.ParseHHMM(r.DueTime.String)
+		if !r.DueDate.Valid || !ok {
+			continue
+		}
+		loc, err := zone(r.UserID)
+		if err != nil {
+			return nil, err
+		}
+		at := notifications.WallTime(r.DueDate.Date, minute, loc)
+		if at.Before(from) || !at.Before(to) {
+			continue
+		}
+		out = append(out, due{
+			userID: r.UserID, reminderID: r.ID, key: r.DueDate.Date.String() + " " + r.DueTime.String, at: at,
+			category: notifications.Appointments, todo: true,
+			sms: SMS{Kind: KindTodo, Name: r.Title, Clock: r.DueTime.String},
+		})
+	}
+	return out, nil
+}
+
 // Tick texts the reminders that came due in the last Lookback and returns how many SMS went out. Only a medication
-// or an appointment whose own «یادآور پیامکی» tick is on (meta.sms) is texted. Each occurrence
+// or an appointment whose own «یادآور پیامکی» tick is on (meta.sms), or a to-do task with sms on, is texted. Each occurrence
 // is claimed in reminder_sms first, so several processes never text it twice; one that is switched off, ticked,
 // over the day's cap or (appointments only: doses ignore them, BE10-2) inside quiet hours stays claimed and silent. The day of the cap starts at the user's local
 // midnight.
@@ -100,6 +154,9 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 	if now.Sub(w.pruned) > time.Hour {
 		if err := w.q.PruneReminderSMS(ctx, now.Add(-LogKeep)); err != nil {
 			return 0, fmt.Errorf("remindersms: prune: %w", err)
+		}
+		if err := w.q.PruneTodoSMS(ctx, now.Add(-LogKeep)); err != nil {
+			return 0, fmt.Errorf("remindersms: prune tasks: %w", err)
 		}
 		w.pruned = now
 	}
@@ -168,6 +225,11 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 			sms:      SMS{Kind: KindAppointment, Name: d.A.Row.Title, Clock: d.Visit.Format("15:04"), When: d.When(locale)},
 		})
 	}
+	tasks, err := w.todoDue(ctx, users, from, to, zone)
+	if err != nil {
+		return 0, err
+	}
+	list = append(list, tasks...)
 	slices.SortStableFunc(list, func(a, b due) int { return cmp.Or(a.at.Compare(b.at), cmp.Compare(a.reminderID, b.reminderID)) })
 
 	type userState struct {
@@ -180,9 +242,7 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 	states := map[uint64]*userState{}
 	sent := 0
 	for _, d := range list {
-		n, err := w.q.ClaimReminderSMS(ctx, store.ClaimReminderSMSParams{
-			UserID: d.userID, ReminderID: d.reminderID, Occurrence: d.key, SentAt: now,
-		})
+		n, err := w.claim(ctx, d, now)
 		if err != nil {
 			return sent, fmt.Errorf("remindersms: claim: %w", err)
 		}
@@ -250,7 +310,7 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 			w.logger.WarnContext(ctx, "remindersms: not delivered", slog.Uint64("reminder", d.reminderID), slog.String("error", err.Error()))
 			continue
 		}
-		if err := w.q.MarkReminderSMSSent(ctx, store.MarkReminderSMSSentParams{ReminderID: d.reminderID, Occurrence: d.key}); err != nil {
+		if err := w.markSent(ctx, d); err != nil {
 			return sent, fmt.Errorf("remindersms: mark sent: %w", err)
 		}
 		u.sent++

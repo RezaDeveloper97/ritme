@@ -1,5 +1,6 @@
-// Package remindersms is «یادآور پیامکی» (Ritme Plus): the medication doses and doctor-appointment reminders a
-// Plus subscriber ticked «یادآور پیامکی» on (meta.sms of the reminder) also go out by SMS. It sits outside internal/care on purpose — care is a
+// Package remindersms is «یادآور پیامکی» (Ritme Plus): the medication doses, doctor-appointment reminders and to-do
+// task reminders a Plus subscriber ticked «یادآور پیامکی» on (meta.sms of the reminder, todo_tasks.sms) also go out by
+// SMS. It sits outside internal/care on purpose — care is a
 // no-paywall package (internal/http/paywall_guard_int_test.go) and never learns about Plus; the reminder itself
 // (in-app, notification) stays free for everyone, only the SMS copy is the Plus extra.
 //
@@ -13,6 +14,7 @@
 //
 //	KAVENEGAR_TEMPLATE_MED_REMINDER          «ریتمی: وقت %token10 است (ساعت %token).»
 //	KAVENEGAR_TEMPLATE_APPOINTMENT_REMINDER  «ریتمی: یادآور %token10، %token20.»
+//	KAVENEGAR_TEMPLATE_TODO_REMINDER         «ریتمی: وقت «%token10» است (ساعت %token).»
 //	KAVENEGAR_TEMPLATE_REMINDER_NEUTRAL      «ریتمی: برای ساعت %token یک یادآور داری.»
 //
 // Nothing here logs a full phone number or a medication name.
@@ -37,13 +39,14 @@ import (
 const (
 	KindMedication  = "medication"
 	KindAppointment = "appointment"
+	KindTodo        = "todo"
 )
 
 // SMS is one reminder to text.
 type SMS struct {
 	Kind     string
 	Discreet bool   // the user's «متن خنثی»: the neutral template, nothing about her health
-	Name     string // medication name / appointment title
+	Name     string // medication name / appointment title / to-do task title
 	Clock    string // "HH:MM" of the dose or the visit
 	When     string // appointments: «فردا ساعت 10:30»
 }
@@ -180,6 +183,8 @@ func Template(cfg config.ReminderSMS, sms SMS) (template string, tokens map[stri
 	case KindAppointment:
 		regular = cfg.AppointmentTemplate
 		tokens["token20"] = Token(sms.When, 8)
+	case KindTodo:
+		regular = cfg.TodoTemplate
 	default:
 		return "", nil, false
 	}

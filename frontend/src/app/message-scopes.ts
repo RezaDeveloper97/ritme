@@ -148,7 +148,10 @@ export const ROUTE_NAMESPACES = {
   contraceptionOther: ['common', 'contraception'], // CB-CONTRA-03 /contraception/other
   uiKit: ['common'], // dev-only /dev/ui-kit showcase (B-N1-03)
   autopilotLab: ['autopilot', 'autopilotCatalog', 'common', 'logSheet'], // dev-only /dev/autopilot (script runner + agent manifest; logSheet = features/log-day barrel via widgets/autopilot-manifest)
-  services: ['common', 'conditions', 'home', 'nav', 'notifications', 'services'], // «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card
+  services: [
+    'common', 'conditions', 'home', 'nav', 'notifications', 'services',
+    'todo.categories', 'todo.check', 'todo.common', 'todo.editTask', 'todo.list', 'todo.meta', 'todo.openTask',
+  ], // 2026-12-04 «کارهای من» card (entities/todo barrel); «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card
   programs: ['common', 'conditions', 'nav'], // CB-COND-02 /programs (nbl_Cond_Hub, services hub, bottom nav)
   pelvic: ['common', 'nav', 'pelvic'], // CB-PELV-02 /programs/pelvic (nbl_Pelvic_Plan, bottom nav) + /kegel below
   pelvicKegel: ['common', 'pelvic'], // CB-PELV-02 /programs/pelvic/kegel (nbl_Pelvic_Kegel, full-screen flow, no nav)
@@ -221,7 +224,7 @@ export const ROUTE_NAMESPACES = {
   vitals: ['common', 'nav', 'vitals'], // B-N6-02 /vitals (Vitals_Hub; plan editor sheet; bottom nav)
   vitalsAdd: ['common', 'vitals'], // B-N6-02 /vitals/{bp,glucose,heart-rate}/new (features/add-vital; CalendarPicker = common)
   vitalsReport: ['common', 'vitals'], // B-N6-02 /vitals/{bp,glucose,heart-rate} reports
-  todo: ['common', 'nav', 'todo'], // B-N6-08 /todo (Todo_Home / Todo_Empty; bottom nav)
+  todo: ['care.smsReminder', 'common', 'nav', 'plus', 'todo'], // B-N6-08 /todo (Todo_Home / Todo_Empty; bottom nav); 2026-12-04 «یادآور پیامکی» strip (entities/plus + features/sms-reminder barrels)
   todoList: ['common', 'todo'], // B-N6-08 /todo/lists/[id] (Todo_List; CalendarPicker of the add sheet = common)
   learn: ['common', 'learn', 'nav'], // B-N8-03 /learn (Learn_Hub; bottom nav)
   learnCourse: ['common', 'learn'], // B-N8-03 /learn/[course]

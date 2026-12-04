@@ -75,7 +75,7 @@ func taskOf(r store.TodoTask, total, open int64) Task {
 	}
 	return Task{
 		ID: r.ID, Title: r.Title, Note: r.Note.String, Category: r.Category, DueDate: due, DueTime: r.DueTime.String,
-		Remind: r.Remind, DoneAt: timeOf(r.DoneAt), SuggestionKey: r.SuggestionKey.String,
+		Remind: r.Remind, SMS: r.Sms, DoneAt: timeOf(r.DoneAt), SuggestionKey: r.SuggestionKey.String,
 		ItemsTotal: int(total), ItemsOpen: int(open), CreatedAt: timeOf(r.CreatedAt),
 	}
 }
@@ -108,7 +108,7 @@ func (s *Service) Board(ctx context.Context, userID uint64, today civildate.Date
 		}
 		out = append(out, taskOf(store.TodoTask{
 			ID: uint64(r.TaskID.Int64), UserID: userID, Title: r.Title.String, Note: r.Note, //nolint:gosec // auto-increment id
-			Category: r.Category.String, DueDate: r.DueDate, DueTime: r.DueTime, Remind: r.Remind.Bool, DoneAt: r.DoneAt,
+			Category: r.Category.String, DueDate: r.DueDate, DueTime: r.DueTime, Remind: r.Remind.Bool, Sms: r.Sms.Bool, DoneAt: r.DoneAt,
 			SuggestionKey: r.SuggestionKey, CreatedAt: r.CreatedAt,
 		}, r.ItemsTotal, r.ItemsOpen))
 	}
@@ -163,7 +163,7 @@ func create(ctx context.Context, q *store.Queries, userID uint64, in TaskInput, 
 	}
 	id, err := q.InsertTask(ctx, store.InsertTaskParams{
 		UserID: userID, Title: in.Title, Note: nullStr(in.Note), Category: in.Category, DueDate: nullDate(in.DueDate),
-		DueTime: nullStr(in.DueTime), Remind: in.Remind, SuggestionKey: nullStr(suggestionKey), Now: nullTime(dbTime(now)),
+		DueTime: nullStr(in.DueTime), Remind: in.Remind, Sms: in.SMS, SuggestionKey: nullStr(suggestionKey), Now: nullTime(dbTime(now)),
 	})
 	if err != nil {
 		return Task{}, fmt.Errorf("todo: insert task: %w", err)
@@ -184,7 +184,7 @@ func (s *Service) Update(ctx context.Context, userID uint64, cur Task, in TaskIn
 	}
 	n, err := s.q.UpdateTask(ctx, store.UpdateTaskParams{
 		Title: in.Title, Note: nullStr(in.Note), Category: in.Category, DueDate: nullDate(in.DueDate),
-		DueTime: nullStr(in.DueTime), Remind: in.Remind, DoneAt: nullTime(doneAt), Now: nullTime(dbTime(now)),
+		DueTime: nullStr(in.DueTime), Remind: in.Remind, Sms: in.SMS, DoneAt: nullTime(doneAt), Now: nullTime(dbTime(now)),
 		ID: cur.ID, UserID: userID,
 	})
 	if err != nil {

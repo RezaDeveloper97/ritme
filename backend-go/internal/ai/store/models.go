@@ -3401,6 +3401,15 @@ type TodoItem struct {
 	UpdatedBy sql.NullInt64
 }
 
+type TodoReminderSm struct {
+	ID         uint64
+	UserID     uint64
+	TaskID     uint64
+	Occurrence string
+	Sent       bool
+	SentAt     time.Time
+}
+
 type TodoSuggestionEvent struct {
 	ID            uint64
 	UserID        uint64
@@ -3428,6 +3437,7 @@ type TodoTask struct {
 	UpdatedBy     sql.NullInt64
 	Scope         string
 	AssignedTo    sql.NullInt64
+	Sms           bool
 }
 
 type TreatmentIntake struct {

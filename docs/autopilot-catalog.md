@@ -650,6 +650,7 @@
 | `todo.new` | action | کار جدید | route `/todo` | — | — |
 | `todo.done-section` | section | کارهای انجام‌شده | route `/todo` | — | — |
 | `todo.suggest-add` | action | افزودن پیشنهاد | route `/todo` | — | — |
+| `todo.sms-promo` | action | باز کردن ریتمی پلاس از کارها | route `/todo` | — | — |
 | `todo.suggest-dismiss` | action | رد پیشنهاد | route `/todo` | — | — |
 | `todo.task:*` | bool | — | — | — | — |
 | `todo.open:*` | action | — | — | — | — |
@@ -664,6 +665,7 @@
 | `tdadd.category-open` | section | دسته‌ی کار | sheet `todo-add` | — | — |
 | `tdadd.category` | single | دسته‌ی کار | sheet `todo-add` | yes | `shopping` `work` `personal` `health` |
 | `tdadd.remind` | bool | یادآوری کار | sheet `todo-add` | — | — |
+| `tdadd.sms` | bool | یادآور پیامکی کار | sheet `todo-add` | — | — |
 | `tdadd.save` | action | ذخیره‌ی کار | sheet `todo-add` | — | — |
 | `tdadd.calendar` | date | تاریخ کار | sheet `todo-add` | yes | — |
 | `tdadd.clear-date` | action | بدون تاریخ | sheet `todo-add` | yes | — |
@@ -1132,6 +1134,7 @@
 | `lesson.tab:*` | action | — | — | — | — |
 | `search.query` | text | جست‌وجو در اپ | route `/search` | — | — |
 | `services.tile:*` | action | — | route `/services` | — | — |
+| `services.todo` | action | کارت «کارهای من» | route `/services` | — | — |
 | `articles.search` | text | جست‌وجو در مقاله‌ها | sheet `articles` | — | — |
 | `articles.more` | action | مقاله‌های بیشتر | sheet `articles` | — | — |
 | `companion.mute` | bool | بی‌صدا کردن پیشنهادها | route `/companion/actions` | — | — |

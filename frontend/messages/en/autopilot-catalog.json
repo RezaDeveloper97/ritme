@@ -1195,7 +1195,10 @@
     "notif_reminder_pill": "Birth control pill reminder",
     "preg_dates_save": "Save pregnancy dates",
     "account_avatar": "Change avatar",
-    "avatar_pick": "Choose avatar"
+    "avatar_pick": "Choose avatar",
+    "tdadd_sms": "Task SMS reminder",
+    "todo_sms_promo": "Open Ritme Plus from tasks",
+    "services_todo": "“My tasks” card"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
