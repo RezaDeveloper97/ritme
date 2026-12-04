@@ -530,6 +530,8 @@ export function CalendarPage() {
   // it, so the cell renders in the lighter predicted red (spec §12).
   const isActualPeriodDay = (date: Date): boolean => {
     const iso = toApiDate(date);
+    // A day still to come is never logged, even inside an ongoing period: it stays dashed until it passes.
+    if (iso > toApiDate(today())) return false;
     if (overlay?.paint.has(iso)) return true;
     if (overlay?.clear.has(iso)) return false;
     return loggedPeriodFor(date) !== null;

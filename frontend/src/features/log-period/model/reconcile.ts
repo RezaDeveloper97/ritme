@@ -29,18 +29,18 @@ export function planPeriodReconcile(
     p.period_end_date ??
     toApiDate(addDays(fromApiDate(p.period_start_date), Math.max(0, periodDuration - 1)));
   const overlaps = (seg: PeriodSegment, s: string, e: string) => seg.start <= e && s <= seg.end;
-  // A run ending exactly on today is left ongoing (no end date), so it isn't
-  // cut short while the user may still be bleeding. A run the user extended
-  // into the future records that future end verbatim — those days were
-  // explicitly marked, so they must persist exactly as selected.
-  const endForSegment = (seg: PeriodSegment) => (seg.end === todayIso ? null : seg.end);
+  // Nothing that hasn't happened yet is stored as fact (user rule, 2026-12-04). A run reaching today or beyond
+  // is saved ongoing (no end date): today and the days before it are logged, the days still to come stay the
+  // engine's prediction (dashed on the calendar) until they actually pass. A run that starts in the future is
+  // not saved at all.
+  const endForSegment = (seg: PeriodSegment) => (seg.end >= todayIso ? null : seg.end);
 
   const claimed = new Set<number>();
   const deletes: number[] = [];
   const updates: ReconcilePlan['updates'] = [];
   const creates: ReconcilePlan['creates'] = [];
 
-  for (const seg of segments) {
+  for (const seg of segments.filter((s) => s.start <= todayIso)) {
     const hits = existing.filter((p) => !claimed.has(p.id) && overlaps(seg, p.period_start_date, effEnd(p)));
     if (hits.length === 0) {
       creates.push({ start: seg.start, end: endForSegment(seg) });
