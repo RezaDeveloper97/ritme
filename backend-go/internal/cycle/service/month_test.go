@@ -246,15 +246,24 @@ func TestMonthV6_OnboardingOnlyIsAssumed(t *testing.T) {
 	assert.Equal(t, "predicted", kind(oct["2026-10-08"]))
 }
 
-// An open period: the logged start is logged, the following assumed days are assumed.
+// An open period: the logged start is logged, the following assumed days are assumed. Days still to come are
+// predicted for the usual length only (DECISIONS E-30): no 12-day hard-cap stretch ahead of today.
 func TestMonthV6_OpenPeriodAssumedDays(t *testing.T) {
 	in := engine.Input{Periods: append(periods("2026-08-20"), engine.Period{Start: d("2026-09-17"), End: engine.NoDay})}
 	_, sep := monthOf(t, in, 2026, 9, "calendar", "2026-09-19")
 	assert.Equal(t, "logged", kind(sep["2026-09-17"]))
 	assert.Equal(t, "assumed", kind(sep["2026-09-18"]))
-	assert.Equal(t, "assumed", kind(sep["2026-09-21"]))
-	assert.Equal(t, "assumed", kind(sep["2026-09-28"]), "menstrual_possible up to the hard cap (day 12)")
-	assert.False(t, sep["2026-09-29"].IsPeriod)
+	assert.Equal(t, "assumed", kind(sep["2026-09-21"]), "day 5: the usual length")
+	assert.False(t, sep["2026-09-22"].IsPeriod, "day 6 is after today and past the usual length")
+	assert.False(t, sep["2026-09-28"].IsPeriod)
+}
+
+// Days of an open period that have passed keep the §2.12 caps: on day 8 the days up to today stay possible.
+func TestMonthV6_OpenPeriodPastDaysKeepCaps(t *testing.T) {
+	in := engine.Input{Periods: append(periods("2026-08-20"), engine.Period{Start: d("2026-09-17"), End: engine.NoDay})}
+	_, sep := monthOf(t, in, 2026, 9, "calendar", "2026-09-24")
+	assert.Equal(t, "assumed", kind(sep["2026-09-24"]), "today, day 8: still menstrual_possible")
+	assert.False(t, sep["2026-09-25"].IsPeriod, "tomorrow is a prediction: past the usual length")
 }
 
 // E-25: pregnancy shows the logged history only; no predicted day, no future cycles, the engine suspended.

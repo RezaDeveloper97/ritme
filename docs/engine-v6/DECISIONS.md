@@ -251,6 +251,16 @@ before they run.
   flag that hides fertility copy for teen and menopause users stays as it is in every consumer.
 - **Owner:** user · **Status:** accepted (user, 2026-10-21) · **Blocks:** T-M9-19, T-M9-46
 
+### E-30 — Future days of an open period (D-OPEN-FUTURE)
+- **Question:** §2.12 / §2.21 measure `days_since_period_start` on the target, so a still-open period resolved every
+  day up to the hard cap (12) as `menstrual_possible` — also the days after today. The calendar painted 12 predicted
+  period days for a user whose period lasts 5.
+- **Decided:** the caps describe an end that has gone missing, which only days that have passed can show. A target
+  after today inside an open period is menstrual only up to the soft cap (`effective_period_length`); from there it
+  resolves onward without the missing-end warnings (today's status carries them). Days on or before today keep
+  21.2–21.4 unchanged, and 21.5 (past the hard cap) is unchanged for every target.
+- **Owner:** user · **Status:** accepted (user, 2026-12-04) · **Code:** `engine/resolve.go` `menstrual`
+
 ---
 
 ## I — Engine inputs and storage (decided in T-M9-01)

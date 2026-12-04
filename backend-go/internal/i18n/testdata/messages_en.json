@@ -1496,7 +1496,6 @@
     "home_reminder_add": "Add reminder",
     "home_phase_more": "Phase details",
     "home_phase_action": "Phase card action",
-    "home_log_today": "Log today",
     "home_period_started": "My period started",
     "home_period_not_yet": "Not yet",
     "home_period_ended": "My period ended",
@@ -1830,7 +1829,6 @@
     "vtr_range_90d": "Range 90 days",
     "vtr_more": "More readings",
     "todo_filter": "Task category",
-    "todo_new": "New task",
     "todo_done_section": "Done tasks",
     "todo_suggest_add": "Add suggestion",
     "todo_suggest_dismiss": "Dismiss suggestion",
@@ -1839,9 +1837,7 @@
     "tdadd_today": "Today",
     "tdadd_tomorrow": "Tomorrow",
     "tdadd_date": "Pick a date",
-    "tdadd_time_open": "Task time",
-    "tdadd_time": "Task time of day",
-    "tdadd_category_open": "Task category",
+    "tdadd_time": "Task time",
     "tdadd_category": "Task category",
     "tdadd_remind": "Remind me",
     "tdadd_save": "Save task",
@@ -2484,6 +2480,9 @@
     "preg_dates_save": "Save pregnancy dates",
     "account_avatar": "Change avatar",
     "avatar_pick": "Choose avatar",
+    "tdadd_sms": "Task SMS reminder",
+    "todo_sms_promo": "Open Ritme Plus from tasks",
+    "services_todo": "“My tasks” card",
     "companion_open_companion_learn": "Open all learn articles",
     "companion_learn_more": "More articles",
     "companion_learn_retry": "Retry loading articles",
@@ -2491,7 +2490,12 @@
     "appt_sms_settings": "Open SMS settings (appointment)",
     "notif_sms_kind": "SMS for this reminder kind",
     "notifications_filter_all": "Notifications filter: all",
-    "notifications_filter_unread": "Notifications filter: unread"
+    "notifications_filter_unread": "Notifications filter: unread",
+    "tdadd_hour": "Hour",
+    "tdadd_minute": "Minute",
+    "tdadd_time_done": "Confirm time",
+    "tdadd_clear_time": "No time",
+    "todo_new": "New task"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -8994,7 +8998,7 @@
     "end": "End",
     "today": "Today · {date}",
     "none": "—",
-    "suggestHint": "Dashed days are suggested from your usual period length ({days, plural, one {# day} other {# days}}); tap any day to add or remove it.",
+    "suggestHint": "Tap the first day to fill in your usual length ({days, plural, one {# day} other {# days}}); only coming days are dashed, as a prediction. Tap the first day again to undo, the last day to drop one, the day after to add one, or any middle day to end the period there.",
     "spotting": "Not yet, it's just spotting",
     "spottingError": "Spotting couldn't be saved. Please try again.",
     "loadError": "Couldn't load your periods. Try again in a moment.",
@@ -11507,7 +11511,7 @@
      "pdf": "PDF report for your doctor",
      "tracking": "Period tracking and reminders",
      "todo": "To-do list",
-     "sms": "SMS reminders for medications and doctor visits",
+     "sms": "SMS reminders for medications, doctor visits and tasks",
      "credits": "Monthly credits for the assistant and smart analysis"
     },
     "cta": "Choose a plan",
@@ -13673,7 +13677,12 @@
     "heading": "Checkups & reminders",
     "checkup": "Periodic checkups",
     "medication": "Medication reminders",
-    "doctor": "Doctor reminders"
+    "doctor": "Doctor reminders",
+    "todo": "My tasks",
+    "todoSub": "Tasks and shopping lists, with reminders",
+    "todoCount": "{count, plural, =0 {Nothing for today} one {# task today} other {# tasks today}}",
+    "sms": "SMS reminders",
+    "plus": "Plus"
    },
    "programs": {
     "title": "Care programs",
@@ -14342,7 +14351,9 @@
     "noDate": "No date",
     "items": "{count, plural, one {# item} other {# items}}",
     "overdue": "Overdue since {date}",
-    "doneOn": "Done {date}"
+    "doneOn": "Done {date}",
+    "remind": "Reminder on",
+    "sms": "SMS reminder on"
    },
    "suggestion": {
     "label": "Ritme suggestion",
@@ -14353,7 +14364,8 @@
    "empty": {
     "allDoneTitle": "All tasks done",
     "freshTitle": "No tasks yet",
-    "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads."
+    "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads.",
+    "newHint": "Tap “New task” to add your first one."
    },
    "check": {
     "mark": "Mark done: {title}",
@@ -14375,7 +14387,7 @@
     "timeLabel": "Task time",
     "clearTime": "No time",
     "categoryGroup": "Category",
-    "remind": "Reminder",
+    "remind": "Reminder (phone notification)",
     "remindNeedsTime": "Pick a date and a time to get a reminder.",
     "remindOff": "“Appointments” notifications are off; turn them on in notification settings to get reminders.",
     "save": "Save",
@@ -14386,7 +14398,9 @@
     "clearDate": "No date",
     "done": "Done",
     "markDone": "Done",
-    "notFound": "Task not found."
+    "notFound": "Task not found.",
+    "remindHint": "Your phone gets a notification at the task's time",
+    "pickTime": "Pick a time"
    },
    "list": {
     "remaining": "{open, number} of {total, number} left",
@@ -14412,6 +14426,13 @@
      "today": "Today",
      "yesterday": "Yesterday"
     }
+   },
+   "sms": {
+    "title": "SMS reminder",
+    "hint": "Besides the notification, we'll also text you this reminder",
+    "needsRemind": "Turn on the reminder with a date and time first",
+    "lockedHint": "With Ritme Plus, important tasks are also texted to you",
+    "plus": "Plus"
    }
   },
   "vitals": {
