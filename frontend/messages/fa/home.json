@@ -252,14 +252,16 @@
     },
     "log": {
       "title": "ثبت امروز",
-      "streak": "{n} روز پشت‌سر هم",
+      "streak": "{n} روز پشت‌سر هم ثبت کردی",
       "period": "ثبت پریود",
       "periodHint": "در تقویم",
-      "symptoms": "علائم",
+      "symptoms": "ثبت علائم",
       "mood": "حال و روحیه",
       "empty": "هنوز ثبت نشده",
       "logged": "ثبت شده",
-      "add": "ثبت {name}"
+      "add": "ثبت {name}",
+      "partner": "ثبت همراه",
+      "partnerHint": "دعوت از همراه"
     },
     "predictions": {
       "title": "پیش‌بینی‌ها",

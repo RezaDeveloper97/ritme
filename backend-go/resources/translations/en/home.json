@@ -252,14 +252,16 @@
     },
     "log": {
       "title": "Today's log",
-      "streak": "{n} days in a row",
+      "streak": "{n} days logged in a row",
       "period": "Log period",
       "periodHint": "On the calendar",
-      "symptoms": "Symptoms",
+      "symptoms": "Log symptoms",
       "mood": "Mood",
       "empty": "Not logged yet",
       "logged": "Logged",
-      "add": "Log {name}"
+      "add": "Log {name}",
+      "partner": "Add a partner",
+      "partnerHint": "Invite your partner"
     },
     "predictions": {
       "title": "Predictions",

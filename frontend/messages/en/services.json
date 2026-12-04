@@ -51,6 +51,11 @@
     "card": "Online courses and classes",
     "caption": "Birth prep, breastfeeding, menopause"
   },
+  "partner": {
+    "title": "Partner",
+    "card": "Invite your partner",
+    "caption": "Invite your partner or someone close to stay by your side"
+  },
   "shop": {
     "title": "Shop",
     "tag": "Shopping",

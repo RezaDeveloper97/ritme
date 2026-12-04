@@ -234,7 +234,8 @@ export function ProfilePage() {
               <ListRow
                 icon="users"
                 iconTone="brand"
-                title={t('rows.companions')}
+                // Cycle and TTC call it «همراه» (user request, 2026-12-04); the other modes keep «همدم‌ها و خانواده».
+                title={navMode === 'cycle' || navMode === 'ttc' ? t('rows.partner') : t('rows.companions')}
                 description={companionNames || undefined}
                 // CB-TEEN-03: a teen shares with a parent only — her family row is «همراهی مادر».
                 onClick={() => router.push(teen ? '/teen/parent' : '/companions')}

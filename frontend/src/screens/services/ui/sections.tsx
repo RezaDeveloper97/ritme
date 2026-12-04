@@ -297,3 +297,27 @@ export function SosCard({ section }: { section: ServiceSection | null }) {
     </div>
   );
 }
+
+/**
+ * «همراه» → «دعوت همراه» (user request, 2026-12-04): invite a partner or see who is linked (/companions). Not an admin
+ * catalog section — the page shows it, before the shop and the emergency card, wherever the companion module is on.
+ */
+export function PartnerCard() {
+  const t = useTranslations('services');
+  const router = useRouter();
+  return (
+    <section className="svc-sec" aria-labelledby="svc-partner">
+      <SectionTitle id="svc-partner" title={t('partner.title')} />
+      <ListGroup>
+        <ListRow
+          icon="users"
+          iconTone="brand"
+          title={t('partner.card')}
+          description={t('partner.caption')}
+          onClick={() => router.push('/companions')}
+          pilot={pilot('services.open:companions')}
+        />
+      </ListGroup>
+    </section>
+  );
+}

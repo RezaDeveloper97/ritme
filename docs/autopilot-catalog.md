@@ -1132,6 +1132,7 @@
 | `lesson.tab:*` | action | — | — | — | — |
 | `search.query` | text | جست‌وجو در اپ | route `/search` | — | — |
 | `services.tile:*` | action | — | route `/services` | — | — |
+| `services.open:companions` | action | باز کردن «دعوت همراه» از خدمات | route `/services` | — | — |
 | `articles.search` | text | جست‌وجو در مقاله‌ها | sheet `articles` | — | — |
 | `articles.more` | action | مقاله‌های بیشتر | sheet `articles` | — | — |
 | `companion.mute` | bool | بی‌صدا کردن پیشنهادها | route `/companion/actions` | — | — |

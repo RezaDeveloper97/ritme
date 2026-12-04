@@ -14,7 +14,7 @@ import {
   SkeletonGroup,
   SkyLayer,
 } from '@/shared/ui';
-import { BottomNav } from '@/widgets/bottom-nav';
+import { BottomNav, useNavMode } from '@/widgets/bottom-nav';
 import { NotificationBell } from '@/widgets/notification-bell';
 
 import {
@@ -23,6 +23,7 @@ import {
   CheckupsGrid,
   LearningCard,
   MotherChildCard,
+  PartnerCard,
   ProgramsRow,
   ShopCard,
   SosCard,
@@ -127,47 +128,65 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
   };
   const locale = useLocale() as Locale;
   const empty = !hub.sections.some((s) => hasContent(s, hub));
+  // «دعوت همراه»: for an owner with the companion module on — not a companion account, not a teen (her sharing is
+  // «همراهی مادر»). It goes right before the shop / emergency card, or last when the catalog has neither.
+  const navMode = useNavMode().mode;
+  const partner = modules.companion && navMode !== null && navMode !== 'companion' && navMode !== 'teen';
+  const ordered = iaOrderedSections(hub.sections);
+  const partnerAt = partner ? ordered.findIndex((s) => s.code === 'shop' || s.code === 'emergency') : -1;
 
   return (
     <>
       {/* CB-NAV-03: shop last (own frame), emergency card at the very end — whatever the catalog order. */}
-      {iaOrderedSections(hub.sections).map((section) => {
-        switch (section.code) {
-          case 'search':
-            return null; // the search bar was removed from «خدمات» (user request, 2026-12-01)
-          case 'booking':
-            return hub.upcomingBooking ? (
-              <BookingCard key={section.code} booking={hub.upcomingBooking} locale={locale} />
-            ) : null;
-          case 'care':
-            return hub.care.length ? <CareGrid key={section.code} section={section} tiles={hub.care} /> : null;
-          case 'checkups':
-            return <CheckupsGrid key={section.code} section={section} remindersOn={modules.reminders} />;
-          case 'programs':
-            return hub.programs.length ? (
-              <ProgramsRow key={section.code} section={section} tiles={hub.programs} />
-            ) : null;
-          case 'mother_child':
-            return <MotherChildCard key={section.code} section={section} />;
-          case 'learning':
-            return <LearningCard key={section.code} section={section} />;
-          case 'shop':
-            return <ShopCard key={section.code} section={section} />;
-          case 'emergency':
-            return (
-              <Fragment key={section.code}>
-                {empty ? (
-                  <div className="svc-sec">
-                    <EmptyState icon="grid" title={t('empty.title')} body={t('empty.body')} />
-                  </div>
-                ) : null}
-                <SosCard section={section} />
-              </Fragment>
-            );
-          default:
-            return null;
-        }
-      })}
+      {ordered.map((section, i) =>
+        i === partnerAt ? (
+          <Fragment key={section.code}>
+            <PartnerCard />
+            {renderSection(section)}
+          </Fragment>
+        ) : (
+          renderSection(section)
+        ),
+      )}
+      {partner && partnerAt === -1 ? <PartnerCard /> : null}
     </>
   );
+
+  function renderSection(section: ServiceSection) {
+    switch (section.code) {
+      case 'search':
+        return null; // the search bar was removed from «خدمات» (user request, 2026-12-01)
+      case 'booking':
+        return hub.upcomingBooking ? (
+          <BookingCard key={section.code} booking={hub.upcomingBooking} locale={locale} />
+        ) : null;
+      case 'care':
+        return hub.care.length ? <CareGrid key={section.code} section={section} tiles={hub.care} /> : null;
+      case 'checkups':
+        return <CheckupsGrid key={section.code} section={section} remindersOn={modules.reminders} />;
+      case 'programs':
+        return hub.programs.length ? (
+          <ProgramsRow key={section.code} section={section} tiles={hub.programs} />
+        ) : null;
+      case 'mother_child':
+        return <MotherChildCard key={section.code} section={section} />;
+      case 'learning':
+        return <LearningCard key={section.code} section={section} />;
+      case 'shop':
+        return <ShopCard key={section.code} section={section} />;
+      case 'emergency':
+        return (
+          <Fragment key={section.code}>
+            {empty ? (
+              <div className="svc-sec">
+                <EmptyState icon="grid" title={t('empty.title')} body={t('empty.body')} />
+              </div>
+            ) : null}
+            <SosCard section={section} />
+          </Fragment>
+        );
+      default:
+        return null;
+    }
+  }
 }

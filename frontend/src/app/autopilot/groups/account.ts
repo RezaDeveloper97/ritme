@@ -168,6 +168,7 @@ export const ACCOUNT_TARGETS: readonly CatalogTarget[] = [
   { id: 'lesson.tab:*', value: 'action', module: 'learning' },
   { id: 'search.query', value: 'text', titleKey: 'targets.search_query', surface: { route: '/search' } },
   { id: 'services.tile:*', value: 'action', surface: { route: '/services' } },
+  { id: 'services.open:companions', value: 'action', titleKey: 'targets.services_open_companions', surface: { route: '/services' }, module: 'companion' },
   { id: 'articles.search', value: 'text', titleKey: 'targets.articles_search', surface: { sheet: 'articles' } },
   { id: 'articles.more', value: 'action', titleKey: 'targets.articles_more', surface: { sheet: 'articles' } },
   { id: 'companion.mute', value: 'bool', titleKey: 'targets.companion_mute', surface: { route: '/companion/actions' }, module: 'companion' },
