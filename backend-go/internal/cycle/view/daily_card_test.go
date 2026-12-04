@@ -245,7 +245,7 @@ func TestDailyCardPostOvulationNote(t *testing.T) {
 			})
 			b := cardBuilder{locale: locale}
 
-			assert.Equal(t, b.t("احتمالاً از پنجره باروری عبور کرده\u200cای", "You've likely passed your fertile window"), c.Title)
+			assert.Equal(t, b.t("titles.post_ovulation"), c.Title)
 			assert.Equal(t, b.postOvulationNote(), c.Subtitle)
 			assert.NotEqual(t, b.fertileNote(), c.Subtitle)
 			assert.Equal(t, enums.FertilityLevelLow, c.FertilityLevel)

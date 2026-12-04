@@ -70,7 +70,7 @@ func TestAssistant_SealedAtRest(t *testing.T) {
 	e := setup(t)
 	uid, tok := e.user(t, "09120000001", false)
 	e.accept(t, uid, consent.AIAssistant)
-	conv := e.newConv(t, tok, "general")
+	conv := e.newConv(t, tok, "gynecology")
 	const secret = "RITME-FAKE:triage سردرد پشت چشم دارم"
 	r := e.send(t, tok, conv, map[string]any{"text": secret})
 	require.Equal(t, 200, r.status, r.raw)
@@ -122,7 +122,7 @@ func TestAssistant_InFlightSlotHeldUntilStreamEnds(t *testing.T) {
 	e := setupWith(t, 1, nil)
 	uid, tok := e.user(t, "09120000001", true)
 	e.accept(t, uid, consent.AIAssistant)
-	conv := e.newConv(t, tok, "general")
+	conv := e.newConv(t, tok, "gynecology")
 	block, started := make(chan struct{}), make(chan struct{}, 4)
 	e.spy.set(func(s *spyChat) { s.block, s.started = block, started })
 
@@ -150,13 +150,13 @@ func TestAssistant_SummaryThrottleAndNoFreeRegeneration(t *testing.T) {
 	path := func(c uint64) string { return fmt.Sprintf("/api/v1/assistant/conversations/%d/summary", c) }
 
 	// Emergency turns only: no model answer → nothing to summarise, no model call.
-	only := e.newConv(t, tok, "general")
+	only := e.newConv(t, tok, "gynecology")
 	require.Equal(t, 200, e.send(t, tok, only, map[string]any{"text": "chest pain"}).status)
 	r := e.do(t, "POST", path(only), tok, nil)
 	assert.Equal(t, 422, r.status, r.raw)
 	assert.Equal(t, 0, e.spy.calls())
 
-	conv := e.newConv(t, tok, "general")
+	conv := e.newConv(t, tok, "gynecology")
 	require.Equal(t, 200, e.send(t, tok, conv, map[string]any{"text": "سلام"}).status)
 	require.Equal(t, 200, e.do(t, "POST", path(conv), tok, nil).status)
 	calls := e.spy.calls()
@@ -180,7 +180,7 @@ func TestAssistant_ModelEmergencyCardAndLinksStripped(t *testing.T) {
 	e := setup(t)
 	uid, tok := e.user(t, "09120000001", true)
 	e.accept(t, uid, consent.AIAssistant)
-	conv := e.newConv(t, tok, "general")
+	conv := e.newConv(t, tok, "gynecology")
 
 	e.spy.set(func(s *spyChat) {
 		s.reply = "See https://evil.example/x?y=1 and www.bad.example today. Call now.\n[[triage:emergency]]"

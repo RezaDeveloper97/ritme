@@ -142,7 +142,7 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
           case 'care':
             return hub.care.length ? <CareGrid key={section.code} section={section} tiles={hub.care} /> : null;
           case 'checkups':
-            return <CheckupsGrid key={section.code} section={section} remindersOn={modules.reminders} />;
+            return <CheckupsGrid key={section.code} section={section} remindersOn={modules.reminders} todoOn={modules.todo} />;
           case 'programs':
             return hub.programs.length ? (
               <ProgramsRow key={section.code} section={section} tiles={hub.programs} />

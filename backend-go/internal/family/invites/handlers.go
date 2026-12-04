@@ -28,6 +28,8 @@ const (
 	ErrorCodeUnavailable     = "companion_unavailable"
 	ErrorCodeLimitReached    = "limit_reached"
 	ErrorCodeTeenParentOnly  = "teen_parent_only"
+	ErrorCodeMemberTaken     = "companion_member_taken"
+	ErrorCodeMaleOwner       = "companion_male_owner"
 	ErrorCodeMutualExists    = "mutual_exists"
 	ErrorCodeTooManyAttempts = "too_many_requests"
 )
@@ -268,6 +270,11 @@ func (h *Handlers) gate(c fiber.Ctx, locale string) error {
 // attempts) and the owner's mode refusal (CB-TEEN-01), which would otherwise tell a valid code from a wrong one
 // (L2; a valid code is not a failed guess, so it is not counted). Anything else is mapped.
 func (h *Handlers) refuse(c fiber.Ctx, locale string, err error, byCode bool) error {
+	if errors.Is(err, ErrMemberTaken) { // about his own account, not the code: say it plainly (409)
+		msg := T("messages.member_taken", locale)
+		return httpx.Fail(fiber.StatusConflict, msg, "errors", jsonx.Obj("code", []string{msg}),
+			"error_code", ErrorCodeMemberTaken)
+	}
 	notAllowed := errors.Is(err, ErrNotAllowed)
 	if !notAllowed && !IsRefusal(err) {
 		return mapError(locale, err)
@@ -509,6 +516,8 @@ func mapError(locale string, err error) error {
 		return coded(locale, "messages.limit_reached", ErrorCodeLimitReached)
 	case errors.Is(err, ErrTeenParentOnly):
 		return coded(locale, "messages.teen_parent_only", ErrorCodeTeenParentOnly)
+	case errors.Is(err, ErrMaleOwner):
+		return coded(locale, "messages.male_owner", ErrorCodeMaleOwner)
 	case errors.Is(err, ErrMutualExists):
 		return coded(locale, "messages.mutual_exists", ErrorCodeMutualExists)
 	}

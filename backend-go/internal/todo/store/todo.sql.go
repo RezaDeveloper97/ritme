@@ -102,7 +102,7 @@ func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, 
 }
 
 const getHouseholdTask = `-- name: GetHouseholdTask :one
-SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to FROM ` + "`" + `todo_tasks` + "`" + ` WHERE id = ? AND user_id = ? AND scope = 'household' LIMIT 1
+SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to, sms FROM ` + "`" + `todo_tasks` + "`" + ` WHERE id = ? AND user_id = ? AND scope = 'household' LIMIT 1
 `
 
 type GetHouseholdTaskParams struct {
@@ -130,6 +130,7 @@ func (q *Queries) GetHouseholdTask(ctx context.Context, arg GetHouseholdTaskPara
 		&i.UpdatedBy,
 		&i.Scope,
 		&i.AssignedTo,
+		&i.Sms,
 	)
 	return i, err
 }
@@ -165,7 +166,7 @@ func (q *Queries) GetItem(ctx context.Context, arg GetItemParams) (TodoItem, err
 }
 
 const getTask = `-- name: GetTask :one
-SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to FROM ` + "`" + `todo_tasks` + "`" + ` WHERE id = ? AND user_id = ? LIMIT 1
+SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to, sms FROM ` + "`" + `todo_tasks` + "`" + ` WHERE id = ? AND user_id = ? LIMIT 1
 `
 
 type GetTaskParams struct {
@@ -193,6 +194,7 @@ func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) (TodoTask, err
 		&i.UpdatedBy,
 		&i.Scope,
 		&i.AssignedTo,
+		&i.Sms,
 	)
 	return i, err
 }
@@ -259,10 +261,10 @@ func (q *Queries) InsertSuggestionEvent(ctx context.Context, arg InsertSuggestio
 const insertTask = `-- name: InsertTask :execlastid
 
 INSERT INTO ` + "`" + `todo_tasks` + "`" + ` (
-  user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at
+  user_id, title, note, category, due_date, due_time, remind, sms, done_at, suggestion_key, created_at, updated_at
 ) VALUES (
   ?, ?, ?, ?, ?, ?,
-  ?, NULL, ?, ?, ?
+  ?, ?, NULL, ?, ?, ?
 )
 `
 
@@ -274,6 +276,7 @@ type InsertTaskParams struct {
 	DueDate       civildate.NullDate
 	DueTime       sql.NullString
 	Remind        bool
+	Sms           bool
 	SuggestionKey sql.NullString
 	Now           sql.NullTime
 }
@@ -289,6 +292,7 @@ func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) (int64, 
 		arg.DueDate,
 		arg.DueTime,
 		arg.Remind,
+		arg.Sms,
 		arg.SuggestionKey,
 		arg.Now,
 		arg.Now,
@@ -300,7 +304,7 @@ func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) (int64, 
 }
 
 const latestOpenShoppingList = `-- name: LatestOpenShoppingList :one
-SELECT t.id, t.user_id, t.title, t.note, t.category, t.due_date, t.due_time, t.remind, t.done_at, t.suggestion_key, t.created_at, t.updated_at, t.created_by, t.updated_by, t.scope, t.assigned_to FROM ` + "`" + `todo_tasks` + "`" + ` t
+SELECT t.id, t.user_id, t.title, t.note, t.category, t.due_date, t.due_time, t.remind, t.done_at, t.suggestion_key, t.created_at, t.updated_at, t.created_by, t.updated_by, t.scope, t.assigned_to, t.sms FROM ` + "`" + `todo_tasks` + "`" + ` t
 WHERE t.user_id = ? AND t.category = 'shopping' AND t.done_at IS NULL
   AND EXISTS (SELECT 1 FROM ` + "`" + `todo_items` + "`" + ` i WHERE i.task_id = t.id)
 ORDER BY t.id DESC
@@ -328,14 +332,15 @@ func (q *Queries) LatestOpenShoppingList(ctx context.Context, userID uint64) (To
 		&i.UpdatedBy,
 		&i.Scope,
 		&i.AssignedTo,
+		&i.Sms,
 	)
 	return i, err
 }
 
 const listBoard = `-- name: ListBoard :many
 SELECT np.categories AS notification_categories,
-  t.id AS task_id, t.title, t.note, t.category, t.due_date, t.due_time, t.remind, t.done_at, t.suggestion_key,
-  t.created_at,
+  t.id AS task_id, t.title, t.note, t.category, t.due_date, t.due_time, t.remind, t.sms, t.done_at,
+  t.suggestion_key, t.created_at,
   (SELECT COUNT(*) FROM ` + "`" + `todo_items` + "`" + ` i WHERE i.task_id = t.id) AS items_total,
   (SELECT COUNT(*) FROM ` + "`" + `todo_items` + "`" + ` i WHERE i.task_id = t.id AND i.done_at IS NULL) AS items_open
 FROM ` + "`" + `users` + "`" + ` u
@@ -361,6 +366,7 @@ type ListBoardRow struct {
 	DueDate                civildate.NullDate
 	DueTime                sql.NullString
 	Remind                 sql.NullBool
+	Sms                    sql.NullBool
 	DoneAt                 sql.NullTime
 	SuggestionKey          sql.NullString
 	CreatedAt              sql.NullTime
@@ -390,6 +396,7 @@ func (q *Queries) ListBoard(ctx context.Context, arg ListBoardParams) ([]ListBoa
 			&i.DueDate,
 			&i.DueTime,
 			&i.Remind,
+			&i.Sms,
 			&i.DoneAt,
 			&i.SuggestionKey,
 			&i.CreatedAt,
@@ -411,7 +418,7 @@ func (q *Queries) ListBoard(ctx context.Context, arg ListBoardParams) ([]ListBoa
 
 const listHouseholdTasks = `-- name: ListHouseholdTasks :many
 
-SELECT t.id, t.user_id, t.title, t.note, t.category, t.due_date, t.due_time, t.remind, t.done_at, t.suggestion_key, t.created_at, t.updated_at, t.created_by, t.updated_by, t.scope, t.assigned_to,
+SELECT t.id, t.user_id, t.title, t.note, t.category, t.due_date, t.due_time, t.remind, t.done_at, t.suggestion_key, t.created_at, t.updated_at, t.created_by, t.updated_by, t.scope, t.assigned_to, t.sms,
   (SELECT COUNT(*) FROM ` + "`" + `todo_items` + "`" + ` i WHERE i.task_id = t.id) AS items_total,
   (SELECT COUNT(*) FROM ` + "`" + `todo_items` + "`" + ` i WHERE i.task_id = t.id AND i.done_at IS NULL) AS items_open,
   a.name AS assignee_name
@@ -446,6 +453,7 @@ type ListHouseholdTasksRow struct {
 	UpdatedBy     sql.NullInt64
 	Scope         string
 	AssignedTo    sql.NullInt64
+	Sms           bool
 	ItemsTotal    int64
 	ItemsOpen     int64
 	AssigneeName  sql.NullString
@@ -495,6 +503,7 @@ func (q *Queries) ListHouseholdTasks(ctx context.Context, arg ListHouseholdTasks
 			&i.UpdatedBy,
 			&i.Scope,
 			&i.AssignedTo,
+			&i.Sms,
 			&i.ItemsTotal,
 			&i.ItemsOpen,
 			&i.AssigneeName,
@@ -592,7 +601,7 @@ func (q *Queries) ListLiveSuggestionCopy(ctx context.Context) ([]ListLiveSuggest
 }
 
 const listOpenHouseholdTasksAssignedTo = `-- name: ListOpenHouseholdTasksAssignedTo :many
-SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to FROM ` + "`" + `todo_tasks` + "`" + `
+SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to, sms FROM ` + "`" + `todo_tasks` + "`" + `
 WHERE assigned_to = ? AND user_id IN (/*SLICE:owner_ids*/?) AND scope = 'household' AND done_at IS NULL
 ORDER BY due_date, id
 `
@@ -640,6 +649,7 @@ func (q *Queries) ListOpenHouseholdTasksAssignedTo(ctx context.Context, arg List
 			&i.UpdatedBy,
 			&i.Scope,
 			&i.AssignedTo,
+			&i.Sms,
 		); err != nil {
 			return nil, err
 		}
@@ -655,7 +665,7 @@ func (q *Queries) ListOpenHouseholdTasksAssignedTo(ctx context.Context, arg List
 }
 
 const listRemindedTasksOfUsers = `-- name: ListRemindedTasksOfUsers :many
-SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to FROM ` + "`" + `todo_tasks` + "`" + `
+SELECT id, user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at, created_by, updated_by, scope, assigned_to, sms FROM ` + "`" + `todo_tasks` + "`" + `
 WHERE user_id IN (/*SLICE:user_ids*/?) AND remind = 1 AND done_at IS NULL AND due_time IS NOT NULL
   AND due_date >= ? AND due_date <= ?
 ORDER BY user_id, id
@@ -707,6 +717,7 @@ func (q *Queries) ListRemindedTasksOfUsers(ctx context.Context, arg ListReminded
 			&i.UpdatedBy,
 			&i.Scope,
 			&i.AssignedTo,
+			&i.Sms,
 		); err != nil {
 			return nil, err
 		}
@@ -788,7 +799,7 @@ func (q *Queries) UpdateItem(ctx context.Context, arg UpdateItemParams) (int64, 
 const updateTask = `-- name: UpdateTask :execrows
 UPDATE ` + "`" + `todo_tasks` + "`" + `
 SET title = ?, note = ?, category = ?, due_date = ?,
-    due_time = ?, remind = ?, done_at = ?, updated_at = ?
+    due_time = ?, remind = ?, sms = ?, done_at = ?, updated_at = ?
 WHERE id = ? AND user_id = ?
 `
 
@@ -799,6 +810,7 @@ type UpdateTaskParams struct {
 	DueDate  civildate.NullDate
 	DueTime  sql.NullString
 	Remind   bool
+	Sms      bool
 	DoneAt   sql.NullTime
 	Now      sql.NullTime
 	ID       uint64
@@ -813,6 +825,7 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (int64, 
 		arg.DueDate,
 		arg.DueTime,
 		arg.Remind,
+		arg.Sms,
 		arg.DoneAt,
 		arg.Now,
 		arg.ID,

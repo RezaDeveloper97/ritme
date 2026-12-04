@@ -89,11 +89,12 @@ type TaskInput struct {
 	DueDate  civildate.Date
 	DueTime  string
 	Remind   bool
+	SMS      bool // «یادآور پیامکی» (Ritme Plus); dropped with the reminder
 	// Done is the requested state (only meaningful when DoneSet).
 	Done, DoneSet bool
 }
 
-var taskKeys = []string{"title", "note", "category", "due_date", "due_time", "remind", "done"}
+var taskKeys = []string{"title", "note", "category", "due_date", "due_time", "remind", "sms", "done"}
 
 // ValidateTask is the body of POST /todo/tasks {title, category, note?, due_date?, due_time?, remind?} and of
 // PUT /todo/tasks/{id} (every field optional, `done` too; the missing ones keep cur). A reminder needs a due date and
@@ -108,6 +109,7 @@ func ValidateTask(body phpval.Map, cur *Task, locale string, now time.Time) (Tas
 		validation.F("due_date", "nullable", "date_format:Y-m-d"),
 		validation.F("due_time", "nullable", "date_format:H:i"),
 		validation.F("remind", "nullable", "boolean"),
+		validation.F("sms", "nullable", "boolean"),
 	}
 	if partial {
 		rules = append(rules, validation.F("done", "sometimes", "required", "boolean"))
@@ -118,7 +120,7 @@ func ValidateTask(body phpval.Map, cur *Task, locale string, now time.Time) (Tas
 	in := TaskInput{}
 	if cur != nil {
 		in = TaskInput{Title: cur.Title, Note: cur.Note, Category: cur.Category, DueDate: cur.DueDate, DueTime: cur.DueTime,
-			Remind: cur.Remind}
+			Remind: cur.Remind, SMS: cur.SMS}
 	}
 	if has(data, "title") {
 		in.Title = str(data, "title")
@@ -138,6 +140,9 @@ func ValidateTask(body phpval.Map, cur *Task, locale string, now time.Time) (Tas
 	if has(data, "remind") {
 		in.Remind = truthy(data, "remind")
 	}
+	if has(data, "sms") {
+		in.SMS = truthy(data, "sms")
+	}
 	if partial && has(data, "done") {
 		in.Done, in.DoneSet = truthy(data, "done"), true
 	}
@@ -147,6 +152,9 @@ func ValidateTask(body phpval.Map, cur *Task, locale string, now time.Time) (Tas
 	if in.Remind && (in.DueDate.IsZero() || in.DueTime == "") {
 		return TaskInput{}, fieldFail(locale, "remind", "remind_needs_time")
 	}
+	// The SMS is a copy of the reminder: no reminder, no SMS. Whether it is actually texted (a running Plus
+	// subscription, the «یادآور پیامکی» switch, the daily cap) is the SMS worker's call, like meta.sms of care.
+	in.SMS = in.SMS && in.Remind
 	return in, nil
 }
 

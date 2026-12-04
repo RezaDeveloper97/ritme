@@ -50,13 +50,16 @@ const (
 
 // Task is one task with the counts of its list items.
 type Task struct {
-	ID            uint64
-	Title         string
-	Note          string
-	Category      string
-	DueDate       civildate.Date // zero = no date
-	DueTime       string         // HH:MM, "" = no time
-	Remind        bool
+	ID       uint64
+	Title    string
+	Note     string
+	Category string
+	DueDate  civildate.Date // zero = no date
+	DueTime  string         // HH:MM, "" = no time
+	Remind   bool
+	// SMS is the task's own «یادآور پیامکی» tick (Ritme Plus, goose 00151): the reminder is also texted by
+	// internal/remindersms for a Plus subscriber. Needs Remind.
+	SMS           bool
 	DoneAt        time.Time // zero = open
 	SuggestionKey string
 	ItemsTotal    int
@@ -114,6 +117,7 @@ func TaskJSON(t Task, today civildate.Date) *jsonx.OrderedMap {
 		"due_date", dateOrNil(t.DueDate),
 		"due_time", strOrNil(t.DueTime),
 		"remind", t.Remind,
+		"sms", t.SMS,
 		"done", t.Done(),
 		"done_at", iso(t.DoneAt),
 		"overdue", !t.Done() && !t.DueDate.IsZero() && t.DueDate.Before(today),

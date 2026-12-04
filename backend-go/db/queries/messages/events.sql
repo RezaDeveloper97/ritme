@@ -38,9 +38,12 @@ WHERE e.user_id = sqlc.arg(user_id) AND e.created_at >= sqlc.arg(since) AND e.ev
 ORDER BY e.rule_id, e.created_at DESC, e.id DESC;
 
 -- name: CountUserOpenInbox :one
--- The feed's alerts badge: the user's open inbox rows and the urgent ones among them (SPEC §5.4.1).
+-- The feed's alerts badge: the user's open inbox rows and the urgent ones among them (SPEC §5.4.1); unread = the
+-- open rows not acknowledged yet (state active), the bell's count.
 SELECT CAST(COUNT(*) AS SIGNED) AS open_count,
-  CAST(COALESCE(SUM(level IN ('follow_soon', 'urgent')), 0) AS SIGNED) AS urgent_count
+  CAST(COALESCE(SUM(level IN ('follow_soon', 'urgent')), 0) AS SIGNED) AS urgent_count,
+  CAST(COALESCE(SUM(state = 'active'), 0) AS SIGNED) AS unread_count,
+  CAST(COALESCE(SUM(state = 'active' AND level IN ('follow_soon', 'urgent')), 0) AS SIGNED) AS unread_urgent_count
 FROM `message_inbox`
 WHERE user_id = sqlc.arg(user_id) AND open_flag = 1;
 

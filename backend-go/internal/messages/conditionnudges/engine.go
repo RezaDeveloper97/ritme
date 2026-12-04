@@ -6,11 +6,9 @@ import (
 	"embed"
 	"errors"
 	"fmt"
-	"io/fs"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	cstore "github.com/ritme/backend-go/internal/conditions/store"
@@ -28,17 +26,7 @@ import (
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err)
-	}
-	return t
-})
+var translator = lang.Package(langFS, "lang")
 
 // TextKeys are the texts of a nudge (= the payload keys of its message_contents rows).
 var TextKeys = []string{"title", "body", "action", "doctor_action"}

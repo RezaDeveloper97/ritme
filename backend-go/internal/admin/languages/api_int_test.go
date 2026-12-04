@@ -17,6 +17,7 @@ import (
 	publiccontent "github.com/ritme/backend-go/internal/content"
 	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/platform/db/testdb"
+	"github.com/ritme/backend-go/internal/vitals"
 	langfs "github.com/ritme/backend-go/resources/lang"
 	"github.com/ritme/backend-go/resources/translations"
 )
@@ -249,4 +250,63 @@ func TestTranslationEditor(t *testing.T) {
 	})
 	require.Equal(t, 422, r.Status)
 	assert.Contains(t, r.Errors(), "rows.0.key")
+}
+
+func TestTranslationEditor_ServerTexts(t *testing.T) {
+	e := newEnv(t)
+	c := e.As(admintest.SuperID)
+	faID := itoa(e.Int(`SELECT id FROM languages WHERE code = 'fa'`))
+
+	r := c.Get("/languages/" + faID + "/translations?scope=server&namespace=vitals")
+	require.Equal(t, 200, r.Status, r.Body)
+	assert.Equal(t, "server", r.Data()["scope"])
+	assert.Equal(t, "vitals", r.Data()["namespace"])
+	assert.Contains(t, r.Data()["namespaces"], "validation")
+	rows := map[string]string{}
+	for _, it := range r.Data()["rows"].([]any) {
+		row := it.(map[string]any)
+		rows[row["key"].(string)], _ = row["value"].(string)
+	}
+	require.Equal(t, "ثبت شد", rows["messages.saved"])
+
+	// Save the whole page with one line changed: only that line is stored.
+	var put []any
+	for k, v := range rows {
+		if k == "messages.saved" {
+			v = "ذخیره شد"
+		}
+		put = append(put, map[string]any{"key": k, "value": v})
+	}
+	r = c.JSON(fiber.MethodPut, "/languages/"+faID+"/translations", map[string]any{"scope": "server", "namespace": "vitals", "rows": put})
+	require.Equal(t, 200, r.Status, r.Body)
+	assert.EqualValues(t, 1, r.Data()["saved"])
+	raw, err := os.ReadFile(filepath.Join(e.Storage, "app", "lang", "fa", "vitals.json"))
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"messages": {"saved": "ذخیره شد"}}`, string(raw))
+
+	r = c.Get("/languages/" + faID + "/translations?scope=server&namespace=vitals")
+	require.Equal(t, 200, r.Status)
+	for _, it := range r.Data()["rows"].([]any) {
+		if row := it.(map[string]any); row["key"] == "messages.saved" {
+			assert.Equal(t, "ذخیره شد", row["value"])
+		}
+	}
+
+	// The API answers with the edit right away (the vitals translator's first use reads this STORAGE_PATH; nothing
+	// else in this test binary touches it), and the lines nobody edited keep the shipped text.
+	t.Setenv("STORAGE_PATH", e.Storage)
+	assert.Equal(t, "ذخیره شد", vitals.T("messages.saved", "fa"))
+	assert.Equal(t, rows["messages.deleted"], vitals.T("messages.deleted", "fa"))
+
+	// Back to the shipped text: nothing left to store, the file goes.
+	r = c.JSON(fiber.MethodPut, "/languages/"+faID+"/translations", map[string]any{
+		"scope": "server", "namespace": "vitals", "rows": []any{map[string]any{"key": "messages.saved", "value": "ثبت شد"}},
+	})
+	require.Equal(t, 200, r.Status, r.Body)
+	assert.NoFileExists(t, filepath.Join(e.Storage, "app", "lang", "fa", "vitals.json"))
+
+	// The app scope is untouched by the server scope.
+	r = c.Get("/languages/" + faID + "/translations?namespace=vitals")
+	require.Equal(t, 200, r.Status)
+	assert.Equal(t, "app", r.Data()["scope"])
 }

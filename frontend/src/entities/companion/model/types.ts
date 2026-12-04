@@ -17,6 +17,18 @@ export type CompanionSection = (typeof COMPANION_SECTIONS)[number];
 export const ACCESS_LEVELS = ['none', 'view', 'edit'] as const;
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 
+/**
+ * The only sections a companion may record into («ثبت برای …»): medication and appointment reminders. Her cycle and
+ * periods, daily symptoms and pregnancy are hers alone to log — a companion can at most see them (the server refuses
+ * `edit` there: backend-go `companion.WritableSections`).
+ */
+export const WRITABLE_SECTIONS: readonly CompanionSection[] = ['meds', 'appointments'];
+
+/** The levels the owner can pick for a section: `edit` only on {@link WRITABLE_SECTIONS}. */
+export function levelsFor(section: CompanionSection): readonly AccessLevel[] {
+  return WRITABLE_SECTIONS.includes(section) ? ACCESS_LEVELS : (['none', 'view'] as const);
+}
+
 export type CompanionGrants = Record<CompanionSection, AccessLevel>;
 
 /*
@@ -55,6 +67,11 @@ export interface CompanionPreferences {
    * Separate from the cycle grant and the signals: he needs both the cycle grant and this switch.
    */
   periodDays?: boolean;
+  /**
+   * Her separate consent (off by default) to show him her likely fertile window and ovulation day (his calendar and
+   * today page). Like periodDays it needs the cycle grant too.
+   */
+  fertileDays?: boolean;
 }
 
 export interface CompanionFamily {

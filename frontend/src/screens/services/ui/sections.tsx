@@ -5,15 +5,17 @@ import { useTranslations } from 'next-intl';
 import { isConditionServiceTile, PROGRAMS_HUB_PATH } from '@/entities/condition';
 import { PELVIC_PATH, PELVIC_SERVICE_TILE } from '@/entities/pelvic';
 import { bookingWhen, type ServiceSection, type ServiceTile, type UpcomingBooking } from '@/entities/service-hub';
+import { useTodoBoard } from '@/entities/todo';
 import { pilot } from '@/shared/pilot';
 import { Link, type Locale, useRouter } from '@/shared/i18n';
 import { formatNumber, monthName, toParts } from '@/shared/lib/date';
-import { Art3d, type Art3dName, Icon, IconCircle, ListGroup, ListRow, SectionTitle, StatusPill } from '@/shared/ui';
+import { Art3d, type Art3dName, Icon, IconCircle, ListGroup, ListRow, ProgressRing, SectionTitle, StatusPill } from '@/shared/ui';
 import './svc.css';
 
 /*
  * The «خدمات» hub sections (B-N7-01, v17_Main). Copy comes from the API (admin catalog) with the bundled strings as
- * fallback. A destination with status `soon` is plain text plus a «به‌زودی» pill — never a link, never a button.
+ * fallback. A destination with status `soon` is plain text plus a «به‌زودی» pill — never a link, never a button. A live
+ * tile with `badge: beta` is linked and carries an «آزمایشی» pill.
  */
 
 /**
@@ -37,6 +39,11 @@ const ART_BY_CODE: Partial<Record<string, Art3dName>> = {
   medication_reminders: 'medication',
   beauty: 'beauty',
 };
+
+function BetaPill() {
+  const t = useTranslations('services');
+  return <StatusPill tone="brand">{t('beta')}</StatusPill>;
+}
 
 function SoonPill() {
   const t = useTranslations('services');
@@ -76,16 +83,17 @@ export function BookingCard({ booking, locale }: { booking: UpcomingBooking; loc
 }
 
 function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
-  const t = useTranslations('services');
   const title = tile.title ?? tile.code;
-  const sub = tile.count !== null && tile.count > 0 ? t('care.docCount', { count: tile.count }) : tile.subtitle;
   const live = tile.status === 'live' && tile.href;
   const art = ART_BY_CODE[tile.code];
   return (
     <li className={live ? `${className} is-live` : className}>
       <div className="svc-tile-top">
-        {art ? <Art3d name={art} size={48} /> : <IconCircle icon={tile.icon} tone={tile.tone} />}
-        {live ? null : <SoonPill />}
+        <span className="svc-tile-icon">
+          {art ? <Art3d name={art} size={48} /> : <IconCircle icon={tile.icon} tone={tile.tone} />}
+        </span>
+        {!live ? <SoonPill /> : null}
+        {live && tile.badge === 'beta' ? <BetaPill /> : null}
       </div>
       <p className="svc-tile-title">
         {live ? (
@@ -96,7 +104,6 @@ function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
           title
         )}
       </p>
-      {sub ? <p className="svc-tile-sub">{sub}</p> : null}
     </li>
   );
 }
@@ -116,12 +123,49 @@ export function CareGrid({ section, tiles }: { section: ServiceSection; tiles: S
 }
 
 /**
+ * «کارهای من» (user request, 2026-12-04): the to-do list as a wide card of «چکاپ و یادآورها» — today's open tasks
+ * and a ring of today's progress, plus the «یادآور پیامکی · پلاس» pill (task reminders by SMS are a Ritme Plus extra).
+ * The count is left out while the board loads or fails; the card itself always links to /todo.
+ */
+function TodoCard() {
+  const t = useTranslations('services.checkups');
+  const board = useTodoBoard();
+  const todayTasks = board.data?.groups.find((g) => g.key === 'today')?.tasks ?? null;
+  const open = todayTasks ? todayTasks.filter((x) => !x.done).length : null;
+  const share = todayTasks && todayTasks.length ? (todayTasks.length - (open ?? 0)) / todayTasks.length : 0;
+  return (
+    <Link href="/todo" className="svc-todo" {...pilot('services.todo')}>
+      <span className="svc-todo-icon" aria-hidden>
+        <Icon name="todo" size={26} />
+      </span>
+      <span className="svc-todo-text">
+        <span className="svc-todo-title">{t('todo')}</span>
+        <span className="svc-todo-sub">{open === null ? t('todoSub') : t('todoCount', { count: open })}</span>
+        <span className="svc-todo-pill">
+          <Icon name="chat" size={13} />
+          {t('sms')}
+          <StatusPill tone="warm" icon="crown" className="svc-todo-plus">
+            {t('plus')}
+          </StatusPill>
+        </span>
+      </span>
+      {todayTasks && todayTasks.length ? (
+        <span className="svc-todo-ring" aria-hidden>
+          <ProgressRing value={share} size={44} thickness={5} label="" />
+        </span>
+      ) : null}
+      <Icon name="chevronLeft" size={18} className="svc-todo-chev" />
+    </Link>
+  );
+}
+
+/**
  * «چکاپ و یادآورها» (user request, 2026-12-01): three cards — periodic checkups, medication reminders, doctor
  * (visit) reminders — in the same tile style as «مراقبت سلامت». The checkups destination comes from the catalog
  * section; the two reminder cards open the reminders hub on their own tab and vanish when the admin switches the
- * reminders module off.
+ * reminders module off. Under them the wide «کارهای من» card (2026-12-04), gone with the todo module.
  */
-export function CheckupsGrid({ section, remindersOn }: { section: ServiceSection; remindersOn: boolean }) {
+export function CheckupsGrid({ section, remindersOn, todoOn }: { section: ServiceSection; remindersOn: boolean; todoOn: boolean }) {
   const t = useTranslations('services');
   const tile = (code: string, title: string, icon: ServiceTile['icon'], href: string | null): ServiceTile => ({
     code,
@@ -132,6 +176,7 @@ export function CheckupsGrid({ section, remindersOn }: { section: ServiceSection
     href,
     status: href ? 'live' : 'soon',
     count: null,
+    badge: null,
   });
   const tiles: ServiceTile[] = [
     tile('checkups', t('checkups.checkup'), 'stetho', section.href),
@@ -150,6 +195,7 @@ export function CheckupsGrid({ section, remindersOn }: { section: ServiceSection
           <Tile key={x.code} tile={x} className="svc-tile" />
         ))}
       </ul>
+      {todoOn ? <TodoCard /> : null}
     </section>
   );
 }

@@ -314,10 +314,10 @@ the updated record.
 
 | Method | Path | Who | Body / query | `data` |
 |---|---|---|---|---|
-| GET | `/articles` | A | `page`, `per_page` | list of `Article` (sort_order, newest first) |
-| GET | `/articles/options` | A | — | `{phases:[{value,label,legacy}], max_image_width, max_image_kb}` |
-| POST | `/articles` | A | `slug` (unique), `title` T req, `excerpt` T, `body` T (HTML, sanitised on save), `cycle_phases[]` (sub-phases + legacy main phases), `category?`, `read_time_minutes?` (1–120), `image_url?` (≤1000), `sort_order?`, `is_published?`, `image` file (jpeg/png/webp ≤ 8 MB → WebP ≤1080², `articles/`) | `{article}` |
-| GET | `/articles/:id` | A | — | `{article, options:{phases}}` (phases include the row's legacy values) |
+| GET | `/articles` | A | `page`, `per_page`, `audience=user\|companion` (else all) | list of `Article` (sort_order, newest first) |
+| GET | `/articles/options` | A | — | `{phases:[{value,label,legacy}], audiences:[user, companion], companion_phases:[menstrual, follicular, fertile, luteal, pregnancy], max_image_width, max_image_kb}` — audience / partner-phase codes only; admin-web owns their labels |
+| POST | `/articles` | A | `slug` (unique), `title` T req, `excerpt` T, `body` T (HTML, sanitised on save), `cycle_phases[]` (sub-phases + legacy main phases), `audience?` (`user` default \| `companion`, goose 00148; absent on update = kept), `companion_phases[]` (partner phases; a companion article stores these and clears `cycle_phases`, a women's article the other way round; empty = any phase), `category?`, `read_time_minutes?` (1–120), `image_url?` (≤1000), `sort_order?`, `is_published?`, `image` file (jpeg/png/webp ≤ 8 MB → WebP ≤1080², `articles/`) | `{article}` |
+| GET | `/articles/:id` | A | — | `{article, options:{phases, audiences, companion_phases}}` (phases include the row's legacy values) |
 | PUT/POST | `/articles/:id` | A | as POST, plus `remove_image?` | `{article}` (old cover deleted when replaced) |
 | DELETE | `/articles/:id` | A | — | `{id}` (cover file deleted) |
 | POST | `/articles/:id/toggle` | A | — | `{article}` (publishing sets `published_at` = now) |
@@ -355,8 +355,8 @@ the updated record.
 | DELETE | `/languages/:id` | S | — | `{id}`; removes `app/translations/<code>`, `app/lang/<code>` and the language's smart messages (422 `default_language_protected` for the default) |
 | POST | `/languages/:id/toggle` | S | — | `{language}` (422 `default_language_protected` for the active default) |
 | POST | `/languages/:id/regenerate` | S | `copy_from?` | `{language, source, provisioned}` — bundles rewritten, missing lang files / message rows filled |
-| GET | `/languages/:id/translations` | S | `namespace` (unknown → first) | `{language, namespaces, namespace, rows:[{key,value,reference}], default_code, default_name, is_default_locale}` |
-| PUT | `/languages/:id/translations` | S | `namespace`, `rows:[{key (≤255), value?}]` | `{language, namespace, saved}` — writes `app/translations/<code>/<ns>.json` (empty values dropped → fall back to the default) |
+| GET | `/languages/:id/translations` | S | `namespace` (unknown → first), `scope` = `app` (default) \| `server` | `{language, scope, namespaces, namespace, rows:[{key,value,reference}], default_code, default_name, is_default_locale}`. `scope=server`: the API's own translator groups (`resources/lang` + every package's `lang/<code>/<group>.json`, `lang.Groups()`), value = embedded file with the stored edit on top |
+| PUT | `/languages/:id/translations` | S | `scope?`, `namespace`, `rows:[{key (≤255), value?}]` | `{language, scope, namespace, saved}` — app: writes `app/translations/<code>/<ns>.json` (empty values dropped → fall back to the default). server: writes `app/lang/<code>/<group>.json` with **only the lines that differ** from the embedded file (`saved` = their count; none left → the file is removed); the translators overlay it key by key, re-read within a second, no restart |
 
 Record shapes are the table columns (translatable ones as objects, timestamps ISO 8601) — `Article` adds `cover_url`,
 `Banner` adds `image_url`. Options are `{value, label}` in the default language.

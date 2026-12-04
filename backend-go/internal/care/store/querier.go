@@ -23,9 +23,11 @@ type Querier interface {
 	ClaimReminderSMS(ctx context.Context, arg ClaimReminderSMSParams) (int64, error)
 	// 1 = this process pushes the reminder; 0 = another one already did (or released it: ReclaimScheduledPush).
 	ClaimScheduledPush(ctx context.Context, arg ClaimScheduledPushParams) (int64, error)
+	// 1 = this process handles the task reminder occurrence; 0 = another one already did.
+	ClaimTodoSMS(ctx context.Context, arg ClaimTodoSMSParams) (int64, error)
 	CountNativeDevices(ctx context.Context, userID uint64) (int64, error)
 	CountPushSubscriptions(ctx context.Context, userID uint64) (int64, error)
-	// The SMS a user was sent since a moment (the per-day cap).
+	// The SMS a user was sent since a moment (the per-day cap): care reminders and to-do tasks together.
 	CountReminderSMSSince(ctx context.Context, arg CountReminderSMSSinceParams) (int64, error)
 	// A user's reminders of one type (the legacy /reminders row cap, care.ReminderCaps).
 	CountUserRemindersOfType(ctx context.Context, arg CountUserRemindersOfTypeParams) (int64, error)
@@ -88,10 +90,14 @@ type Querier interface {
 	ListReleasedReminderPushes(ctx context.Context, arg ListReleasedReminderPushesParams) ([]ListReleasedReminderPushesRow, error)
 	// The released claims among the keys due in this tick (push_retry.go marker).
 	ListReleasedScheduledPushes(ctx context.Context, arg ListReleasedScheduledPushesParams) ([]ListReleasedScheduledPushesRow, error)
+	// To-do tasks (goose 00151) whose reminder is also texted: open, «یادآور» and «پیامک» on, dated and timed, due in
+	// [date_from, date_to] (the caller places each on the user's own clock).
+	ListSMSTasksOfUsers(ctx context.Context, arg ListSMSTasksOfUsersParams) ([]ListSMSTasksOfUsersRow, error)
 	// Inbox rows the push sender has not handled yet (goose 00123) or released after a passing failure (pushed_at =
 	// the year-2000 marker, T-M12-22b), oldest first, after the cursor.
 	ListUnpushedNotifications(ctx context.Context, arg ListUnpushedNotificationsParams) ([]ListUnpushedNotificationsRow, error)
 	MarkReminderSMSSent(ctx context.Context, arg MarkReminderSMSSentParams) error
+	MarkTodoSMSSent(ctx context.Context, arg MarkTodoSMSSentParams) error
 	// The user's newest inbox row (0 = none): where a new device starts and the most a device may confirm.
 	NewestNotificationID(ctx context.Context, userID uint64) (int64, error)
 	// GET /care/today's next_appointment: the earliest not-cancelled appointment at or after a moment (zero or one row).
@@ -103,6 +109,7 @@ type Querier interface {
 	PruneReminderSMS(ctx context.Context, sentAt time.Time) error
 	// Old claims; a released marker (year 2000) is old by construction, so it goes with them once its key is past.
 	PruneScheduledPushes(ctx context.Context, sentBefore time.Time) error
+	PruneTodoSMS(ctx context.Context, sentAt time.Time) error
 	// 1 = this process handles the released row again; 0 = another one took it first.
 	ReclaimNotificationPush(ctx context.Context, arg ReclaimNotificationPushParams) (int64, error)
 	// 1 = this process tries the released dose again; 0 = another one took it first.

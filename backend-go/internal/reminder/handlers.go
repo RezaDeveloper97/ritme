@@ -2,9 +2,11 @@ package reminder
 
 import (
 	"database/sql"
+	"embed"
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,30 +27,17 @@ import (
 	"github.com/ritme/backend-go/internal/reminder/store"
 )
 
-// recurrences are the recurrence values with ReminderController::enums' hard-coded labels.
-// A locale without a label falls back to the English label (D-01; Laravel 500s on
+// recurrences are ReminderController::enums' recurrence values. Their labels (Laravel hard-coded them) are data:
+// lang/<code>/reminder.json, admin-editable; a locale without a label reads the English one (D-01; Laravel 500s on
 // $recurrenceLabels[$r][$locale]).
-var recurrences = []struct {
-	value  string
-	labels map[string]string
-}{
-	{"none", map[string]string{"fa": "یک\u200cبار", "en": "One-off"}},
-	{"daily", map[string]string{"fa": "روزانه", "en": "Daily"}},
-	{"weekly", map[string]string{"fa": "هفتگی", "en": "Weekly"}},
-	{"monthly", map[string]string{"fa": "ماهانه", "en": "Monthly"}},
-}
+var recurrences = []string{"none", "daily", "weekly", "monthly"}
 
-// fallbackLabelLocale is the label set used for locales ReminderController has no labels
-// for (D-01).
-const fallbackLabelLocale = "en"
+//go:embed lang/*/*.json
+var langFS embed.FS
 
-func recurrenceValues() []string {
-	out := make([]string, 0, len(recurrences))
-	for _, r := range recurrences {
-		out = append(out, r.value)
-	}
-	return out
-}
+var reminderLang = lang.Package(langFS, "lang")
+
+func recurrenceValues() []string { return slices.Clone(recurrences) }
 
 // Handlers are the ReminderController actions. Mount them behind auth RequireUser.
 type Handlers struct {
@@ -83,11 +72,7 @@ func (h *Handlers) Enums(c fiber.Ctx) error {
 	}
 	recs := make([]*jsonx.OrderedMap, 0, len(recurrences))
 	for _, r := range recurrences {
-		label, ok := r.labels[locale]
-		if !ok {
-			label = r.labels[fallbackLabelLocale]
-		}
-		recs = append(recs, jsonx.Obj("value", r.value, "label", label))
+		recs = append(recs, jsonx.Obj("value", r, "label", reminderLang().Trans("reminder.recurrences."+r, nil, locale)))
 	}
 	return httpx.OK(c, jsonx.Obj("types", types, "recurrences", recs))
 }
