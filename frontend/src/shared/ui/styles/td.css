@@ -221,13 +221,6 @@
 
 .td-form-row { display: flex; align-items: center; gap: 12px; }
 
-.td-time-input {
-  min-block-size: 40px; padding: 0 10px; border-radius: var(--r-md); border: 1.5px solid var(--line-strong);
-  background: var(--surface); color: var(--text-1); font: inherit; font-size: 15px; font-weight: 700;
-}
-
-.td-time-input:focus-visible { outline: none; border-color: var(--brand); box-shadow: var(--ring); }
-
 .td-link-btn {
   min-block-size: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--brand-strong); font: inherit;
   font-size: var(--fs-sm); font-weight: 800; cursor: pointer;
@@ -260,83 +253,17 @@
 
 .td-flag-sms { color: var(--warm-deep); }
 
-/* The composer floats over the bottom nav like the nav floats over the screen. */
-.td-quick {
-  position: absolute; z-index: var(--z-tabbar); inset-inline: 14px;
-  inset-block-end: calc(24px + var(--h-nav) + 10px + env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: column; gap: 8px;
+/* «کار جدید» floats over the bottom nav like the nav floats over the screen. */
+.td-new-dock {
+  position: absolute; z-index: var(--z-tabbar); inset-inline: 14px; display: flex; justify-content: center; pointer-events: none;
+  inset-block-end: calc(24px + var(--h-nav) + 12px + env(safe-area-inset-bottom, 0px));
 }
 
-.td-screen:not(:has(> .nbnav)) .td-quick { inset-block-end: calc(12px + var(--safe-bottom)); }
+.td-screen:not(:has(> .nbnav)) .td-new-dock { inset-block-end: calc(12px + var(--safe-bottom)); }
 
-.view.td-screen:has(> .nbnav) > .scroll::after { block-size: calc(var(--h-nav) + 170px); }
+.td-new.nb-btn { pointer-events: auto; min-inline-size: 168px; box-shadow: var(--shadow-cta); }
 
-.td-quick-bar {
-  display: flex; align-items: center; gap: 6px; min-block-size: 56px; padding-inline: 14px 6px; border-radius: var(--r-pill);
-  border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-float);
-}
-
-.td-quick.is-open .td-quick-bar { border-color: var(--brand); }
-
-.td-quick-plus { display: inline-grid; place-items: center; color: var(--brand); flex-shrink: 0; }
-
-.td-quick-input {
-  flex: 1; min-inline-size: 0; min-block-size: 44px; border: 0; background: transparent; color: var(--text-1);
-  font: inherit; font-size: 15px; font-weight: 700;
-}
-
-.td-quick-input::placeholder { color: var(--text-3); }
-
-.td-quick-input:focus { outline: none; }
-
-.td-quick-send {
-  inline-size: 44px; block-size: 44px; flex-shrink: 0; border-radius: 50%; border: 0; display: inline-grid; place-items: center;
-  background: var(--brand-fill); color: var(--on-brand); cursor: pointer;
-}
-
-.td-quick-send:disabled { background: var(--surface-3); color: var(--text-3); cursor: default; }
-
-.td-quick-send:focus-visible { outline: none; box-shadow: var(--ring); }
-
-[dir="rtl"] .td-quick-send-ic { transform: scaleX(-1); }
-
-.td-quick-pills { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
-
-.td-quick-pills::-webkit-scrollbar { display: none; }
-
-.td-quick-when { display: flex; gap: 6px; flex-shrink: 0; }
-
-.td-qpill {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; min-block-size: 40px; padding: 0 11px;
-  border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--text-2);
-  font: inherit; font-size: 12.5px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: var(--shadow-float);
-}
-
-.td-qpill[aria-pressed="true"],
-.td-qpill.is-time.is-on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); }
-
-.td-qpill.is-sms[aria-pressed="true"] { border-color: var(--warm); background: var(--warm-soft); color: var(--warm-deep); }
-
-.td-qpill.is-disabled { opacity: .5; }
-
-.td-qpill:focus-visible,
-.td-qpill:focus-within { outline: none; box-shadow: var(--ring); }
-
-.td-qtime {
-  min-block-size: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit;
-  font-size: 13px; font-weight: 800;
-}
-
-/* The pill already shows a clock / bell; a tap anywhere on it opens the native picker. */
-.td-qtime::-webkit-calendar-picker-indicator { display: none; }
-
-.td-qtime:focus { outline: none; }
-
-.td-quick-status {
-  align-self: center; margin: 0; padding: 4px 12px; border-radius: var(--r-pill); background: var(--surface);
-  box-shadow: var(--shadow-float); font-size: 12px; font-weight: 700; color: var(--text-2); text-align: center; }
-
-.td-quick-status:empty { display: none; }
+.view.td-screen:has(> .nbnav) > .scroll::after { block-size: calc(var(--h-nav) + 110px); }
 
 /* Edit sheet: labelled fields and setting rows, nothing folded. */
 .td-field { display: flex; flex-direction: column; gap: 8px; }
@@ -350,7 +277,23 @@
 
 .td-setting-ic { color: var(--text-2); flex-shrink: 0; }
 
-.td-setting-text { flex: 1; min-inline-size: 0; font-size: 14px; font-weight: 800; color: var(--text-1); }
+.td-setting-text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 800; color: var(--text-1); text-align: start; }
+
+.td-setting-title { font-size: 14px; font-weight: 800; }
+
+.td-setting-sub { font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--text-2); }
+
+.td-setting.is-button { inline-size: 100%; font: inherit; color: inherit; cursor: pointer; }
+
+.td-setting.is-button:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.td-setting-value { flex-shrink: 0; padding: 4px 12px; border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 800; }
+
+.td-setting-value.is-empty { background: var(--surface-3); color: var(--text-2); }
+
+.td-time-foot { display: flex; gap: 10px; }
+
+.td-time-foot > .nb-btn.is-primary { flex: 1; }
 
 /* «یادآور پیامکی» row parts (Ritme Plus, amber = Plus, CLAUDE.md §10.2). */
 .td-sms-icon {

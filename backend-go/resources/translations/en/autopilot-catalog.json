@@ -549,7 +549,7 @@
     "tdadd_today": "Today",
     "tdadd_tomorrow": "Tomorrow",
     "tdadd_date": "Pick a date",
-    "tdadd_time": "Task time of day",
+    "tdadd_time": "Task time",
     "tdadd_category": "Task category",
     "tdadd_remind": "Remind me",
     "tdadd_save": "Save task",
@@ -1203,11 +1203,11 @@
     "notif_sms_kind": "SMS for this reminder kind",
     "notifications_filter_all": "Notifications filter: all",
     "notifications_filter_unread": "Notifications filter: unread",
-    "todo_quick": "New task (quick add)",
-    "todo_quick_when": "New task: when",
-    "todo_quick_time": "New task time",
-    "todo_quick_sms": "New task SMS reminder",
-    "todo_quick_add": "Add task"
+    "tdadd_hour": "Hour",
+    "tdadd_minute": "Minute",
+    "tdadd_time_done": "Confirm time",
+    "tdadd_clear_time": "No time",
+    "todo_new": "New task"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1906,11 +1906,6 @@
       "ponytail": "Ponytail with bow",
       "pigtails": "Pigtails",
       "headphones": "Headphones"
-    },
-    "todo_quick_when": {
-      "today": "Today",
-      "tomorrow": "Tomorrow",
-      "none": "No date"
     }
   },
   "units": {

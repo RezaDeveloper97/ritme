@@ -46,7 +46,7 @@
     "allDoneTitle": "All tasks done",
     "freshTitle": "No tasks yet",
     "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads.",
-    "quickHint": "Type your task in the box below and send it — that's it."
+    "newHint": "Tap “New task” to add your first one."
   },
   "check": {
     "mark": "Mark done: {title}",
@@ -68,7 +68,7 @@
     "timeLabel": "Task time",
     "clearTime": "No time",
     "categoryGroup": "Category",
-    "remind": "Reminder",
+    "remind": "Reminder (phone notification)",
     "remindNeedsTime": "Pick a date and a time to get a reminder.",
     "remindOff": "“Appointments” notifications are off; turn them on in notification settings to get reminders.",
     "save": "Save",
@@ -79,7 +79,9 @@
     "clearDate": "No date",
     "done": "Done",
     "markDone": "Done",
-    "notFound": "Task not found."
+    "notFound": "Task not found.",
+    "remindHint": "Your phone gets a notification at the task's time",
+    "pickTime": "Pick a time"
   },
   "list": {
     "remaining": "{open, number} of {total, number} left",
@@ -112,23 +114,5 @@
     "needsRemind": "Turn on the reminder with a date and time first",
     "lockedHint": "With Ritme Plus, important tasks are also texted to you",
     "plus": "Plus"
-  },
-  "quick": {
-    "label": "New task",
-    "placeholder": "Type a task and send…",
-    "add": "Add task",
-    "when": "When?",
-    "whenOptions": {
-      "today": "Today",
-      "tomorrow": "Tomorrow",
-      "none": "No date"
-    },
-    "time": "Time",
-    "sms": "SMS",
-    "plus": "Plus",
-    "needsTime": "Set a time first to get a reminder.",
-    "added": "“{title}” added",
-    "error": "Couldn't save; try again.",
-    "timeRemind": "Time (with a reminder)"
   }
 }

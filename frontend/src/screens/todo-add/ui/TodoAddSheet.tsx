@@ -21,14 +21,19 @@ import {
   type TodoTaskInput,
 } from '@/entities/todo';
 import { Link, type Locale } from '@/shared/i18n';
-import { addDays, formatDayMonth, fromApiDate, partsToDate, toApiDate, toParts, today } from '@/shared/lib/date';
+import { addDays, formatDayMonth, formatNumber, fromApiDate, partsToDate, toApiDate, toParts, today } from '@/shared/lib/date';
 import { AppSheet, closeSheet, type SheetContentProps } from '@/shared/sheet';
-import { CalendarPicker, Icon, PrimaryButton, SecondaryButton, Skeleton, SkeletonGroup, Switch } from '@/shared/ui';
+import { CalendarPicker, Icon, PrimaryButton, SecondaryButton, Skeleton, SkeletonGroup, Switch, WheelPicker } from '@/shared/ui';
 import { PlusBadge } from '@/shared/ui/plus-gate';
 import { pilot, pilotOption } from '@/shared/pilot';
 
 import { parseTodoAddArg } from '../model/arg';
 import '@/shared/ui/styles/td.css';
+
+/** The time wheels (like the appointment form): 24 hours, minutes in steps of 5. */
+const MINUTE_STEP = 5;
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+const MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, i) => String(i * MINUTE_STEP).padStart(2, '0'));
 
 /** Visually hidden: the sheet opens on the title input (nbl_Todo_Add has no heading); it still names the dialog. */
 export function TodoAddTitle({ arg }: SheetContentProps) {
@@ -39,8 +44,9 @@ export function TodoAddTitle({ arg }: SheetContentProps) {
 
 /**
  * `?sheet=todo-add` (redesign 2 of 2026-12-04): everything on show, nothing to unfold — title and note, «کی؟»
- * (امروز · فردا · تاریخ), a time row (a first time turns the reminder on), the reminder switch, «یادآور پیامکی»
- * (Ritme Plus), the category and a full «ذخیره». Quick adds happen in the board's composer; this sheet edits.
+ * (امروز · فردا · تاریخ), a time row (hour / minute wheels; a first time turns the reminder on), the phone-notification
+ * reminder switch (asks for a time when there is none), «یادآور پیامکی» (Ritme Plus), the category and «ذخیره».
+ * The board's «کار جدید» opens it empty; a tap on a task opens it to edit.
  * `arg` = a category to preset (the board's active chip) or a task id to edit.
  */
 export function TodoAddSheet({ arg }: SheetContentProps) {
@@ -93,6 +99,9 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
   const del = useDeleteTodoTask();
   const [form, setForm] = useState<TodoTaskInput>(() => initial(task, category));
   const [calOpen, setCalOpen] = useState(false);
+  // The time wheels; `then` = what the confirm also switches on (a reminder asked for before a time was set).
+  const [timePick, setTimePick] = useState<{ then: 'remind' | 'sms' | null } | null>(null);
+  const [draftTime, setDraftTime] = useState<[number, number]>([10, 0]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
@@ -119,25 +128,36 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
   const toggleDate = (iso: string) => set({ dueDate: form.dueDate === iso ? null : iso });
 
   const remindId = useId();
-  const toggleRemind = (next: boolean) => {
-    if (next && (!form.dueDate || !form.dueTime)) {
-      setHint(t('add.remindNeedsTime'));
-      return;
-    }
-    set({ remind: next });
+  const remindHintId = useId();
+
+  const openTime = (then: 'remind' | 'sms' | null) => {
+    const [h = '10', m = '00'] = form.dueTime ? form.dueTime.split(':') : [];
+    setDraftTime([Number(h), Math.floor(Number(m) / MINUTE_STEP)]);
+    setTimePick({ then });
+  };
+  const confirmTime = () => {
+    const time = `${HOURS[draftTime[0]]}:${MINUTES[draftTime[1]]}`;
+    const then = timePick?.then ?? null;
+    // A reminder needs a date too: a task without one is reminded today.
+    const dueDate = form.dueDate ?? todayIso;
+    if (then === 'sms') set({ dueTime: time, dueDate, remind: true, sms: true });
+    else if (then === 'remind') set({ dueTime: time, dueDate, remind: true });
+    // A first time is asking to be reminded; changing an existing one keeps the switch as it was.
+    else set({ dueTime: time, remind: form.dueTime && form.dueDate ? form.remind : !!form.dueDate });
+    setTimePick(null);
   };
 
-  // «یادآور پیامکی» on also switches the reminder on when the task has a date and a time.
+  // Switching a reminder on before a time is set opens the time wheels; the confirm then switches it on.
+  const toggleRemind = (next: boolean) => {
+    if (next && !form.dueTime) return openTime('remind');
+    set(next && !form.dueDate ? { remind: true, dueDate: todayIso } : { remind: next });
+  };
+
+  // «یادآور پیامکی» on also switches the reminder on (and asks for a time first when there is none).
   const toggleSms = (next: boolean) => {
-    if (next && !form.remind) {
-      if (!form.dueDate || !form.dueTime) {
-        setHint(t('sms.needsRemind'));
-        return;
-      }
-      set({ remind: true, sms: true });
-      return;
-    }
-    set({ sms: next });
+    if (next && !form.dueTime) return openTime('sms');
+    if (next) set({ remind: true, sms: true, dueDate: form.dueDate ?? todayIso });
+    else set({ sms: false });
   };
 
   const submit = (e: FormEvent) => {
@@ -198,32 +218,39 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
         </div>
       </div>
 
-      <div className="td-setting">
+      <button
+        type="button"
+        className="td-setting is-button"
+        aria-haspopup="dialog"
+        aria-expanded={timePick !== null}
+        onClick={() => openTime(null)}
+        {...pilot('tdadd.time')}
+      >
         <Icon name="clock" size={18} className="td-setting-ic" />
-        <label className="td-setting-text" htmlFor="td-time">
-          {t('add.timeLabel')}
-        </label>
-        <input
-          id="td-time"
-          className="td-time-input"
-          type="time"
-          dir="ltr"
-          value={form.dueTime ?? ''}
-          onChange={(e) => {
-            const next = e.target.value || null;
-            // A first time is asking to be reminded (like the board's composer); clearing it drops the reminder.
-            set({ dueTime: next, remind: next !== null && form.dueDate !== null && (form.dueTime ? form.remind : true) });
-          }}
-          {...pilot('tdadd.time', 'text')}
-        />
-      </div>
+        <span className="td-setting-text">{t('add.timeLabel')}</span>
+        <span className={clsx('td-setting-value', !form.dueTime && 'is-empty')} dir="ltr">
+          {form.dueTime ? formatNumber(form.dueTime, locale) : t('add.pickTime')}
+        </span>
+      </button>
 
       <div className="td-setting">
         <Icon name="bell" size={18} className="td-setting-ic" />
-        <span className="td-setting-text" id={remindId}>
-          {t('add.remind')}
+        <span className="td-setting-text">
+          <span className="td-setting-title" id={remindId}>
+            {t('add.remind')}
+          </span>
+          <span className="td-setting-sub" id={remindHintId}>
+            {t('add.remindHint')}
+          </span>
         </span>
-        <Switch compact checked={form.remind} labelledBy={remindId} onCheckedChange={toggleRemind} pilot={pilot('tdadd.remind')} />
+        <Switch
+          compact
+          checked={form.remind}
+          labelledBy={remindId}
+          describedBy={remindHintId}
+          onCheckedChange={toggleRemind}
+          pilot={pilot('tdadd.remind')}
+        />
       </div>
 
       <SmsRow checked={form.sms} onCheckedChange={toggleSms} />
@@ -312,6 +339,51 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
           </PrimaryButton>
         </div>
       </AppSheet>
+
+      <AppSheet
+        open={timePick !== null}
+        onClose={() => setTimePick(null)}
+        size="half"
+        title={t('add.timeLabel')}
+        footer={
+          <div className="td-time-foot">
+            {form.dueTime ? (
+              <SecondaryButton
+                block={false}
+                {...pilot('tdadd.clear-time')}
+                onClick={() => {
+                  set({ dueTime: null });
+                  setTimePick(null);
+                }}
+              >
+                {t('add.clearTime')}
+              </SecondaryButton>
+            ) : null}
+            <PrimaryButton {...pilot('tdadd.time-done')} onClick={confirmTime}>
+              {t('add.done')}
+            </PrimaryButton>
+          </div>
+        }
+      >
+        <div className="jdw-row" dir="ltr">
+          <WheelPicker
+            id="td-hour"
+            pilot={pilot('tdadd.hour', 'wheel')}
+            pilotValues={HOURS}
+            items={HOURS.map((h) => formatNumber(h, locale))}
+            selectedIndex={draftTime[0]}
+            onChange={(i) => setDraftTime(([, m]) => [i, m])}
+          />
+          <WheelPicker
+            id="td-minute"
+            pilot={pilot('tdadd.minute', 'wheel')}
+            pilotValues={MINUTES}
+            items={MINUTES.map((m) => formatNumber(m, locale))}
+            selectedIndex={draftTime[1]}
+            onChange={(i) => setDraftTime(([h]) => [h, i])}
+          />
+        </div>
+      </AppSheet>
     </form>
   );
 }
@@ -334,7 +406,7 @@ function SmsRow({ checked, onCheckedChange }: { checked: boolean; onCheckedChang
   );
   if (!sms.allowed) {
     return (
-      <Link href="/plus" className="td-sms-row is-locked">
+      <Link href="/plus" className="td-sms-row is-locked" {...pilot('tdadd.sms-plus')}>
         {icon}
         <span className="td-sms-text">
           <span className="td-sms-title">{t('title')}</span>
