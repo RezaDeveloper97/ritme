@@ -121,7 +121,8 @@
       "cycle": "Cycle",
       "health": "Health",
       "other": "Other",
-      "quiet": "Quiet hours"
+      "quiet": "Quiet hours",
+      "sms": "SMS notifications"
     },
     "items": {
       "before_period": {
@@ -203,8 +204,19 @@
     },
     "sms": {
       "title": "SMS reminders",
-      "body": "We also text you about medications and doctor visits.",
-      "plus": "Plus"
+      "body": "Reminders with “SMS reminder” ticked are texted too.",
+      "plus": "Plus",
+      "lockedBody": "With Ritme Plus, get medication and appointment reminders by SMS too.",
+      "items": {
+        "medications": {
+          "title": "Medications & supplements",
+          "sub": "At each dose time"
+        },
+        "appointments": {
+          "title": "Doctor appointments",
+          "sub": "Before the visit, at the time you chose"
+        }
+      }
     },
     "reminders": {
       "edit": "Change time",

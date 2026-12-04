@@ -71,3 +71,30 @@ func TestPeriodForecast_DeniedOutsidePartnerCycleGrant(t *testing.T) {
 		assert.Empty(t, got.Days, name)
 	}
 }
+
+func TestCycleForecast_FertileAndOvulationDays(t *testing.T) {
+	b := forecastBuilder()
+	now := tehranNoon("2026-09-05")
+	period, fertile, err := b.CycleForecast(context.Background(), snap(family.RolePartner, enums.LifeModeCycle, cycleView),
+		civildate.MustParse("2026-08-20"), civildate.MustParse("2026-11-20"), now)
+	require.NoError(t, err)
+	require.NotEmpty(t, period.Days)
+	require.NotEmpty(t, fertile.FertileDays)
+	require.NotEmpty(t, fertile.OvulationDays)
+	for _, d := range append(append([]string{}, fertile.FertileDays...), fertile.OvulationDays...) {
+		assert.GreaterOrEqual(t, d, "2026-09-05", "today onwards only")
+		assert.NotContains(t, period.Days, d, "a fertile day is never a period day")
+	}
+	for _, d := range fertile.OvulationDays {
+		assert.Contains(t, fertile.FertileDays, d, "the ovulation day sits inside the fertile window")
+	}
+	assert.Equal(t, []string{"fertile_days", "ovulation_days"}, jsonKeys(t, fertile), "dates only")
+
+	_, late, err := b.CycleForecast(context.Background(), snap(family.RolePartner, enums.LifeModeCycle, cycleView),
+		civildate.MustParse("2026-10-01"), civildate.MustParse("2026-11-01"), tehranNoon("2026-10-01"))
+	require.NoError(t, err)
+	assert.Empty(t, late.FertileDays, "nothing while she is late")
+	_, _, err = b.CycleForecast(context.Background(), snap(family.RoleFriend, enums.LifeModeCycle, cycleView),
+		civildate.MustParse("2026-09-05"), civildate.MustParse("2026-10-05"), now)
+	require.ErrorIs(t, err, ErrDenied)
+}

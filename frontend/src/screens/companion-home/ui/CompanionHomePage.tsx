@@ -6,8 +6,10 @@ import { useEffect, useState } from 'react';
 
 import { useModuleEnabled } from '@/entities/app-module';
 import { ChildAvatar, parseCompanionChildren } from '@/entities/child';
+import { ArticleCard } from '@/entities/article';
 import {
   canRecordFor,
+  type CompanionArticle,
   type CompanionPartner,
   type CompanionSection,
   type SharedAppointment,
@@ -19,7 +21,7 @@ import { getApiErrorStatus } from '@/shared/api';
 import { Link, type Locale, useDirection, useRouter } from '@/shared/i18n';
 import { formatDayMonth, formatNumber, formatWeekday, fromApiDate, toApiDate, today } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
-import { AppSheet } from '@/shared/sheet';
+import { AppSheet, openSheet } from '@/shared/sheet';
 import {
   EmptyState,
   HeaderButton,
@@ -90,6 +92,57 @@ function StatusCard({ partner, t }: { partner: CompanionPartner; t: T }) {
       <p className="cmh2-status-main">{t(`status.${copy.phase}.main`)}</p>
       <p className="cmh2-status-sub">{t(`status.${copy.phase}.sub`)}</p>
       {copy.signal ? <p className="cmh2-status-extra">{t(`status.signals.${copy.signal}`)}</p> : null}
+    </section>
+  );
+}
+
+// ── «پیش‌بینی روزها»: her likely period / ovulation day, only what she turned on ──
+function ForecastCard({ partner, name, t, locale }: { partner: CompanionPartner; name: string; t: T; locale: Locale }) {
+  const f = partner.forecast;
+  if (!f) return null;
+  const lines: { key: string; tone: 'period' | 'data'; text: string }[] = [];
+  if (f.inPeriod) {
+    lines.push({ key: 'period', tone: 'period', text: t('forecast.periodToday', { name }) });
+  } else if (f.nextPeriod) {
+    const { date, inDays } = f.nextPeriod;
+    lines.push({
+      key: 'period',
+      tone: 'period',
+      text:
+        inDays <= 0
+          ? t('forecast.periodToday', { name })
+          : inDays === 1
+            ? t('forecast.periodTomorrow', { name })
+            : t('forecast.periodOn', { name, date: formatDayMonth(fromApiDate(date), locale), days: inDays }),
+    });
+  }
+  if (f.fertileNow) lines.push({ key: 'fertile', tone: 'data', text: t('forecast.fertileNow', { name }) });
+  if (f.nextOvulation) {
+    lines.push({
+      key: 'ovulation',
+      tone: 'data',
+      text: t('forecast.ovulationOn', { name, date: formatDayMonth(fromApiDate(f.nextOvulation.date), locale) }),
+    });
+  }
+  if (lines.length === 0) return null;
+  return (
+    <section className="cmh2-forecast" aria-labelledby={`cmh2-forecast-${partner.link.id}`}>
+      <span id={`cmh2-forecast-${partner.link.id}`} className="cmh2-forecast-lbl">
+        <Icon name="calendar" size={15} />
+        {t('forecast.label')}
+      </span>
+      <ul className="cmh2-forecast-list">
+        {lines.map((line) => (
+          <li key={line.key} className={clsx('cmh2-forecast-item', `is-${line.tone}`)}>
+            <span aria-hidden className="cmh2-forecast-dot" />
+            {line.text}
+          </li>
+        ))}
+      </ul>
+      <p className="cmh2-forecast-note">{t('forecast.note')}</p>
+      <Link href="/companion/calendar" className="cmh2-forecast-link" {...pilot('companion.open:companion-calendar')}>
+        {t('forecast.openCalendar')}
+      </Link>
     </section>
   );
 }
@@ -258,7 +311,53 @@ function SharedChildren({ raw }: { raw: unknown }) {
 }
 
 // ── compHome: linked ─────────────────────────────────────────────────────────
-function PartnerPanel({ partners, t, locale }: { partners: CompanionPartner[]; t: T; locale: Locale }) {
+// «کمی بیشتر بدانیم»: the first two companion articles of the home (phase-matched first) when there are any, else the
+// two static topic tiles; both lead to the «یادگیری» blog.
+function LearnSection({ articles, t }: { articles: CompanionArticle[]; t: T }) {
+  const reads = articles.slice(0, 2);
+  return (
+    <section className="cmh-sec" aria-labelledby="cmh2-learn-title">
+      <SectionTitle id="cmh2-learn-title" title={t('learn.homeTitle')} />
+      {reads.length > 0 ? (
+        <>
+          <div className="cmh2-home-reads">
+            {reads.map((a) => (
+              <ArticleCard
+                key={a.id}
+                article={{ ...a, title: a.title ?? '', cyclePhases: [] }}
+                onSelect={() => openSheet('article', a.slug)}
+                categoryLabel={null}
+                readTimeLabel={a.readTimeMinutes == null ? null : t('learn.blog.min', { n: a.readTimeMinutes })}
+                pilot={pilot(`companion.learn-article:${a.id}`)}
+                compact
+              />
+            ))}
+          </div>
+          <Link href="/companion/learn" className="cmh2-home-all" {...pilot('companion.open:companion-learn')}>
+            {t('learn.blog.seeAll')}
+          </Link>
+        </>
+      ) : (
+        <div className="cmh2-tiles">
+          <LearnTile topic={learnTopic('cycle')} href="/companion/learn" />
+          <LearnTile topic={learnTopic('support')} href="/companion/learn" />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PartnerPanel({
+  partners,
+  articles,
+  t,
+  locale,
+}: {
+  partners: CompanionPartner[];
+  articles: CompanionArticle[];
+  t: T;
+  locale: Locale;
+}) {
   const [selected, setSelected] = useState<number | null>(null);
   const [about, setAbout] = useState(false);
   const [muted] = useSuggestionsMuted();
@@ -301,6 +400,7 @@ function PartnerPanel({ partners, t, locale }: { partners: CompanionPartner[]; t
       <div className="cmh-body">
         {/* CB-TEEN-03: a father's read-only teen cards (parent links never appear as partners). */}
         <LinkedTeenCards />
+        <ForecastCard partner={partner} name={name} t={t} locale={locale} />
         {muted ? (
           <Link href="/companion/actions" className="cmh2-muted" {...pilot('companion.open:companion-actions')}>
             <Icon name="bellPlain" size={16} />
@@ -312,13 +412,7 @@ function PartnerPanel({ partners, t, locale }: { partners: CompanionPartner[]; t
             <SuggestedActions partner={partner} t={t} />
           </>
         )}
-        <section className="cmh-sec" aria-labelledby="cmh2-learn-title">
-          <SectionTitle id="cmh2-learn-title" title={t('learn.homeTitle')} />
-          <div className="cmh2-tiles">
-            <LearnTile topic={learnTopic('cycle')} href="/companion/learn" />
-            <LearnTile topic={learnTopic('support')} href="/companion/learn" />
-          </div>
-        </section>
+        <LearnSection articles={articles} t={t} />
         <SharedSection partner={partner} name={name} t={t} locale={locale} />
         <SharedChildren raw={partner.child} />
       </div>
@@ -395,8 +489,9 @@ function HomeSkeleton({ t }: { t: T }) {
 }
 
 /**
- * `/companion` — «ریتمی همراه» v2, member side. Linked: compHome — her coarse phase in probabilistic words
- * (no calendar, no day numbers, F-01), «امروز چه کمکی می‌توانی بکنی؟», suggested action cards ordered by her
+ * `/companion` — «ریتمی همراه» v2, member side. Linked: compHome — her coarse phase in probabilistic words, and —
+ * only when she turned on «روزهای احتمالی پریود» / «روزهای احتمالی تخمک‌گذاری» for this link — the day her period
+ * is likely to start and her likely ovulation day (predictions only, never her history, F-01), «امروز چه کمکی می‌توانی بکنی؟», suggested action cards ordered by her
  * preferences, two learn tiles, and only the meds / appointments / children she shares. Not linked: compPersonal —
  * his own panel (learn tiles, today's tip) with the «کد همراه داری؟» banner. Companion nav, no FAB.
  */
@@ -433,7 +528,7 @@ export function CompanionHomePage() {
   } else if (!data.partners.length) {
     body = <PersonalPanel viewer={data.viewer.name} t={t} />;
   } else {
-    body = <PartnerPanel partners={data.partners} t={t} locale={locale} />;
+    body = <PartnerPanel partners={data.partners} articles={data.articles} t={t} locale={locale} />;
   }
 
   return (

@@ -36,7 +36,7 @@ import {
 import { BottomNav } from '@/widgets/bottom-nav';
 import { MonthCard } from '@/widgets/cycle-calendar';
 
-import { appointmentsByDay, monthWindow, periodDaySet, pickPartner } from '../model/calendar';
+import { appointmentsByDay, forecastKind, monthWindow, partnerForecast, pickPartner } from '../model/calendar';
 
 import '@/shared/ui/styles/cmh.css';
 import './ccal.css';
@@ -52,7 +52,7 @@ function clock(value: string, locale: Locale): string {
   return formatNumber(hhmm, locale);
 }
 
-function Legend({ t, name, showPeriod }: { t: T; name: string; showPeriod: boolean }) {
+function Legend({ t, name, showPeriod, showFertile }: { t: T; name: string; showPeriod: boolean; showFertile: boolean }) {
   return (
     <div className="nb-card cc-legend">
       <ul className="cc-legend-list" aria-label={t('calendar.legendTitle')}>
@@ -61,6 +61,18 @@ function Legend({ t, name, showPeriod }: { t: T; name: string; showPeriod: boole
             <span aria-hidden className="cc-legend-dot is-predicted" />
             {t('calendar.legendPeriod', { name })}
           </li>
+        ) : null}
+        {showFertile ? (
+          <>
+            <li className="cc-legend-item">
+              <span aria-hidden className="cc-legend-dot is-fertile" />
+              {t('calendar.legendFertile', { name })}
+            </li>
+            <li className="cc-legend-item">
+              <span aria-hidden className="cc-legend-dot is-ovulation" />
+              {t('calendar.legendOvulation', { name })}
+            </li>
+          </>
         ) : null}
         <li className="cc-legend-item">
           <span aria-hidden className="cc-legend-dot is-event" />
@@ -71,13 +83,13 @@ function Legend({ t, name, showPeriod }: { t: T; name: string; showPeriod: boole
   );
 }
 
-/** The selected day: her likely period (if shared) + his own appointments and doses. */
+/** The selected day: her likely period / fertile day / ovulation (if shared) + his own appointments and doses. */
 function DayCard({
   date,
   locale,
   t,
   partnerName,
-  isPeriod,
+  kind,
   appointments,
   meds,
 }: {
@@ -85,11 +97,12 @@ function DayCard({
   locale: Locale;
   t: T;
   partnerName: string;
-  isPeriod: boolean;
+  kind: 'period' | 'ovulation' | 'fertile' | null;
   appointments: readonly Appointment[];
   meds: readonly { id: number; title: string; times: string[] }[];
 }) {
-  const empty = !isPeriod && appointments.length === 0 && meds.length === 0;
+  const isPeriod = kind === 'period';
+  const empty = kind === null && appointments.length === 0 && meds.length === 0;
   return (
     <section className="nb-card cc-daycard" aria-labelledby="ccal-day-title">
       <h2 id="ccal-day-title" className="ccal-day-title">
@@ -101,6 +114,15 @@ function DayCard({
           <p className="ccal-period-text">
             <b>{t('calendar.periodTitle', { name: partnerName })}</b>
             <span>{t('calendar.periodBody', { name: partnerName })}</span>
+          </p>
+        </div>
+      ) : null}
+      {kind === 'fertile' || kind === 'ovulation' ? (
+        <div className="ccal-period">
+          <IconCircle icon="drop" tone="data" size="md" />
+          <p className="ccal-period-text">
+            <b>{t(kind === 'ovulation' ? 'calendar.ovulationTitle' : 'calendar.fertileTitle', { name: partnerName })}</b>
+            <span>{t(kind === 'ovulation' ? 'calendar.ovulationBody' : 'calendar.fertileBody', { name: partnerName })}</span>
           </p>
         </div>
       ) : null}
@@ -138,8 +160,9 @@ function DayCard({
 /**
  * `/companion/calendar` — a male (companion) account's calendar. His own medications and doctor appointments
  * (`/care/*`, the same reminders every account has) with an add button for each, and — only when his partner turned
- * on «روزهای احتمالی پریود» for this link and shares her cycle — the days her period is likely to fall on, drawn as the
- * soft «predicted» band. Predictions from today on only: never her logged history, cycle day or length (F-01 + her
+ * on the consent for this link and shares her cycle — the days her period is likely to fall on (the soft «predicted»
+ * band, «روزهای احتمالی پریود») and her likely fertile window with its ovulation dot («روزهای احتمالی تخمک‌گذاری»,
+ * a separate consent). Predictions from today on only: never her logged history, cycle day or length (F-01 + her
  * explicit consent). Companion nav.
  */
 export function CompanionCalendarPage() {
@@ -169,8 +192,8 @@ export function CompanionCalendarPage() {
   const partners = overlay.data?.partners ?? [];
   const partner = pickPartner(partners, linkId);
   const partnerName = partner?.partnerName ?? t('someone');
-  const periodDays = periodDaySet(partner);
-  const shared = partner?.periodDays != null;
+  const forecast = partnerForecast(partner);
+  const shared = forecast.periodShared || forecast.fertileShared;
   const byDay = useMemo(() => appointmentsByDay(appointmentsQuery.data ?? []), [appointmentsQuery.data]);
   const meds = medsQuery.data ?? [];
 
@@ -179,12 +202,15 @@ export function CompanionCalendarPage() {
 
   const dayInfo = (date: Date) => {
     const iso = toApiDate(date);
-    const isPeriod = periodDays.has(iso);
+    const kind = forecastKind(forecast, iso);
     const appts = byDay.get(iso)?.length ?? 0;
     const parts = [formatLongDate(date, locale)];
-    if (isPeriod) parts.push(t('calendar.a11yPeriod', { name: partnerName }));
+    if (kind === 'period') parts.push(t('calendar.a11yPeriod', { name: partnerName }));
+    if (kind === 'fertile') parts.push(t('calendar.a11yFertile', { name: partnerName }));
+    if (kind === 'ovulation') parts.push(t('calendar.a11yOvulation', { name: partnerName }));
     if (appts) parts.push(t('calendar.a11yAppointments', { count: appts }));
-    return { tone: isPeriod ? ('predicted' as const) : null, ovulation: false, event: appts > 0, label: parts.join(t('listSeparator')) };
+    const tone = kind === 'period' ? ('predicted' as const) : kind ? ('fertile' as const) : null;
+    return { tone, ovulation: kind === 'ovulation', event: appts > 0, label: parts.join(t('listSeparator')) };
   };
 
   const selectedIso = toApiDate(selected);
@@ -244,6 +270,7 @@ export function CompanionCalendarPage() {
           formatDay={(d) => formatNumber(d, locale)}
           selected={selected}
           onSelect={setSelected}
+          showOvulation={forecast.fertileShared}
           nav={{
             onPrev: () => step(-1),
             onNext: () => step(1),
@@ -251,10 +278,13 @@ export function CompanionCalendarPage() {
             nextLabel: t('calendar.nextMonth'),
           }}
         />
-        <Legend t={t} name={partnerName} showPeriod={shared} />
+        <Legend t={t} name={partnerName} showPeriod={forecast.periodShared} showFertile={forecast.fertileShared} />
 
         {partner && !shared ? (
           <InfoNote icon="lock">{t('calendar.notShared', { name: partnerName })}</InfoNote>
+        ) : null}
+        {partner && forecast.periodShared && !forecast.fertileShared ? (
+          <InfoNote icon="lock">{t('calendar.notSharedFertile', { name: partnerName })}</InfoNote>
         ) : null}
         {partner && shared ? <InfoNote>{t('calendar.disclaimer')}</InfoNote> : null}
         {!partner && overlay.data ? (
@@ -274,7 +304,7 @@ export function CompanionCalendarPage() {
           locale={locale}
           t={t}
           partnerName={partnerName}
-          isPeriod={periodDays.has(selectedIso)}
+          kind={forecastKind(forecast, selectedIso)}
           appointments={byDay.get(selectedIso) ?? []}
           meds={selectedMeds}
         />

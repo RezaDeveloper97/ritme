@@ -65,7 +65,15 @@ func TestGrants_ValidateForAndSectionRules(t *testing.T) {
 	}
 	for _, s := range Sections {
 		assert.False(t, s.AllowedFor(TypeParent), s)
-		assert.True(t, s.Permits(LevelEdit))
+		assert.True(t, s.Permits(LevelView), s)
+	}
+	// Only meds and appointments take edit: her cycle, symptoms and pregnancy are hers alone to record.
+	for _, s := range []Section{SectionMeds, SectionAppointments} {
+		assert.True(t, s.Permits(LevelEdit), s)
+	}
+	for _, s := range []Section{SectionCycle, SectionSymptoms, SectionPregnancy} {
+		assert.False(t, s.Permits(LevelEdit), s)
+		assert.ErrorIs(t, Grants{s: LevelEdit}.ValidateFor(TypePartner), ErrInvalidLevel, s)
 	}
 }
 

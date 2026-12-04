@@ -4,6 +4,15 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { isFertilitySuppressed, useCycleToday } from '@/entities/cycle';
+import {
+  type CategoryCode,
+  displayClock,
+  isClock,
+  type NotificationSettings,
+  type SettingsPatch,
+  SMS_CODES,
+  useNotificationSettings,
+} from '@/entities/notification-preference';
 import { findEntitlement, usePlusStatus } from '@/entities/plus';
 import { DeviceNotificationsRow } from '@/features/push-notifications';
 import { pilot } from '@/shared/pilot';
@@ -24,14 +33,8 @@ import {
 } from '@/shared/ui';
 import { PlusBadge } from '@/shared/ui/plus-gate';
 
-import {
-  useCycleReminders,
-  useNotificationSettings,
-  useUpdateCycleReminders,
-  useUpdateNotificationSettings,
-} from '../api/settings';
+import { useCycleReminders, useUpdateCycleReminders, useUpdateNotificationSettings } from '../api/settings';
 import { clamp, DAYS_BEFORE_RANGE, type Reminder, type RemindersPatch, TIMED_REMINDERS } from '../model/reminders';
-import { type CategoryCode, displayClock, isClock, type NotificationSettings, type SettingsPatch } from '../model/settings';
 import '@/shared/ui/styles/ntf.css';
 
 function LoadingState({ label }: { label: string }) {
@@ -334,36 +337,57 @@ function SettingsBody({ settings, save, reminders, saveReminders }: BodyProps) {
         </ListGroup>
       </section>
 
+      {/* «اعلان‌های پیامکی» — Ritme Plus: the master switch, then which reminder kinds may be texted. */}
       {sms ? (
-        sms.allowed ? (
-          <aside className="nb-card ntf-neutral" aria-labelledby="ntf-sms-title">
-            <Icon name="chat" size={18} className="ntf-neutral-icon" />
-            <div className="ntf-neutral-text">
-              <span id="ntf-sms-title" className="ntf-neutral-title">
-                {t('sms.title')}
+        <section className="ntf-sec" aria-labelledby="ntf-g-sms">
+          <h2 id="ntf-g-sms" className="ntf-label">
+            {t('groups.sms')}
+          </h2>
+          {sms.allowed ? (
+            <ListGroup className="ntf-list">
+              <ListRow
+                id="ntf-sms"
+                title={t('sms.title')}
+                description={t('sms.body')}
+                trailing={
+                  <Switch
+                    checked={settings.smsReminders}
+                    labelledBy="ntf-sms-title"
+                    pilot={pilot('notif.sms')}
+                    onCheckedChange={(next) => save({ sms_reminders: next })}
+                  />
+                }
+              />
+              {settings.smsReminders
+                ? SMS_CODES.map((code) => (
+                    <ListRow
+                      key={code}
+                      id={`ntf-sms-${code}`}
+                      title={t(`sms.items.${code}.title`)}
+                      description={t(`sms.items.${code}.sub`)}
+                      trailing={
+                        <Switch
+                          checked={settings.smsCategories[code]}
+                          labelledBy={`ntf-sms-${code}-title`}
+                          pilot={pilot(`notif.sms-kind:${code}`)}
+                          onCheckedChange={(next) => save({ sms_categories: { [code]: next } })}
+                        />
+                      }
+                    />
+                  ))
+                : null}
+            </ListGroup>
+          ) : (
+            <Link href="/plus" className="nb-card ntf-neutral ntf-sms-locked">
+              <Icon name="chat" size={18} className="ntf-neutral-icon" />
+              <span className="ntf-neutral-text">
+                <span className="ntf-neutral-title">{t('sms.title')}</span>
+                <span className="ntf-neutral-body">{t('sms.lockedBody')}</span>
               </span>
-              <p id="ntf-sms-desc" className="ntf-neutral-body">
-                {t('sms.body')}
-              </p>
-            </div>
-            <Switch
-              checked={settings.smsReminders}
-              labelledBy="ntf-sms-title"
-              pilot={pilot('notif.sms')}
-              describedBy="ntf-sms-desc"
-              onCheckedChange={(next) => save({ sms_reminders: next })}
-            />
-          </aside>
-        ) : (
-          <Link href="/plus" className="nb-card ntf-neutral ntf-sms-locked">
-            <Icon name="chat" size={18} className="ntf-neutral-icon" />
-            <span className="ntf-neutral-text">
-              <span className="ntf-neutral-title">{t('sms.title')}</span>
-              <span className="ntf-neutral-body">{t('sms.body')}</span>
-            </span>
-            <PlusBadge label={t('sms.plus')} />
-          </Link>
-        )
+              <PlusBadge label={t('sms.plus')} />
+            </Link>
+          )}
+        </section>
       ) : null}
 
       <aside className="nb-card ntf-neutral" aria-labelledby="ntf-neutral-title">

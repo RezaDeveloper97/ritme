@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { appointmentsByDay, monthWindow, periodDaySet, pickPartner } from './calendar';
+import { appointmentsByDay, forecastKind, monthWindow, partnerForecast, periodDaySet, pickPartner } from './calendar';
 
 describe('monthWindow', () => {
   it('spans a Gregorian month', () => {
@@ -28,8 +28,8 @@ describe('appointmentsByDay', () => {
 
 describe('pickPartner / periodDaySet', () => {
   const partners = [
-    { linkId: 1, partnerName: 'Sara', periodDays: ['2026-11-25'] },
-    { linkId: 2, partnerName: null, periodDays: null },
+    { linkId: 1, partnerName: 'Sara', periodDays: ['2026-11-25'], fertileDays: null, ovulationDays: null },
+    { linkId: 2, partnerName: null, periodDays: null, fertileDays: null, ovulationDays: null },
   ];
   it('falls back to the first partner', () => {
     expect(pickPartner(partners, 2)?.linkId).toBe(2);
@@ -39,5 +39,29 @@ describe('pickPartner / periodDaySet', () => {
   it('reads an unshared list as empty', () => {
     expect(periodDaySet(partners[0]!).has('2026-11-25')).toBe(true);
     expect(periodDaySet(partners[1]!).size).toBe(0);
+  });
+});
+
+describe('partnerForecast / forecastKind', () => {
+  it('marks period, fertile and ovulation days and what she shares', () => {
+    const f = partnerForecast({
+      linkId: 1,
+      partnerName: 'Sara',
+      periodDays: ['2026-12-01'],
+      fertileDays: ['2026-12-10', '2026-12-11'],
+      ovulationDays: ['2026-12-11'],
+    });
+    expect(f.periodShared).toBe(true);
+    expect(f.fertileShared).toBe(true);
+    expect(forecastKind(f, '2026-12-01')).toBe('period');
+    expect(forecastKind(f, '2026-12-10')).toBe('fertile');
+    expect(forecastKind(f, '2026-12-11')).toBe('ovulation');
+    expect(forecastKind(f, '2026-12-20')).toBeNull();
+  });
+  it('shows nothing of what she keeps private', () => {
+    const f = partnerForecast({ linkId: 2, partnerName: null, periodDays: ['2026-12-01'], fertileDays: null, ovulationDays: null });
+    expect(f.fertileShared).toBe(false);
+    expect(forecastKind(f, '2026-12-11')).toBeNull();
+    expect(partnerForecast(null).periodShared).toBe(false);
   });
 });

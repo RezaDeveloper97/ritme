@@ -23,11 +23,16 @@ type Querier interface {
 	// The owner confirms an accepted high-impact code invite (F-11): awaiting_owner → active, only while the
 	// confirmation window is open (accepted after stale_before) and the link has not reached its end date.
 	ConfirmFamilyLink(ctx context.Context, arg ConfirmFamilyLinkParams) (int64, error)
+	// Every published companion article (the blog list total).
+	CountCompanionBlogArticles(ctx context.Context) (int64, error)
 	// Quota: nudges one member sent one owner in [from, to) — the owner-local day (3 per day, F-06). Index (member_id,
 	// owner_id, sent_at).
 	CountFamilyNudgesForPair(ctx context.Context, arg CountFamilyNudgesForPairParams) (int64, error)
 	// Throttle: requests one member sent one owner since a time. Index (from_user_id, to_user_id, created_at).
 	CountFamilyShareRequestsForPairSince(ctx context.Context, arg CountFamilyShareRequestsForPairSinceParams) (int64, error)
+	// A member's live partner links with any owner (active or awaiting the owner): a man is the companion of one partner
+	// only (companion.MemberRule). Teen-parent, carer and friend links do not count.
+	CountMemberPartnerLinks(ctx context.Context, memberID sql.NullInt64) (int64, error)
 	// Non-revoked links of an owner, optionally of one type ('' = any).
 	CountOpenCompanions(ctx context.Context, arg CountOpenCompanionsParams) (int64, error)
 	// Non-revoked links between an owner and one companion account.
@@ -167,11 +172,19 @@ type Querier interface {
 	InsertUserNotification(ctx context.Context, arg InsertUserNotificationParams) error
 	// GET /family/invites/pending: the open invites bound to the member, newest first. Index (used_by_id).
 	ListBoundInvites(ctx context.Context, arg ListBoundInvitesParams) ([]ListBoundInvitesRow, error)
-	// «برای خواندن» on the companion home: published articles of category `companion`, then articles tagged with the
-	// partner's phase (has_phases = 0 skips them); untagged general articles are not companion reading.
+	// «برای خواندن» on the companion home: published companion articles (audience = companion) written for the partner's
+	// phase or for any phase (companion_phases NULL / empty), phase-matched first. phases is a one-element JSON list of a
+	// tip phase; for general nothing matches and only the untagged articles come back. Women's articles never show here.
 	ListCompanionArticles(ctx context.Context, arg ListCompanionArticlesParams) ([]ListCompanionArticlesRow, error)
+	// The companion blog list (GET /companion/articles items): every published companion article, the ones tagged with
+	// the partner's phase first, then sort_order, newest first.
+	ListCompanionBlogArticles(ctx context.Context, arg ListCompanionBlogArticlesParams) ([]ListCompanionBlogArticlesRow, error)
 	// The active links in which the user is the companion, oldest first.
 	ListCompanionLinks(ctx context.Context, companionUserID sql.NullInt64) ([]Companion, error)
+	// «مناسب این روزها» of the companion blog (GET /companion/articles for_phase): up to 6 published companion articles
+	// tagged with the partner's phase; untagged = 1 (phase general: no link or no readable grant) asks for the articles
+	// written for any phase instead.
+	ListCompanionPhaseArticles(ctx context.Context, arg ListCompanionPhaseArticlesParams) ([]ListCompanionPhaseArticlesRow, error)
 	// The live admin copy of the «امروز چه کار کنی؟» tips (message_contents group companion_tip) in the given locales
 	// (request locale + default language). Not user data.
 	ListCompanionTipContents(ctx context.Context, locales []string) ([]ListCompanionTipContentsRow, error)

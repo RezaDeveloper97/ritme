@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { dailyIndex, learnTopic, matchArticle } from './learn';
+import { dailyIndex, learnTopic } from './learn';
 
-const article = (slug: string) => ({ id: 1, slug, title: null, readTimeMinutes: null, imageUrl: null });
-
-describe('matchArticle', () => {
-  it('finds an article by a slug keyword', () => {
-    const a = article('luteal-phase-and-you');
-    expect(matchArticle(learnTopic('cycle'), [article('sleep-tips'), a])).toBe(a);
-  });
-
-  it('is null when nothing matches', () => {
-    expect(matchArticle(learnTopic('empathy'), [article('iron-rich-food')])).toBeNull();
+describe('learnTopic', () => {
+  it('finds a topic by id', () => {
+    expect(learnTopic('empathy').accent).toBe('warm');
   });
 });
 

@@ -12,7 +12,7 @@
 
 .home-hdr-date { font-size: 12px; font-weight: 700; color: var(--ink-3); }
 
-.home-hdr-greet { font-size: 20px; font-weight: 800; color: var(--ink); }
+.home-hdr-greet { font-family: var(--font-display); font-size: 28px; line-height: 1.25; font-weight: 400; color: var(--ink); }
 
 .home-hdr-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
@@ -157,7 +157,7 @@
 
 .home-ring-num { font-family: "Lalezar", var(--font-sans); font-size: 72px; line-height: 1; font-weight: 400; font-variant-numeric: tabular-nums; }
 
-.home-ring-unit { font-size: 17px; font-weight: 800; }
+.home-ring-unit { font-family: var(--font-display); font-size: 30px; line-height: 1; font-weight: 400; }
 
 .home-ring-sub { font-size: 12px; font-weight: 600; color: var(--ink-3); }
 
