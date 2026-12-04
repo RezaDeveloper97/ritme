@@ -28,16 +28,15 @@ import { Accordion, Card, EmptyState, HubHeader, Icon, PrimaryButton, Skeleton, 
 import { pilot, pilotOption } from '@/shared/pilot';
 import { BottomNav } from '@/widgets/bottom-nav';
 
-import { QuickAdd } from './QuickAdd';
 import '@/shared/ui/styles/td.css';
 
 const FILTERS: readonly TodoFilter[] = ['all', ...TODO_CATEGORIES];
 
 /**
- * `/todo` — «کارهای من» (redesign 2 of 2026-12-04, after Mobbin's Superlist «Inbox» and Evernote's task composer):
- * a plain list — today / tomorrow / later as quiet headings over flat rows — and a composer docked above the bottom
- * nav. Adding a task is: type, press Enter. The pills over the field (when · time · reminder · SMS of Ritme Plus)
- * are optional; a tap on a task opens the edit sheet for the rest. A hub: the bottom nav shows («من» tab).
+ * `/todo` — «کارهای من» (redesign 2 of 2026-12-04, after Mobbin's Superlist «Inbox»):
+ * a plain list — today / tomorrow / later as quiet headings over flat rows — and one «کار جدید» button floating over
+ * the bottom nav. The button and a tap on a task open the same sheet (`?sheet=todo-add`): new tasks preset the
+ * active chip's category. A hub: the bottom nav shows («من» tab).
  */
 export function TodoPage() {
   const t = useTranslations('todo');
@@ -87,7 +86,7 @@ export function TodoPage() {
             icon={filter === 'all' ? 'todo' : CATEGORY_LOOK[filter].icon}
             className={clsx('td-empty', `nb-tone-${filter === 'all' ? 'brand' : CATEGORY_LOOK[filter].tone}`)}
             title={t(fresh ? 'empty.freshTitle' : 'empty.allDoneTitle')}
-            body={t('empty.quickHint')}
+            body={t('empty.newHint')}
           />
         ) : (
           groups.map((g) => (g.tasks.length ? <GroupSection key={g.key} group={g} onToggle={onToggle} onEdit={onEdit} /> : null))
@@ -140,7 +139,11 @@ export function TodoPage() {
         </div>
         {body}
       </div>
-      <QuickAdd category={filter === 'all' ? 'personal' : filter} />
+      <div className="td-new-dock">
+        <PrimaryButton icon="plus" block={false} className="td-new" onClick={() => openSheet('todo-add', filter === 'all' ? undefined : filter)} {...pilot('todo.new')}>
+          {t('newTask')}
+        </PrimaryButton>
+      </div>
       <BottomNav />
     </div>
   );

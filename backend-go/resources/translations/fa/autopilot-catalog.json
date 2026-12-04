@@ -549,7 +549,7 @@
     "tdadd_today": "امروز",
     "tdadd_tomorrow": "فردا",
     "tdadd_date": "انتخاب تاریخ",
-    "tdadd_time": "ساعت انجام",
+    "tdadd_time": "ساعت کار",
     "tdadd_category": "دسته‌ی کار",
     "tdadd_remind": "یادآوری کار",
     "tdadd_save": "ذخیره‌ی کار",
@@ -1203,11 +1203,11 @@
     "notif_sms_kind": "پیامک برای این نوع یادآور",
     "notifications_filter_all": "فیلتر اعلان‌ها: همه",
     "notifications_filter_unread": "فیلتر اعلان‌ها: خوانده‌نشده",
-    "todo_quick": "کار جدید (نوشتن سریع)",
-    "todo_quick_when": "زمان کار جدید",
-    "todo_quick_time": "ساعت کار جدید",
-    "todo_quick_sms": "یادآور پیامکی کار جدید",
-    "todo_quick_add": "افزودن کار"
+    "tdadd_hour": "ساعت (عدد ساعت)",
+    "tdadd_minute": "دقیقه",
+    "tdadd_time_done": "تأیید ساعت",
+    "tdadd_clear_time": "بدون ساعت",
+    "todo_new": "کار جدید"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1906,11 +1906,6 @@
       "ponytail": "دم‌اسبی با پاپیون",
       "pigtails": "دو دم‌اسبی",
       "headphones": "هدفون"
-    },
-    "todo_quick_when": {
-      "today": "امروز",
-      "tomorrow": "فردا",
-      "none": "بی‌تاریخ"
     }
   },
   "units": {
