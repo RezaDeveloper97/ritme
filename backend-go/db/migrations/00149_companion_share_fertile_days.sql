@@ -1,4 +1,4 @@
--- 00147_companion_share_fertile_days.sql — «ریتمی همراه»: the owner's consent to show her companion the days of her
+-- 00149_companion_share_fertile_days.sql — «ریتمی همراه»: the owner's consent to show her companion the days of her
 -- likely fertile window and ovulation (his calendar and today page).
 --
 -- companions  + share_fertile_days  off by default (privacy by default). A separate, explicit consent beside
