@@ -85,6 +85,27 @@ describe('toggleDay', () => {
     ]);
   });
 
+  it('moving the start of the ongoing period earlier moves its dashed days back with it', () => {
+    // Today (13th) preselected with a 7-day length → dashed to the 19th; tapping the 11th («began two days ago»)
+    // makes 11–13 solid and the prediction now ends on the 17th.
+    const today = '2026-10-13';
+    const s = toggleDay(preselectDay(empty(), today, 7, today), '2026-10-11', 7, today);
+    expect(sorted(s.selected)).toEqual(['2026-10-11', '2026-10-12', '2026-10-13']);
+    expect(sorted(s.suggested)).toEqual(['2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17']);
+    // Adjacent tap: one day earlier → one dashed day fewer.
+    const t = toggleDay(s, '2026-10-10', 7, today);
+    expect(sorted(t.suggested)).toEqual(['2026-10-14', '2026-10-15', '2026-10-16']);
+    // Clearing that first day moves the start (and the prediction) a day later again.
+    expect(sorted(toggleDay(t, '2026-10-10', 7, today).suggested)).toEqual(sorted(s.suggested));
+  });
+
+  it('a start moved past the usual length leaves no dashed days', () => {
+    const today = '2026-10-13';
+    const s = toggleDay(preselectDay(empty(), today, 3, today), '2026-10-10', 3, today);
+    expect(sorted(s.selected)).toEqual(['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13']);
+    expect(s.suggested.size).toBe(0);
+  });
+
   it('stops the fill at another period and does not undo it with the start', () => {
     const base: PeriodSelection = { selected: new Set(['2026-10-15']), suggested: new Set() };
     const s = tap(base, '2026-10-12', 5);

@@ -118,7 +118,33 @@ export function toggleDay(prev: PeriodSelection, iso: string, periodDuration: nu
     }
   }
 
+  reflowOngoing(prev, { selected, suggested }, periodDuration, todayIso);
   return tidy({ selected, suggested, tapped });
+}
+
+/** The run (of solid + dashed days) that contains `iso`, if any. */
+function runAt(sel: PeriodSelection, iso: string): PeriodSegment | undefined {
+  return toSegments([...sel.selected, ...sel.suggested]).find((s) => s.start <= iso && iso <= s.end);
+}
+
+/**
+ * The ongoing period's dashed days are a prediction from its start: when a tap moves that start (today was
+ * tapped, then two days earlier — «it began two days ago»), the prediction moves with it, so it again ends
+ * `periodDuration` days after the new start (user rule, 2026-12-04). Only a period that is ongoing before and
+ * after the tap (it reaches past today) is reflowed; an explicitly ended one keeps no dashed days.
+ */
+function reflowOngoing(prev: PeriodSelection, sel: PeriodSelection, periodDuration: number, todayIso: string): void {
+  const tomorrow = next(todayIso);
+  const before = runAt(prev, todayIso);
+  if (!before || !prev.suggested.has(tomorrow)) return;
+  const after = runAt(sel, todayIso);
+  if (!after || !sel.suggested.has(tomorrow) || after.start === before.start) return;
+  for (let d = tomorrow; sel.suggested.has(d); d = next(d)) sel.suggested.delete(d);
+  const end = next(after.start, Math.max(0, periodDuration - 1));
+  for (let d = tomorrow; d <= end; d = next(d)) {
+    if (sel.selected.has(d) || sel.suggested.has(d)) break;
+    sel.suggested.add(d);
+  }
 }
 
 /** Drops dashed runs with no solid day (a prediction of nothing) and `tapped` marks that are no longer a start. */
