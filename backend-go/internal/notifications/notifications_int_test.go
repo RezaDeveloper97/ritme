@@ -123,7 +123,8 @@ func TestShow_DefaultsWithoutRow(t *testing.T) {
 		],
 		"quiet_hours":{"enabled":true,"start":"23:00","end":"08:00"},
 		"neutral_copy":true,
-		"sms_reminders":true}}`, r.raw)
+		"sms_reminders":true,
+		"sms_categories":[{"code":"medications","enabled":true},{"code":"appointments","enabled":true}]}}`, r.raw)
 }
 
 func TestUpdate_PartialSaveAndUserIsolation(t *testing.T) {

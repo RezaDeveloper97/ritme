@@ -172,7 +172,8 @@ func (s *StoreSource) inbox(ctx context.Context) (feed.Alerts, bool, error) {
 	if err != nil || row == nil {
 		return feed.Alerts{}, false, err
 	}
-	return feed.Alerts{Open: row.InboxOpen, Urgent: row.InboxUrgent}, true, nil
+	return feed.Alerts{Open: row.InboxOpen, Urgent: row.InboxUrgent, Unread: row.InboxUnread,
+		UnreadUrgent: row.InboxUnreadUrgent}, true, nil
 }
 
 // openRows is the open inbox rows off the fact profile row (feed.Request.OpenRows, T-M9-49b).

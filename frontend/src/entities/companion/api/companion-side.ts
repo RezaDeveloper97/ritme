@@ -9,6 +9,7 @@ import { isAuthenticated } from '@/shared/session';
 import {
   COMPANION_PHASES,
   type CompanionArticle,
+  type CompanionForecast,
   type CompanionHome,
   type CompanionPartner,
   type CompanionSignals,
@@ -38,6 +39,8 @@ export const companionSideKeys = {
   all: ['companion-side'] as const,
   home: () => [...companionSideKeys.all, 'home'] as const,
   links: () => [...companionSideKeys.all, 'links'] as const,
+  /** The «یادگیری» blog of one link (null = the server's default, the first partner). */
+  articles: (linkId: number | null) => [...companionSideKeys.all, 'articles', linkId] as const,
 };
 
 const level = z.enum(ACCESS_LEVELS).catch('none');
@@ -163,6 +166,31 @@ function section<T extends z.ZodType>(schema: T) {
   return schema.nullable().catch(null).optional();
 }
 
+const forecastDaySchema = z
+  .object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), in_days: z.number().int().min(0) })
+  .transform((d) => ({ date: d.date, inDays: d.in_days }))
+  .nullable()
+  .catch(null);
+
+/** Her forecast, read leniently: a malformed part reads as "not shared". */
+const forecastSchema = z
+  .object({
+    next_period: forecastDaySchema.optional(),
+    in_period: z.boolean().nullable().catch(null).optional(),
+    next_ovulation: forecastDaySchema.optional(),
+    fertile_now: z.boolean().nullable().catch(null).optional(),
+  })
+  .transform(
+    (f): CompanionForecast => ({
+      nextPeriod: f.next_period ?? null,
+      inPeriod: f.in_period ?? null,
+      nextOvulation: f.next_ovulation ?? null,
+      fertileNow: f.fertile_now ?? null,
+    }),
+  )
+  .nullable()
+  .catch(null);
+
 const partnerSchema = z
   .object({
     link: viewerLinkSchema,
@@ -179,6 +207,7 @@ const partnerSchema = z
       .catch([]),
     child: z.unknown().optional(),
     signals: signalsSchema,
+    forecast: forecastSchema.optional(),
   })
   .transform(
     (p): CompanionPartner => ({
@@ -194,24 +223,32 @@ const partnerSchema = z
       tips: p.tips.map((t) => ({ key: t.key, title: t.title, body: t.body ?? null })),
       child: p.child ?? null,
       signals: p.signals,
+      forecast: p.forecast ?? null,
     }),
   );
 
-const articleSchema = z
+/** A companion article card; every optional field reads as null when absent or malformed. */
+export const companionArticleSchema = z
   .object({
     id: z.number(),
     slug: z.string(),
     title: str.optional(),
+    excerpt: str.optional(),
     read_time_minutes: num.optional(),
     image_url: str.optional(),
+    category: str.optional(),
+    published_at: str.optional(),
   })
   .transform(
     (a): CompanionArticle => ({
       id: a.id,
       slug: a.slug,
       title: a.title ?? null,
+      excerpt: a.excerpt ?? null,
       readTimeMinutes: a.read_time_minutes ?? null,
       imageUrl: a.image_url ?? null,
+      category: a.category ?? null,
+      publishedAt: a.published_at ?? null,
     }),
   );
 
@@ -225,7 +262,7 @@ export const companionHomeSchema = z
       .nullable()
       .catch(null)
       .optional(),
-    articles: z.array(articleSchema).catch([]),
+    articles: z.array(companionArticleSchema).catch([]),
   })
   .transform(
     (h): CompanionHome => ({
@@ -302,11 +339,15 @@ export function useLeaveCompanionLink() {
   });
 }
 
-export type AcceptErrorKind = 'invalid' | 'throttled' | 'generic';
+export type AcceptErrorKind = 'invalid' | 'taken' | 'throttled' | 'generic';
 
-/** Which message a failed accept shows: wrong/used/expired (422), too many tries (429), or anything else. */
+/**
+ * Which message a failed accept shows: wrong/used/expired (422), already someone's companion (409
+ * `companion_member_taken` — a man links to one partner only), too many tries (429), or anything else.
+ */
 export function acceptErrorKind(error: unknown): AcceptErrorKind {
   const status = getApiErrorStatus(error);
+  if (status === 409) return 'taken';
   if (status === 422 || status === 404) return 'invalid';
   if (status === 429) return 'throttled';
   return 'generic';

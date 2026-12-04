@@ -4,11 +4,12 @@ import { useTranslations } from 'next-intl';
 import { useRef, type KeyboardEvent } from 'react';
 
 import {
-  ACCESS_LEVELS,
   type AccessLevel,
   COMPANION_SECTIONS,
   type CompanionGrants,
   type CompanionSection,
+  levelsFor,
+  WRITABLE_SECTIONS,
 } from '@/entities/companion';
 import { pilot, pilotOption } from '@/shared/pilot';
 import { useDirection } from '@/shared/i18n';
@@ -40,17 +41,23 @@ interface LevelPickerProps {
   disabled?: boolean;
 }
 
-/** «نبیند · فقط دیدن · دیدن و ویرایش» as a radiogroup (selected = brand-soft + brand outline). */
+/**
+ * «نبیند · فقط دیدن · دیدن و ویرایش» as a radiogroup (selected = brand-soft + brand outline). Owner-only sections
+ * (cycle, symptoms, pregnancy) offer only «نبیند · فقط دیدن».
+ */
 function LevelPicker({ section, value, onChange, disabled }: LevelPickerProps) {
   const t = useTranslations('companions');
   const rtl = useDirection() === 'rtl';
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const levels = levelsFor(section);
+  // An older stored «edit» on an owner-only section reads as view (what the server enforces).
+  const current: AccessLevel = levels.includes(value) ? value : 'view';
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const next = radioStep(event.key, index, ACCESS_LEVELS.length, rtl);
+    const next = radioStep(event.key, index, levels.length, rtl);
     if (next === null) return;
     event.preventDefault();
-    onChange(ACCESS_LEVELS[next]);
+    onChange(levels[next]!);
     refs.current[next]?.focus();
   };
 
@@ -61,7 +68,7 @@ function LevelPicker({ section, value, onChange, disabled }: LevelPickerProps) {
       className="cmp-levels"
       {...pilot(`companion.access:${section}`, 'choice')}
     >
-      {ACCESS_LEVELS.map((level, index) => (
+      {levels.map((level, index) => (
         <button
           key={level}
           ref={(el) => {
@@ -69,8 +76,8 @@ function LevelPicker({ section, value, onChange, disabled }: LevelPickerProps) {
           }}
           type="button"
           role="radio"
-          aria-checked={value === level}
-          tabIndex={value === level ? 0 : -1}
+          aria-checked={current === level}
+          tabIndex={current === level ? 0 : -1}
           disabled={disabled}
           className="cmp-level"
           onClick={() => onChange(level)}
@@ -101,6 +108,7 @@ export function AccessEditor({ value, onChange, disabled }: AccessEditorProps) {
             <IconCircle icon={SECTION_LOOK[section].icon} tone={SECTION_LOOK[section].tone} size="sm" />
             <span className="cmp-access-title">{t(`sections.${section}`)}</span>
           </div>
+          {WRITABLE_SECTIONS.includes(section) ? null : <p className="cmp-access-note">{t('access.ownerOnly')}</p>}
           <LevelPicker
             section={section}
             value={value[section]}

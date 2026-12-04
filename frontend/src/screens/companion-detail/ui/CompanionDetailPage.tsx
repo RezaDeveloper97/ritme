@@ -35,7 +35,7 @@ import {
   sameGoals,
   sameSignals,
   storedGoals,
-  PeriodDaysSwitch,
+  ForecastSwitches,
   SignalSwitches,
 } from '@/features/invite-companion';
 import { pilot } from '@/shared/pilot';
@@ -232,13 +232,15 @@ function PreferencesSection({ companion }: { companion: OwnerCompanion }) {
   const [signals, setSignals] = useState<CompanionSignalScope | null>(null);
   const [actions, setActions] = useState<CompanionAction[] | null>(null);
   const [periodDays, setPeriodDays] = useState<boolean | null>(null);
+  const [fertileDays, setFertileDays] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
 
   const goalDirty = goals !== null && !sameGoals(storedGoals(goals), server.goals);
   const signalsDirty = signals !== null && !sameSignals(signals, server.signals);
   const actionsDirty = actions !== null && !sameActions(actions, server.actionPrefs);
   const periodDirty = periodDays !== null && periodDays !== (server.periodDays ?? false);
-  const dirty = goalDirty || signalsDirty || actionsDirty || periodDirty;
+  const fertileDirty = fertileDays !== null && fertileDays !== (server.fertileDays ?? false);
+  const dirty = goalDirty || signalsDirty || actionsDirty || periodDirty || fertileDirty;
 
   const touch = () => setSaved(false);
   const onSave = () => {
@@ -249,6 +251,7 @@ function PreferencesSection({ companion }: { companion: OwnerCompanion }) {
         ...(signalsDirty && signals ? { signals } : {}),
         ...(actionsDirty && actions ? { actionPrefs: actions } : {}),
         ...(periodDirty && periodDays !== null ? { periodDays } : {}),
+        ...(fertileDirty && fertileDays !== null ? { fertileDays } : {}),
       },
       {
         onSuccess: () => {
@@ -256,6 +259,7 @@ function PreferencesSection({ companion }: { companion: OwnerCompanion }) {
           setSignals(null);
           setActions(null);
           setPeriodDays(null);
+          setFertileDays(null);
           setSaved(true);
         },
       },
@@ -286,15 +290,20 @@ function PreferencesSection({ companion }: { companion: OwnerCompanion }) {
         }}
       />
       <h3 className="cmp2-label">{t('periodDays.label')}</h3>
-      <PeriodDaysSwitch
-        value={periodDays ?? server.periodDays ?? false}
+      <ForecastSwitches
+        periodDays={periodDays ?? server.periodDays ?? false}
+        fertileDays={fertileDays ?? server.fertileDays ?? false}
         disabled={save.isPending}
-        onChange={(on) => {
+        onPeriodDays={(on) => {
           touch();
           setPeriodDays(on);
         }}
+        onFertileDays={(on) => {
+          touch();
+          setFertileDays(on);
+        }}
       />
-      {(periodDays ?? server.periodDays) && companion.grants.cycle === 'none' ? (
+      {((periodDays ?? server.periodDays) || (fertileDays ?? server.fertileDays)) && companion.grants.cycle === 'none' ? (
         <p className="cmp-lead">{t('periodDays.needsCycle')}</p>
       ) : null}
       <h3 className="cmp2-label">{t('detail.actionsTitle')}</h3>

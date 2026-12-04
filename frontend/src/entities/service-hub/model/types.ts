@@ -48,7 +48,11 @@ export interface ServiceTile {
   status: ServiceStatus;
   /** Record tile: the record's document count; otherwise null. */
   count: number | null;
+  /** `beta` = a live tile shown with the «آزمایشی» pill (catalog meta.badge); null otherwise. */
+  badge: ServiceBadge | null;
 }
+
+export type ServiceBadge = 'beta';
 
 export type BookingKind = 'video' | 'phone' | 'in_person';
 

@@ -145,13 +145,10 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		doses = append(doses, care.OccurrencesIn(rows, from, to, loc)...)
+		doses = append(doses, care.OccurrencesWhere(rows, from, to, loc, smsTicked)...)
 	}
 	var list []due
 	for _, o := range doses {
-		if !o.Med.Meta.SMS { // the medication's own «یادآور پیامکی» tick
-			continue
-		}
 		list = append(list, due{
 			userID: o.Med.Row.UserID, reminderID: o.Med.Row.ID, key: o.Key(), at: o.At,
 			category: notifications.Medications, dose: &o,
@@ -224,8 +221,8 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 			u.recent = int(recent)
 			states[d.userID] = u
 		}
-		if u.mobile == "" || !u.prefs.Enabled(notifications.SMSReminders) || u.sent >= w.dailyCap || u.recent >= 2*w.dailyCap ||
-			!notifications.Decide(u.prefs, d.category, d.at, time.Time{}).Send {
+		if u.mobile == "" || u.sent >= w.dailyCap || u.recent >= 2*w.dailyCap ||
+			!notifications.DecideSMS(u.prefs, d.category, d.at).Send {
 			continue
 		}
 		if d.dose != nil {
@@ -266,3 +263,7 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 func localMidnight(now time.Time, loc *time.Location) time.Time {
 	return notifications.WallTime(civildate.FromTime(now.In(loc)), 0, loc).In(civildate.Tehran)
 }
+
+// smsTicked keeps the medications whose own «یادآور پیامکی» tick is on — independent of their notification switch
+// («اعلان روی گوشی» off + SMS on = the dose by SMS only).
+func smsTicked(m care.Medication) bool { return m.Meta.SMS }
