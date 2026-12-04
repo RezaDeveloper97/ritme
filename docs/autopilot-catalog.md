@@ -12,7 +12,7 @@
 | `/cycle` | چرخه و سابقه‌ی پریود | — |
 | `/log` | ثبت روزانه | — |
 | `/log/customize` | شخصی‌سازی ثبت | — |
-| `/profile` | من | — |
+| `/profile` | پروفایل | — |
 | `/profile/notifications` | اعلان‌ها | — |
 | `/profile/credits` | مصرف اعتبار | — |
 | `/plus/credits` | خرید اعتبار | — |
@@ -1087,11 +1087,10 @@
 | `about.open:terms` | action | شرایط استفاده | route `/profile/about` | — | — |
 | `about.open:privacy` | action | سیاست حریم خصوصی | route `/profile/about` | — | — |
 | `legal.tab:*` | action | — | route `/profile/legal` | — | — |
-| `support.search` | text | جست‌وجو در پرسش‌های متداول | route `/profile/support` | — | — |
 | `support.faq:*` | section | — | route `/profile/support` | — | — |
-| `support.report` | action | گزارش مشکل | route `/profile/support` | — | — |
-| `report.message` | text | متن گزارش مشکل | — | yes | — |
-| `report.send` | action | ارسال گزارش | — | yes | — |
+| `report.message` | text | متن پیام به پشتیبانی | route `/profile/support` | — | — |
+| `report.send` | action | ارسال پیام به پشتیبانی | route `/profile/support` | — | — |
+| `support.new-message` | action | ارسال پیام دیگر | route `/profile/support` | — | — |
 | `plus.open:plus-manage` | action | مدیریت اشتراک | route `/plus` | — | — |
 | `plus.open:plus-plans` | action | دیدن پلن‌ها | route `/plus` | — | — |
 | `plus.plan` | single | پلن اشتراک | route `/plus/plans` | — | — |

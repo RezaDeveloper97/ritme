@@ -14,7 +14,7 @@
   "services": "Services",
   "learn": "Learn",
   "actions": "Actions",
-  "me": "Me",
+  "me": "Profile",
   "badgeNew": "New",
   "badgeCount": "{count, plural, one {# new item} other {# new items}}",
   "logSheet": {
