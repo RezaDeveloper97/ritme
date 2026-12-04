@@ -37,6 +37,9 @@
         "quiet_hours.start": "شروع ساعت سکوت",
         "quiet_hours.end": "پایان ساعت سکوت",
         "neutral_copy": "متن خنثی",
-        "sms_reminders": "یادآور پیامکی"
+        "sms_reminders": "یادآور پیامکی",
+        "sms_categories": "یادآور پیامکی",
+        "sms_categories.medications": "پیامک دارو و مکمل",
+        "sms_categories.appointments": "پیامک نوبت پزشک"
     }
 }

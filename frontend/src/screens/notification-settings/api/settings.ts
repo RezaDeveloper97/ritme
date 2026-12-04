@@ -2,21 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import {
+  applyPatch,
+  NOTIFICATION_SETTINGS_PATH as PATH,
+  type NotificationSettings,
+  notificationSettingsKeys,
+  type SettingsPatch,
+  settingsSchema,
+} from '@/entities/notification-preference';
 import { type ApiEnvelope, apiClient } from '@/shared/api';
 import { isAuthenticated } from '@/shared/session';
 
-import {
-  applyPatch,
-  type NotificationSettings,
-  type SettingsPatch,
-  settingsSchema,
-} from '../model/settings';
 import { applyReminderPatch, type Reminder, type RemindersPatch, remindersSchema } from '../model/reminders';
-
-/** Query-key factory (CLAUDE.md §8). */
-export const notificationSettingsKeys = {
-  all: ['notification-settings'] as const,
-};
 
 /**
  * The cycle-settings cache root: the cycle-settings screen's own key (a
@@ -27,22 +24,6 @@ const CYCLE_SETTINGS_KEY = ['cycle-settings'] as const;
 export const cycleRemindersKeys = {
   all: [...CYCLE_SETTINGS_KEY, 'reminders'] as const,
 };
-
-const PATH = '/profile/notification-settings';
-
-/** GET /profile/notification-settings — defaults when the user never saved. */
-export function useNotificationSettings() {
-  return useQuery({
-    queryKey: notificationSettingsKeys.all,
-    queryFn: async (): Promise<NotificationSettings> => {
-      const { data } = await apiClient.get<ApiEnvelope<unknown>>(PATH);
-      return settingsSchema.parse(data.data);
-    },
-    enabled: isAuthenticated(),
-    staleTime: 5 * 60_000,
-    retry: 1,
-  });
-}
 
 /**
  * PUT /profile/notification-settings with a partial body. Switches flip at
