@@ -75,16 +75,18 @@ export function TodayBanner({
       <span className="ch-alert-body">
         <b className="ch-alert-title">{title}</b>
         <span className="ch-alert-text">{text}</span>
-        {actions.map((a) => (
-          <button key={a} type="button" className="ch-link" data-action={a} onClick={handlers[a].onClick}>
-            {handlers[a].label}
-          </button>
-        ))}
-        {banner === 'overdue' && onSkip && (
-          <button type="button" className="ch-link" data-action="skip_period" onClick={onSkip}>
-            {tSkip('action')}
-          </button>
-        )}
+        <span className="ch-alert-actions">
+          {actions.map((a) => (
+            <button key={a} type="button" className="ch-link" data-action={a} onClick={handlers[a].onClick}>
+              {handlers[a].label}
+            </button>
+          ))}
+          {banner === 'overdue' && onSkip && (
+            <button type="button" className="ch-link" data-action="skip_period" onClick={onSkip}>
+              {tSkip('action')}
+            </button>
+          )}
+        </span>
       </span>
     </div>
   );
