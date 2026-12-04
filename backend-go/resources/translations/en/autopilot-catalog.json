@@ -129,7 +129,8 @@
     "shop_cart": "Cart",
     "shop_checklist": "Shopping checklist",
     "profile_orders": "My orders",
-    "pregnancy_dates": "Edit pregnancy dates"
+    "pregnancy_dates": "Edit pregnancy dates",
+    "companion_learn": "Companion learn (articles)"
   },
   "sheets": {
     "log": "Daily log",
@@ -977,6 +978,7 @@
     "companion_join_submit": "Connect with code",
     "companion_join_confirm": "Start companionship",
     "companion_open_companion": "Companion home",
+    "companion_open_companion_calendar": "See her likely days in the calendar",
     "companion_open_companion_actions": "Companion suggestions",
     "companion_open_companion_links": "Companion code",
     "companion_add_for": "Add for partner",
@@ -992,6 +994,7 @@
     "companion_signal_energy": "Share “Energy” with companion",
     "companion_signal_sleep": "Share “Sleep” with companion",
     "companion_period_days": "Share “Likely period days” with companion",
+    "companion_fertile_days": "Share “Likely ovulation days” with companion",
     "companion_prefs_save": "Save companion preferences",
     "companion_access_save": "Save access",
     "companion_children_save": "Save shared children",
@@ -1196,6 +1199,9 @@
     "preg_dates_save": "Save pregnancy dates",
     "account_avatar": "Change avatar",
     "avatar_pick": "Choose avatar",
+    "companion_open_companion_learn": "Open all learn articles",
+    "companion_learn_more": "More articles",
+    "companion_learn_retry": "Retry loading articles",
     "med_sms_settings": "Open SMS settings (medication)",
     "appt_sms_settings": "Open SMS settings (appointment)",
     "notif_sms_kind": "SMS for this reminder kind"

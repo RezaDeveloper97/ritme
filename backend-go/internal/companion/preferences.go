@@ -136,9 +136,9 @@ func (p Preferences) Goal() Goal {
 
 // PreferencesPatch is a partial update: nil fields stay as they are; a present Signals map changes only its keys.
 type PreferencesPatch struct {
-	Goals      *[]Goal
-	Signals    SignalScope
-	Actions    *[]ActionPref
+	Goals       *[]Goal
+	Signals     SignalScope
+	Actions     *[]ActionPref
 	PeriodDays  *bool
 	FertileDays *bool
 }
