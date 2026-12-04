@@ -67,6 +67,8 @@ const hubRaw = z.object({
   upcoming_booking: z.unknown().nullable().optional(),
   care: z.array(z.unknown()),
   programs: z.array(z.unknown()),
+  // goose 00147 «ابزارها»; absent on an older API → no tools section.
+  tools: z.array(z.unknown()).optional().catch([]),
 });
 
 const isSection = (code: string): code is ServiceSection['code'] => (SERVICE_SECTIONS as readonly string[]).includes(code);
@@ -124,5 +126,5 @@ export const servicesHubSchema = hubRaw.transform((raw): ServicesHub => {
       categories: s.categories,
     });
   }
-  return { sections, upcomingBooking: booking(raw.upcoming_booking), care: tiles(raw.care), programs: tiles(raw.programs) };
+  return { sections, upcomingBooking: booking(raw.upcoming_booking), care: tiles(raw.care), programs: tiles(raw.programs), tools: tiles(raw.tools ?? []) };
 });

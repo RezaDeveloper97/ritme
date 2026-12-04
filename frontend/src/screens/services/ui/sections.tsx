@@ -154,6 +154,26 @@ export function CheckupsGrid({ section, remindersOn }: { section: ServiceSection
   );
 }
 
+/** «ابزارها» (goose 00147): self-serve tools for the user's life mode, in the care-tile style. */
+export function ToolsGrid({ section, tiles }: { section: ServiceSection; tiles: ServiceTile[] }) {
+  const t = useTranslations('services');
+  return (
+    <section className="svc-sec" aria-labelledby="svc-tools">
+      <div className="svc-sec-head">
+        <h2 id="svc-tools" className="nb-sect-title">
+          {section.title ?? t('tools.title')}
+        </h2>
+        <p className="svc-sec-sub">{section.subtitle ?? t('tools.subtitle')}</p>
+      </div>
+      <ul className="svc-grid">
+        {tiles.map((tile) => (
+          <Tile key={tile.code} tile={tile} className="svc-tile" />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** CB-COND-02: a condition-program tile the admin left without a screen opens the programs hub. */
 function programsHubTile(tile: ServiceTile): ServiceTile {
   if (!tile.href && tile.code === PELVIC_SERVICE_TILE) return { ...tile, href: PELVIC_PATH, status: 'live' }; // CB-PELV-02

@@ -279,5 +279,18 @@
     "days": "Every {n} days",
     "hours": "Every {n} hours"
   },
-  "doseLine": "{amount} × {unit}"
+  "doseLine": "{amount} × {unit}",
+  "supplements": {
+    "title": "My supplements",
+    "subtitle": "Ready-made for this stage",
+    "back": "Back",
+    "loading": "Loading…",
+    "loadError": "The supplements didn't load",
+    "retry": "Try again",
+    "empty": "No ready-made supplements for this stage",
+    "at": "at {time}",
+    "add": "Add a reminder",
+    "mine": "My medication reminders",
+    "disclaimer": "These suggestions are general. Before starting any supplement, check the dose and how long to take it with your doctor or midwife; you can change the time and dose in the form."
+  }
 }

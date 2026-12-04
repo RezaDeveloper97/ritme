@@ -25,6 +25,7 @@ export const CARE_ROUTES: readonly CatalogRoute[] = [
   { route: '/menopause/report', titleKey: 'routes.menopause_report', module: 'menopause' },
   { route: '/profile/backup', titleKey: 'routes.profile_backup' },
   { route: '/profile/devices', titleKey: 'routes.profile_devices', module: 'devices' },
+  { route: '/reminders/medication/templates', titleKey: 'routes.reminders_medication_templates' },
 ];
 
 export const CARE_SHEETS: readonly CatalogSheet[] = [
@@ -380,4 +381,6 @@ export const CARE_TARGETS: readonly CatalogTarget[] = [
   { id: 'devices.notify:pressure', value: 'bool', titleKey: 'targets.devices_notify_pressure', surface: { route: '/profile/devices' }, module: 'devices' },
   { id: 'devices.notify:glucose', value: 'bool', titleKey: 'targets.devices_notify_glucose', surface: { route: '/profile/devices' }, module: 'devices' },
   { id: 'devices.vitals', value: 'action', titleKey: 'targets.devices_vitals', surface: { route: '/profile/devices' }, module: 'devices' },
+  { id: 'supplements.add:*', value: 'action', surface: { route: '/reminders/medication/templates' } },
+  { id: 'supplements.mine', value: 'action', titleKey: 'targets.supplements_mine', surface: { route: '/reminders/medication/templates' } },
 ];

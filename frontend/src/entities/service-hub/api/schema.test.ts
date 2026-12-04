@@ -16,6 +16,7 @@ describe('servicesHubSchema', () => {
       'search',
       'booking',
       'care',
+      'tools',
       'checkups',
       'programs',
       'mother_child',
@@ -36,6 +37,11 @@ describe('servicesHubSchema', () => {
     ]);
     expect(hub.care[2]).toMatchObject({ title: 'Health record', href: '/record', count: 0, icon: 'fileDoc' });
     expect(hub.programs.find((p) => p.code === 'contraception')?.href).toBe('/contraception');
+    // goose 00147: the cycle-mode tools
+    expect(hub.tools.map((t) => [t.code, t.href, t.icon])).toEqual([
+      ['pms_test', '/programs/pmdd/screen', 'brain'],
+      ['supplements', '/reminders/medication/templates', 'capsule'],
+    ]);
     expect(hub.sections.find((s) => s.code === 'shop')?.categories.map((c) => c.icon)).toEqual(['bottle', 'dropLine']);
   });
 
@@ -53,6 +59,7 @@ describe('servicesHubSchema', () => {
       ],
       programs: [],
     });
+    expect(hub.tools).toEqual([]); // an API without `tools` → no tools section
     expect(hub.sections).toHaveLength(1);
     expect(hub.sections[0]).toMatchObject({ code: 'shop', href: null, status: 'soon', categories: [{ code: 'a', icon: 'box' }] });
     expect(hub.upcomingBooking).toMatchObject({ providerName: 'Dr', href: null });

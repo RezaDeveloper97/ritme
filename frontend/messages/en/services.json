@@ -60,5 +60,9 @@
   "sos": {
     "title": "Ritme doesn't replace your doctor",
     "body": "If you notice anything that worries you, talk to a doctor."
+  },
+  "tools": {
+    "title": "Tools",
+    "subtitle": "Handy tools for where you are now"
   }
 }

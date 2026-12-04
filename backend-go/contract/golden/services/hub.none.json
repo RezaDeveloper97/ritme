@@ -47,6 +47,16 @@
               "categories": []
             },
             {
+              "code": "tools",
+              "title": "ابزارها",
+              "subtitle": "ابزارهای کاربردی برای همین دوره",
+              "caption": null,
+              "href": null,
+              "status": "soon",
+              "phone": null,
+              "categories": []
+            },
+            {
               "code": "checkups",
               "title": "چکاپ‌های دوره‌ای و یادآور دارو",
               "subtitle": null,
@@ -225,6 +235,26 @@
               "icon": "pill",
               "tone": "brand",
               "href": "/contraception",
+              "status": "live"
+            }
+          ],
+          "tools": [
+            {
+              "code": "pms_test",
+              "title": "تست PMS و PMDD",
+              "subtitle": "۱۴ سؤال، ۲ دقیقه",
+              "icon": "brain",
+              "tone": "brand",
+              "href": "/programs/pmdd/screen",
+              "status": "live"
+            },
+            {
+              "code": "supplements",
+              "title": "مکمل‌های من",
+              "subtitle": "قالب آماده برای همین دوره",
+              "icon": "capsule",
+              "tone": "data",
+              "href": "/reminders/medication/templates",
               "status": "live"
             }
           ]

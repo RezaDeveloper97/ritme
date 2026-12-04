@@ -260,3 +260,18 @@ state in `features/ai-gate`, no `?sheet=` id — it opens from an AI request, no
 | خرید اعتبار | R | `/plus/credits` | `screens/credits-buy` | credit packs → `/plus/checkout?pack=<id>` (`screens/plus-checkout`); hidden for teen / companion / store builds |
 | اعتبار اضافه شد | V | `/plus/return` (pack invoice) | `screens/plus-success` | `invoice.kind === 'credit_pack'` |
 | AI gate sheet | S | — (global, shell) | `features/ai-gate` | `openAiGate(denial)` / `useAiGate().guard()` / `handleError()` |
+
+## Services tools («خدمات» → «ابزارها», goose 00147) — not in the artboards
+
+Added 2026-12-04 with the `tools` section of the services hub (`services_tools` catalog group, filtered by life mode).
+All are back-header routes with their own scroll; designs follow Mobbin references (one question per step, checklist
+with grouped counters, search + chips + hearts, search with a verdict label, range-band chart).
+
+| Screen | Kind | Route | Slice | Notes |
+|---|---|---|---|---|
+| تست PMS و PMDD | R | `/programs/pmdd/screen` | `screens/pms-screen` | cycle / ttc / teen; answers stay in memory; result → `/programs/pmdd`, doctor; module `programs` |
+| مکمل‌های من | R | `/reminders/medication/templates` | `screens/supplement-templates` | templates by mode (`supplement_templates`) → `/reminders/medication/new?template=<code>&from=templates` |
+| انتخاب اسم | R | `/pregnancy/names` | `screens/pregnancy-names` | `baby_names`; hearts on this device only |
+| این رو بخورم؟ | R | `/pregnancy/foods` | `screens/pregnancy-foods` | `pregnancy_foods`; safe / limit / avoid |
+| ساک بیمارستان | R | `/pregnancy/hospital-bag` | `screens/pregnancy-hospital-bag` | `birth_bag_items`; ticks on this device; links the layette list `/shop/checklist` (module `shop`) |
+| وزن مجاز بارداری | R | `/pregnancy/weight-gain` | `screens/pregnancy-weight-gain` | IOM 2009 calculator; inputs prefilled, never saved |

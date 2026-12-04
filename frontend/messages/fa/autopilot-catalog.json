@@ -129,7 +129,13 @@
     "shop_cart": "سبد خرید",
     "shop_checklist": "چک‌لیست خرید",
     "profile_orders": "سفارش‌های من",
-    "pregnancy_dates": "ویرایش تاریخ بارداری"
+    "pregnancy_dates": "ویرایش تاریخ بارداری",
+    "programs_pmdd_screen": "تست PMS و PMDD",
+    "reminders_medication_templates": "مکمل‌های من",
+    "pregnancy_names": "انتخاب اسم نوزاد",
+    "pregnancy_foods": "این رو بخورم؟ (خوراکی‌ها در بارداری)",
+    "pregnancy_hospital_bag": "ساک بیمارستان",
+    "pregnancy_weight_gain": "وزن مجاز بارداری"
   },
   "sheets": {
     "log": "ثبت روزانه",
@@ -1195,7 +1201,22 @@
     "notif_reminder_pill": "یادآور قرص پیشگیری",
     "preg_dates_save": "ذخیره‌ی تاریخ بارداری",
     "account_avatar": "تغییر آواتار",
-    "avatar_pick": "انتخاب آواتار"
+    "avatar_pick": "انتخاب آواتار",
+    "pms_prev": "سؤال قبلی",
+    "pms_daily": "شروع پرسشنامه روزانه",
+    "pms_doctor": "رزرو نوبت پزشک",
+    "pms_restart": "شروع دوباره تست",
+    "supplements_mine": "یادآورهای دارو و مکمل من",
+    "names_search": "جست‌وجوی اسم",
+    "names_filter": "فیلتر اسم‌ها",
+    "foods_search": "جست‌وجوی خوراکی",
+    "foods_category": "دسته خوراکی",
+    "bag_layette": "لیست سیسمونی",
+    "weight_height": "قد",
+    "weight_pre": "وزن پیش از بارداری",
+    "weight_current": "وزن فعلی",
+    "weight_week": "هفته بارداری",
+    "weight_twins": "بارداری دوقلو"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1894,6 +1915,28 @@
       "ponytail": "دم‌اسبی با پاپیون",
       "pigtails": "دو دم‌اسبی",
       "headphones": "هدفون"
+    },
+    "pms_answer": {
+      "0": "اصلاً",
+      "1": "کم",
+      "2": "متوسط",
+      "3": "شدید"
+    },
+    "names_filter": {
+      "all": "همه",
+      "girl": "دخترانه",
+      "boy": "پسرانه",
+      "favorites": "نشان‌شده"
+    },
+    "foods_category": {
+      "all": "همه",
+      "dairy": "لبنیات",
+      "meat_egg": "گوشت و تخم‌مرغ",
+      "seafood": "ماهی و دریایی",
+      "drinks": "نوشیدنی",
+      "fruit_veg": "میوه و سبزی",
+      "herbal": "گیاهی و دمنوش",
+      "other": "سایر"
     }
   },
   "units": {
@@ -1941,6 +1984,9 @@
     "ins_setup_deadline": "روز",
     "ins_claim_new_amount": "تومان",
     "ins_claim_step_amount": "تومان",
-    "notif_days_before": "روز"
+    "notif_days_before": "روز",
+    "weight_height": "سانتی‌متر",
+    "weight_pre": "کیلو",
+    "weight_current": "کیلو"
   }
 }

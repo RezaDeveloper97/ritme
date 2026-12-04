@@ -22506,7 +22506,7 @@ paths:
     get:
       tags: [Services]
       summary: Services hub
-      description: "nbl_v17_Main: the active sections in admin order (board order when the catalog group is empty; `emergency` always present and last when deactivated; no `shop` in teen mode), the care tiles and the care programs for the user's life mode (catalog audiences), and the next booking. `href` is an in-app path or null; `status` is `live` when there is an href, else `soon`. Titles are null when the catalog has no copy (clients fall back to their bundled strings)."
+      description: "nbl_v17_Main: the active sections in admin order (board order when the catalog group is empty; `emergency` always present and last when deactivated; no `shop` in teen mode), the care tiles, the care programs and the tools for the user's life mode (catalog audiences), and the next booking. `href` is an in-app path or null; `status` is `live` when there is an href, else `soon`. Titles are null when the catalog has no copy (clients fall back to their bundled strings)."
       operationId: servicesHub
       security:
         - {bearerAuth: []}
@@ -29395,7 +29395,7 @@ components:
         item_title: {type: string}
     ServicesHub:
       type: object
-      required: [sections, upcoming_booking, care, programs]
+      required: [sections, upcoming_booking, care, programs, tools]
       properties:
         sections:
           type: array
@@ -29403,7 +29403,7 @@ components:
             type: object
             required: [code, title, subtitle, caption, href, status, phone, categories]
             properties:
-              code: {type: string, enum: [search, booking, care, checkups, programs, mother_child, learning, shop, emergency]}
+              code: {type: string, enum: [search, booking, care, tools, checkups, programs, mother_child, learning, shop, emergency]}
               title: {type: [string, "null"]}
               subtitle: {type: [string, "null"]}
               caption: {type: [string, "null"]}
@@ -29437,6 +29437,10 @@ components:
           items: {$ref: "#/components/schemas/ServicesTile"}
         programs:
           type: array
+          items: {$ref: "#/components/schemas/ServicesTile"}
+        tools:
+          type: array
+          description: "«ابزارها» (catalog group services_tools, goose 00147): self-serve tools for the user's life mode — PMS test, supplement templates, baby names, food check, hospital bag, weight gain"
           items: {$ref: "#/components/schemas/ServicesTile"}
     ServicesTile:
       type: object

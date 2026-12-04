@@ -5,6 +5,7 @@ export const SERVICE_SECTIONS = [
   'search',
   'booking',
   'care',
+  'tools',
   'checkups',
   'programs',
   'mother_child',
@@ -68,4 +69,6 @@ export interface ServicesHub {
   upcomingBooking: UpcomingBooking | null;
   care: ServiceTile[];
   programs: ServiceTile[];
+  /** «ابزارها»: self-serve tools for the user's life mode (catalog `services_tools`). */
+  tools: ServiceTile[];
 }

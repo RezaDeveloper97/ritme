@@ -48,6 +48,16 @@
               "categories": []
             },
             {
+              "code": "tools",
+              "title": "Tools",
+              "subtitle": "Handy tools for where you are now",
+              "caption": null,
+              "href": null,
+              "status": "soon",
+              "phone": null,
+              "categories": []
+            },
+            {
               "code": "checkups",
               "title": "Routine checkups & medication reminders",
               "subtitle": null,
@@ -226,6 +236,26 @@
               "icon": "pill",
               "tone": "brand",
               "href": "/contraception",
+              "status": "live"
+            }
+          ],
+          "tools": [
+            {
+              "code": "pms_test",
+              "title": "PMS & PMDD test",
+              "subtitle": "14 questions, 2 minutes",
+              "icon": "brain",
+              "tone": "brand",
+              "href": "/programs/pmdd/screen",
+              "status": "live"
+            },
+            {
+              "code": "supplements",
+              "title": "My supplements",
+              "subtitle": "Ready-made for this stage",
+              "icon": "capsule",
+              "tone": "data",
+              "href": "/reminders/medication/templates",
               "status": "live"
             }
           ]
