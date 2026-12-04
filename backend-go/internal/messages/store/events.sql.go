@@ -32,21 +32,31 @@ func (q *Queries) BackfillMessageEventDaily(ctx context.Context, beforeAt sql.Nu
 
 const countUserOpenInbox = `-- name: CountUserOpenInbox :one
 SELECT CAST(COUNT(*) AS SIGNED) AS open_count,
-  CAST(COALESCE(SUM(level IN ('follow_soon', 'urgent')), 0) AS SIGNED) AS urgent_count
+  CAST(COALESCE(SUM(level IN ('follow_soon', 'urgent')), 0) AS SIGNED) AS urgent_count,
+  CAST(COALESCE(SUM(state = 'active'), 0) AS SIGNED) AS unread_count,
+  CAST(COALESCE(SUM(state = 'active' AND level IN ('follow_soon', 'urgent')), 0) AS SIGNED) AS unread_urgent_count
 FROM ` + "`" + `message_inbox` + "`" + `
 WHERE user_id = ? AND open_flag = 1
 `
 
 type CountUserOpenInboxRow struct {
-	OpenCount   int64
-	UrgentCount int64
+	OpenCount         int64
+	UrgentCount       int64
+	UnreadCount       int64
+	UnreadUrgentCount int64
 }
 
-// The feed's alerts badge: the user's open inbox rows and the urgent ones among them (SPEC §5.4.1).
+// The feed's alerts badge: the user's open inbox rows and the urgent ones among them (SPEC §5.4.1); unread = the
+// open rows not acknowledged yet (state active), the bell's count.
 func (q *Queries) CountUserOpenInbox(ctx context.Context, userID uint64) (CountUserOpenInboxRow, error) {
 	row := q.db.QueryRowContext(ctx, countUserOpenInbox, userID)
 	var i CountUserOpenInboxRow
-	err := row.Scan(&i.OpenCount, &i.UrgentCount)
+	err := row.Scan(
+		&i.OpenCount,
+		&i.UrgentCount,
+		&i.UnreadCount,
+		&i.UnreadUrgentCount,
+	)
 	return i, err
 }
 

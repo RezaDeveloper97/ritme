@@ -14,6 +14,7 @@ import {
   ImageUpload,
   LoadGate,
   PageHeader,
+  Select,
   Switch,
   TextInput,
   toast,
@@ -22,7 +23,12 @@ import {
   type Translations,
 } from '@/shared/ui';
 
-import { articlesApi, type Article, type PhaseOption } from '../api/articles';
+import { articlesApi, type Article, type ArticleAudience, type PhaseOption } from '../api/articles';
+import { useArticleTargetLabel } from './target-labels';
+
+/** Fallbacks when an older API answers without the target options. */
+const AUDIENCES: readonly ArticleAudience[] = ['user', 'companion'];
+const PARTNER_PHASES = ['menstrual', 'follicular', 'fertile', 'luteal', 'pregnancy'] as const;
 
 /** /articles/new and /articles/:id (Blade articles.form). */
 export function ArticleFormScreen({ id }: { id: number | null }) {
@@ -39,6 +45,8 @@ export function ArticleFormScreen({ id }: { id: number | null }) {
           id={id}
           article={detail.data?.article ?? null}
           phases={detail.data?.options.phases ?? options.data?.phases ?? []}
+          audiences={detail.data?.options.audiences ?? options.data?.audiences ?? AUDIENCES}
+          partnerPhases={detail.data?.options.companion_phases ?? options.data?.companion_phases ?? PARTNER_PHASES}
           maxWidth={options.data?.max_image_width}
           maxKb={options.data?.max_image_kb ?? 8192}
         />
@@ -51,12 +59,16 @@ function ArticleForm({
   id,
   article,
   phases,
+  audiences,
+  partnerPhases,
   maxWidth,
   maxKb,
 }: {
   id: number | null;
   article: Article | null;
   phases: PhaseOption[];
+  audiences: readonly string[];
+  partnerPhases: readonly string[];
   maxWidth?: number;
   maxKb: number;
 }) {
@@ -66,6 +78,7 @@ function ArticleForm({
   const router = useRouter();
   const localize = useLocalized();
   const notifyError = useNotifyError();
+  const targetLabel = useArticleTargetLabel();
   const save = articlesApi.useSave(id);
 
   const [slug, setSlug] = useState(article?.slug ?? '');
@@ -74,6 +87,9 @@ function ArticleForm({
   const [excerptText, setExcerpt] = useState<Translations>(article?.excerpt ?? {});
   const [body, setBody] = useState<Translations>(article?.body ?? {});
   const [cyclePhases, setCyclePhases] = useState<string[]>(article?.cycle_phases ?? []);
+  const [audience, setAudience] = useState<ArticleAudience>(article?.audience ?? 'user');
+  const [companionPhases, setCompanionPhases] = useState<string[]>(article?.companion_phases ?? []);
+  const forCompanion = audience === 'companion';
   const [readTime, setReadTime] = useState(article?.read_time_minutes?.toString() ?? '');
   const [image, setImage] = useState<File | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
@@ -91,7 +107,10 @@ function ArticleForm({
       title,
       excerpt: excerptText,
       body,
-      cycle_phases: cyclePhases,
+      audience,
+      // The server keeps only the list the audience reads (and clears the other).
+      cycle_phases: forCompanion ? [] : cyclePhases,
+      companion_phases: forCompanion ? companionPhases : [],
       read_time_minutes: toIntOrNull(readTime),
       image_url: blankToNull(imageUrl),
       sort_order: toIntOrNull(sortOrder) ?? 0,
@@ -113,6 +132,10 @@ function ArticleForm({
     label: p.label,
     extra: p.legacy ? <Badge tone="amber">{tc('legacy')}</Badge> : undefined,
   }));
+  const partnerPhaseOptions = partnerPhases.map((p) => ({ value: p, label: targetLabel('partnerPhases', p) }));
+  const audienceOptions = audiences.map((a) => ({ value: a, label: targetLabel('audiences', a) }));
+  const listError = (name: string) =>
+    err(name) ?? Object.entries(errors ?? {}).find(([k]) => k.startsWith(`${name}.`))?.[1][0];
   const maxMb = Math.round(maxKb / 1024);
 
   return (
@@ -143,19 +166,39 @@ function ArticleForm({
           maxLength={255}
           error={err('category')}
         />
+        <Select
+          label={t('audience')}
+          hint={t('audienceHint')}
+          value={audience}
+          onChange={(e) => setAudience(e.target.value === 'companion' ? 'companion' : 'user')}
+          options={audienceOptions}
+          error={err('audience')}
+        />
       </div>
       <TranslatableField name="title" label={t('titleField')} value={title} onChange={setTitle} required maxLength={255} errors={errors} />
       <TranslatableField name="excerpt" label={t('excerpt')} value={excerptText} onChange={setExcerpt} kind="rich" errors={errors} />
       <TranslatableField name="body" label={t('body')} value={body} onChange={setBody} kind="rich" errors={errors} />
-      <CheckboxGrid
-        label={t('phases')}
-        hint={t('phasesHint')}
-        options={phaseOptions}
-        value={cyclePhases}
-        onChange={setCyclePhases}
-        bulk
-        error={err('cycle_phases') ?? Object.entries(errors ?? {}).find(([k]) => k.startsWith('cycle_phases.'))?.[1][0]}
-      />
+      {forCompanion ? (
+        <CheckboxGrid
+          label={t('partnerPhasesLabel')}
+          hint={t('partnerPhasesHint')}
+          options={partnerPhaseOptions}
+          value={companionPhases}
+          onChange={setCompanionPhases}
+          bulk
+          error={listError('companion_phases')}
+        />
+      ) : (
+        <CheckboxGrid
+          label={t('phases')}
+          hint={t('phasesHint')}
+          options={phaseOptions}
+          value={cyclePhases}
+          onChange={setCyclePhases}
+          bulk
+          error={listError('cycle_phases')}
+        />
+      )}
       <div className="form-grid">
         <div className="flex flex-col gap-3">
           <ImageUpload

@@ -122,6 +122,13 @@ func (o Occurrence) ID() string {
 // hour skipped when clocks go forward fires once at the transition (02:30 → 03:00 local), a slot in the hour
 // repeated when they go back fires once, at its first occurrence — never skipped, never doubled.
 func OccurrencesIn(rows []store.Reminder, from, to time.Time, loc *time.Location) []Occurrence {
+	return OccurrencesWhere(rows, from, to, loc, func(m Medication) bool { return m.Meta.Notify })
+}
+
+// OccurrencesWhere is OccurrencesIn over the active medications keep accepts instead of the notifying ones: the
+// reminder SMS (internal/remindersms) texts the medications whose «یادآور پیامکی» tick is on, whatever their
+// notification switch says.
+func OccurrencesWhere(rows []store.Reminder, from, to time.Time, loc *time.Location, keep func(Medication) bool) []Occurrence {
 	if loc == nil {
 		loc = civildate.Tehran
 	}
@@ -132,7 +139,7 @@ func OccurrencesIn(rows []store.Reminder, from, to time.Time, loc *time.Location
 			continue
 		}
 		m := ParseMedication(r)
-		if !m.Meta.Notify {
+		if !keep(m) {
 			continue
 		}
 		for day := first; !day.After(last); day = day.AddDays(1) {

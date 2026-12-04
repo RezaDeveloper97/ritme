@@ -27,6 +27,8 @@ export {
 } from './lib/grants';
 export {
   ACCESS_LEVELS,
+  levelsFor,
+  WRITABLE_SECTIONS,
   COMPANION_ACTIONS,
   COMPANION_GOALS,
   COMPANION_SECTIONS,
@@ -68,13 +70,23 @@ export {
   useCompanionLinks,
   useLeaveCompanionLink,
 } from './api/companion-side';
+// «یادگیری»: the companion blog (articles.audience = companion), phase-aware per link.
+export {
+  COMPANION_ARTICLES_PAGE_SIZE,
+  companionArticlesSchema,
+  fetchCompanionArticles,
+  useCompanionArticles,
+} from './api/articles';
 export { isCompleteCompanionCode, normalizeCompanionCode } from './lib/code';
 export {
   COMPANION_CODE_LENGTH,
   COMPANION_PHASES,
   type CompanionArticle,
+  type CompanionArticlesPage,
   type CompanionHome,
   type CompanionLinkSettings,
+  type CompanionForecast,
+  type CompanionForecastDay,
   type CompanionPartner,
   type CompanionPhase,
   type CompanionSignals,

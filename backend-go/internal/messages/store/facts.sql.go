@@ -77,6 +77,12 @@ SELECT
     WHERE i.user_id = u.id AND i.open_flag = 1) AS inbox_open,
   (SELECT CAST(COUNT(*) AS SIGNED) FROM ` + "`" + `message_inbox` + "`" + ` i
     WHERE i.user_id = u.id AND i.open_flag = 1 AND i.level IN ('follow_soon', 'urgent')) AS inbox_urgent,
+  -- The bell badge: open rows she has not acknowledged yet (state active) and the urgent ones among them.
+  (SELECT CAST(COUNT(*) AS SIGNED) FROM ` + "`" + `message_inbox` + "`" + ` i
+    WHERE i.user_id = u.id AND i.open_flag = 1 AND i.state = 'active') AS inbox_unread,
+  (SELECT CAST(COUNT(*) AS SIGNED) FROM ` + "`" + `message_inbox` + "`" + ` i
+    WHERE i.user_id = u.id AND i.open_flag = 1 AND i.state = 'active'
+      AND i.level IN ('follow_soon', 'urgent')) AS inbox_unread_urgent,
   -- T-M9-49b: the condition programs she is enrolled in (ListEnrolments' programs) as a JSON list (NULL = none), so
   -- the cond.* facts cost no enrolment read.
   (SELECT CAST(JSON_ARRAYAGG(en.program) AS CHAR)
@@ -133,6 +139,8 @@ type GetMessageFactProfileRow struct {
 	TrialRunning        int64
 	InboxOpen           int64
 	InboxUrgent         int64
+	InboxUnread         int64
+	InboxUnreadUrgent   int64
 	ConditionPrograms   interface{}
 	CondEntries         interface{}
 	InboxRows           interface{}
@@ -183,6 +191,8 @@ func (q *Queries) GetMessageFactProfile(ctx context.Context, arg GetMessageFactP
 		&i.TrialRunning,
 		&i.InboxOpen,
 		&i.InboxUrgent,
+		&i.InboxUnread,
+		&i.InboxUnreadUrgent,
 		&i.ConditionPrograms,
 		&i.CondEntries,
 		&i.InboxRows,

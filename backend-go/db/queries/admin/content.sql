@@ -12,11 +12,13 @@
 -- Articles
 
 -- name: CountAdminArticles :one
-SELECT COUNT(*) FROM `articles`;
+-- audience is a pattern ('%' = every audience; goose 00148).
+SELECT COUNT(*) FROM `articles` WHERE audience LIKE CAST(sqlc.arg(audience) AS CHAR);
 
 -- name: ListAdminArticles :many
--- Article::orderBy('sort_order')->orderByDesc('id')->paginate(20).
-SELECT * FROM `articles` ORDER BY sort_order, id DESC LIMIT ? OFFSET ?;
+-- Article::orderBy('sort_order')->orderByDesc('id')->paginate(20), optionally one audience ('%' = all).
+SELECT * FROM `articles` WHERE audience LIKE CAST(sqlc.arg(audience) AS CHAR)
+ORDER BY sort_order, id DESC LIMIT ? OFFSET ?;
 
 -- name: GetArticle :one
 SELECT * FROM `articles` WHERE id = ? LIMIT 1;
@@ -26,16 +28,19 @@ SELECT * FROM `articles` WHERE id = ? LIMIT 1;
 SELECT EXISTS(SELECT 1 FROM `articles` WHERE slug = sqlc.arg(slug) AND id <> sqlc.arg(except_id)) AS taken;
 
 -- name: CreateArticle :execresult
-INSERT INTO `articles` (slug, title, excerpt, body, cycle_phases, category, read_time_minutes, image_url, image_path,
-                        is_published, published_at, sort_order, created_at, updated_at)
-VALUES (sqlc.arg(slug), sqlc.arg(title), sqlc.narg(excerpt), sqlc.narg(body), sqlc.narg(cycle_phases), sqlc.narg(category),
-        sqlc.narg(read_time_minutes), sqlc.narg(image_url), sqlc.narg(image_path), sqlc.arg(is_published),
-        sqlc.narg(published_at), sqlc.arg(sort_order), sqlc.arg(now), sqlc.arg(now));
+INSERT INTO `articles` (slug, title, excerpt, body, cycle_phases, audience, companion_phases, category,
+                        read_time_minutes, image_url, image_path, is_published, published_at, sort_order, created_at,
+                        updated_at)
+VALUES (sqlc.arg(slug), sqlc.arg(title), sqlc.narg(excerpt), sqlc.narg(body), sqlc.narg(cycle_phases), sqlc.arg(audience),
+        sqlc.narg(companion_phases), sqlc.narg(category), sqlc.narg(read_time_minutes), sqlc.narg(image_url),
+        sqlc.narg(image_path), sqlc.arg(is_published), sqlc.narg(published_at), sqlc.arg(sort_order), sqlc.arg(now),
+        sqlc.arg(now));
 
 -- name: UpdateArticle :exec
 UPDATE `articles`
 SET slug = sqlc.arg(slug), title = sqlc.arg(title), excerpt = sqlc.narg(excerpt), body = sqlc.narg(body),
-    cycle_phases = sqlc.narg(cycle_phases), category = sqlc.narg(category),
+    cycle_phases = sqlc.narg(cycle_phases), audience = sqlc.arg(audience), companion_phases = sqlc.narg(companion_phases),
+    category = sqlc.narg(category),
     read_time_minutes = sqlc.narg(read_time_minutes), image_url = sqlc.narg(image_url),
     image_path = sqlc.narg(image_path), is_published = sqlc.arg(is_published), published_at = sqlc.narg(published_at),
     sort_order = sqlc.arg(sort_order), updated_at = sqlc.arg(now)

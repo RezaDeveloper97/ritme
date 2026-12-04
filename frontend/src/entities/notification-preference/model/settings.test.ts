@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyPatch, displayClock, isClock, settingsSchema } from './settings';
+import { applyPatch, displayClock, isClock, settingsSchema, smsAllowedFor } from './settings';
 
 const payload = {
   groups: [
@@ -62,5 +62,37 @@ describe('clock helpers', () => {
     expect(displayClock('08:00')).toBe('8:00');
     expect(displayClock('23:00')).toBe('23:00');
     expect(displayClock('00:30')).toBe('0:30');
+  });
+});
+
+describe('SMS section', () => {
+  it('reads the per-kind switches; absent from an older server = all on, unknown kinds dropped', () => {
+    expect(settingsSchema.parse(payload).smsCategories).toEqual({ medications: true, appointments: true });
+    const s = settingsSchema.parse({
+      ...payload,
+      sms_reminders: true,
+      sms_categories: [
+        { code: 'medications', enabled: false },
+        { code: 'telepathy', enabled: false },
+      ],
+    });
+    expect(s.smsCategories).toEqual({ medications: false, appointments: true });
+  });
+
+  it('patches one kind and leaves the other', () => {
+    const base = settingsSchema.parse(payload);
+    const next = applyPatch(base, { sms_categories: { appointments: false } });
+    expect(next.smsCategories).toEqual({ medications: true, appointments: false });
+    expect(base.smsCategories.appointments).toBe(true);
+    expect(applyPatch(base, { sms_reminders: false }).smsCategories).toEqual(base.smsCategories);
+  });
+
+  it('allows an SMS only with the master switch and the kind on', () => {
+    const on = settingsSchema.parse(payload);
+    expect(smsAllowedFor(on, 'medications')).toBe(true);
+    expect(smsAllowedFor(applyPatch(on, { sms_reminders: false }), 'medications')).toBe(false);
+    const kindOff = applyPatch(on, { sms_categories: { medications: false } });
+    expect(smsAllowedFor(kindOff, 'medications')).toBe(false);
+    expect(smsAllowedFor(kindOff, 'appointments')).toBe(true);
   });
 });

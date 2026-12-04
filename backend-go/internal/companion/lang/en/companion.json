@@ -21,6 +21,8 @@
         "not_pending": "This companion has already accepted the invite.",
         "parent_needs_teen": "Only a teen account can invite a parent.",
         "teen_parent_only": "In teen mode you can only invite your mother or a parent.",
+        "member_taken": "You're already someone's companion. A companion account can be linked to one person only — leave that link first to join a new one.",
+        "male_owner": "A companion account doesn't create invite codes — ask your partner for her code and enter it.",
         "children_no_spouse": "Shared children are only for a spouse.",
         "companion_account": "This is a companion account with no cycle of its own. Open the companion home.",
         "not_companion_account": "The companion home is only for companion accounts."
@@ -34,6 +36,7 @@
         "section_invalid": "Unknown section.",
         "level_invalid": "The access level must be none, view or edit.",
         "level_view_only": "A parent can only see this, never change it.",
+        "level_owner_only": "Only you record this; your companion can only see it.",
         "code_required": "Enter the companion code.",
         "child_invalid": "This child is not yours.",
         "children_invalid": "Children must be a list of ids.",

@@ -11297,7 +11297,8 @@ paths:
         urgent (`contact` only on urgent), `dismissible` false on urgent; text is in the request language when the rule
         has a translation, else the default language. The status banner's copy and CTA come from the seeded `engine`
         rules `banner.<today_ui.banner>` (M-14); an empty slot means the client keeps its built-in copy. `alerts` counts
-        the open alerts inbox rows and the urgent ones. `rules_rev` is the compiled snapshot revision (debugging).
+        the open alerts inbox rows and the urgent ones; `unread` / `unread_urgent` only the open rows not acknowledged
+        yet (state active) — the header bell's badge, which reading an alert clears. `rules_rev` is the compiled snapshot revision (debugging).
         `Cache-Control: private, no-store`. Companion accounts get 409.
       operationId: getMessagesFeed
       security:
@@ -11333,10 +11334,12 @@ paths:
                           items: {$ref: "#/components/schemas/MessageFeedItem"}
                       alerts:
                         type: object
-                        required: [open, urgent]
+                        required: [open, urgent, unread, unread_urgent]
                         properties:
                           open: {type: integer, minimum: 0}
                           urgent: {type: integer, minimum: 0}
+                          unread: {type: integer, minimum: 0}
+                          unread_urgent: {type: integer, minimum: 0}
                       rules_rev: {type: integer, minimum: 0}
                       daily_challenge:
                         description: "«پیشنهاد امروز» (D-219): today's suggestion, present only when `daily_challenge` is requested (v6). The same pick as the home `challenge` section: the active suggestions whose conditions (mode, cycle phase / PMS, today's logged symptoms) hold for the user, the most specific matching tier, then crc32(\"{user_id}:{Y-m-d}\") % n. null when none matches, after a safety message (24 h) or while the engine needs input."
@@ -11363,7 +11366,7 @@ paths:
                     daily_advice: []
                     daily_challenge: []
                     modal: []
-                  alerts: {open: 0, urgent: 0}
+                  alerts: {open: 0, urgent: 0, unread: 0, unread_urgent: 0}
                   rules_rev: 4
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '409': {$ref: "#/components/responses/CompanionAccount"}
@@ -14719,6 +14722,7 @@ paths:
                   quiet_hours: {enabled: true, start: "23:00", end: "08:00"}
                   neutral_copy: true
                   sms_reminders: true
+                  sms_categories: [{code: medications, enabled: true}, {code: appointments, enabled: true}]
         '401': {$ref: "#/components/responses/Unauthenticated"}
     put:
       tags: [Profile]
@@ -14749,6 +14753,12 @@ paths:
                     end: {type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$"}
                 neutral_copy: {type: boolean}
                 sms_reminders: {type: boolean}
+                sms_categories:
+                  type: object
+                  description: "The switches under «یادآور پیامکی», by reminder kind."
+                  properties:
+                    medications: {type: boolean}
+                    appointments: {type: boolean}
             example: {categories: {fertile_window: true}, quiet_hours: {enabled: true, start: "22:30", end: "07:00"}, neutral_copy: true}
       responses:
         '200':
@@ -18796,17 +18806,83 @@ paths:
                       alert: {$ref: "#/components/schemas/PregnancyV2Alert"}
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '404': {$ref: "#/components/responses/ModelNotFound"}
+  /api/v1/companion/articles:
+    get:
+      tags: [Companion]
+      summary: Companion blog «یادگیری» — phase-aware articles (male account)
+      description: |
+        Go only. For a companion (male) account — **403** `not_companion_account` for any other account. The articles
+        the admin writes for companions (`articles.audience = companion`, goose 00148), each optionally tagged with the
+        partner phases it fits (`companion_phases`; untagged = any phase). `phase` is the tip phase of the chosen link
+        (`link_id`, default the first partner/spouse link; parent links never count) computed exactly as
+        `GET /companion/home` does — `pregnancy` when a shared pregnancy is active, else the shared cycle's phase, else
+        `general` — and only through a readable cycle / pregnancy grant (each read audited). Without a link or a
+        readable grant it is `general`. `for_phase`: up to 6 articles tagged with the phase (for `general`, the
+        untagged ones). `items`: every published companion article, phase-matched first, then admin order, newest
+        first, paginated. `partners` lists the partner links for a switch. Women's articles never appear here, and
+        companion articles never appear in `GET /articles`. Read one with `GET /articles/{slug}`. Throttled like the
+        home (**429**).
+      operationId: getCompanionArticles
+      security:
+        - {bearerAuth: []}
+      parameters:
+        - {$ref: "#/components/parameters/AcceptLanguage"}
+        - {name: page, in: query, required: false, schema: {type: integer, minimum: 1}}
+        - {name: per_page, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 30, default: 12}}
+        - {name: link_id, in: query, required: false, schema: {type: integer, minimum: 1}, description: "One of the caller's partner links; another id is a 404"}
+      responses:
+        '200':
+          description: Companion blog page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: {type: boolean}
+                  data:
+                    type: object
+                    required: [phase, link_id, partner_name, partners, for_phase, items, meta]
+                    properties:
+                      phase: {type: string, enum: [menstrual, follicular, fertile, luteal, pregnancy, general]}
+                      link_id: {type: [integer, "null"], description: "The link the phase was read from; null without links"}
+                      partner_name: {type: [string, "null"]}
+                      partners:
+                        type: array
+                        items:
+                          type: object
+                          required: [link_id, partner_name]
+                          properties:
+                            link_id: {type: integer}
+                            partner_name: {type: [string, "null"]}
+                      for_phase: {type: array, items: {$ref: "#/components/schemas/CompanionArticleCard"}}
+                      items: {type: array, items: {$ref: "#/components/schemas/CompanionArticleCard"}}
+                      meta:
+                        type: object
+                        required: [current_page, last_page, per_page, total]
+                        properties:
+                          current_page: {type: integer}
+                          last_page: {type: integer}
+                          per_page: {type: integer}
+                          total: {type: integer}
+        '401': {$ref: "#/components/responses/Unauthenticated"}
+        '403': {$ref: "#/components/responses/NotCompanionAccount"}
+        '404': {$ref: "#/components/responses/CompanionNotFound"}
+        '422': {$ref: "#/components/responses/ValidationFailed"}
+        '429': {$ref: "#/components/responses/CompanionThrottled"}
   /api/v1/companion/calendar:
     get:
       tags: [Companion]
-      summary: Companion calendar overlay — partner's likely period days (male account)
+      summary: Companion calendar overlay — partner's likely period, fertile and ovulation days (male account)
       description: |
         Go only. For a companion (male) account — **403** `not_companion_account` for any other account. One `partners`
         entry per active partner/spouse link (parent links never appear). `period_days` lists the days in the window her
         period is likely to fall on, **today onwards only** (never logged history), and is **null unless she turned on
         `period_days` for this link and the cycle grant is readable** (family.Decide: paused, out-of-mode or revoked →
-        null). `[]` = shared, but nothing predicted in the window, or she is late (no honest prediction). No cycle day,
-        length, lateness or confidence ever. Each returned list is audited as a cycle read. The window is clamped to
+        null). `fertile_days` (her likely fertile window) and `ovulation_days` (its likely ovulation day, also in
+        `fertile_days`) follow the same rules behind her separate `fertile_days` consent. `[]` = shared, but nothing
+        predicted in the window, or she is late (no honest prediction). No cycle day, length, lateness or confidence
+        ever. Each response that may return a list is audited as a cycle read. The window is clamped to
         today … today + 92 days. His own medications and appointments come from `/care/*`.
       operationId: getCompanionCalendar
       security:
@@ -18835,11 +18911,13 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [link_id, partner_name, period_days]
+                          required: [link_id, partner_name, period_days, fertile_days, ovulation_days]
                           properties:
                             link_id: {type: integer}
                             partner_name: {type: [string, "null"]}
                             period_days: {type: [array, "null"], items: {$ref: "#/components/schemas/Date"}}
+                            fertile_days: {type: [array, "null"], items: {$ref: "#/components/schemas/Date"}}
+                            ovulation_days: {type: [array, "null"], items: {$ref: "#/components/schemas/Date"}}
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '403': {$ref: "#/components/responses/NotCompanionAccount"}
         '422': {$ref: "#/components/responses/ValidationFailed"}
@@ -18858,8 +18936,8 @@ paths:
         (admin content: `message_contents` group `companion_tip`, items `<phase>_note` / `<phase>_tip_<n>`, `{name}`
         = partner name; embedded fa/en fallback) and `child` (null until bloom B-N5). Revoked or pending links never
         appear. Without links `has_partners` is false, `partners` empty and `empty_state` points to the companion code
-        entry (`action: enter_code`). `articles`: up to 4 published articles, category `companion` first, then ones
-        tagged with the first shared phase.
+        entry (`action: enter_code`). `articles`: up to 4 published companion articles (`audience = companion`) tagged
+        with the first shared phase or with no phase, phase-matched first (the blog is `GET /companion/articles`).
         B-N4-08b: the views are mode-aware (see the section route); a partner / spouse link of an owner in teen mode
         shows no section at all (every view null) until she leaves teen mode; reads are audited once per section per
         15 minutes; throttled 300/hour per account (**429** `too_many_requests`).
@@ -18913,6 +18991,20 @@ paths:
                                 energy: {type: [boolean, "null"]}
                                 sleep: {type: [boolean, "null"]}
                             partner_name: {type: [string, "null"]}
+                            forecast:
+                              description: |
+                                Go only. The today page's «پریود احتمالاً حدود …» line: null unless the cycle card was
+                                read and she turned on `period_days` and/or `fertile_days` for this link. Looks 60 days
+                                ahead, today onwards. `next_period` / `in_period` are null without `period_days`;
+                                `next_ovulation` / `fertile_now` null without `fertile_days`. `next_*` is also null when
+                                nothing is predicted (e.g. she is late). Dates only.
+                              type: [object, "null"]
+                              required: [next_period, in_period, next_ovulation, fertile_now]
+                              properties:
+                                next_period: {$ref: "#/components/schemas/CompanionForecastDay"}
+                                in_period: {type: [boolean, "null"]}
+                                next_ovulation: {$ref: "#/components/schemas/CompanionForecastDay"}
+                                fertile_now: {type: [boolean, "null"]}
                             cycle:
                               description: "FamilyCyclePhase (null without an effective grant, T-M11-06)"
                               type: [object, "null"]
@@ -18981,19 +19073,7 @@ paths:
                               body: {type: string}
                               action: {type: string, const: enter_code}
                               action_label: {type: string}
-                      articles:
-                        type: array
-                        items:
-                          type: object
-                          required: [id, slug, title, excerpt, read_time_minutes, image_url, category]
-                          properties:
-                            id: {type: integer}
-                            slug: {type: string}
-                            title: {type: [string, "null"]}
-                            excerpt: {type: [string, "null"]}
-                            read_time_minutes: {type: [integer, "null"]}
-                            image_url: {type: [string, "null"]}
-                            category: {type: [string, "null"]}
+                      articles: {type: array, items: {$ref: "#/components/schemas/CompanionArticleCard"}}
         '401': {$ref: "#/components/responses/Unauthenticated"}
         '403': {$ref: "#/components/responses/NotCompanionAccount"}
         '429': {$ref: "#/components/responses/CompanionThrottled"}
@@ -19070,6 +19150,7 @@ paths:
                     energy: {type: [boolean, "null"]}
                     sleep: {type: [boolean, "null"]}
                 period_days: {type: [boolean, "null"], description: "(Go only) consent to show the companion her likely period days in his calendar; default false"}
+                fertile_days: {type: [boolean, "null"], description: "(Go only) consent to show the companion her likely fertile window and ovulation days; default false"}
                 action_prefs: {type: [array, "null"], maxItems: 5, items: {type: string, enum: [food, gift, time, calm, help]}, description: "«ریتمی همراه» v2 (Go only): ordered, deduped; default []"}
             example: {type: spouse, display_name: علی, phone: "09121234567", grants: {meds: edit, appointments: edit, cycle: view, pregnancy: view}}
       responses:
@@ -19132,7 +19213,9 @@ paths:
         code exists. Throttled per account (10/hour) and per client IP (30/hour): **429**. One exception (CB-TEEN-01):
         a valid invite whose owner's life mode changed since and no longer allows its type (a partner / spouse invite
         of an owner now in teen mode, a parent invite of one who left it) is 422 `invite_not_allowed` — not a failed
-        attempt; the owner may invite again.
+        attempt; the owner may invite again. A companion (male) account is the companion of **one** partner: while he
+        holds a live partner / spouse link, a partner code is **409** `companion_member_taken` (about his own account,
+        not the code; not a failed attempt) — he leaves that link first. A teen's parent link is not concerned.
         Global failed-accept circuit breaker (B-N4-08b, CMP-M3): 30 refused accepts within a minute or 200 within an
         hour, across all callers, pause accepts for everyone for 15 minutes — the same **429** `too_many_requests`,
         even for a valid code.
@@ -19162,6 +19245,7 @@ paths:
                   message: {type: string}
                   data: {$ref: "#/components/schemas/CompanionLink"}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '409': {$ref: "#/components/responses/CompanionMemberTaken"}
         '422': {$ref: "#/components/responses/CompanionFailed"}
         '429': {$ref: "#/components/responses/CompanionThrottled"}
         '503': {$ref: "#/components/responses/CompanionUnavailable"}
@@ -19524,6 +19608,7 @@ paths:
                   message: {type: string}
                   data: {$ref: "#/components/schemas/FamilyInvitePreview"}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '409': {$ref: "#/components/responses/CompanionMemberTaken"}
         '422': {$ref: "#/components/responses/FamilyInviteFailed"}
         '429': {$ref: "#/components/responses/CompanionThrottled"}
         '503': {$ref: "#/components/responses/CompanionUnavailable"}
@@ -19578,6 +19663,7 @@ paths:
                           - {type: 'null'}
                           - {type: object, required: [id, status], properties: {id: {type: integer}, status: {type: string, const: active}}}
         '401': {$ref: "#/components/responses/Unauthenticated"}
+        '409': {$ref: "#/components/responses/CompanionMemberTaken"}
         '422': {$ref: "#/components/responses/FamilyInviteFailed"}
         '429': {$ref: "#/components/responses/CompanionThrottled"}
         '503': {$ref: "#/components/responses/CompanionUnavailable"}
@@ -26881,8 +26967,22 @@ components:
               message: {type: string}
               error_code: {type: string, const: companion_forbidden}
           example: {success: false, message: اجازه این کار را برای این حساب نداری., error_code: companion_forbidden}
+    CompanionMemberTaken:
+      description: "Go only. Accept / preview of a partner code by a companion (male) account that already holds a live partner / spouse link: a man is the companion of one person only. Not a failed attempt."
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, message, error_code]
+            properties:
+              success: {type: boolean, const: false}
+              message: {type: string}
+              errors:
+                type: object
+                additionalProperties: {type: array, items: {type: string}}
+              error_code: {type: string, const: companion_member_taken}
     CompanionFailed:
-      description: "Companion validation or business refusal (controller 422 `{success: false, message, errors?, error_code?}` in the request language): field errors, `invite_invalid` (every accept refusal), `limit_reached`, `spouse_exists`, `not_pending`, `parent_needs_teen` / `teen_parent_only` (CB-TEEN-01), `invite_not_allowed` (accept: the owner's life mode changed since the invite and no longer allows its type)"
+      description: "Companion validation or business refusal (controller 422 `{success: false, message, errors?, error_code?}` in the request language): field errors, `invite_invalid` (every accept refusal), `limit_reached`, `spouse_exists`, `not_pending`, `parent_needs_teen` / `teen_parent_only` (CB-TEEN-01), `invite_not_allowed` (accept: the owner's life mode changed since the invite and no longer allows its type), `companion_male_owner` (a companion — male — account does not create partner / spouse invites; he joins his partner's code)"
       content:
         application/json:
           schema:
@@ -26894,7 +26994,7 @@ components:
               errors:
                 type: object
                 additionalProperties: {type: array, items: {type: string}}
-              error_code: {type: string, enum: [invite_invalid, limit_reached, spouse_exists, not_pending, parent_needs_teen, teen_parent_only, invite_not_allowed]}
+              error_code: {type: string, enum: [invite_invalid, limit_reached, spouse_exists, not_pending, parent_needs_teen, teen_parent_only, invite_not_allowed, companion_male_owner]}
           example: {success: false, message: این کد معتبر نیست یا منقضی شده است. یک کد تازه بخواه., errors: {code: [این کد معتبر نیست یا منقضی شده است. یک کد تازه بخواه.]}, error_code: invite_invalid}
     CompanionNotFound:
       description: "No such companion link for the caller (another owner's, a revoked one, not the active companion, a malformed id or unknown section) — existence is never revealed"
@@ -26946,7 +27046,7 @@ components:
               error_code: {type: string, const: too_many_requests}
               retry_after: {type: integer, minimum: 0}
     FamilyInviteFailed:
-      description: "Family invite / share-request 422 (controller body `{success: false, message, errors?, error_code?}` in the request language): field errors, `invite_invalid` (every code refusal — unknown, expired, used, locked, another number, the owner's own, already linked, the owner's mode no longer allowing the link — so a code's existence is never revealed), `level_not_allowed` (above the registry's caps), `limit_reached`, `teen_parent_only`, `mutual_exists`, `link_pending`"
+      description: "Family invite / share-request 422 (controller body `{success: false, message, errors?, error_code?}` in the request language): field errors, `invite_invalid` (every code refusal — unknown, expired, used, locked, another number, the owner's own, already linked, the owner's mode no longer allowing the link — so a code's existence is never revealed), `level_not_allowed` (above the registry's caps), `limit_reached`, `teen_parent_only`, `mutual_exists`, `link_pending`, `companion_male_owner` (create: a companion — male — account does not hand out partner codes)"
       content:
         application/json:
           schema:
@@ -26958,7 +27058,7 @@ components:
               errors:
                 type: object
                 additionalProperties: {type: array, items: {type: string}}
-              error_code: {type: string, enum: [invite_invalid, level_not_allowed, limit_reached, teen_parent_only, mutual_exists, link_pending]}
+              error_code: {type: string, enum: [invite_invalid, level_not_allowed, limit_reached, teen_parent_only, mutual_exists, link_pending, companion_male_owner]}
     FamilyNotFound:
       description: "Unknown link or request, or one that is not the caller's — existence is never revealed"
       content:
@@ -29449,6 +29549,7 @@ components:
         tone: {type: string, enum: [brand, data, warm, period, bloom, success, danger, neutral]}
         href: {type: [string, "null"]}
         status: {type: string, enum: [live, soon]}
+        badge: {type: [string, "null"], enum: [beta, null], description: "meta.badge on a live tile: beta = «آزمایشی»; null otherwise"}
         count: {type: [integer, "null"], description: "Care tiles only: the health record's document count on the record tile, else null"}
     TodoBoard:
       type: object
@@ -31463,6 +31564,7 @@ components:
         goals: {$ref: "#/components/schemas/CompanionGoals"}
         signals: {$ref: "#/components/schemas/CompanionSignalScope"}
         period_days: {type: boolean, description: "(Go only) the owner's consent to show this companion her likely period days in his calendar (GET /companion/calendar); false by default"}
+        fertile_days: {type: boolean, description: "(Go only) the owner's consent to show this companion her likely fertile window and ovulation days (GET /companion/calendar, home forecast); false by default"}
         action_prefs: {$ref: "#/components/schemas/CompanionActionPrefs"}
     CompanionGoal:
       type: string
@@ -31488,6 +31590,13 @@ components:
       description: "«ریتمی همراه» v2 (Go only): suggestion kinds the owner picked, in her order, distinct; default []"
       maxItems: 5
       items: {type: string, enum: [food, gift, time, calm, help]}
+    CompanionForecastDay:
+      type: [object, "null"]
+      description: "A predicted day ahead (companion home forecast): its date and how many days from today (0 = today)."
+      required: [date, in_days]
+      properties:
+        date: {$ref: "#/components/schemas/Date"}
+        in_days: {type: integer, minimum: 0}
     CompanionLinkSettings:
       type: object
       description: "«ریتمی همراه» v2 (Go only): what the member sees of the owner's preferences (never the signal consents). Defaults (unknown, [], []) while awaiting_owner."
@@ -31511,6 +31620,7 @@ components:
             energy: {type: [boolean, "null"]}
             sleep: {type: [boolean, "null"]}
         period_days: {type: [boolean, "null"], description: "Consent to show the companion her likely period days in his calendar"}
+        fertile_days: {type: [boolean, "null"], description: "Consent to show the companion her likely fertile window and ovulation days (calendar and today page)"}
         action_prefs: {type: [array, "null"], maxItems: 5, items: {type: string, enum: [food, gift, time, calm, help]}}
     CompanionLink:
       type: object
@@ -32550,7 +32660,7 @@ components:
               cycle_day: {type: integer, minimum: 0}
     NotificationSettings:
       type: object
-      required: [groups, quiet_hours, neutral_copy, sms_reminders]
+      required: [groups, quiet_hours, neutral_copy, sms_reminders, sms_categories]
       properties:
         groups:
           type: array
@@ -32575,7 +32685,16 @@ components:
             start: {type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$"}
             end: {type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$"}
         neutral_copy: {type: boolean, description: "«متن خنثی» = discreet notifications (CB-PRIV-01): push, web push and SMS copy is neutral («یادآور امروز»)."}
-        sms_reminders: {type: boolean, description: "«یادآور پیامکی» (default on): Ritme Plus subscribers (`plus.sms_reminders`) also get their medication doses and appointment reminders by SMS, behind the same category switches, quiet hours (appointments only: doses ignore them) and neutral copy, at most a few per day. Without Plus the switch has no effect."}
+        sms_reminders: {type: boolean, description: "«یادآور پیامکی» (default on), the master switch of the SMS section: Ritme Plus subscribers (`plus.sms_reminders`) get a medication dose or an appointment reminder by SMS when its own `sms` tick is on, this switch and the kind's switch in `sms_categories` are on — independent of the push category switches and of the medication's `notify` — outside quiet hours (appointments only: doses ignore them), in the neutral copy when asked, at most a few per day. Without Plus it has no effect."}
+        sms_categories:
+          type: array
+          description: "The switches under «یادآور پیامکی», in screen order; each defaults to on."
+          items:
+            type: object
+            required: [code, enabled]
+            properties:
+              code: {type: string, enum: [medications, appointments]}
+              enabled: {type: boolean}
     ContraceptionMethodCode:
       type: string
       enum: [combined_pill, progestin_pill, copper_iud, hormonal_iud, injection, implant, condom, other]
@@ -33831,6 +33950,19 @@ components:
         message: {type: string, const: Unauthenticated.}
         error_code: {type: string, enum: [token_expired, token_revoked, unauthenticated]}
       description: "The only 401 body on `/api`. Clients wipe the session only on these codes."
+    CompanionArticleCard:
+      type: object
+      description: "(Go only) A companion article card (GET /companion/home `articles`, GET /companion/articles)."
+      required: [id, slug, title, excerpt, read_time_minutes, image_url, category, published_at]
+      properties:
+        id: {type: integer}
+        slug: {type: string}
+        title: {type: [string, "null"]}
+        excerpt: {type: [string, "null"]}
+        read_time_minutes: {type: [integer, "null"]}
+        image_url: {type: [string, "null"]}
+        category: {type: [string, "null"]}
+        published_at: {type: [string, "null"], description: "Y-m-d (Tehran)"}
     ArticleSummary:
       type: object
       required: [id, slug, title, excerpt, image_url, read_time_minutes, category, cycle_phases, published_at]

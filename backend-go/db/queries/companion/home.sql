@@ -12,15 +12,41 @@ SELECT item_key, locale, payload FROM `message_contents`
 WHERE `group` = 'companion_tip' AND is_active = 1 AND is_approved = 1 AND locale IN (sqlc.slice(locales));
 
 -- name: ListCompanionArticles :many
--- «برای خواندن» on the companion home: published articles of category `companion`, then articles tagged with the
--- partner's phase (has_phases = 0 skips them); untagged general articles are not companion reading.
-SELECT id, slug, title, excerpt, category, read_time_minutes, image_url, image_path
+-- «برای خواندن» on the companion home: published companion articles (audience = companion) written for the partner's
+-- phase or for any phase (companion_phases NULL / empty), phase-matched first. phases is a one-element JSON list of a
+-- tip phase; for general nothing matches and only the untagged articles come back. Women's articles never show here.
+SELECT id, slug, title, excerpt, category, read_time_minutes, image_url, image_path, published_at
 FROM `articles`
-WHERE is_published = 1
-  AND (category = 'companion'
-    OR (CAST(sqlc.arg(has_phases) AS SIGNED) = 1 AND cycle_phases IS NOT NULL AND JSON_OVERLAPS(cycle_phases, sqlc.arg(phases))))
-ORDER BY (category = 'companion') DESC, sort_order, id
+WHERE is_published = 1 AND audience = 'companion'
+  AND (companion_phases IS NULL OR JSON_LENGTH(companion_phases) = 0
+    OR JSON_OVERLAPS(companion_phases, sqlc.arg(phases)))
+ORDER BY COALESCE(JSON_OVERLAPS(companion_phases, sqlc.arg(phases)), 0) DESC, sort_order, published_at DESC, id DESC
 LIMIT 4;
+
+-- name: ListCompanionPhaseArticles :many
+-- «مناسب این روزها» of the companion blog (GET /companion/articles for_phase): up to 6 published companion articles
+-- tagged with the partner's phase; untagged = 1 (phase general: no link or no readable grant) asks for the articles
+-- written for any phase instead.
+SELECT id, slug, title, excerpt, category, read_time_minutes, image_url, image_path, published_at
+FROM `articles`
+WHERE is_published = 1 AND audience = 'companion'
+  AND ((CAST(sqlc.arg(untagged) AS SIGNED) = 1 AND (companion_phases IS NULL OR JSON_LENGTH(companion_phases) = 0))
+    OR (CAST(sqlc.arg(untagged) AS SIGNED) = 0 AND JSON_OVERLAPS(companion_phases, sqlc.arg(phases))))
+ORDER BY sort_order, published_at DESC, id DESC
+LIMIT 6;
+
+-- name: CountCompanionBlogArticles :one
+-- Every published companion article (the blog list total).
+SELECT COUNT(*) FROM `articles` WHERE is_published = 1 AND audience = 'companion';
+
+-- name: ListCompanionBlogArticles :many
+-- The companion blog list (GET /companion/articles items): every published companion article, the ones tagged with
+-- the partner's phase first, then sort_order, newest first.
+SELECT id, slug, title, excerpt, category, read_time_minutes, image_url, image_path, published_at
+FROM `articles`
+WHERE is_published = 1 AND audience = 'companion'
+ORDER BY COALESCE(JSON_OVERLAPS(companion_phases, sqlc.arg(phases)), 0) DESC, sort_order, published_at DESC, id DESC
+LIMIT ? OFFSET ?;
 
 -- name: ListOwnersDaySignalEntries :many
 -- «ریتمی همراه» v2 day signals: the few health-log slots the coarse yes/no signals derive from (companionhome.Signals),
