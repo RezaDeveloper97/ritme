@@ -85,7 +85,7 @@ func (q *Queries) CloneMessageContents(ctx context.Context, arg CloneMessageCont
 const countAdminArticles = `-- name: CountAdminArticles :one
 
 
-SELECT COUNT(*) FROM ` + "`" + `articles` + "`" + `
+SELECT COUNT(*) FROM ` + "`" + `articles` + "`" + ` WHERE audience LIKE CAST(? AS CHAR)
 `
 
 // Admin API II (T-M2-21): content CRUD, smart messages and languages.
@@ -100,8 +100,9 @@ SELECT COUNT(*) FROM ` + "`" + `articles` + "`" + `
 //
 // ---------------------------------------------------------------------------
 // Articles
-func (q *Queries) CountAdminArticles(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countAdminArticles)
+// audience is a pattern ('%' = every audience; goose 00148).
+func (q *Queries) CountAdminArticles(ctx context.Context, audience interface{}) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countAdminArticles, audience)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -218,11 +219,13 @@ func (q *Queries) CountAdminRecommendations(ctx context.Context, arg CountAdminR
 }
 
 const createArticle = `-- name: CreateArticle :execresult
-INSERT INTO ` + "`" + `articles` + "`" + ` (slug, title, excerpt, body, cycle_phases, category, read_time_minutes, image_url, image_path,
-                        is_published, published_at, sort_order, created_at, updated_at)
+INSERT INTO ` + "`" + `articles` + "`" + ` (slug, title, excerpt, body, cycle_phases, audience, companion_phases, category,
+                        read_time_minutes, image_url, image_path, is_published, published_at, sort_order, created_at,
+                        updated_at)
 VALUES (?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?,
-        ?, ?, ?, ?)
+        ?, ?, ?, ?, ?,
+        ?)
 `
 
 type CreateArticleParams struct {
@@ -231,6 +234,8 @@ type CreateArticleParams struct {
 	Excerpt         db.NullRawJSON
 	Body            db.NullRawJSON
 	CyclePhases     db.NullRawJSON
+	Audience        string
+	CompanionPhases db.NullRawJSON
 	Category        sql.NullString
 	ReadTimeMinutes sql.NullInt16
 	ImageUrl        sql.NullString
@@ -248,6 +253,8 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (s
 		arg.Excerpt,
 		arg.Body,
 		arg.CyclePhases,
+		arg.Audience,
+		arg.CompanionPhases,
 		arg.Category,
 		arg.ReadTimeMinutes,
 		arg.ImageUrl,
@@ -598,7 +605,7 @@ func (q *Queries) FirstActiveLanguageID(ctx context.Context) (uint64, error) {
 }
 
 const getArticle = `-- name: GetArticle :one
-SELECT id, slug, title, excerpt, body, cycle_phases, category, read_time_minutes, image_url, image_path, is_published, published_at, sort_order, created_at, updated_at FROM ` + "`" + `articles` + "`" + ` WHERE id = ? LIMIT 1
+SELECT id, slug, title, excerpt, body, cycle_phases, category, read_time_minutes, image_url, image_path, is_published, published_at, sort_order, created_at, updated_at, audience, companion_phases FROM ` + "`" + `articles` + "`" + ` WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetArticle(ctx context.Context, id uint64) (Article, error) {
@@ -620,6 +627,8 @@ func (q *Queries) GetArticle(ctx context.Context, id uint64) (Article, error) {
 		&i.SortOrder,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Audience,
+		&i.CompanionPhases,
 	)
 	return i, err
 }
@@ -855,17 +864,19 @@ func (q *Queries) LanguageCodeTaken(ctx context.Context, arg LanguageCodeTakenPa
 }
 
 const listAdminArticles = `-- name: ListAdminArticles :many
-SELECT id, slug, title, excerpt, body, cycle_phases, category, read_time_minutes, image_url, image_path, is_published, published_at, sort_order, created_at, updated_at FROM ` + "`" + `articles` + "`" + ` ORDER BY sort_order, id DESC LIMIT ? OFFSET ?
+SELECT id, slug, title, excerpt, body, cycle_phases, category, read_time_minutes, image_url, image_path, is_published, published_at, sort_order, created_at, updated_at, audience, companion_phases FROM ` + "`" + `articles` + "`" + ` WHERE audience LIKE CAST(? AS CHAR)
+ORDER BY sort_order, id DESC LIMIT ? OFFSET ?
 `
 
 type ListAdminArticlesParams struct {
-	Limit  int32
-	Offset int32
+	Audience interface{}
+	Limit    int32
+	Offset   int32
 }
 
-// Article::orderBy('sort_order')->orderByDesc('id')->paginate(20).
+// Article::orderBy('sort_order')->orderByDesc('id')->paginate(20), optionally one audience ('%' = all).
 func (q *Queries) ListAdminArticles(ctx context.Context, arg ListAdminArticlesParams) ([]Article, error) {
-	rows, err := q.db.QueryContext(ctx, listAdminArticles, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listAdminArticles, arg.Audience, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -889,6 +900,8 @@ func (q *Queries) ListAdminArticles(ctx context.Context, arg ListAdminArticlesPa
 			&i.SortOrder,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Audience,
+			&i.CompanionPhases,
 		); err != nil {
 			return nil, err
 		}
@@ -1592,7 +1605,8 @@ func (q *Queries) ToggleRecommendation(ctx context.Context, arg ToggleRecommenda
 const updateArticle = `-- name: UpdateArticle :exec
 UPDATE ` + "`" + `articles` + "`" + `
 SET slug = ?, title = ?, excerpt = ?, body = ?,
-    cycle_phases = ?, category = ?,
+    cycle_phases = ?, audience = ?, companion_phases = ?,
+    category = ?,
     read_time_minutes = ?, image_url = ?,
     image_path = ?, is_published = ?, published_at = ?,
     sort_order = ?, updated_at = ?
@@ -1605,6 +1619,8 @@ type UpdateArticleParams struct {
 	Excerpt         db.NullRawJSON
 	Body            db.NullRawJSON
 	CyclePhases     db.NullRawJSON
+	Audience        string
+	CompanionPhases db.NullRawJSON
 	Category        sql.NullString
 	ReadTimeMinutes sql.NullInt16
 	ImageUrl        sql.NullString
@@ -1623,6 +1639,8 @@ func (q *Queries) UpdateArticle(ctx context.Context, arg UpdateArticleParams) er
 		arg.Excerpt,
 		arg.Body,
 		arg.CyclePhases,
+		arg.Audience,
+		arg.CompanionPhases,
 		arg.Category,
 		arg.ReadTimeMinutes,
 		arg.ImageUrl,

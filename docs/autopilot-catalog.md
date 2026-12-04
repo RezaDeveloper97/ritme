@@ -117,6 +117,7 @@
 | `/companion` | خانه‌ی همدم | companion |
 | `/companion/actions` | پیشنهادهای همدم | companion |
 | `/companion/calendar` | تقویم همدم | companion |
+| `/companion/learn` | یادگیری همدم (نوشته‌ها) | companion |
 | `/companion/links` | کد همدم | companion |
 | `/companions` | همدم‌ها | companion |
 | `/companions/new` | دعوت از همدم | companion |
@@ -1139,10 +1140,19 @@
 | `companion.join-submit` | action | اتصال با کد | route `/companion/links` | — | — |
 | `companion.join-confirm` | action | شروع همراهی | route `/companion/links` | — | — |
 | `companion.open:companion` | action | صفحه‌ی همدم | route `/companion/links` | — | — |
+| `companion.open:companion-calendar` | action | دیدن روزهای احتمالی در تقویم | route `/companion` | — | — |
 | `companion.open:companion-actions` | action | پیشنهادهای همدم | route `/companion` | — | — |
 | `companion.open:companion-links` | action | کد همدم | route `/companion` | — | — |
 | `companion.add-for` | action | افزودن برای همسر | route `/companion` | — | — |
 | `companion.partner:*` | action | — | route `/companion` | — | — |
+| `companion.learn-article:*` | action | — | route `/companion` | — | — |
+| `companion.open:companion-learn` | action | رفتن به همهٔ نوشته‌های یادگیری | route `/companion` | — | — |
+| `companion-learn.partner:*` | action | — | route `/companion/learn` | — | — |
+| `companion-learn.phase-article:*` | action | — | route `/companion/learn` | — | — |
+| `companion-learn.article:*` | action | — | route `/companion/learn` | — | — |
+| `companion-learn.more` | action | نوشته‌های بیشتر | route `/companion/learn` | — | — |
+| `companion-learn.topic:*` | action | — | route `/companion/learn` | — | — |
+| `companion-learn.retry` | action | تلاش دوباره برای بارگذاری نوشته‌ها | route `/companion/learn` | — | — |
 | `companion-calendar.add-medication` | action | افزودن یادآور دارو از تقویم همدم | route `/companion/calendar` | — | — |
 | `companion-calendar.add-appointment` | action | افزودن نوبت پزشک از تقویم همدم | route `/companion/calendar` | — | — |
 | `companion-calendar.open:companion-links` | action | باز کردن اتصال همدم از تقویم | route `/companion/calendar` | — | — |
@@ -1159,6 +1169,7 @@
 | `companion.signal:energy` | bool | نمایش «انرژی» به همدم | — | — | — |
 | `companion.signal:sleep` | bool | نمایش «خواب» به همدم | — | — | — |
 | `companion.period-days` | bool | نمایش «روزهای احتمالی پریود» به همدم | — | — | — |
+| `companion.fertile-days` | bool | نمایش «روزهای احتمالی تخمک‌گذاری» به همدم | — | — | — |
 | `companion.access:*` | single | — | — | — | — |
 | `companion.child:*` | bool | — | — | — | — |
 | `companion.prefs-save` | action | ذخیره‌ی ترجیحات همراهی | — | — | — |

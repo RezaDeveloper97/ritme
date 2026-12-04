@@ -559,3 +559,40 @@ func TestInvite_MutualRefusedForTeenMember(t *testing.T) {
 	assert.Equal(t, invites.StatusInvited, st, "the whole accept rolled back")
 	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM companions WHERE owner_id = ?`, teen))
 }
+
+// A man is the companion of one partner only: a second partner code is refused (preview and accept) while his first
+// link is live, his own partner code is never made, and leaving the first link frees him again.
+func TestInvite_OnePartnerPerMan(t *testing.T) {
+	ctx := context.Background()
+	e := setup(t)
+	sara, mina, man := e.user("female", "cycle", ""), e.user("female", "cycle", ""), e.user("male", "", "")
+
+	first := e.create(sara, partnerBuddy())
+	_, err := e.svc.Accept(ctx, man, invites.AcceptInput{Code: first.Code})
+	require.NoError(t, err)
+
+	second := e.create(mina, partnerBuddy())
+	_, err = e.svc.Preview(ctx, man, second.Code)
+	require.ErrorIs(t, err, invites.ErrMemberTaken)
+	_, err = e.svc.Accept(ctx, man, invites.AcceptInput{Code: second.Code})
+	require.ErrorIs(t, err, invites.ErrMemberTaken)
+	st, _ := e.status(second.LinkID)
+	assert.Equal(t, invites.StatusInvited, st, "the refused code stays usable by someone else")
+
+	// A woman is not limited: she may be the companion of several owners.
+	friend := e.user("female", "cycle", "")
+	_, err = e.svc.Accept(ctx, friend, invites.AcceptInput{Code: second.Code})
+	require.NoError(t, err)
+
+	// He does not hand out partner codes.
+	in := partnerBuddy()
+	in.ConsentVersion = invites.ConsentVersion
+	_, err = e.svc.Create(ctx, man, in)
+	require.ErrorIs(t, err, invites.ErrMaleOwner)
+
+	// Once his link is revoked he can join again.
+	e.exec(`UPDATE companions SET status = 'revoked', revoked_at = NOW() WHERE id = ?`, first.LinkID)
+	third := e.create(mina, partnerBuddy())
+	_, err = e.svc.Accept(ctx, man, invites.AcceptInput{Code: third.Code})
+	require.NoError(t, err)
+}

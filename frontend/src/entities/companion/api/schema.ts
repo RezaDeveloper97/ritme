@@ -73,6 +73,7 @@ export const preferencesSchema = z
     signals: signalScopeSchema,
     action_prefs: actionPrefsSchema,
     period_days: z.unknown().optional(),
+    fertile_days: z.unknown().optional(),
   })
   .transform(
     (p): CompanionPreferences => ({
@@ -80,6 +81,7 @@ export const preferencesSchema = z
       signals: p.signals,
       actionPrefs: p.action_prefs,
       periodDays: p.period_days === true,
+      fertileDays: p.fertile_days === true,
     }),
   );
 
@@ -90,6 +92,7 @@ const ownerLinkShape = z.object({
   action_prefs: actionPrefsSchema,
   // Absent on Laravel / older Go builds → off (the private reading).
   period_days: z.unknown().optional(),
+  fertile_days: z.unknown().optional(),
   id: z.number(),
   type: z.enum(['partner', 'spouse']),
   status: z.enum(['invited', 'active']),
@@ -125,6 +128,7 @@ export const ownerCompanionSchema = ownerLinkShape.transform(
       signals: l.signals,
       actionPrefs: l.action_prefs,
       periodDays: l.period_days === true,
+      fertileDays: l.fertile_days === true,
     },
   }),
 );

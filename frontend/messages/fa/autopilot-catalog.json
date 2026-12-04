@@ -129,7 +129,8 @@
     "shop_cart": "سبد خرید",
     "shop_checklist": "چک‌لیست خرید",
     "profile_orders": "سفارش‌های من",
-    "pregnancy_dates": "ویرایش تاریخ بارداری"
+    "pregnancy_dates": "ویرایش تاریخ بارداری",
+    "companion_learn": "یادگیری همدم (نوشته‌ها)"
   },
   "sheets": {
     "log": "ثبت روزانه",
@@ -977,6 +978,7 @@
     "companion_join_submit": "اتصال با کد",
     "companion_join_confirm": "شروع همراهی",
     "companion_open_companion": "صفحه‌ی همدم",
+    "companion_open_companion_calendar": "دیدن روزهای احتمالی در تقویم",
     "companion_open_companion_actions": "پیشنهادهای همدم",
     "companion_open_companion_links": "کد همدم",
     "companion_add_for": "افزودن برای همسر",
@@ -992,6 +994,7 @@
     "companion_signal_energy": "نمایش «انرژی» به همدم",
     "companion_signal_sleep": "نمایش «خواب» به همدم",
     "companion_period_days": "نمایش «روزهای احتمالی پریود» به همدم",
+    "companion_fertile_days": "نمایش «روزهای احتمالی تخمک‌گذاری» به همدم",
     "companion_prefs_save": "ذخیره‌ی ترجیحات همراهی",
     "companion_access_save": "ذخیره‌ی دسترسی‌ها",
     "companion_children_save": "ذخیره‌ی فرزندان اشتراکی",
@@ -1195,7 +1198,10 @@
     "notif_reminder_pill": "یادآور قرص پیشگیری",
     "preg_dates_save": "ذخیره‌ی تاریخ بارداری",
     "account_avatar": "تغییر آواتار",
-    "avatar_pick": "انتخاب آواتار"
+    "avatar_pick": "انتخاب آواتار",
+    "companion_open_companion_learn": "رفتن به همهٔ نوشته‌های یادگیری",
+    "companion_learn_more": "نوشته‌های بیشتر",
+    "companion_learn_retry": "تلاش دوباره برای بارگذاری نوشته‌ها"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

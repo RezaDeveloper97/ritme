@@ -284,6 +284,8 @@ type Article struct {
 	SortOrder       int32
 	CreatedAt       sql.NullTime
 	UpdatedAt       sql.NullTime
+	Audience        string
+	CompanionPhases db.NullRawJSON
 }
 
 type AssistantConversation struct {
@@ -884,6 +886,7 @@ type Companion struct {
 	ActionPrefs      sql.NullString
 	Goal             sql.NullString
 	SharePeriodDays  bool
+	ShareFertileDays bool
 }
 
 type CompanionAuditLog struct {

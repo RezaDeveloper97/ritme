@@ -104,12 +104,17 @@ func SectionsFor(t Type) []Section {
 // other type only the regular ones.
 func (s Section) AllowedFor(t Type) bool { return slices.Contains(SectionsFor(t), s) }
 
-// MaxLevel is the highest level a section can be granted: teen sections are read-only (a parent never writes).
+// WritableSections are the only sections a companion may ever record into («ثبت برای …»): reminders of medications and
+// appointments. Everything she logs about her own body — the cycle and periods, daily symptoms, the pregnancy — is
+// hers alone to record, so those sections (and the teen card, where a parent never writes) are view-only.
+var WritableSections = []Section{SectionMeds, SectionAppointments}
+
+// MaxLevel is the highest level a section can be granted: edit only on WritableSections, view on every other one.
 func (s Section) MaxLevel() Level {
-	if s.IsTeen() {
-		return LevelView
+	if slices.Contains(WritableSections, s) {
+		return LevelEdit
 	}
-	return LevelEdit
+	return LevelView
 }
 
 // Permits reports whether level l may be granted on s.
@@ -235,6 +240,10 @@ var (
 	// ErrInviteNotAllowed: the owner's life mode no longer allows this link type (CB-TEEN-01: a partner / spouse
 	// invite of an owner now in teen mode, or a parent invite of an owner who left teen mode).
 	ErrInviteNotAllowed = invites.ErrNotAllowed
+	// ErrMemberTaken: a male (companion) account is already someone's partner; he is the companion of one person.
+	ErrMemberTaken = invites.ErrMemberTaken
+	// ErrMaleOwner: a male (companion) account does not create partner / spouse invites; he joins his partner's code.
+	ErrMaleOwner = invites.ErrMaleOwner
 	// ErrNotPending: the operation needs an invited (not yet accepted) link.
 	ErrNotPending = errors.New("companion: link is not pending")
 )

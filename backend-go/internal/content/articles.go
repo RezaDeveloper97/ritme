@@ -27,6 +27,20 @@ const (
 	articlesMaxPerPage     = 50
 )
 
+// Article audiences (articles.audience, goose 00148): the women's library and the companion's blog. GET /articles
+// and its related list never mix them.
+const (
+	AudienceUser      = "user"
+	AudienceCompanion = "companion"
+)
+
+// ArticleAudiences are the audiences in admin order.
+var ArticleAudiences = []string{AudienceUser, AudienceCompanion}
+
+// CompanionArticlePhases are the partner phases a companion article can be written for (articles.companion_phases;
+// = internal/companion/home ArticlePhases, the tip phases without general). An untagged article fits any phase.
+var CompanionArticlePhases = []string{"menstrual", "follicular", "fertile", "luteal", "pregnancy"}
+
 var articleIndexRules = validation.Rules{
 	validation.F("page", "nullable", "integer", "min:1"),
 	validation.F("per_page", "nullable", "integer", "min:1", fmt.Sprintf("max:%d", articlesMaxPerPage)),
@@ -142,6 +156,7 @@ func (h *Handlers) Article(c fiber.Ctx) error {
 	phases := phaseList(a.CyclePhases)
 	phasesJSON, _ := json.Marshal(phases)
 	related, err := h.q.ListRelatedArticles(c, store.ListRelatedArticlesParams{
+		Audience:    row.Audience, // related stays within the article's audience (goose 00148)
 		ID:          a.ID,
 		HasCategory: b2i(a.Category.Valid && a.Category.String != ""),
 		Category:    a.Category,

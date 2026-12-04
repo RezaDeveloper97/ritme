@@ -26,6 +26,13 @@ var (
 // ErrNotAllowed: the owner's life mode no longer allows the link (CB-TEEN-01); not a failed attempt.
 var ErrNotAllowed = errors.New("family invites: invite not allowed for the owner's mode")
 
+// ErrMemberTaken: a male (companion) account is already the partner of someone (MemberRule). A man is the companion
+// of one partner only; he leaves that link before he can join another. Not a failed attempt.
+var ErrMemberTaken = errors.New("family invites: the member already has a partner")
+
+// ErrMaleOwner: a male (companion) account does not hand out partner codes (OwnerRule) — he joins his partner's.
+var ErrMaleOwner = errors.New("family invites: a companion account does not invite a partner")
+
 // Create / answer errors (422 on a field or with an error_code).
 var (
 	ErrInvalidRole        = errors.New("family invites: invalid role")

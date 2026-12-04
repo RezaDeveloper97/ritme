@@ -98,3 +98,61 @@ func TestCompanionCalendar_ConsentGrantAndWindow(t *testing.T) {
 		map[string]any{"period_days": false}).Status)
 	assert.Nil(t, periodDaysOf(t, e.calendar(ali, "?from=2026-09-01&to=2026-10-31")))
 }
+
+// The fertile window and ovulation have their own consent (fertile_days): period consent alone never shows them, and
+// the home's forecast line follows the same two switches.
+func TestCompanionCalendar_FertileDaysOwnConsent(t *testing.T) {
+	e := newCompanionEnv(t)
+	sara := e.user("Sara", "09120004011")
+	ali := e.user("Ali", "09120004012")
+	e.step(sara, "gender", map[string]any{"gender": "female"})
+	e.step(sara, "goal", map[string]any{"goal": "cycle"})
+	e.step(sara, "cycle", map[string]any{"last_period_start": "2026-09-05", "period_duration": 5, "cycle_duration": 28})
+	e.step(ali, "gender", map[string]any{"gender": "male"})
+	require.Equal(t, fiber.StatusOK, e.do(fiber.MethodPost, "/api/v1/onboarding/complete", ali, nil).Status)
+	link, code := e.invite(sara, map[string]any{"type": "partner", "grants": map[string]any{"cycle": "view"}})
+	require.Equal(t, fiber.StatusOK, e.do(fiber.MethodPost, "/api/v1/companions/accept", ali, map[string]any{"code": code}).Status)
+
+	partner := func() map[string]any {
+		r := e.calendar(ali, "?from=2026-09-23&to=2026-11-15")
+		require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
+		ps, _ := r.data()["partners"].([]any)
+		require.Len(t, ps, 1, r.Raw)
+		return ps[0].(map[string]any)
+	}
+	homeForecast := func() any {
+		r := e.do(fiber.MethodGet, "/api/v1/companion/home", ali, nil)
+		require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
+		ps, _ := r.data()["partners"].([]any)
+		require.Len(t, ps, 1, r.Raw)
+		return ps[0].(map[string]any)["forecast"]
+	}
+	assert.Nil(t, partner()["fertile_days"])
+	assert.Nil(t, homeForecast(), "nothing shared, no forecast line")
+
+	require.Equal(t, fiber.StatusOK, e.do(fiber.MethodPut, fmt.Sprintf("/api/v1/companions/%d/preferences", link), sara,
+		map[string]any{"period_days": true}).Status)
+	p := partner()
+	assert.NotNil(t, p["period_days"])
+	assert.Nil(t, p["fertile_days"], "period consent alone never shows the fertile window")
+	assert.Nil(t, p["ovulation_days"])
+	f, ok := homeForecast().(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, map[string]any{"date": "2026-10-03", "in_days": float64(10)}, f["next_period"])
+	assert.Nil(t, f["next_ovulation"])
+
+	r := e.do(fiber.MethodPut, fmt.Sprintf("/api/v1/companions/%d/preferences", link), sara, map[string]any{"fertile_days": true})
+	require.Equal(t, fiber.StatusOK, r.Status, r.Raw)
+	assert.Equal(t, true, r.data()["fertile_days"])
+	p = partner()
+	fertile, ok := p["fertile_days"].([]any)
+	require.True(t, ok, p)
+	require.NotEmpty(t, fertile)
+	ovulation, ok := p["ovulation_days"].([]any)
+	require.True(t, ok, p)
+	require.NotEmpty(t, ovulation)
+	assert.Contains(t, fertile, ovulation[0])
+	f, ok = homeForecast().(map[string]any)
+	require.True(t, ok)
+	assert.NotNil(t, f["next_ovulation"])
+}

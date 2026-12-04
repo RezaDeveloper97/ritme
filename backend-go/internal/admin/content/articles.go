@@ -43,6 +43,8 @@ func (h *Handlers) articleJSON(a *store.Article) *jsonx.OrderedMap {
 		"excerpt", form.NullRaw(a.Excerpt),
 		"body", form.NullRaw(a.Body),
 		"cycle_phases", form.NullRaw(a.CyclePhases),
+		"audience", a.Audience,
+		"companion_phases", form.NullRaw(a.CompanionPhases),
 		"category", httpadmin.NullString(a.Category),
 		"read_time_minutes", form.NullInt(a.ReadTimeMinutes),
 		"image_url", httpadmin.NullString(a.ImageUrl),
@@ -111,15 +113,20 @@ func storedPhases(col db.NullRawJSON) []string {
 	return out
 }
 
-// ListArticles is GET /articles (sort_order, newest first).
+// ListArticles is GET /articles?audience= (sort_order, newest first; an unknown audience lists all).
 func (h *Handlers) ListArticles(c fiber.Ctx) error {
-	total, err := h.q.CountAdminArticles(c.Context())
+	audience := "%"
+	if a := c.Query("audience"); slices.Contains(publiccontent.ArticleAudiences, a) {
+		audience = a
+	}
+	total, err := h.q.CountAdminArticles(c.Context(), audience)
 	if err != nil {
 		return err
 	}
 	p := httpadmin.PageOf(c)
 	rows, err := h.q.ListAdminArticles(c.Context(), store.ListAdminArticlesParams{
-		Limit: int32(p.PerPage), Offset: int32(min(p.Offset(), 1<<30)), //nolint:gosec // G115: bounded by PageOf
+		Audience: audience,
+		Limit:    int32(p.PerPage), Offset: int32(min(p.Offset(), 1<<30)), //nolint:gosec // G115: bounded by PageOf
 	})
 	if err != nil {
 		return err
@@ -134,6 +141,7 @@ func (h *Handlers) ListArticles(c fiber.Ctx) error {
 // ArticleOptions is GET /articles/options (the create form's pickers).
 func (h *Handlers) ArticleOptions(c fiber.Ctx) error {
 	return httpadmin.OK(c, jsonx.Obj("phases", articlePhaseOptions(c, nil),
+		"audiences", publiccontent.ArticleAudiences, "companion_phases", publiccontent.CompanionArticlePhases,
 		"max_image_width", media.DefaultOptimizer.MaxWidth, "max_image_kb", articleImageMaxKB))
 }
 
@@ -144,7 +152,8 @@ func (h *Handlers) ShowArticle(c fiber.Ctx) error {
 		return err
 	}
 	return httpadmin.OK(c, jsonx.Obj("article", h.articleJSON(&a),
-		"options", jsonx.Obj("phases", articlePhaseOptions(c, storedPhases(a.CyclePhases)))))
+		"options", jsonx.Obj("phases", articlePhaseOptions(c, storedPhases(a.CyclePhases)),
+			"audiences", publiccontent.ArticleAudiences, "companion_phases", publiccontent.CompanionArticlePhases)))
 }
 
 func (h *Handlers) articleRules(c fiber.Ctx) validation.Rules {
@@ -155,6 +164,9 @@ func (h *Handlers) articleRules(c fiber.Ctx) validation.Rules {
 	return append(rules,
 		validation.F("cycle_phases", "nullable|array"),
 		validation.F("cycle_phases.*", validation.In(allowedArticlePhases()...)),
+		validation.F("audience", "nullable", validation.In(publiccontent.ArticleAudiences...)),
+		validation.F("companion_phases", "nullable|array"),
+		validation.F("companion_phases.*", validation.In(publiccontent.CompanionArticlePhases...)),
 		validation.F("category", "nullable|string|max:255"),
 		validation.F("read_time_minutes", "nullable|integer|min:1|max:120"),
 		validation.F("image_url", "nullable|string|max:1000"),
@@ -210,9 +222,32 @@ func sanitizeBody(data phpval.Map) {
 	}
 }
 
-// articlePhases is `array_values(array_unique($data['cycle_phases'] ?? [])) ?: null`.
-func articlePhases(data phpval.Map) db.NullRawJSON {
-	v, _ := data.Get("cycle_phases")
+// articleAudience is the validated audience, else current (an update that does not send it keeps the row's; a new
+// article is a women's one).
+func articleAudience(data phpval.Map, current string) string {
+	if v, _ := data.Get("audience"); v != nil {
+		if s, ok := v.(string); ok && slices.Contains(publiccontent.ArticleAudiences, s) {
+			return s
+		}
+	}
+	if current == "" {
+		return publiccontent.AudienceUser
+	}
+	return current
+}
+
+// articleTargets are the phase tags the audience reads: a women's article keeps cycle_phases (the cycle sub-phases),
+// a companion article companion_phases (the partner phases); the other list is cleared.
+func articleTargets(data phpval.Map, audience string) (cycle, partner db.NullRawJSON) {
+	if audience == publiccontent.AudienceCompanion {
+		return db.NullRawJSON{}, uniqueList(data, "companion_phases")
+	}
+	return uniqueList(data, "cycle_phases"), db.NullRawJSON{}
+}
+
+// uniqueList is `array_values(array_unique($data[key] ?? [])) ?: null`.
+func uniqueList(data phpval.Map, key string) db.NullRawJSON {
+	v, _ := data.Get(key)
 	_, vals := phpval.Entries(v)
 	var out []any
 	for _, x := range vals {
@@ -247,9 +282,12 @@ func (h *Handlers) StoreArticle(c fiber.Ctx) error {
 		}
 		imagePath = sql.NullString{String: rel, Valid: true}
 	}
+	audience := articleAudience(data, "")
+	cyclePhases, companionPhases := articleTargets(data, audience)
 	res, err := h.q.CreateArticle(c.Context(), store.CreateArticleParams{
 		Slug: httpadmin.String(data, "slug"), Title: form.ReqJSON(data, "title"),
-		Excerpt: form.NullJSON(data, "excerpt"), Body: form.NullJSON(data, "body"), CyclePhases: articlePhases(data),
+		Excerpt: form.NullJSON(data, "excerpt"), Body: form.NullJSON(data, "body"), CyclePhases: cyclePhases,
+		Audience: audience, CompanionPhases: companionPhases,
 		Category: form.Str(data, "category"), ReadTimeMinutes: form.NullInt16(data, "read_time_minutes"),
 		ImageUrl: form.Str(data, "image_url"), ImagePath: imagePath, IsPublished: published,
 		PublishedAt: publishedAt, SortOrder: form.Int32(data, "sort_order", 0), Now: now,
@@ -299,10 +337,13 @@ func (h *Handlers) UpdateArticle(c fiber.Ctx) error {
 	case httpadmin.Bool(data, "remove_image"):
 		imagePath = sql.NullString{}
 	}
+	audience := articleAudience(data, cur.Audience)
+	cyclePhases, companionPhases := articleTargets(data, audience)
 	err = h.q.UpdateArticle(c.Context(), store.UpdateArticleParams{
 		Slug: httpadmin.String(data, "slug"), Title: form.ReqJSON(data, "title"),
 		Excerpt: form.KeepJSON(data, "excerpt", cur.Excerpt), Body: form.KeepJSON(data, "body", cur.Body),
-		CyclePhases: articlePhases(data), Category: form.KeepStr(data, "category", cur.Category),
+		CyclePhases: cyclePhases, Audience: audience, CompanionPhases: companionPhases,
+		Category:        form.KeepStr(data, "category", cur.Category),
 		ReadTimeMinutes: form.KeepInt16(data, "read_time_minutes", cur.ReadTimeMinutes),
 		ImageUrl:        form.KeepStr(data, "image_url", cur.ImageUrl), ImagePath: imagePath,
 		IsPublished: published, PublishedAt: publishedAt, SortOrder: form.Int32(data, "sort_order", 0),
