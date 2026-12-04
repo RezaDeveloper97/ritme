@@ -153,6 +153,42 @@ func TestApply_PartialUpdate(t *testing.T) {
 	assert.Empty(t, Defaults().Categories, "Apply must not mutate its input")
 }
 
+// «یادآور پیامکی»: on by default; the master switch and the kind's switch under it decide, not the push switch of
+// the category; quiet hours hold an appointment SMS, never a dose.
+func TestDecideSMS(t *testing.T) {
+	p := Defaults()
+	assert.True(t, p.SMSEnabled(Medications))
+	assert.True(t, p.SMSEnabled(Appointments))
+	assert.False(t, p.SMSEnabled(Checkups), "no SMS kind")
+	assert.Equal(t, Decision{Send: true}, DecideSMS(p, Medications, at(10, 0)))
+	assert.Equal(t, Decision{Send: true}, DecideSMS(p, Medications, at(23, 30)))
+	assert.Equal(t, ReasonQuietHours, DecideSMS(p, Appointments, at(23, 30)).Reason)
+
+	p.Categories[Medications] = false // push off: the SMS section still says yes
+	assert.Equal(t, Decision{Send: true}, DecideSMS(p, Medications, at(10, 0)))
+
+	p.Categories[SMSMedications] = false
+	assert.Equal(t, ReasonCategoryOff, DecideSMS(p, Medications, at(10, 0)).Reason)
+	assert.Equal(t, Decision{Send: true}, DecideSMS(p, Appointments, at(10, 0)))
+
+	p.Categories[SMSReminders] = false
+	assert.Equal(t, ReasonCategoryOff, DecideSMS(p, Appointments, at(10, 0)).Reason)
+}
+
+func TestApply_SMSCategories(t *testing.T) {
+	p, err := Apply(Defaults(), body(t, `{"sms_categories":{"appointments":false,"checkups":false}}`), "en", at(9, 0))
+	require.NoError(t, err)
+	assert.False(t, p.Enabled(SMSAppointments))
+	assert.True(t, p.Enabled(SMSMedications), "omitted kinds keep their value")
+	assert.True(t, p.Enabled(SMSReminders))
+	raw, err := json.Marshal(SettingsJSON(p))
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), `"sms_reminders":true,"sms_categories":[{"code":"medications","enabled":true},{"code":"appointments","enabled":false}]`)
+
+	_, err = Apply(Defaults(), body(t, `{"sms_categories":{"medications":"maybe"}}`), "en", at(9, 0))
+	require.Error(t, err)
+}
+
 func TestApply_Validation(t *testing.T) {
 	_, err := Apply(Defaults(), body(t, `{"categories":{"pms":"maybe"},"quiet_hours":{"start":"25:00","enabled":"x"},"neutral_copy":"yes"}`), "en", at(9, 0))
 	require.Error(t, err)

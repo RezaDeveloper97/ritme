@@ -3,10 +3,8 @@ package menomessages
 import (
 	"context"
 	"embed"
-	"io/fs"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/ritme/backend-go/internal/catalog"
@@ -24,17 +22,7 @@ import (
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err)
-	}
-	return t
-})
+var translator = lang.Package(langFS, "lang")
 
 // fallbackText is the embedded copy of rule/key in locale (the fallback locale's when missing).
 func fallbackText(rule, key, locale string) string {

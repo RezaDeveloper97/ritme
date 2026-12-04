@@ -122,7 +122,7 @@ func (s *State) Resolve(target, today Day) Status {
 // resolveDay is Resolve with today's projection precomputed (zero chain when target ≤ today) and an optional layout
 // memo (Range).
 func (s *State) resolveDay(target, today Day, ch *chain, m *layoutMemo) Status {
-	st, f := s.resolveWith(target, ch, m)
+	st, f := s.resolveWith(target, today, ch, m)
 	s.grade(&st, f, today)
 	return st
 }
@@ -133,24 +133,24 @@ func (s *State) resolve(target, today Day) (Status, facts) {
 	if target > today {
 		ch = s.chainAt(today)
 	}
-	return s.resolveWith(target, &ch, nil)
+	return s.resolveWith(target, today, &ch, nil)
 }
 
-func (s *State) resolveWith(target Day, ch *chain, m *layoutMemo) (Status, facts) {
+func (s *State) resolveWith(target, today Day, ch *chain, m *layoutMemo) (Status, facts) {
 	// A logged real day — a period starting after today, or a closed period still running on target (a logged end
 	// after today, or a period longer than the cycle) — resolves from the history, never from the projection, so a
 	// logged bleeding day is never shown as fertile (§2.40; found by FuzzPrepare, T-M9-22).
 	if ch.covers(target) && !s.realStartIn(ch.today, target) && !s.loggedPeriodCovers(target) {
 		c, ok := s.futureCycle(target, ch)
-		return s.resolveCycle(target, &c, ok, true, m)
+		return s.resolveCycle(target, today, &c, ok, true, m)
 	}
 	c, ok := s.cycleAt(target)
-	return s.resolveCycle(target, &c, ok, false, m)
+	return s.resolveCycle(target, today, &c, ok, false, m)
 }
 
 // resolveCycle resolves target inside cycle c (ok = false: no cycle). quiet marks a future target outside the
 // projection (E-04 late beyond max_late, E-28 beyond the 6th cycle): unknown without insufficient_anchor_data.
-func (s *State) resolveCycle(target Day, c *cycle, ok, quiet bool, m *layoutMemo) (Status, facts) {
+func (s *State) resolveCycle(target, today Day, c *cycle, ok, quiet bool, m *layoutMemo) (Status, facts) {
 	p := &s.p
 	st := Status{
 		Date: target,
@@ -228,7 +228,7 @@ func (s *State) resolveCycle(target Day, c *cycle, ok, quiet bool, m *layoutMemo
 	st.Warnings |= c.warns // stale_onboarding_anchor, skipped_cycle_recorded, prediction_based_output (E-01)
 
 	// 1. menstrual (§2.21): logged bleeding resolves under every limiting condition (E-13, E-14, E-25).
-	sub, res, decided := s.menstrual(&st, &f, c, &l, cycleDay)
+	sub, res, decided := s.menstrual(&st, &f, c, &l, cycleDay, target > today)
 
 	// E-14 / E-25: every other day is unknown with nothing predicted.
 	if !decided && noPrediction {
@@ -324,7 +324,7 @@ func (s *State) resolveCycle(target Day, c *cycle, ok, quiet bool, m *layoutMemo
 // menstrual is priority 1 of §2.20 with the §2.21 tiers and the §2.12 caps (soft = EPL, warning = max(EPL + extra,
 // min), hard). decided is false when the day is not menstrual and resolves onward. The hard cap is checked before
 // the warning cap, so a warning cap above the hard cap (EPL ≥ 10) never keeps a day menstrual past the hard cap.
-func (s *State) menstrual(st *Status, f *facts, c *cycle, l *layout, cycleDay int) (Subphase, ResolutionSource, bool) {
+func (s *State) menstrual(st *Status, f *facts, c *cycle, l *layout, cycleDay int, future bool) (Subphase, ResolutionSource, bool) {
 	p := &s.p
 	a := c.a
 	soft := s.periodLen
@@ -343,6 +343,12 @@ func (s *State) menstrual(st *Status, f *facts, c *cycle, l *layout, cycleDay in
 			st.Warnings.Add(WarnPeriodEndMissingWarningCapExceeded)
 			st.Warnings.Add(WarnPeriodEndMissingHardCapExceeded)
 			f.forcedPoor, f.forcedLow = true, true
+		case future:
+			// A day still to come is a prediction, and the prediction is the usual length (soft cap): the
+			// warning / hard caps measure how long an unconfirmed end has gone missing, which only days that
+			// have passed can show. Without this a still-open period painted all 12 hard-cap days ahead on the
+			// calendar (DECISIONS E-30, 2026-12-04). Resolves onward, without the missing-end warnings
+			// (today's status carries them).
 		case cycleDay <= warning: // 21.3
 			st.Warnings.Add(WarnPeriodEndMissing)
 			return SubphaseMenstrualPossible, ResolutionUserLoggedWithAssumedEnd, true

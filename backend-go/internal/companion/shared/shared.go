@@ -86,21 +86,34 @@ func (r *Reader) ReadFor(ctx context.Context, link companion.Link, section compa
 	return v, err
 }
 
-// PeriodForecastFor is the likely period days of link.OwnerID in [from, to] for the link's companion, or
-// companion.ErrProjectionDenied (no data) when the owner has not consented on this link (preferences.period_days) or
-// the cycle_phase read is not allowed for their pair. The caller audits the read.
-func (r *Reader) PeriodForecastFor(ctx context.Context, link companion.Link, from, to civildate.Date, now time.Time) (projections.PeriodForecast, error) {
-	none := projections.PeriodForecast{Days: []string{}}
-	if !link.Preferences.PeriodDays || link.CompanionUserID == 0 || link.CompanionUserID == link.OwnerID {
-		return none, companion.ErrProjectionDenied
+// CycleForecastFor is the likely period, fertile and ovulation days of link.OwnerID in [from, to] for the link's
+// companion, each part only behind its own consent on the link (preferences.period_days, preferences.fertile_days):
+// a part she did not consent to is returned empty. companion.ErrProjectionDenied (no data) when she consents to
+// neither or the cycle_phase read is not allowed for their pair. The caller audits the read.
+func (r *Reader) CycleForecastFor(ctx context.Context, link companion.Link, from, to civildate.Date,
+	now time.Time) (projections.PeriodForecast, projections.FertileForecast, error) {
+	period := projections.PeriodForecast{Days: []string{}}
+	fertile := projections.FertileForecast{FertileDays: []string{}, OvulationDays: []string{}}
+	prefs := link.Preferences
+	if (!prefs.PeriodDays && !prefs.FertileDays) || link.CompanionUserID == 0 || link.CompanionUserID == link.OwnerID {
+		return period, fertile, companion.ErrProjectionDenied
 	}
 	snap, err := family.Request(ctx, r.db, func() time.Time { return now }).Pair(ctx, link.OwnerID, link.CompanionUserID)
 	if err != nil {
-		return none, err
+		return period, fertile, err
 	}
-	v, err := r.b.PeriodForecast(ctx, snap, from, to, now)
+	p, f, err := r.b.CycleForecast(ctx, snap, from, to, now)
 	if errors.Is(err, projections.ErrDenied) {
-		return none, companion.ErrProjectionDenied
+		return period, fertile, companion.ErrProjectionDenied
 	}
-	return v, err
+	if err != nil {
+		return period, fertile, err
+	}
+	if prefs.PeriodDays {
+		period = p
+	}
+	if prefs.FertileDays {
+		fertile = f
+	}
+	return period, fertile, nil
 }

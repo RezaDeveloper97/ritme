@@ -2,7 +2,9 @@
 
 import { clsx } from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
+
+import { findEntitlement, PLUS_SMS_REMINDERS, usePlusStatus } from '@/entities/plus';
 
 import {
   CATEGORY_LOOK,
@@ -18,14 +20,20 @@ import {
   type TodoTask,
   type TodoTaskInput,
 } from '@/entities/todo';
-import type { Locale } from '@/shared/i18n';
+import { Link, type Locale } from '@/shared/i18n';
 import { addDays, formatDayMonth, formatNumber, fromApiDate, partsToDate, toApiDate, toParts, today } from '@/shared/lib/date';
 import { AppSheet, closeSheet, type SheetContentProps } from '@/shared/sheet';
-import { CalendarPicker, Icon, PrimaryButton, SecondaryButton, Skeleton, SkeletonGroup } from '@/shared/ui';
+import { CalendarPicker, Icon, PrimaryButton, SecondaryButton, Skeleton, SkeletonGroup, Switch, WheelPicker } from '@/shared/ui';
+import { PlusBadge } from '@/shared/ui/plus-gate';
 import { pilot, pilotOption } from '@/shared/pilot';
 
 import { parseTodoAddArg } from '../model/arg';
 import '@/shared/ui/styles/td.css';
+
+/** The time wheels (like the appointment form): 24 hours, minutes in steps of 5. */
+const MINUTE_STEP = 5;
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+const MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, i) => String(i * MINUTE_STEP).padStart(2, '0'));
 
 /** Visually hidden: the sheet opens on the title input (nbl_Todo_Add has no heading); it still names the dialog. */
 export function TodoAddTitle({ arg }: SheetContentProps) {
@@ -35,8 +43,10 @@ export function TodoAddTitle({ arg }: SheetContentProps) {
 }
 
 /**
- * `?sheet=todo-add` (nbl_/nbd_Todo_Add): title, optional note, date chips
- * (امروز · فردا · تاریخ), time, category and reminder, and the round ✓.
+ * `?sheet=todo-add` (redesign 2 of 2026-12-04): everything on show, nothing to unfold — title and note, «کی؟»
+ * (امروز · فردا · تاریخ), a time row (hour / minute wheels; a first time turns the reminder on), the phone-notification
+ * reminder switch (asks for a time when there is none), «یادآور پیامکی» (Ritme Plus), the category and «ذخیره».
+ * The board's «کار جدید» opens it empty; a tap on a task opens it to edit.
  * `arg` = a category to preset (the board's active chip) or a task id to edit.
  */
 export function TodoAddSheet({ arg }: SheetContentProps) {
@@ -67,9 +77,17 @@ export function TodoAddSheet({ arg }: SheetContentProps) {
 
 function initial(task: TodoTask | undefined, category: TodoCategory): TodoTaskInput {
   if (task) {
-    return { title: task.title, note: task.note, category: task.category, dueDate: task.dueDate, dueTime: task.dueTime, remind: task.remind };
+    return {
+      title: task.title,
+      note: task.note,
+      category: task.category,
+      dueDate: task.dueDate,
+      dueTime: task.dueTime,
+      remind: task.remind,
+      sms: task.sms,
+    };
   }
-  return { title: '', note: null, category, dueDate: toApiDate(today()), dueTime: null, remind: false };
+  return { title: '', note: null, category, dueDate: toApiDate(today()), dueTime: null, remind: false, sms: false };
 }
 
 function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?: TodoCategory }) {
@@ -80,9 +98,10 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
   const update = useUpdateTodoTask();
   const del = useDeleteTodoTask();
   const [form, setForm] = useState<TodoTaskInput>(() => initial(task, category));
-  const [timeOpen, setTimeOpen] = useState(false);
-  const [catOpen, setCatOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
+  // The time wheels; `then` = what the confirm also switches on (a reminder asked for before a time was set).
+  const [timePick, setTimePick] = useState<{ then: 'remind' | 'sms' | null } | null>(null);
+  const [draftTime, setDraftTime] = useState<[number, number]>([10, 0]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
@@ -101,18 +120,44 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
       const next = { ...f, ...patch };
       // A reminder needs a date and a time (server rule): drop it when either goes.
       if (next.remind && (!next.dueDate || !next.dueTime)) next.remind = false;
+      // The SMS is a copy of the reminder (server rule): it goes with it.
+      if (!next.remind) next.sms = false;
       return next;
     });
   };
   const toggleDate = (iso: string) => set({ dueDate: form.dueDate === iso ? null : iso });
 
-  const toggleRemind = () => {
-    if (!form.remind && (!form.dueDate || !form.dueTime)) {
-      setHint(t('add.remindNeedsTime'));
-      if (!form.dueTime) setTimeOpen(true);
-      return;
-    }
-    set({ remind: !form.remind });
+  const remindId = useId();
+  const remindHintId = useId();
+
+  const openTime = (then: 'remind' | 'sms' | null) => {
+    const [h = '10', m = '00'] = form.dueTime ? form.dueTime.split(':') : [];
+    setDraftTime([Number(h), Math.floor(Number(m) / MINUTE_STEP)]);
+    setTimePick({ then });
+  };
+  const confirmTime = () => {
+    const time = `${HOURS[draftTime[0]]}:${MINUTES[draftTime[1]]}`;
+    const then = timePick?.then ?? null;
+    // A reminder needs a date too: a task without one is reminded today.
+    const dueDate = form.dueDate ?? todayIso;
+    if (then === 'sms') set({ dueTime: time, dueDate, remind: true, sms: true });
+    else if (then === 'remind') set({ dueTime: time, dueDate, remind: true });
+    // A first time is asking to be reminded; changing an existing one keeps the switch as it was.
+    else set({ dueTime: time, remind: form.dueTime && form.dueDate ? form.remind : !!form.dueDate });
+    setTimePick(null);
+  };
+
+  // Switching a reminder on before a time is set opens the time wheels; the confirm then switches it on.
+  const toggleRemind = (next: boolean) => {
+    if (next && !form.dueTime) return openTime('remind');
+    set(next && !form.dueDate ? { remind: true, dueDate: todayIso } : { remind: next });
+  };
+
+  // «یادآور پیامکی» on also switches the reminder on (and asks for a time first when there is none).
+  const toggleSms = (next: boolean) => {
+    if (next && !form.dueTime) return openTime('sms');
+    if (next) set({ remind: true, sms: true, dueDate: form.dueDate ?? todayIso });
+    else set({ sms: false });
   };
 
   const submit = (e: FormEvent) => {
@@ -157,69 +202,61 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
         {...pilot('tdadd.note', 'text')}
       />
 
-      <div className="td-form-chips" role="group" aria-label={t('add.dateGroup')}>
-        <button type="button" className="td-fchip nb-tone-brand" aria-pressed={form.dueDate === todayIso} onClick={() => toggleDate(todayIso)} {...pilot('tdadd.today')}>
-          <Icon name="calendar" size={15} />
-          {t('add.today')}
-        </button>
-        <button type="button" className="td-fchip nb-tone-brand" aria-pressed={form.dueDate === tomorrowIso} onClick={() => toggleDate(tomorrowIso)} {...pilot('tdadd.tomorrow')}>
-          <Icon name="calendar" size={15} />
-          {t('add.tomorrow')}
-        </button>
-        <button type="button" className="td-fchip nb-tone-brand" aria-pressed={custom} onClick={() => setCalOpen(true)} {...pilot('tdadd.date')}>
-          <Icon name="calendar" size={15} />
-          {custom && form.dueDate ? formatDayMonth(fromApiDate(form.dueDate), locale) : t('add.pickDate')}
-        </button>
-        <button
-          type="button"
-          className="td-fchip nb-tone-data"
-          aria-pressed={!!form.dueTime}
-          aria-expanded={timeOpen}
-          onClick={() => setTimeOpen((o) => !o)}
-          {...pilot('tdadd.time-open')}
-        >
-          <Icon name="clock" size={15} />
-          {form.dueTime ? <bdi dir="ltr">{formatNumber(form.dueTime, locale)}</bdi> : t('add.time')}
-        </button>
-        <button
-          type="button"
-          className={clsx('td-fchip', `nb-tone-${look.tone}`)}
-          aria-pressed
-          aria-expanded={catOpen}
-          onClick={() => setCatOpen((o) => !o)}
-          {...pilot('tdadd.category-open')}
-        >
-          <Icon name={look.icon} size={15} />
-          {t(`categories.${form.category}`)}
-        </button>
-        <button type="button" className="td-fchip nb-tone-brand" aria-pressed={form.remind} onClick={toggleRemind} {...pilot('tdadd.remind')}>
-          <Icon name="bell" size={15} />
-          {t('add.remind')}
-        </button>
+      <div className="td-field">
+        <span className="td-field-label">{t('add.dateGroup')}</span>
+        <div className="td-form-chips" role="group" aria-label={t('add.dateGroup')}>
+          <button type="button" className="td-fchip nb-tone-brand" aria-pressed={form.dueDate === todayIso} onClick={() => toggleDate(todayIso)} {...pilot('tdadd.today')}>
+            {t('add.today')}
+          </button>
+          <button type="button" className="td-fchip nb-tone-brand" aria-pressed={form.dueDate === tomorrowIso} onClick={() => toggleDate(tomorrowIso)} {...pilot('tdadd.tomorrow')}>
+            {t('add.tomorrow')}
+          </button>
+          <button type="button" className="td-fchip nb-tone-brand" aria-pressed={custom} onClick={() => setCalOpen(true)} {...pilot('tdadd.date')}>
+            <Icon name="calendar" size={15} />
+            {custom && form.dueDate ? formatDayMonth(fromApiDate(form.dueDate), locale) : t('add.pickDate')}
+          </button>
+        </div>
       </div>
 
-      {timeOpen ? (
-        <div className="td-form-row">
-          <label className="td-time-label">
-            <span className="sr-only">{t('add.timeLabel')}</span>
-            <input
-              className="field td-time-input"
-              type="time"
-              dir="ltr"
-              value={form.dueTime ?? ''}
-              onChange={(e) => set({ dueTime: e.target.value || null })}
-              {...pilot('tdadd.time', 'text')}
-            />
-          </label>
-          {form.dueTime ? (
-            <button type="button" className="td-link-btn" onClick={() => set({ dueTime: null })}>
-              {t('add.clearTime')}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      <button
+        type="button"
+        className="td-setting is-button"
+        aria-haspopup="dialog"
+        aria-expanded={timePick !== null}
+        onClick={() => openTime(null)}
+        {...pilot('tdadd.time')}
+      >
+        <Icon name="clock" size={18} className="td-setting-ic" />
+        <span className="td-setting-text">{t('add.timeLabel')}</span>
+        <span className={clsx('td-setting-value', !form.dueTime && 'is-empty')} dir="ltr">
+          {form.dueTime ? formatNumber(form.dueTime, locale) : t('add.pickTime')}
+        </span>
+      </button>
 
-      {catOpen ? (
+      <div className="td-setting">
+        <Icon name="bell" size={18} className="td-setting-ic" />
+        <span className="td-setting-text">
+          <span className="td-setting-title" id={remindId}>
+            {t('add.remind')}
+          </span>
+          <span className="td-setting-sub" id={remindHintId}>
+            {t('add.remindHint')}
+          </span>
+        </span>
+        <Switch
+          compact
+          checked={form.remind}
+          labelledBy={remindId}
+          describedBy={remindHintId}
+          onCheckedChange={toggleRemind}
+          pilot={pilot('tdadd.remind')}
+        />
+      </div>
+
+      <SmsRow checked={form.sms} onCheckedChange={toggleSms} />
+
+      <div className="td-field">
+        <span className="td-field-label">{t('add.categoryGroup')}</span>
         <div className="td-form-chips" role="group" aria-label={t('add.categoryGroup')} {...pilot('tdadd.category', 'choice')}>
           {TODO_CATEGORIES.map((c) => (
             <button
@@ -228,17 +265,14 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
               className={clsx('td-fchip', `nb-tone-${CATEGORY_LOOK[c].tone}`)}
               aria-pressed={form.category === c}
               {...pilotOption(c)}
-              onClick={() => {
-                set({ category: c });
-                setCatOpen(false);
-              }}
+              onClick={() => set({ category: c })}
             >
               <Icon name={CATEGORY_LOOK[c].icon} size={15} />
               {t(`categories.${c}`)}
             </button>
           ))}
         </div>
-      ) : null}
+      </div>
 
       {hint ? (
         <p className="td-hint" role="status">
@@ -278,16 +312,9 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
         ) : (
           <span />
         )}
-        <button
-          type="submit"
-          className="td-save"
-          aria-label={t('add.save')}
-          disabled={!form.title.trim() || saving}
-          aria-busy={saving || undefined}
-          {...pilot('tdadd.save')}
-        >
-          <Icon name="check" size={22} strokeWidth={2.6} />
-        </button>
+        <PrimaryButton type="submit" block={false} className="td-save" icon="check" disabled={!form.title.trim() || saving} loading={saving} {...pilot('tdadd.save')}>
+          {t('add.save')}
+        </PrimaryButton>
       </div>
 
       <AppSheet open={calOpen} onClose={() => setCalOpen(false)} size="half" title={t('add.calendarTitle')}>
@@ -312,6 +339,103 @@ function TaskForm({ task, category = 'personal' }: { task?: TodoTask; category?:
           </PrimaryButton>
         </div>
       </AppSheet>
+
+      <AppSheet
+        open={timePick !== null}
+        onClose={() => setTimePick(null)}
+        size="half"
+        title={t('add.timeLabel')}
+        footer={
+          <div className="td-time-foot">
+            {form.dueTime ? (
+              <SecondaryButton
+                block={false}
+                {...pilot('tdadd.clear-time')}
+                onClick={() => {
+                  set({ dueTime: null });
+                  setTimePick(null);
+                }}
+              >
+                {t('add.clearTime')}
+              </SecondaryButton>
+            ) : null}
+            <PrimaryButton {...pilot('tdadd.time-done')} onClick={confirmTime}>
+              {t('add.done')}
+            </PrimaryButton>
+          </div>
+        }
+      >
+        <div className="jdw-row" dir="ltr">
+          <WheelPicker
+            id="td-hour"
+            pilot={pilot('tdadd.hour', 'wheel')}
+            pilotValues={HOURS}
+            items={HOURS.map((h) => formatNumber(h, locale))}
+            selectedIndex={draftTime[0]}
+            onChange={(i) => setDraftTime(([, m]) => [i, m])}
+          />
+          <WheelPicker
+            id="td-minute"
+            pilot={pilot('tdadd.minute', 'wheel')}
+            pilotValues={MINUTES}
+            items={MINUTES.map((m) => formatNumber(m, locale))}
+            selectedIndex={draftTime[1]}
+            onChange={(i) => setDraftTime(([h]) => [h, i])}
+          />
+        </div>
+      </AppSheet>
     </form>
+  );
+}
+
+/**
+ * «یادآور پیامکی» (Ritme Plus, entitlement `plus.sms_reminders`): a switch for a subscriber — the task's reminder is
+ * then texted on top of the notification — and a link to the paywall for everyone else. Nothing until the
+ * entitlement is known, so the form never offers a switch it would have to take back.
+ */
+function SmsRow({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (next: boolean) => void }) {
+  const t = useTranslations('todo.sms');
+  const titleId = useId();
+  const hintId = useId();
+  const sms = findEntitlement(usePlusStatus().data, PLUS_SMS_REMINDERS);
+  if (!sms) return null;
+  const icon = (
+    <span className="td-sms-icon" aria-hidden>
+      <Icon name="chat" size={18} />
+    </span>
+  );
+  if (!sms.allowed) {
+    return (
+      <Link href="/plus" className="td-sms-row is-locked" {...pilot('tdadd.sms-plus')}>
+        {icon}
+        <span className="td-sms-text">
+          <span className="td-sms-title">{t('title')}</span>
+          <span className="td-sms-body">{t('lockedHint')}</span>
+        </span>
+        <PlusBadge label={t('plus')} />
+      </Link>
+    );
+  }
+  return (
+    <div className={clsx('td-sms-row', !checked && 'is-off')}>
+      {icon}
+      <span className="td-sms-text">
+        <span className="td-sms-title" id={titleId}>
+          {t('title')}
+          <PlusBadge label={t('plus')} />
+        </span>
+        <span className="td-sms-body" id={hintId}>
+          {t('hint')}
+        </span>
+      </span>
+      <Switch
+        compact
+        checked={checked}
+        labelledBy={titleId}
+        describedBy={hintId}
+        onCheckedChange={onCheckedChange}
+        pilot={pilot('tdadd.sms')}
+      />
+    </div>
   );
 }

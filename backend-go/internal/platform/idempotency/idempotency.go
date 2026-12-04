@@ -28,11 +28,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -277,16 +275,6 @@ func sleep(ctx context.Context, d time.Duration) error {
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	tr, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err) // embedded files are checked by the package tests
-	}
-	return tr
-})
+var translator = lang.Package(langFS, "lang")
 
 func t(key, locale string) string { return translator().Trans("idempotency."+key, nil, locale) }

@@ -1,10 +1,9 @@
-import type { CompanionArticle } from '@/entities/companion';
 import type { IconName } from '@/shared/ui';
 
 /*
- * «یادگیری» (companion v2, compLearn): four short, non-medical topics. Each opens a matching article from
- * `GET /companion/home` when one exists, else a half sheet with the static copy under
- * `companionHome.learn.topics.<id>`.
+ * «یادگیری» (companion v2, compLearn): four short, non-medical topics with static copy under
+ * `companionHome.learn.topics.<id>`. Since the companion blog (`GET /companion/articles`) they are the home tiles and
+ * the learn page's fallback while no companion article is published.
  */
 
 export type LearnTopicId = 'cycle' | 'support' | 'space' | 'empathy';
@@ -14,24 +13,17 @@ export interface LearnTopic {
   icon: IconName;
   /** Tint accent of the tile (`cmh2-tile is-<accent>`). */
   accent: 'brand' | 'bloom' | 'data' | 'warm';
-  /** Slug fragments that mark an article as being about this topic. */
-  keywords: readonly string[];
 }
 
 export const LEARN_TOPICS: readonly LearnTopic[] = [
-  { id: 'cycle', icon: 'book', accent: 'brand', keywords: ['cycle', 'period', 'menstru', 'phase'] },
-  { id: 'support', icon: 'heart', accent: 'bloom', keywords: ['support', 'partner', 'companion', 'judg'] },
-  { id: 'space', icon: 'smile', accent: 'data', keywords: ['space', 'ask', 'listen'] },
-  { id: 'empathy', icon: 'chat', accent: 'warm', keywords: ['empathy', 'empath', 'solution'] },
+  { id: 'cycle', icon: 'book', accent: 'brand' },
+  { id: 'support', icon: 'heart', accent: 'bloom' },
+  { id: 'space', icon: 'smile', accent: 'data' },
+  { id: 'empathy', icon: 'chat', accent: 'warm' },
 ];
 
 export function learnTopic(id: LearnTopicId): LearnTopic {
   return LEARN_TOPICS.find((t) => t.id === id)!;
-}
-
-/** The first companion article whose slug mentions one of the topic's keywords, or null. */
-export function matchArticle(topic: LearnTopic, articles: readonly CompanionArticle[]): CompanionArticle | null {
-  return articles.find((a) => topic.keywords.some((k) => a.slug.toLowerCase().includes(k))) ?? null;
 }
 
 /**

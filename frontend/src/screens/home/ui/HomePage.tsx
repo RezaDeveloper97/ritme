@@ -99,8 +99,6 @@ import {
 import { CompanionInviteBanner } from '@/widgets/companion-invite-banner';
 import { LearnHomeCard } from '@/widgets/learn-home-card';
 import {
-  FertilityChanceCard,
-  FertilityTiles,
   TtcPhasePills,
   ttcPhase,
 } from '@/widgets/fertility-tiles';
@@ -411,13 +409,13 @@ function PhaseCard({
         // The sheet reads the phase from live cycle data, never from the URL (§11).
         <button type="button" className="home-phase-more" onClick={() => openSheet('phase')} {...pilot('home.phase-more')}>
           {t('phaseCard.more')}
-          <Icon name="chevronLeft" size={15} strokeWidth={2.2} className="home-phase-more-chev" />
+          <Icon name="chevronLeft" size={14} strokeWidth={2.2} className="home-phase-more-chev" />
         </button>
       )}
       {action && (
         <button type="button" className="home-phase-more" onClick={action.onClick} {...pilot('home.phase-action')}>
           {action.label}
-          <Icon name="chevronLeft" size={15} strokeWidth={2.2} className="home-phase-more-chev" />
+          <Icon name="chevronLeft" size={14} strokeWidth={2.2} className="home-phase-more-chev" />
         </button>
       )}
     </section>
@@ -695,15 +693,11 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
     schedule,
     fertilitySuppressed,
     limits,
-    fmt,
     overview,
-    windowSlot,
     pmsSlot,
-    nextPeriodDate,
-    ovulationDate,
     toPrediction,
   } = usePredictionSlots();
-  // A suppressed user gets the plain cycle home: no TTC chance card, tiles or ovulation ring.
+  // A suppressed user gets the plain cycle home: no TTC ovulation ring.
   const isTtc = ttcProfile && !limits.hideFertility;
 
   // ── Selected-day info for the ring and the phase card ──
@@ -951,7 +945,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
           : t('ring.cycleDay', { n: infoCycleDay })
         : null;
   // «ثبت امروز» opens the day log for the selected day (never a future one).
-  const logHref = selApiDate < toApiDate(base) ? `/fertility/log?date=${selApiDate}` : '/fertility/log';
   const ringLabel = ringCycleDay != null
     ? t('ring.label', { day: ringCycleDay, length: ringLength })
     : t('ring.labelEmpty');
@@ -977,17 +970,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
         : hero.variant === 'near' && daysLeft != null
           ? t('nb.nearText', { days: daysLeft, n: formatNumber(daysLeft, loc) })
           : infoPhaseDesc;
-
-  // ── TTC blocks (`v19_Main`) ──
-  const chanceTitle = isToday
-    ? tf('home.chanceCard.title')
-    : tf('home.chanceCard.titleDay', { date: fmt(selectedDate) });
-  // In the window the line names the days the ring counts down to (ovulation
-  // in N days), never a fixed «۲ روز» that only fits one day of the window.
-  const chanceDesc =
-    isToday && infoView?.mainPhase === 'fertile' && daysToOvulation != null && daysToOvulation >= 0
-      ? tf('home.chanceCard.inWindow', { days: daysToOvulation, n: formatNumber(daysToOvulation, loc) })
-      : infoPhaseDesc;
 
   // Today's data failed and nothing is cached: an error card with a retry
   // instead of a ring and cards full of «—».
@@ -1046,6 +1028,113 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   const urgentOpen = slotItems(feed, 'urgent_modal').length > 0;
   const modalItem = urgentOpen ? null : firstVisible(slotItems(feed, 'modal').slice(0, 1), closedFeed);
 
+  // The blocks under the ring, in a per-mode order (rendered below).
+  const logBlock = (
+    <>
+      {/* «ثبت امروز» + streak (nbl_Cycle_Home), right under the cycle ring: three cards — «ثبت پریود»
+          (→ calendar editor), «علائم», «حال و روحیه» (user request, 2026-11-22; «دسترسی سریع» removed).
+          The TTC home shows it too, under the notices (user request, 2026-12-04). */}
+      {!noPeriodData && !loadFailed && <TodayLogCard streakDays={overview?.streakDays ?? null} onEditPeriod={() => {
+        setDateEditorPreselect(true);
+        setDateEditorOpen(true);
+      }} />}
+    </>
+  );
+  const noticesBlock = (
+    <>
+      {feedBanner ? (
+        // M-14: the engine's `status_banner` copy and CTA win over the built-in banner below.
+        <FeedBanner
+          item={feedBanner}
+          onCta={feedCta(feedBanner)}
+          onSkip={skipOffered ? () => setSkipOpen(true) : undefined}
+          onDismiss={() => dismissFeedItem(feedBanner)}
+        />
+      ) : feedBannerAll ? null : hero.fromEngine && hero.banner ? (
+        // §2.43: one banner at a time, chosen by the engine (`today_ui.banner`).
+        <TodayBanner
+          banner={hero.banner}
+          daysLate={daysLate}
+          tier={hero.tier}
+          showPregnancyTest={hero.showPregnancyTest}
+          onEditEnd={() => {
+            setDateEditorIntent('edit');
+            setDateEditorOpen(true);
+          }}
+          onAskLastPeriod={() => {
+            setDateEditorIntent(undefined);
+            setDateEditorOpen(true);
+          }}
+          onLogPregnancyTest={() => openSheet('log', `${toApiDate(base)}:pregnancy_test`)}
+          onSkip={skipOffered ? () => setSkipOpen(true) : undefined}
+        />
+      ) : (
+        hero.endMissing && (
+          <div role="status" className="ch-alert">
+            <IconCircle icon="info" tone="warm" size="sm" />
+            <span className="ch-alert-body">
+              <b className="ch-alert-title">{t('nb.endMissing.title')}</b>
+              <span className="ch-alert-text">{t('nb.endMissing.text')}</span>
+            </span>
+          </div>
+        )
+      )}
+      {isToday && <SkipUndo />}
+      {limits.promptPregnancy && isToday && !pregnancyPromptDismissed && !loadFailed && (
+        <PregnancyPromptCard onDismiss={() => dismiss('pregnancy')} />
+      )}
+    </>
+  );
+  const recsBlock = (
+    <>
+      {/* «توصیه‌های امروز» — under «ثبت امروز» and right above the phase card (user request,
+          2026-11-23; it used to sit near the end of the feed). */}
+      {!loadFailed && !booting && (
+        <Recommendations
+          t={t}
+          tips={calc?.dailyTips ?? []}
+          phase={todayPhase}
+          advice={dailyAdvice(feed)}
+          loc={loc}
+        />
+      )}
+    </>
+  );
+  const dayBlock = (
+    <>
+      {loadFailed ? (
+        <Card as="section" className="ch-error" role="alert">
+          <IconCircle icon="warning" tone="danger" />
+          <p className="ch-error-text">{t('nb.loadError')}</p>
+          <PrimaryButton block={false} className="ch-error-retry" onClick={() => void todayQuery.refetch()}>
+            {t('nb.retry')}
+          </PrimaryButton>
+        </Card>
+      ) : noPeriodData ? (
+        <PhaseCard
+          t={t}
+          title={t('phaseCard.noData.title')}
+          dotKind={null}
+          fertilityLabel={null}
+          description={t('phaseCard.noData.text')}
+          showMore={false}
+          loading={false}
+          action={{ label: t('phaseCard.noData.cta'), onClick: () => setDateEditorOpen(true) }}
+        />
+      ) : isTtc ? null /* TTC: today's chance card moved under the «باروری» calendar (user request, 2026-12-04) */ : (
+        <PhaseCard
+          t={t}
+          title={phaseTitle}
+          dotKind={phaseDot}
+          fertilityLabel={infoFertilityLabel}
+          description={phaseText}
+          showMore={isToday && Boolean(todayData?.cycleView?.subphase)}
+          loading={loadingInfo}
+        />
+      )}
+    </>
+  );
+
   return (
     <div className="view">
       {/* Full-page gradient backdrop (lavender → soft turquoise, §10.2) */}
@@ -1094,12 +1183,8 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
                 </div>
               )}
               {ringSub && !noPeriodData && <span className="home-ring-sub">{ringSub}</span>}
-              {ttcRing ? (
-                <Link href={logHref} className="home-ring-edit is-ink" {...pilot('home.log-today')}>
-                  <Icon name="plus" size={16} strokeWidth={2.4} />
-                  {tf('home.logToday')}
-                </Link>
-              ) : hero.startPrompt ? (
+              {/* No «ثبت امروز» on the TTC ring: the three «ثبت امروز» cards sit under it (user request, 2026-12-04). */}
+              {ttcRing ? null : hero.startPrompt ? (
                 // «پریودم شروع شد / هنوز نه» (nbl_Cycle_Home_Near): logs today as day 1.
                 <>
                   <button
@@ -1141,112 +1226,28 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
               ) : null /* no «ویرایش پریود» button on the ring (user request, 2026-12-01) */}
             </CycleRing>
           </section>
-          {/* «ثبت امروز» + streak (nbl_Cycle_Home), right under the cycle ring: three cards — «ثبت پریود»
-              (→ calendar editor), «علائم», «حال و روحیه» (user request, 2026-11-22; «دسترسی سریع» removed).
-              The TTC home logs through its tiles. */}
-          {!noPeriodData && !loadFailed && !isTtc && <TodayLogCard streakDays={overview?.streakDays ?? null} onEditPeriod={() => {
-            setDateEditorPreselect(true);
-            setDateEditorOpen(true);
-          }} />}
-          {feedBanner ? (
-            // M-14: the engine's `status_banner` copy and CTA win over the built-in banner below.
-            <FeedBanner
-              item={feedBanner}
-              onCta={feedCta(feedBanner)}
-              onSkip={skipOffered ? () => setSkipOpen(true) : undefined}
-              onDismiss={() => dismissFeedItem(feedBanner)}
-            />
-          ) : feedBannerAll ? null : hero.fromEngine && hero.banner ? (
-            // §2.43: one banner at a time, chosen by the engine (`today_ui.banner`).
-            <TodayBanner
-              banner={hero.banner}
-              daysLate={daysLate}
-              tier={hero.tier}
-              showPregnancyTest={hero.showPregnancyTest}
-              onEditEnd={() => {
-                setDateEditorIntent('edit');
-                setDateEditorOpen(true);
-              }}
-              onAskLastPeriod={() => {
-                setDateEditorIntent(undefined);
-                setDateEditorOpen(true);
-              }}
-              onLogPregnancyTest={() => openSheet('log', `${toApiDate(base)}:pregnancy_test`)}
-              onSkip={skipOffered ? () => setSkipOpen(true) : undefined}
-            />
-          ) : (
-            hero.endMissing && (
-              <div role="status" className="ch-alert">
-                <IconCircle icon="info" tone="warm" size="sm" />
-                <span className="ch-alert-body">
-                  <b className="ch-alert-title">{t('nb.endMissing.title')}</b>
-                  <span className="ch-alert-text">{t('nb.endMissing.text')}</span>
-                </span>
-              </div>
-            )
+          {/* The ring's colour legend (period · follicular · fertile window · luteal), in both the cycle and the TTC
+              home (user request, 2026-12-04). Not with fertility suppressed: the ring paints no fertile days then. */}
+          {!noPeriodData && !loadFailed && !limits.hideFertility && (
+            <TtcPhasePills active={loadingInfo ? null : ttcPhase(infoView?.mainPhase ?? null)} />
           )}
-          {isToday && <SkipUndo />}
-          {limits.promptPregnancy && isToday && !pregnancyPromptDismissed && !loadFailed && (
-            <PregnancyPromptCard onDismiss={() => dismiss('pregnancy')} />
-          )}
-          {/* «توصیه‌های امروز» — under «ثبت امروز» and right above the phase card (user request,
-              2026-11-23; it used to sit near the end of the feed). */}
-          {!loadFailed && !booting && (
-            <Recommendations
-              t={t}
-              tips={calc?.dailyTips ?? []}
-              phase={todayPhase}
-              advice={dailyAdvice(feed)}
-              loc={loc}
-            />
-          )}
-          {loadFailed ? (
-            <Card as="section" className="ch-error" role="alert">
-              <IconCircle icon="warning" tone="danger" />
-              <p className="ch-error-text">{t('nb.loadError')}</p>
-              <PrimaryButton block={false} className="ch-error-retry" onClick={() => void todayQuery.refetch()}>
-                {t('nb.retry')}
-              </PrimaryButton>
-            </Card>
-          ) : noPeriodData ? (
-            <PhaseCard
-              t={t}
-              title={t('phaseCard.noData.title')}
-              dotKind={null}
-              fertilityLabel={null}
-              description={t('phaseCard.noData.text')}
-              showMore={false}
-              loading={false}
-              action={{ label: t('phaseCard.noData.cta'), onClick: () => setDateEditorOpen(true) }}
-            />
-          ) : isTtc ? (
+          {isTtc ? (
+            // TTC order (user request, 2026-12-04): notices → «ثبت امروز» → «توصیه‌های امروز»; «پیشنهاد امروز»
+            // opens the feed below. Today's chance card and its three tiles live under the «باروری» calendar.
             <>
-              <TtcPhasePills active={loadingInfo ? null : ttcPhase(infoView?.mainPhase ?? null)} />
-              <FertilityChanceCard
-                title={chanceTitle}
-                level={loadingInfo ? null : infoFertilityLevel}
-                levelLabel={loadingInfo ? dash : (infoFertilityLabel ?? tf('chance.levels.unknown'))}
-                description={loadingInfo ? t('unavailable') : chanceDesc}
-                windowStart={windowSlot ? fmt(windowSlot.start) : null}
-                ovulation={ovulationDate}
-                nextPeriod={nextPeriodDate}
-                loading={loadingInfo}
-              />
+              {noticesBlock}
+              {logBlock}
+              {dayBlock}
+              {recsBlock}
             </>
           ) : (
-            <PhaseCard
-              t={t}
-              title={phaseTitle}
-              dotKind={phaseDot}
-              fertilityLabel={infoFertilityLabel}
-              description={phaseText}
-              showMore={isToday && Boolean(todayData?.cycleView?.subphase)}
-              loading={loadingInfo}
-            />
+            <>
+              {logBlock}
+              {noticesBlock}
+              {recsBlock}
+              {dayBlock}
+            </>
           )}
-          {/* TTC quick tiles (M5) — under the chance card. «امروز تست LH بزن» is the engine's smart tip
-              (tip.ttc.lh_test, D-216). */}
-          {isTtc && !booting && <FertilityTiles />}
         </div>
         {booting ? (
           // First load: card-shaped placeholders in the feed's rhythm (no layout jump when it lands).
@@ -1257,6 +1258,8 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
           </SkeletonGroup>
         ) : (
           <div className="ch-feed">
+            {/* TTC: «پیشنهاد امروز» right after «توصیه‌های امروز» (user request, 2026-12-04). */}
+            {isTtc && <TodayChallengeCard />}
             {/* Admin-managed promo slot — renders nothing until a banner is active */}
             {postpartum && <PostpartumNotice />}
             {/* CB-LOSS-03b: a quiet, dismissible way back into /loss/care for 60 days after a loss. */}
@@ -1286,7 +1289,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             />
             {!teen && <BannerSlideshow position="home_middle" />}
             {!teen && <HomeLabCards />}
-            <TodayChallengeCard />
+            {!isTtc && <TodayChallengeCard />}
             {!noPeriodData && !loadFailed && !teen && (
               <PmsInsightCard pms={toPrediction(pmsSlot)} basedOnCycles={overview?.cycleLength.basedOnCycles ?? null} />
             )}

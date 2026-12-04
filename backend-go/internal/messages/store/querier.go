@@ -20,7 +20,8 @@ type Querier interface {
 	// Smart messages v2 (bloom B-N9-05, migration 00061): rule-based messages, versions, events.
 	CountMessageRules(ctx context.Context, arg CountMessageRulesParams) (int64, error)
 	CountUserMessageEvents(ctx context.Context, arg CountUserMessageEventsParams) (int64, error)
-	// The feed's alerts badge: the user's open inbox rows and the urgent ones among them (SPEC §5.4.1).
+	// The feed's alerts badge: the user's open inbox rows and the urgent ones among them (SPEC §5.4.1); unread = the
+	// open rows not acknowledged yet (state active), the bell's count.
 	CountUserOpenInbox(ctx context.Context, userID uint64) (CountUserOpenInboxRow, error)
 	// messages.prune (M-13): one batch of raw rows older than the cutoff, oldest first.
 	DeleteMessageEventsBefore(ctx context.Context, arg DeleteMessageEventsBeforeParams) (int64, error)

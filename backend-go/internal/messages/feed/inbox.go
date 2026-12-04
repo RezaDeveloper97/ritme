@@ -96,8 +96,15 @@ func (s *Service) inboxOf() Inbox {
 func countOpen(open []OpenAlert) Alerts {
 	a := Alerts{Open: int64(len(open))}
 	for _, o := range open {
-		if o.Level == rules.LevelFollowSoon {
+		urgent := o.Level == rules.LevelFollowSoon
+		if urgent {
 			a.Urgent++
+		}
+		if o.State == StateActive {
+			a.Unread++
+			if urgent {
+				a.UnreadUrgent++
+			}
 		}
 	}
 	return a

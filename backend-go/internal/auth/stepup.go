@@ -9,10 +9,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io/fs"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -139,17 +137,7 @@ func (s *StepUp) Require(c fiber.Ctx) error {
 //go:embed lang/*/*.json
 var stepUpLangFS embed.FS
 
-var stepUpTranslator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(stepUpLangFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err)
-	}
-	return t
-})
+var stepUpTranslator = lang.Package(stepUpLangFS, "lang")
 
 // StepUpMessage is the step-up line for key ("required", "verified") in locale.
 func StepUpMessage(key, locale string) string {

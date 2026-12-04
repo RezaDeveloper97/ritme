@@ -5,6 +5,7 @@ export const SERVICE_SECTIONS = [
   'search',
   'booking',
   'care',
+  'tools',
   'checkups',
   'programs',
   'mother_child',
@@ -48,7 +49,11 @@ export interface ServiceTile {
   status: ServiceStatus;
   /** Record tile: the record's document count; otherwise null. */
   count: number | null;
+  /** `beta` = a live tile shown with the «آزمایشی» pill (catalog meta.badge); null otherwise. */
+  badge: ServiceBadge | null;
 }
+
+export type ServiceBadge = 'beta';
 
 export type BookingKind = 'video' | 'phone' | 'in_person';
 
@@ -68,4 +73,6 @@ export interface ServicesHub {
   upcomingBooking: UpcomingBooking | null;
   care: ServiceTile[];
   programs: ServiceTile[];
+  /** «ابزارها»: self-serve tools for the user's life mode (catalog `services_tools`). */
+  tools: ServiceTile[];
 }

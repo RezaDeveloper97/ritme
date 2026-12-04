@@ -87,12 +87,13 @@ func TestFeed_InboxFanOut(t *testing.T) {
 	assert.EqualValues(t, 10, out.Slots["urgent_modal"][0]["alert_id"])
 	assert.EqualValues(t, 11, out.Slots["status_banner"][0]["alert_id"])
 	assert.Empty(t, slotOf(res, "smart_tip").Choices) // clinical stays in the inbox only
-	assert.Equal(t, Alerts{Open: 3, Urgent: 1}, res.Alerts)
+	assert.Equal(t, Alerts{Open: 3, Urgent: 1, Unread: 2, UnreadUrgent: 1}, res.Alerts)
 
 	in.open[0].State = StateAcknowledged
 	res = buildWith(t, in)
 	assert.Empty(t, slotOf(res, "urgent_modal").Choices)
-	assert.Equal(t, Alerts{Open: 3, Urgent: 1}, res.Alerts)
+	// Acknowledged rows stay open but leave the bell: only the clinical row is still unread.
+	assert.Equal(t, Alerts{Open: 3, Urgent: 1, Unread: 1}, res.Alerts)
 }
 
 // A row without an id (its insert lost to a concurrent request) is fanned out without alert_id, never alert_id 0.

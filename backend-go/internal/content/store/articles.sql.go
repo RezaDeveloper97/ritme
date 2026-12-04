@@ -16,7 +16,7 @@ import (
 const countPublishedArticles = `-- name: CountPublishedArticles :one
 
 SELECT COUNT(*) FROM ` + "`" + `articles` + "`" + `
-WHERE is_published = 1
+WHERE is_published = 1 AND audience <> 'companion'
   AND (CAST(? AS SIGNED) = 0 OR category = ?)
   AND (CAST(? AS SIGNED) = 0 OR (
         JSON_UNQUOTE(JSON_EXTRACT(title, CONCAT('$."', CAST(? AS CHAR), '"'))) LIKE CAST(? AS CHAR)
@@ -60,7 +60,8 @@ func (q *Queries) CountPublishedArticles(ctx context.Context, arg CountPublished
 }
 
 const getPublishedArticleBySlug = `-- name: GetPublishedArticleBySlug :one
-SELECT id, slug, title, excerpt, body, cycle_phases, category, read_time_minutes, image_url, image_path, published_at
+SELECT id, slug, title, excerpt, body, cycle_phases, category, read_time_minutes, image_url, image_path, published_at,
+       audience
 FROM ` + "`" + `articles` + "`" + `
 WHERE is_published = 1 AND slug = ?
 LIMIT 1
@@ -78,8 +79,10 @@ type GetPublishedArticleBySlugRow struct {
 	ImageUrl        sql.NullString
 	ImagePath       sql.NullString
 	PublishedAt     sql.NullTime
+	Audience        string
 }
 
+// Any audience: the companion reads his blog's articles through this route too.
 func (q *Queries) GetPublishedArticleBySlug(ctx context.Context, slug string) (GetPublishedArticleBySlugRow, error) {
 	row := q.db.QueryRowContext(ctx, getPublishedArticleBySlug, slug)
 	var i GetPublishedArticleBySlugRow
@@ -95,13 +98,14 @@ func (q *Queries) GetPublishedArticleBySlug(ctx context.Context, slug string) (G
 		&i.ImageUrl,
 		&i.ImagePath,
 		&i.PublishedAt,
+		&i.Audience,
 	)
 	return i, err
 }
 
 const listPublishedArticleCategories = `-- name: ListPublishedArticleCategories :many
 SELECT DISTINCT category FROM ` + "`" + `articles` + "`" + `
-WHERE is_published = 1 AND category IS NOT NULL AND category != ''
+WHERE is_published = 1 AND audience <> 'companion' AND category IS NOT NULL AND category != ''
 ORDER BY category
 `
 
@@ -132,7 +136,7 @@ func (q *Queries) ListPublishedArticleCategories(ctx context.Context) ([]sql.Nul
 const listPublishedArticles = `-- name: ListPublishedArticles :many
 SELECT id, slug, title, excerpt, cycle_phases, category, read_time_minutes, image_url, image_path, published_at
 FROM ` + "`" + `articles` + "`" + `
-WHERE is_published = 1
+WHERE is_published = 1 AND audience <> 'companion'
   AND (CAST(? AS SIGNED) = 0 OR category = ?)
   AND (CAST(? AS SIGNED) = 0 OR (
         JSON_UNQUOTE(JSON_EXTRACT(title, CONCAT('$."', CAST(? AS CHAR), '"'))) LIKE CAST(? AS CHAR)
@@ -167,7 +171,8 @@ type ListPublishedArticlesRow struct {
 	PublishedAt     sql.NullTime
 }
 
-// listQuery()->paginate(): sort_order, published_at DESC, id DESC.
+// listQuery()->paginate(): sort_order, published_at DESC, id DESC. Companion articles (audience = companion, goose
+// 00148) are the companion's blog (GET /companion/articles) and never list here.
 func (q *Queries) ListPublishedArticles(ctx context.Context, arg ListPublishedArticlesParams) ([]ListPublishedArticlesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listPublishedArticles,
 		arg.HasCategory,
@@ -219,7 +224,7 @@ func (q *Queries) ListPublishedArticles(ctx context.Context, arg ListPublishedAr
 const listRelatedArticles = `-- name: ListRelatedArticles :many
 SELECT id, slug, title, excerpt, cycle_phases, category, read_time_minutes, image_url, image_path, published_at
 FROM ` + "`" + `articles` + "`" + `
-WHERE is_published = 1
+WHERE is_published = 1 AND audience = ?
   AND id <> ?
   AND ((CAST(? AS SIGNED) = 1 AND category = ?)
     OR (CAST(? AS SIGNED) = 1 AND JSON_OVERLAPS(cycle_phases, ?))
@@ -229,6 +234,7 @@ LIMIT 4
 `
 
 type ListRelatedArticlesParams struct {
+	Audience    string
 	ID          uint64
 	HasCategory int64
 	Category    sql.NullString
@@ -251,9 +257,11 @@ type ListRelatedArticlesRow struct {
 
 // ArticleController::related(): published, not the article itself, and (same category
 // OR tagged with any of its phases — json_contains per phase, i.e. JSON_OVERLAPS with the
-// phase list); with neither to match on, any article. Newest first, at most 4.
+// phase list); with neither to match on, any article. Newest first, at most 4. Always within the article's own
+// audience (goose 00148): a woman's article never relates a companion one, and the other way round.
 func (q *Queries) ListRelatedArticles(ctx context.Context, arg ListRelatedArticlesParams) ([]ListRelatedArticlesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listRelatedArticles,
+		arg.Audience,
 		arg.ID,
 		arg.HasCategory,
 		arg.Category,

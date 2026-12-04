@@ -1,0 +1,32 @@
+/* `pms-` styles — the PMS / PMDD screening test (/programs/pmdd/screen). Route-scoped (T-M12-27). */
+
+.pms-page { background: var(--page); }
+
+.pms-scroll { position: relative; z-index: 1; display: flex; flex-direction: column; min-block-size: 100%; }
+
+.pms-body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 4px var(--gutter) 24px; }
+
+.pms-skel { display: flex; flex-direction: column; gap: 14px; }
+
+.pms-skel-card { height: 320px; }
+
+.nb-card.pms-q { display: flex; flex-direction: column; gap: 8px; padding: 18px 16px; text-align: start; }
+
+.pms-lead { margin: 0; font-size: var(--fs-sm); font-weight: 700; line-height: 1.8; color: var(--text-3); }
+
+.pms-q-title { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.7; color: var(--text-1); }
+
+.pms-note { margin-block-start: 4px; }
+
+.nb-card.pms-result {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 22px 18px; text-align: center;
+}
+
+.pms-result-cap { margin: 4px 0 0; font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
+
+.pms-result-title { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.6; color: var(--text-1); }
+
+.pms-result-body { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.9; color: var(--text-2); }
+
+.pms-actions { display: flex; flex-direction: column; gap: 10px; }

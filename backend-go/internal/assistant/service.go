@@ -556,16 +556,25 @@ func fence(label string, data any) string {
 }
 
 // otherDepartments are the names of every department of all but d, in locale (falling back to any language),
-// cleaned and quoted for the scope rule.
+// cleaned and quoted for the scope rule. A department named after its character (00150: «رها») carries its tagline
+// (her role) in parentheses, so the model knows whom to suggest for what.
 func otherDepartments(all []store.AssistantDepartment, d store.AssistantDepartment, locale string) []string {
 	var out []string
 	for _, o := range all {
 		if o.ID == d.ID {
 			continue
 		}
-		if n := cleanValue(i18n.PickString(json.RawMessage(o.Name), locale, ""), 60); n != "" {
-			out = append(out, strconv.Quote(n))
+		n := cleanValue(i18n.PickString(json.RawMessage(o.Name), locale, ""), 60)
+		if n == "" {
+			continue
 		}
+		entry := strconv.Quote(n)
+		if o.Tagline.Valid {
+			if r := cleanValue(i18n.PickString(json.RawMessage(o.Tagline.String), locale, ""), 80); r != "" {
+				entry += " (" + r + ")"
+			}
+		}
+		out = append(out, entry)
 	}
 	return out
 }

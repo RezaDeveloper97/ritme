@@ -16,7 +16,8 @@ import (
 
 // Companion panel home (bloom B-N4-03, D-49), Go only. auth:api, localized by Accept-Language, read-only. A male
 // (companion) account's home: per active link the granted, audited section views, phase tips (message_contents
-// group companion_tip), reading and the shared child card; 403 not_companion_account for a woman's account.
+// group companion_tip), reading and the shared child card; GET /companion/articles is his phase-aware blog
+// (articles.audience = companion); 403 not_companion_account for a woman's account.
 func init() {
 	Register("companion_home", func(r fiber.Router, d *Deps) {
 		guard := auth.MustGuard(r, d.Config, d.DB, d.Logger).RequireUser
@@ -32,5 +33,6 @@ func init() {
 		})
 		r.Get("/api/v1/companion/home", locale, guard, companionReadThrottle(d), h.Show)         // CMP-L1
 		r.Get("/api/v1/companion/calendar", locale, guard, companionReadThrottle(d), h.Calendar) // his calendar overlay
+		r.Get("/api/v1/companion/articles", locale, guard, companionReadThrottle(d), h.Articles) // «یادگیری» blog
 	})
 }

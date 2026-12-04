@@ -82,5 +82,140 @@
     "helpTitle": "How does the contraction timer work?",
     "helpBody": "Tap the button when a contraction starts and again when it ends. The length, the time since the previous one started and the averages over the last hour are worked out for you.",
     "helpNote": "If you are bleeding, have constant pain or the baby moves less, don't wait for the pattern — call."
+  },
+  "names": {
+    "title": "Baby names",
+    "subtitle": "Popular names with meaning and origin",
+    "back": "Back",
+    "loading": "Loading names…",
+    "loadError": "Couldn't load the names",
+    "retry": "Try again",
+    "noFavorites": "No saved names yet",
+    "noFavoritesBody": "Tap the heart next to a name to keep it here.",
+    "noResults": "No names found",
+    "count": "{c, plural, one {{n} name} other {{n} names}}",
+    "search": "Search a name or meaning",
+    "clear": "Clear search",
+    "filterLabel": "Show names",
+    "filter": {
+      "all": "All",
+      "girl": "Girls",
+      "boy": "Boys",
+      "favorites": "Saved",
+      "favoritesCount": "Saved ({n})"
+    },
+    "gender": {
+      "girl": "Girl",
+      "boy": "Boy"
+    },
+    "origin": "Origin: {origin}",
+    "origins": {
+      "persian": "Persian",
+      "arabic": "Arabic",
+      "turkish": "Turkish",
+      "kurdish": "Kurdish",
+      "hebrew": "Hebrew",
+      "syriac": "Syriac",
+      "greek": "Greek",
+      "other": "Other"
+    },
+    "like": "Save {name}",
+    "unlike": "Remove {name} from saved"
+  },
+  "foods": {
+    "title": "Can I eat this?",
+    "subtitle": "A guide to foods and drinks in pregnancy",
+    "back": "Back",
+    "loading": "Loading the list…",
+    "loadError": "Couldn't load the list",
+    "retry": "Try again",
+    "noResults": "Nothing found",
+    "noResultsBody": "Try another name, or ask your doctor or midwife about it.",
+    "count": "{c, plural, one {{n} item} other {{n} items}}",
+    "search": "Search a food",
+    "clear": "Clear search",
+    "filterLabel": "Category",
+    "category": {
+      "all": "All",
+      "dairy": "Dairy",
+      "meat_egg": "Meat & eggs",
+      "seafood": "Fish & seafood",
+      "drinks": "Drinks",
+      "fruit_veg": "Fruit & veg",
+      "herbal": "Herbal & teas",
+      "other": "Other"
+    },
+    "verdict": {
+      "safe": "Safe",
+      "limit": "In moderation",
+      "avoid": "Best avoided"
+    },
+    "disclaimer": "This list is general guidance and doesn't replace your doctor's or midwife's advice. If you have allergies, gestational diabetes or another condition, check with your doctor."
+  },
+  "bag": {
+    "title": "Hospital bag",
+    "subtitle": "What you'll need on the day",
+    "back": "Back",
+    "loading": "Loading the list…",
+    "loadError": "Couldn't load the list",
+    "retry": "Try again",
+    "progress": "Packed",
+    "progressValue": "{n} of {total}",
+    "lead": "It's good to have the bag ready from about week 35. Tick each item as you pack it.",
+    "allPacked": "Your bag is ready. You're all set.",
+    "lists": {
+      "documents": "Documents",
+      "mother": "For you",
+      "baby": "For the baby",
+      "companion": "For your companion"
+    },
+    "layette": "Layette list",
+    "layetteBody": "Things for the baby at home, shareable with family",
+    "private": "Ticks are saved on this device only."
+  },
+  "weight": {
+    "title": "Pregnancy weight gain",
+    "subtitle": "Healthy gain range based on BMI",
+    "back": "Back",
+    "formLabel": "Your numbers",
+    "height": "Height (cm)",
+    "heightPh": "e.g. 165",
+    "pre": "Pre-pregnancy weight (kg)",
+    "kgPh": "e.g. 60",
+    "current": "Current weight (kg)",
+    "week": "Pregnancy week",
+    "weekPh": "e.g. 20",
+    "twins": "Twin pregnancy",
+    "formHint": "These numbers are only used for this calculation and aren't saved.",
+    "band": {
+      "underweight": "Underweight before pregnancy",
+      "normal": "Healthy weight before pregnancy",
+      "overweight": "Overweight before pregnancy",
+      "obese": "Obesity before pregnancy"
+    },
+    "bmi": "BMI: {bmi}",
+    "total": "Total gain in pregnancy",
+    "totalTwins": "Total gain (twins)",
+    "weekly": "Per week, from the 2nd trimester",
+    "kgRange": "{min}–{max} kg",
+    "gained": "{sign, select, lost {You've lost {kg} kg} other {You've gained {kg} kg}}",
+    "rangeAt": "Usual range at week {week}: {min}–{max} kg",
+    "status": {
+      "below": {
+        "pill": "Below range",
+        "body": "A little below the usual range. Everyone is different — bring it up with your doctor or midwife at your next visit."
+      },
+      "within": {
+        "pill": "Within range",
+        "body": "Your gain is within the usual range for this week."
+      },
+      "above": {
+        "pill": "Above range",
+        "body": "A little above the usual range. Everyone is different — bring it up with your doctor or midwife at your next visit."
+      }
+    },
+    "chartLabel": "Chart of the healthy weight-gain range from week 0 to 40, with where you are this week",
+    "chartCaption": "The band is the usual range; the dot is where you are this week.",
+    "disclaimer": "Based on the US Institute of Medicine guideline (IOM 2009); not a medical diagnosis. Your doctor or midwife sets your own weight plan."
   }
 }

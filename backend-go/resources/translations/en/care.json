@@ -93,7 +93,13 @@
     "title": "SMS reminder",
     "hint": "We text you as well as notify you",
     "lockedHint": "With Ritme Plus, get this reminder by SMS too",
-    "plus": "Plus"
+    "plus": "Plus",
+    "offAll": "You turned SMS reminders off in notification settings; turn them on there first.",
+    "offKind": {
+      "medications": "You turned medication SMS off in notification settings; turn it on there first.",
+      "appointments": "You turned appointment SMS off in notification settings; turn it on there first."
+    },
+    "openSettings": "Open notification settings"
   },
   "medicationForm": {
     "title": "Add medication",
@@ -279,5 +285,18 @@
     "days": "Every {n} days",
     "hours": "Every {n} hours"
   },
-  "doseLine": "{amount} × {unit}"
+  "doseLine": "{amount} × {unit}",
+  "supplements": {
+    "title": "My supplements",
+    "subtitle": "Ready-made for this stage",
+    "back": "Back",
+    "loading": "Loading…",
+    "loadError": "The supplements didn't load",
+    "retry": "Try again",
+    "empty": "No ready-made supplements for this stage",
+    "at": "at {time}",
+    "add": "Add a reminder",
+    "mine": "My medication reminders",
+    "disclaimer": "These suggestions are general. Before starting any supplement, check the dose and how long to take it with your doctor or midwife; you can change the time and dose in the form."
+  }
 }

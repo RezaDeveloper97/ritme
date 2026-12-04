@@ -10,7 +10,6 @@ import {
   TODO_CATEGORIES,
   TaskRow,
   filterGroups,
-  groupsProgress,
   isFreshBoard,
   opensList,
   useAcceptTodoSuggestion,
@@ -22,37 +21,22 @@ import {
   type TodoSuggestion,
   type TodoTask,
 } from '@/entities/todo';
-import type { Locale } from '@/shared/i18n';
+import { type Locale } from '@/shared/i18n';
 import { formatWeekdayDayMonth, today } from '@/shared/lib/date';
 import { openSheet } from '@/shared/sheet';
-import {
-  Accordion,
-  Card,
-  EmptyState,
-  HubHeader,
-  Icon,
-  PrimaryButton,
-  ProgressRing,
-  Skeleton,
-  SkeletonGroup,
-  SkyLayer,
-} from '@/shared/ui';
+import { Accordion, Card, EmptyState, HubHeader, Icon, PrimaryButton, Skeleton, SkeletonGroup, SkyLayer } from '@/shared/ui';
 import { pilot, pilotOption } from '@/shared/pilot';
 import { BottomNav } from '@/widgets/bottom-nav';
+
 import '@/shared/ui/styles/td.css';
 
 const FILTERS: readonly TodoFilter[] = ['all', ...TODO_CATEGORIES];
 
-/** The add sheet; `arg` = a preset category (from the active chip) or a task id to edit. */
-function openAdd(arg?: string) {
-  openSheet('todo-add', arg);
-}
-
 /**
- * `/todo` — «کارهای من» (nbl_/nbd_Todo_Home, Todo_Empty): progress ring,
- * category chips, the cycle suggestion, today / tomorrow / later groups (a
- * ticked task stays struck through in its group), the recently done and the
- * «کار جدید» CTA. A hub: the bottom nav shows («من» tab).
+ * `/todo` — «کارهای من» (redesign 2 of 2026-12-04, after Mobbin's Superlist «Inbox»):
+ * an «افزودن کار…» row on top that looks like an empty task (Things / Superlist), then today / tomorrow / later as
+ * quiet headings over flat rows. The row and a tap on a task open the same sheet (`?sheet=todo-add`): new tasks
+ * preset the active chip's category. A hub: the bottom nav shows («خدمات» tab).
  */
 export function TodoPage() {
   const t = useTranslations('todo');
@@ -62,14 +46,12 @@ export function TodoPage() {
   const [filter, setFilter] = useState<TodoFilter>('all');
 
   const onToggle = (task: TodoTask) => toggle.mutate({ id: task.id, done: !task.done });
-  const onEdit = (task: TodoTask) => openAdd(String(task.id));
+  const onEdit = (task: TodoTask) => openSheet('todo-add', String(task.id));
 
   let body;
-  let ring = null;
   if (board.isPending) {
     body = (
       <SkeletonGroup label={t('common.loading')} className="td-body">
-        <Skeleton shape="block" className="td-skel-suggest" />
         <Skeleton width="short" />
         <Skeleton shape="block" />
         <Skeleton shape="block" />
@@ -93,43 +75,27 @@ export function TodoPage() {
   } else {
     const b = board.data;
     const groups = filterGroups(b.groups, filter);
-    const progress = groupsProgress(groups);
     const done = filter === 'all' ? b.done : b.done.filter((x) => x.category === filter);
     const empty = groups.every((g) => g.tasks.length === 0);
     const fresh = isFreshBoard(b);
-    ring = progress.total ? (
-      <ProgressRing
-        value={progress.done / progress.total}
-        size={56}
-        thickness={6}
-        label={t('progress', { done: progress.done, total: progress.total })}
-        className="td-ring"
-      >
-        <span className="td-ring-text">{t('progressShort', { done: progress.done, total: progress.total })}</span>
-      </ProgressRing>
-    ) : null;
     body = (
       <div className="td-body">
         {b.suggestion ? <SuggestionCard suggestion={b.suggestion} /> : null}
+        <button type="button" className="td-addrow" onClick={() => openSheet('todo-add', filter === 'all' ? undefined : filter)} {...pilot('todo.new')}>
+          <span className="td-addrow-plus" aria-hidden>
+            <Icon name="plus" size={18} strokeWidth={2.6} />
+          </span>
+          <span className="td-addrow-text">{t('newTaskRow')}</span>
+        </button>
         {empty ? (
           <EmptyState
             icon={filter === 'all' ? 'todo' : CATEGORY_LOOK[filter].icon}
             className={clsx('td-empty', `nb-tone-${filter === 'all' ? 'brand' : CATEGORY_LOOK[filter].tone}`)}
             title={t(fresh ? 'empty.freshTitle' : 'empty.allDoneTitle')}
-            body={fresh ? t('empty.freshBody') : undefined}
-            action={
-              <PrimaryButton icon="plus" onClick={() => openAdd(filter === 'all' ? undefined : filter)} {...pilot('todo.new')}>
-                {t('newTask')}
-              </PrimaryButton>
-            }
+            body={t('empty.newHint')}
           />
         ) : (
-          <>
-            {groups.map((g) => (g.tasks.length ? <GroupSection key={g.key} group={g} onToggle={onToggle} onEdit={onEdit} /> : null))}
-            <PrimaryButton icon="plus" className="td-cta" onClick={() => openAdd(filter === 'all' ? undefined : filter)} {...pilot('todo.new')}>
-              {t('newTask')}
-            </PrimaryButton>
-          </>
+          groups.map((g) => (g.tasks.length ? <GroupSection key={g.key} group={g} onToggle={onToggle} onEdit={onEdit} /> : null))
         )}
         {done.length ? (
           <Accordion
@@ -161,7 +127,7 @@ export function TodoPage() {
     <div className="view td-screen">
       <SkyLayer />
       <div className="scroll td-scroll">
-        <HubHeader date={formatWeekdayDayMonth(today(), locale)} greeting={t('title')} actions={ring} className="td-hub" />
+        <HubHeader date={formatWeekdayDayMonth(today(), locale)} greeting={t('title')} className="td-hub" />
         <div className="td-chips" role="group" aria-label={t('filters.label')} {...pilot('todo.filter', 'choice')}>
           {FILTERS.map((f) => (
             <button
@@ -172,7 +138,7 @@ export function TodoPage() {
               className={clsx('td-chip', `nb-tone-${f === 'all' ? 'brand' : CATEGORY_LOOK[f].tone}`)}
               onClick={() => setFilter(f)}
             >
-              {f === 'all' ? <span className="td-dot nb-tone-brand" aria-hidden /> : <CategoryDot category={f} />}
+              {f === 'all' ? null : <CategoryDot category={f} />}
               {f === 'all' ? t('filters.all') : t(`categories.${f}`)}
             </button>
           ))}
@@ -184,17 +150,15 @@ export function TodoPage() {
   );
 }
 
+/** A group: a quiet heading («امروز», «فردا», «بعداً») over flat rows (Superlist «Inbox»). */
 function GroupSection({ group, onToggle, onEdit }: { group: TodoGroup; onToggle: (t: TodoTask) => void; onEdit: (t: TodoTask) => void }) {
   const t = useTranslations('todo');
   const id = `td-g-${group.key}`;
   return (
-    <section className="td-group" aria-labelledby={id}>
-      <div className="td-group-head">
-        <h2 id={id} className="td-group-title">
-          {t(`groups.${group.key}`)}
-        </h2>
-        <span className="td-group-count">{t('count', { count: group.tasks.length })}</span>
-      </div>
+    <section className={clsx('td-group', `is-${group.key}`)} aria-labelledby={id}>
+      <h2 id={id} className="td-group-title">
+        {t(`groups.${group.key}`)}
+      </h2>
       <ul className="td-rows">
         {group.tasks.map((task) => (
           <TaskRow

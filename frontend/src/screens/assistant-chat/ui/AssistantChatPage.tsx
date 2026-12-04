@@ -7,8 +7,8 @@ import {
   BodySkeleton,
   ConsentCard,
   Disclaimer,
-
   LoadError,
+  PersonaHeader,
   takeDraft,
   useAssistantConsent,
   useAssistantError,
@@ -20,7 +20,7 @@ import { useAiGate } from '@/features/ai-gate';
 import { pilot } from '@/shared/pilot';
 import { getApiErrorStatus } from '@/shared/api';
 import { useRouter } from '@/shared/i18n';
-import { Card, EmptyState, HeaderButton, Icon, PrimaryButton, ScreenHeader, SkyLayer } from '@/shared/ui';
+import { Card, EmptyState, Icon, PrimaryButton, ScreenHeader, SkyLayer } from '@/shared/ui';
 import '@/shared/ui/styles/as.css';
 
 function ChatBody({ page }: { page: ConversationPage }) {
@@ -30,39 +30,34 @@ function ChatBody({ page }: { page: ConversationPage }) {
   const errText = useAssistantError();
   const consent = useAssistantConsent('ai_assistant');
   const { conversation: c, department: d } = page;
-  const initial: ChatItem[] =
-    page.messages.length > 0
-      ? itemsOf(page.messages)
-      : [{ key: 'intro', role: 'assistant', text: d.intro ?? d.tagline ?? '', card: null, chips: d.quick_replies, triage: null, hasPhoto: false, state: 'complete' }];
+  // Her greeting always opens the thread (its chips show only while it is the last bubble).
+  const initial: ChatItem[] = [
+    { key: 'intro', role: 'assistant', text: d.intro ?? d.tagline ?? '', card: null, chips: d.quick_replies, triage: null, hasPhoto: false, state: 'complete' },
+    ...itemsOf(page.messages),
+  ];
   const chat = useChat(c.id, initial, c.emergency, { onError: gate.handleError, onSuccess: gate.refresh });
   const needsConsent = chat.needsConsent || (consent.data ? consent.data.needs_consent && !consent.data.granted : false);
 
-  // A first message stashed by the hub / lab link is sent once, as soon as the consent allows it.
+  // The first message written on the new-chat screen is sent once, as soon as the consent allows it.
   const sentDraft = useRef(false);
   const canSend = consent.isSuccess && !needsConsent;
   useEffect(() => {
     if (!canSend || sentDraft.current) return;
     sentDraft.current = true;
     const draft = takeDraft(c.id);
-    if (draft) void chat.send(draft);
+    if (draft) void chat.send(draft.text, draft.photoId);
   }, [canSend, c.id, chat]);
 
   const send = (text: string, photoId: number | null = null) => {
     if (gate.guard()) void chat.send(text, photoId);
   };
-  const summaryReady = page.messages.length >= 2 || chat.items.some((i) => i.role === 'assistant' && i.text && i.key !== 'intro');
 
   return (
     <div className="view as-view as-chat">
-      <ScreenHeader
-        title={d.name}
-        subtitle={t('chat.subtitle')}
-        onBack={() => router.back(`/assistant/${d.code}`)}
-        backLabel={t('common.back')}
-        action={<HeaderButton label={t('chat.summary')} icon="fileDoc" onClick={() => router.push(`/assistant/chat/${c.id}/summary`)} className={summaryReady ? '' : 'is-off'} />}
-      />
+      <ScreenHeader title={d.name} subtitle={t('chat.subtitle')} onBack={() => router.back('/assistant')} backLabel={t('common.back')} />
       <div className="scroll as-chat-scroll">
-        <ChatThread items={chat.items} busy={chat.busy} onChip={(x) => send(x)} />
+        <PersonaHeader dept={d} />
+        <ChatThread items={chat.items} busy={chat.busy} onChip={(x) => send(x)} dept={d} />
         {chat.errorCode ? (
           <div className="as-fail" role="alert">
             <Icon name="warning" size={16} />
@@ -86,7 +81,7 @@ function ChatBody({ page }: { page: ConversationPage }) {
   );
 }
 
-/** `/assistant/chat/[id]` — the chat (nbl_/nbd_v18_AIChat): SSE streaming answers, chips, photo, triage pill, 115 card. */
+/** `/assistant/chat/[id]` — the chat with one character: SSE streaming answers, chips, photo, triage pill, 115 card. */
 export function AssistantChatPage({ id }: { id: number }) {
   const t = useTranslations('assistant');
   const router = useRouter();

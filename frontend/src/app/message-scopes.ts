@@ -90,7 +90,7 @@ export const ROUTE_NAMESPACES = {
     'teen.home', 'teen.parent.linked', 'teen.parent.view',
     'todo.categories', 'todo.check', 'todo.common', 'todo.editTask', 'todo.list', 'todo.meta', 'todo.openTask',
   ], // B-N8-03 widgets/learn-home-card; CB-NAV-03 «برای امروز» to-do row (entities/todo barrel); B-N2-08 trial banner + sheet; CB-NAV-02 header search button; CB-MENO-05 menopause home; CB-TEEN-02 teen home; CB-TEEN-03 widgets/linked-teen-card (entities/companion barrel); CB-LOSS-03b care re-entry row (entities/loss)
-  calendar: ['calendar', 'common', 'log', 'logPeriod', 'nav', 'vitals'], // vitals: the selected day's readings (DayVitals → entities/vital ReadingRow)
+  calendar: ['calendar', 'common', 'fertility.chance', 'fertility.home', 'fertility.log.intercourse', 'fertility.log.lh', 'fertility.tiles', 'home.dateRange', 'home.days', 'home.nb.insight', 'home.nb.predictions', 'home.nextPeriod.phaseDesc', 'home.unavailable', 'home.values', 'log', 'logPeriod', 'nav', 'profileEdit', 'vitals'], // fertility, home.*, profileEdit: the TTC chance card + tiles under the grid (TtcTodayChance → widgets/fertility-tiles, widgets/cycle-predictions barrels);  vitals: the selected day's readings (DayVitals → entities/vital ReadingRow)
   log: ['aiCredit', 'aiGate', 'autopilot', 'children', 'common', 'logSheet', 'nav', 'plus', 'voiceLog'], // autopilot = features/voice-log runs the script it gets (shared/autopilot); // CB-NAV-03: children = widgets/log-later via screens/log; // B-N3-03: /log renders the log sheet v2 as a page
   logCustomize: ['common', 'logCustomize', 'logSheet'], // B-N3-04 /log/customize (the log sheet's gear; categoryLook comes via features/log-day)
   cycleSymptoms: ['common', 'cycle', 'logPeriod'], // B-N1-08 /cycle/symptoms (screen slice shares the editor)
@@ -134,12 +134,17 @@ export const ROUTE_NAMESPACES = {
   pregnancyWeek: ['common', 'nav', 'pregnancyV2'],
   pregnancyKicks: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/kicks (Log_Kick)
   pregnancyContractions: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/contractions (Log_Contraction)
+  pregnancyNames: ['common', 'pregnancyTools.names'], // goose 00152 /pregnancy/names (tool baby_names)
+  pregnancyFoods: ['common', 'pregnancyTools.foods'], // goose 00152 /pregnancy/foods (tool food_check)
+  pregnancyHospitalBag: ['common', 'pregnancyTools.bag'], // goose 00152 /pregnancy/hospital-bag (tool birth_bag)
+  pregnancyWeightGain: ['common', 'pregnancyTools.weight'], // goose 00152 /pregnancy/weight-gain (tool weight_gain)
   pregnancyCalendar: ['care', 'common', 'nav', 'pregnancyV2'],
   pregnancyOnboarding: ['common', 'onboarding', 'pregnancy', 'pregnancyV2'],
   pregnancySetup: ['common', 'onboarding', 'pregnancy', 'pregnancyV2'],
   pregnancyDates: ['common', 'onboarding.flow', 'pregnancyV2.dates'], // /pregnancy/dates: re-date a running pregnancy (the dating form of widgets/pregnancy-dating)
   reminders: ['care', 'common'],
   reminderMedForm: ['care', 'common', 'companions', 'plus', 'pwa'], // plus: entities/plus barrel (features/sms-reminder «یادآور پیامکی» row); pwa: features/push-notifications explainer sheet (medication form only)
+  supplementTemplates: ['care', 'common'], // goose 00152 /reminders/medication/templates «مکمل‌های من» (tool supplements)
   reminderForm: ['care', 'common', 'companions', 'plus'], // plus: entities/plus barrel (features/sms-reminder «یادآور پیامکی» row); B-N4-06 medication / appointment forms: «ثبت برای چه کسی؟» (entities/companion barrel)
   checkups: ['checkups', 'common'],
   contraception: ['common', 'contraception'], // CB-CONTRA-02 /contraception (pill pack)
@@ -148,13 +153,17 @@ export const ROUTE_NAMESPACES = {
   contraceptionOther: ['common', 'contraception'], // CB-CONTRA-03 /contraception/other
   uiKit: ['common'], // dev-only /dev/ui-kit showcase (B-N1-03)
   autopilotLab: ['autopilot', 'autopilotCatalog', 'common', 'logSheet'], // dev-only /dev/autopilot (script runner + agent manifest; logSheet = features/log-day barrel via widgets/autopilot-manifest)
-  services: ['common', 'conditions', 'home', 'nav', 'notifications', 'services'], // «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card
+  services: [
+    'common', 'conditions', 'home', 'nav', 'notifications', 'services',
+    'todo.categories', 'todo.check', 'todo.common', 'todo.editTask', 'todo.list', 'todo.meta', 'todo.openTask',
+  ], // 2026-12-04 «کارهای من» card (entities/todo barrel); «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card
   programs: ['common', 'conditions', 'nav'], // CB-COND-02 /programs (nbl_Cond_Hub, services hub, bottom nav)
   pelvic: ['common', 'nav', 'pelvic'], // CB-PELV-02 /programs/pelvic (nbl_Pelvic_Plan, bottom nav) + /kegel below
   pelvicKegel: ['common', 'pelvic'], // CB-PELV-02 /programs/pelvic/kegel (nbl_Pelvic_Kegel, full-screen flow, no nav)
   programsBleeding: ['common', 'conditions'], // CB-COND-05 /programs/bleeding (nbl_Cond_Bleed, PBAC form, no nav)
   programsPain: ['common', 'conditions'], // CB-COND-03 /programs/pain (nbl_Cond_Endo, form, no nav)
   programsPmdd: ['common', 'conditions'], // CB-COND-04 /programs/pmdd (nbl_Cond_PMDD, form, no nav)
+  programsPmsScreen: ['common', 'conditions.nudge', 'conditions.pmdd', 'conditions.pmsScreen'], // goose 00152 /programs/pmdd/screen (tool pms_test, flow, no nav)
   search: ['common', 'search'], // CB-NAV-02 /search (global search, flow — no nav)
   menopauseStage: ['common', 'menopause'], // CB-MENO-05 /menopause/stage (stage form, no nav)
   menopauseHotFlash: ['common', 'menopause'], // CB-MENO-07 /menopause/hot-flash (timer flow, no nav)
@@ -241,10 +250,8 @@ export const ROUTE_NAMESPACES = {
   webShop: ['common', 'shop', 'webShop', 'webShell'],
   doctors: ['common', 'doctors'], // B-N7-05 /services/doctors*, /services/bookings* (directory, profile, book, return, booked, chat)
   assistant: ['aiCredit', 'assistant', 'common', 'nav'], // B-N7-07 /assistant (hub; bottom nav)
-  assistantDept: ['common', 'assistant'], // B-N7-07 /assistant/[dept]
+  assistantDept: ['aiCredit', 'aiGate', 'assistant', 'common', 'plus'], // B-N7-07 /assistant/[dept] — the new-chat screen (AI gate on the first send)
   assistantChat: ['aiCredit', 'aiGate', 'assistant', 'common', 'plus'], // B-N7-07 /assistant/chat/[id]; T-M10-29 fair-use cap
-  assistantSummary: ['aiCredit', 'aiGate', 'assistant', 'common', 'plus'], // B-N7-07 /assistant/chat/[id]/summary; T-M13-17 the summary call runs behind the AI gate
-  assistantHandoff: ['common', 'assistant', 'doctors'], // B-N7-07 /assistant/chat/[id]/handoff (own bookings use the doctors copy)
   assistantHistory: ['common', 'assistant', 'doctors'], // B-N7-07 /assistant/history
   assistantProfile: ['common', 'assistant'], // B-N7-07 /assistant/profile
 } as const satisfies Record<string, readonly MessageScope[]>;

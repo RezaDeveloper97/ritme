@@ -11,10 +11,8 @@ import {
   conversationListSchema,
   conversationPageSchema,
   departmentPageSchema,
-  handoffSchema,
   hubSchema,
   profileSchema,
-  summaryPageSchema,
 } from './schema';
 
 type Params = Record<string, string | number | boolean | undefined | null>;
@@ -94,32 +92,6 @@ export function useDeleteConversations() {
     one: useMutation({ mutationFn: (id: number) => apiClient.delete(`/assistant/conversations/${id}`), onSuccess: done }),
     all: useMutation({ mutationFn: () => apiClient.delete('/assistant/conversations'), onSuccess: done }),
   };
-}
-
-/** POST /assistant/conversations/{id}/summary — writes (or returns) the summary document. */
-export function usePrepareSummary(id: number) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const { data } = await apiClient.post<ApiEnvelope<unknown>>(`/assistant/conversations/${id}/summary`, {}, { timeoutMs: 60_000 });
-      return summaryPageSchema.parse(data.data);
-    },
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: assistantKeys.conversation(id) });
-    },
-  });
-}
-
-/** POST /assistant/conversations/{id}/handoff {booking_id}. */
-export function useHandoff(id: number) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (bookingId: number) => {
-      const { data } = await apiClient.post<ApiEnvelope<unknown>>(`/assistant/conversations/${id}/handoff`, { booking_id: bookingId });
-      return handoffSchema.parse((data.data as { handoff: unknown }).handoff);
-    },
-    onSuccess: () => void client.invalidateQueries({ queryKey: assistantKeys.conversation(id) }),
-  });
 }
 
 /** POST /assistant/photos (multipart "photo") → the photo id for the next message. */

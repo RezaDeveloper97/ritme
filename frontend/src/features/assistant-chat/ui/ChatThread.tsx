@@ -4,7 +4,7 @@ import { clsx } from 'clsx';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 
-import { EmergencyCard, TriagePill } from '@/entities/assistant';
+import { AssistantAvatar, EmergencyCard, TriagePill, type Department } from '@/entities/assistant';
 import { Icon } from '@/shared/ui';
 
 import type { ChatItem } from '../model/useChat';
@@ -15,10 +15,12 @@ interface Props {
   busy: boolean;
   /** Tapping a chip sends it as the next message. */
   onChip: (text: string) => void;
+  /** The character answering: her portrait beside each of her bubbles. */
+  dept: Pick<Department, 'code' | 'icon'>;
 }
 
 /** The message list: user bubbles, assistant bubbles with chips + triage pill, the 115 card, streaming caret. */
-export function ChatThread({ items, busy, onChip }: Props) {
+export function ChatThread({ items, busy, onChip, dept }: Props) {
   const t = useTranslations('assistant');
   const endRef = useRef<HTMLDivElement>(null);
   const last = items[items.length - 1];
@@ -44,7 +46,7 @@ export function ChatThread({ items, busy, onChip }: Props) {
         const isLast = idx === items.length - 1;
         return (
           <div key={m.key} className="as-msg is-bot">
-            <span className="as-bot-avatar" aria-hidden><Icon name="sparkle" size={14} /></span>
+            <AssistantAvatar dept={dept} size="sm" className="as-bot-avatar" />
             <div className="as-bubble-col">
               <div className={clsx('as-bubble', m.state === 'streaming' && 'is-streaming')}>
                 {m.text || (m.state === 'streaming' ? <span className="as-typing" aria-label={t('chat.typing')}><i /><i /><i /></span> : null)}

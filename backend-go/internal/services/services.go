@@ -8,8 +8,10 @@
 //
 //	services_sections   one item per section (codes in SectionCodes); is_active hides it, sort_order orders it; title /
 //	                    body are the heading / sub-heading; meta {href?, caption?, phone?, categories?}
-//	services_care       the «مراقبت سلامت» tiles; meta {icon, tone, href?, counter?}
-//	services_programs   the «برنامه‌های مراقبتی» cards; meta {icon, tone, href?}; audiences = life modes that see it
+//	services_care       the «مراقبت سلامت» tiles; meta {icon, tone, href?, counter?, badge?}
+//	services_programs   the «برنامه‌های مراقبتی» cards; meta {icon, tone, href?, badge?}; audiences = life modes that see it
+//	services_tools      the «ابزارها» tiles (self-serve tools: PMS test, supplement templates, baby names, food
+//	                    check, birth bag, weight gain); meta {icon, tone, href?, badge?}; audiences = life modes that see it
 //
 // A tile, card or section with no valid internal href is «به‌زودی» (status soon): screens that do not exist yet are
 // never linked and never faked. An admin flips one live by setting meta.href once its screen ships. Go only — no
@@ -34,6 +36,7 @@ const (
 	GroupSections = "services_sections"
 	GroupCare     = "services_care"
 	GroupPrograms = "services_programs"
+	GroupTools    = "services_tools"
 )
 
 // Section codes the clients know how to render. Unknown codes in the catalog are skipped.
@@ -43,6 +46,7 @@ const (
 	SectionCare        = "care"
 	SectionCheckups    = "checkups"
 	SectionPrograms    = "programs"
+	SectionTools       = "tools"
 	SectionMotherChild = "mother_child"
 	SectionLearning    = "learning"
 	SectionShop        = "shop"
@@ -51,7 +55,7 @@ const (
 
 // SectionCodes is the board order, also the fallback order when the sections group has no items at all.
 var SectionCodes = []string{
-	SectionSearch, SectionBooking, SectionCare, SectionCheckups, SectionPrograms,
+	SectionSearch, SectionBooking, SectionCare, SectionTools, SectionCheckups, SectionPrograms,
 	SectionMotherChild, SectionLearning, SectionShop, SectionEmergency,
 }
 
@@ -60,6 +64,9 @@ const (
 	StatusLive = "live"
 	StatusSoon = "soon"
 )
+
+// BadgeBeta marks a live tile or card as «آزمایشی» (meta.badge). Any other badge value reads as none.
+const BadgeBeta = "beta"
 
 // CounterRecordDocuments is the care-tile counter that shows the health record's document count.
 const CounterRecordDocuments = "record_documents"
@@ -180,6 +187,7 @@ type meta struct {
 	Icon       string          `json:"icon"`
 	Tone       string          `json:"tone"`
 	Counter    string          `json:"counter"`
+	Badge      string          `json:"badge"`
 	Caption    json.RawMessage `json:"caption"`
 	Phone      string          `json:"phone"`
 	Categories []struct {
@@ -212,6 +220,14 @@ func status(h any) string {
 	return StatusSoon
 }
 
+// badge is the tile's badge ("beta") — only on a live tile: a «به‌زودی» tile keeps its soon pill.
+func badge(s string, h any) any {
+	if s == BadgeBeta && h != nil {
+		return s
+	}
+	return nil
+}
+
 func icon(s, fallback string) string {
 	if iconRe.MatchString(s) {
 		return s
@@ -240,7 +256,11 @@ func (s *Service) Hub(ctx context.Context, userID uint64, now time.Time, loc cat
 	if err != nil {
 		return nil, err
 	}
-	programs, err := s.programs(ctx, mode, loc)
+	programs, err := s.audienceTiles(ctx, GroupPrograms, mode, loc)
+	if err != nil {
+		return nil, err
+	}
+	tools, err := s.audienceTiles(ctx, GroupTools, mode, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -259,6 +279,7 @@ func (s *Service) Hub(ctx context.Context, userID uint64, now time.Time, loc cat
 		"upcoming_booking", booking,
 		"care", care,
 		"programs", programs,
+		"tools", tools,
 	), nil
 }
 
@@ -394,11 +415,11 @@ func (s *Service) care(ctx context.Context, userID uint64, mode enums.LifeMode, 
 	return out, nil
 }
 
-// programs: the care-program cards whose audiences include the user's mode.
-func (s *Service) programs(ctx context.Context, mode enums.LifeMode, loc catalog.Localizer) ([]*jsonx.OrderedMap, error) {
-	items, err := s.cat.Items(ctx, GroupPrograms)
+// audienceTiles: the tiles of a group (care programs, tools) whose audiences include the user's mode.
+func (s *Service) audienceTiles(ctx context.Context, group string, mode enums.LifeMode, loc catalog.Localizer) ([]*jsonx.OrderedMap, error) {
+	items, err := s.cat.Items(ctx, group)
 	if err != nil {
-		return nil, fmt.Errorf("services: programs: %w", err)
+		return nil, fmt.Errorf("services: %s: %w", group, err)
 	}
 	out := make([]*jsonx.OrderedMap, 0, len(items))
 	for _, it := range items {
@@ -419,6 +440,7 @@ func tileJSON(it catalog.Item, m meta, loc catalog.Localizer, extra ...any) *jso
 		"tone", tone(m.Tone),
 		"href", h,
 		"status", status(h),
+		"badge", badge(m.Badge, h),
 	)
 	for i := 0; i+1 < len(extra); i += 2 {
 		o.Set(extra[i].(string), extra[i+1])

@@ -9,7 +9,7 @@
   "time": {
     "today": "امروز",
     "yesterday": "دیروز",
-    "daysAgo": "{days} روز پیش"
+    "daysAgo": "{days, number} روز پیش"
   },
   "bell": {
     "count": "اعلان‌ها: {count, number} مورد تازه",
@@ -19,5 +19,24 @@
     "alerts": "هشدارهای سلامت",
     "notifications": "اعلان‌ها",
     "history": "هشدارهای قبلی"
+  },
+  "filter": {
+    "label": "نمایش اعلان‌ها",
+    "all": "همه",
+    "unread": "خوانده‌نشده",
+    "unreadCount": "خوانده‌نشده ({count, number})"
+  },
+  "summary": "{count, number} مورد خوانده‌نشده",
+  "groups": {
+    "new": "تازه",
+    "earlier": "قبلی‌تر"
+  },
+  "row": {
+    "read": "خوانده شد",
+    "markRead": "{title} — علامت خوانده‌شده"
+  },
+  "caughtUp": {
+    "title": "همه را خوانده‌ای",
+    "body": "مورد خوانده‌نشده‌ای نمانده است."
   }
 }

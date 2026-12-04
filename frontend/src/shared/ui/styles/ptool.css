@@ -1,0 +1,141 @@
+/*
+ * `ptool-` styles — the pregnancy tools of «خدمات» → «ابزارها» (goose 00152): /pregnancy/names, /pregnancy/foods,
+ * /pregnancy/hospital-bag, /pregnancy/weight-gain. One family for the four screens (T-M12-27), imported by each.
+ */
+
+.ptool-page { background: var(--page); }
+
+.ptool-scroll { position: relative; z-index: 1; display: flex; flex-direction: column; min-block-size: 100%; }
+
+.ptool-body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 4px var(--gutter) 24px; }
+
+.ptool-skel { display: flex; flex-direction: column; gap: 12px; }
+
+.ptool-chips { margin-block: 2px; }
+
+.ptool-count { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
+
+.ptool-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.ptool-note { margin-block-start: 2px; }
+
+/* ── names ─────────────────────────────────────────────── */
+
+.nb-card.ptool-name { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; text-align: start; }
+
+.ptool-name-text { flex: 1; display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+
+.ptool-name-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.ptool-name-title { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 400; color: var(--text-1); }
+
+.ptool-name-meaning { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.8; color: var(--text-2); }
+
+.ptool-name-origin { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
+
+.ptool-heart {
+  display: grid; place-items: center; flex: none;
+  inline-size: var(--size-icon-btn); block-size: var(--size-icon-btn);
+  border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-3);
+  cursor: pointer; transition: background-color 0.15s, color 0.15s;
+}
+
+.ptool-heart:hover { background: var(--surface-3); }
+
+.ptool-heart:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.ptool-heart[aria-pressed='true'] { color: var(--bloom-deep); background: var(--period-soft); }
+
+.ptool-heart[aria-pressed='true'] svg { fill: currentColor; }
+
+/* ── foods ─────────────────────────────────────────────── */
+
+.ptool-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.nb-card.ptool-foods { display: flex; flex-direction: column; margin: 0; padding: 4px 0; list-style: none; }
+
+.ptool-food:not(:last-child) { border-block-end: 1px solid var(--line); }
+
+.ptool-food-row {
+  display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 52px;
+  padding: 10px 16px; border: 0; background: transparent; color: inherit; font: inherit; text-align: start;
+  cursor: pointer;
+}
+
+.ptool-food-row:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-sm); }
+
+.ptool-food-title { flex: 1; min-inline-size: 0; font-size: 15px; font-weight: 700; color: var(--text-1); }
+
+.ptool-food-chev { flex: none; color: var(--text-3); transition: transform 0.2s; }
+
+.ptool-food-row[aria-expanded='true'] .ptool-food-chev { transform: rotate(180deg); }
+
+.ptool-food-body {
+  margin: 0; padding: 0 16px 14px;
+  font-size: 13px; font-weight: 600; line-height: 1.9; color: var(--text-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptool-food-chev, .ptool-heart { transition: none; }
+}
+
+/* ── hospital bag ──────────────────────────────────────── */
+
+.nb-card.ptool-bag-head { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+
+.ptool-bag-lead { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.8; color: var(--text-2); }
+
+.nb-card.ptool-bag-group { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; }
+
+.ptool-bag-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block-end: 4px; }
+
+.ptool-bag-group-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--text-1); }
+
+.ptool-bag-group-count { font-size: var(--fs-xs); font-weight: 800; color: var(--text-3); }
+
+.ptool-bag-group-count.is-done { color: var(--success); }
+
+/* ── weight gain ───────────────────────────────────────── */
+
+.nb-card.ptool-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+
+.ptool-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.ptool-form-hint { margin: 0; font-size: var(--fs-xs); font-weight: 600; line-height: 1.8; color: var(--text-3); }
+
+.ptool-twins { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.ptool-twins-label { font-size: 14px; font-weight: 700; color: var(--text-1); }
+
+.nb-card.ptool-result { display: flex; flex-direction: column; gap: 12px; padding: 16px; text-align: start; }
+
+.ptool-result-head { display: flex; align-items: center; gap: 12px; }
+
+.ptool-result-text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+
+.ptool-result-title { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.6; color: var(--text-1); }
+
+.ptool-result-body { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.9; color: var(--text-2); }
+
+.ptool-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+
+.ptool-fact { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-3); }
+
+.ptool-fact dt { font-size: var(--fs-2xs); font-weight: 700; color: var(--text-3); }
+
+.ptool-fact dd { margin: 0; font-size: 15px; font-weight: 800; color: var(--text-1); }
+
+.ptool-chart { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
+
+.ptool-chart-band { fill: var(--data-soft); stroke: var(--data); stroke-width: 1; }
+
+.ptool-chart-axis { stroke: var(--line-strong); stroke-width: 1; }
+
+.ptool-chart-now { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 3 3; }
+
+.ptool-chart-dot { fill: var(--brand-fill); stroke: var(--surface); stroke-width: 2; }
+
+.ptool-chart-label { fill: var(--text-3); font-size: 10px; font-weight: 700; }
+
+.ptool-chart-caption { margin: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
+.ptool-chart-wrap { display: flex; flex-direction: column; gap: 6px; margin: 0; }

@@ -47,6 +47,16 @@
               "categories": []
             },
             {
+              "code": "tools",
+              "title": "ابزارها",
+              "subtitle": "ابزارهای کاربردی برای همین دوره",
+              "caption": null,
+              "href": null,
+              "status": "soon",
+              "phone": null,
+              "categories": []
+            },
+            {
               "code": "checkups",
               "title": "چکاپ‌های دوره‌ای و یادآور دارو",
               "subtitle": null,
@@ -128,6 +138,7 @@
               "tone": "brand",
               "href": null,
               "status": "soon",
+              "badge": null,
               "count": null
             },
             {
@@ -138,6 +149,7 @@
               "tone": "data",
               "href": null,
               "status": "soon",
+              "badge": null,
               "count": null
             },
             {
@@ -148,6 +160,7 @@
               "tone": "brand",
               "href": "/record",
               "status": "live",
+              "badge": null,
               "count": 0
             },
             {
@@ -158,6 +171,7 @@
               "tone": "period",
               "href": "/labs",
               "status": "live",
+              "badge": null,
               "count": null
             },
             {
@@ -168,6 +182,7 @@
               "tone": "period",
               "href": "/vitals",
               "status": "live",
+              "badge": null,
               "count": null
             },
             {
@@ -178,6 +193,7 @@
               "tone": "data",
               "href": "/insurance",
               "status": "live",
+              "badge": null,
               "count": null
             }
           ],
@@ -189,7 +205,8 @@
               "icon": "flame",
               "tone": "period",
               "href": null,
-              "status": "soon"
+              "status": "soon",
+              "badge": null
             },
             {
               "code": "pmdd",
@@ -198,7 +215,8 @@
               "icon": "smile",
               "tone": "brand",
               "href": null,
-              "status": "soon"
+              "status": "soon",
+              "badge": null
             },
             {
               "code": "heavy_bleeding",
@@ -207,7 +225,8 @@
               "icon": "drop",
               "tone": "period",
               "href": null,
-              "status": "soon"
+              "status": "soon",
+              "badge": null
             },
             {
               "code": "pelvic_floor",
@@ -216,7 +235,8 @@
               "icon": "target",
               "tone": "data",
               "href": null,
-              "status": "soon"
+              "status": "soon",
+              "badge": null
             },
             {
               "code": "contraception",
@@ -225,7 +245,30 @@
               "icon": "pill",
               "tone": "brand",
               "href": "/contraception",
-              "status": "live"
+              "status": "live",
+              "badge": null
+            }
+          ],
+          "tools": [
+            {
+              "code": "pms_test",
+              "title": "تست PMS و PMDD",
+              "subtitle": "۱۴ سؤال، ۲ دقیقه",
+              "icon": "brain",
+              "tone": "brand",
+              "href": "/programs/pmdd/screen",
+              "status": "live",
+              "badge": null
+            },
+            {
+              "code": "supplements",
+              "title": "مکمل‌های من",
+              "subtitle": "قالب آماده برای همین دوره",
+              "icon": "capsule",
+              "tone": "data",
+              "href": "/reminders/medication/templates",
+              "status": "live",
+              "badge": null
             }
           ]
         }

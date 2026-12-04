@@ -16,6 +16,7 @@ describe('servicesHubSchema', () => {
       'search',
       'booking',
       'care',
+      'tools',
       'checkups',
       'programs',
       'mother_child',
@@ -36,6 +37,11 @@ describe('servicesHubSchema', () => {
     ]);
     expect(hub.care[2]).toMatchObject({ title: 'Health record', href: '/record', count: 0, icon: 'fileDoc' });
     expect(hub.programs.find((p) => p.code === 'contraception')?.href).toBe('/contraception');
+    // goose 00152: the cycle-mode tools
+    expect(hub.tools.map((t) => [t.code, t.href, t.icon])).toEqual([
+      ['pms_test', '/programs/pmdd/screen', 'brain'],
+      ['supplements', '/reminders/medication/templates', 'capsule'],
+    ]);
     expect(hub.sections.find((s) => s.code === 'shop')?.categories.map((c) => c.icon)).toEqual(['bottle', 'dropLine']);
   });
 
@@ -47,12 +53,13 @@ describe('servicesHubSchema', () => {
       ],
       upcoming_booking: { id: 3, kind: 'video', provider_name: 'Dr', starts_at: '2026-10-15T18:00:00+03:30', duration_minutes: 20, href: '//evil' },
       care: [
-        { code: 'record', title: 'Record', subtitle: 'Docs', icon: 'fileDoc', tone: 'brand', href: '/record', status: 'live', count: 41 },
+        { code: 'record', title: 'Record', subtitle: 'Docs', icon: 'fileDoc', tone: 'brand', href: '/record', status: 'live', count: 41, badge: null },
         { code: 'odd', title: 'Odd', subtitle: null, icon: '<svg>', tone: 'neon', href: null, status: 'soon' },
         { broken: true },
       ],
       programs: [],
     });
+    expect(hub.tools).toEqual([]); // an API without `tools` → no tools section
     expect(hub.sections).toHaveLength(1);
     expect(hub.sections[0]).toMatchObject({ code: 'shop', href: null, status: 'soon', categories: [{ code: 'a', icon: 'box' }] });
     expect(hub.upcomingBooking).toMatchObject({ providerName: 'Dr', href: null });

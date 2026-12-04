@@ -38,7 +38,7 @@ function TileLink({ tile }: { tile: Tile }) {
       href={tile.href}
       aria-label={`${tile.aria} — ${tile.value}`}
       className="nb-card ttc-tile"
-      {...pilot(`home.ttc-tile:${tile.tone}`)}
+      {...pilot(`calendar.ttc-tile:${tile.tone}`)}
     >
       <span
         aria-hidden

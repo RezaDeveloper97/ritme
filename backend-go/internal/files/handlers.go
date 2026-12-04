@@ -5,12 +5,10 @@ import (
 	"embed"
 	"errors"
 	"io"
-	"io/fs"
 	"mime"
 	"mime/multipart"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -50,17 +48,7 @@ const maxUploadBody = 10*mb + 64<<10
 //go:embed lang/*/*.json
 var langFS embed.FS
 
-var translator = sync.OnceValue(func() *lang.Translator {
-	sub, err := fs.Sub(langFS, "lang")
-	if err != nil {
-		panic(err)
-	}
-	t, err := lang.New(sub, lang.FallbackLocale)
-	if err != nil {
-		panic(err) // embedded files are checked by the package tests
-	}
-	return t
-})
+var translator = lang.Package(langFS, "lang")
 
 // T is the files line for key ("messages.deleted") in locale, with :params.
 func T(key, locale string, params map[string]string) string {

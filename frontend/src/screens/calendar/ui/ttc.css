@@ -1,0 +1,2 @@
+/* «شانس بارداری امروز» + its three tiles under the TTC calendar (TtcTodayChance). */
+.cal-ttc { display: flex; flex-direction: column; gap: 12px; }

@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import type { Medication, MedicationDuration } from '@/entities/care-reminder';
+import { type Medication, type MedicationDuration, supplementPrefill, useSupplementTemplates } from '@/entities/care-reminder';
 import {
   isCompanionForbidden,
   parseForUserId,
@@ -155,13 +155,24 @@ function Tile({
  *
  * Privacy (§11): names, doses and notes are shown and sent, never logged.
  */
-export function MedicationFormPage({ id, from, forParam }: { id?: number; from?: string; forParam?: string }) {
+export function MedicationFormPage({
+  id,
+  from,
+  forParam,
+  template,
+}: {
+  id?: number;
+  from?: string;
+  forParam?: string;
+  /** `?template=<code>`: a new reminder prefilled from a supplement template (goose 00152 «مکمل‌های من»). */
+  template?: string;
+}) {
   const forUserId = parseForUserId(forParam);
   const t = useTranslations('care');
   const tr = useTranslations('companions.recordFor');
   const query = useMedicationFor(id ?? null, id === undefined ? null : forUserId);
 
-  if (id === undefined) return <MedicationForm from={from} forUserId={forUserId} />;
+  if (id === undefined) return <MedicationForm from={from} forUserId={forUserId} template={template} />;
   if (query.isPending) {
     return (
       <Shell from={from} edit>
@@ -213,9 +224,11 @@ function MedicationForm({
   medication,
   from,
   forUserId,
+  template,
 }: {
   medication?: Medication;
   from?: string;
+  template?: string;
   /** `?for=`: preselected owner (new) or the owner whose record this is (edit). */
   forUserId: number | null;
 }) {
@@ -248,6 +261,24 @@ function MedicationForm({
       s.duration === defaultDuration(false) ? { ...s, duration: defaultDuration(true), endsOn: null } : s,
     );
   }, [edit, pregnancy]);
+  // A supplement template (`?template=`) fills title, dose, frequency and notes once, when its copy arrives; the
+  // user still reviews everything before saving.
+  const templates = useSupplementTemplates(null, locale, !edit && Boolean(template));
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (edit || !template || prefilled.current) return;
+    const found = templates.data?.find((x) => x.code === template);
+    if (!found) return;
+    prefilled.current = true;
+    const p = supplementPrefill(found);
+    setState((s) => ({
+      ...s,
+      title: p.title,
+      frequency: { every: p.everyDays, unit: 'day' },
+      doses: [{ key: s.doses[0]?.key ?? 'template', ...p.dose }],
+      notes: p.notes || s.notes,
+    }));
+  }, [edit, template, templates.data]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [doseErrors, setDoseErrors] = useState<DoseFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -563,7 +594,15 @@ function MedicationForm({
           <Switch on={state.notify} label={tf('notify')} onClick={() => set('notify', !state.notify)} pilotId="med.notify" />
         </div>
 
-        {!forOwner && <SmsReminderRow checked={state.sms} onCheckedChange={(next) => set('sms', next)} pilotId="med.sms" />}
+        {!forOwner && (
+          <SmsReminderRow
+            kind="medications"
+            checked={state.sms}
+            onCheckedChange={(next) => set('sms', next)}
+            pilotId="med.sms"
+            pilotSettingsId="med.sms-settings"
+          />
+        )}
 
         <label className="cfm-group">
           <span className="cfm-label">{tf('notes')}</span>

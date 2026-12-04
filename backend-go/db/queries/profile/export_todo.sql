@@ -3,7 +3,7 @@
 -- Generated once from the schema, kept by hand; TestAccountExport_ColumnGuard fails when a table gains a column.
 
 -- name: AcctExportTodoTasks :many
-SELECT `id`, `user_id`, `title`, `note`, `category`, `due_date`, `due_time`, `remind`, `done_at`, `suggestion_key`, `created_at`, `updated_at`, `created_by`, `updated_by`, `scope`, `assigned_to`
+SELECT `id`, `user_id`, `title`, `note`, `category`, `due_date`, `due_time`, `remind`, `sms`, `done_at`, `suggestion_key`, `created_at`, `updated_at`, `created_by`, `updated_by`, `scope`, `assigned_to`
 FROM `todo_tasks`
 WHERE user_id = CAST(sqlc.arg(uid) AS UNSIGNED)
 ORDER BY id;
