@@ -12,7 +12,7 @@
 | `nutrition` | پونه | مشاور تغذیه | پرانرژی و خاکی؛ غذای ایرانی، جایگزین‌های کوچک به‌جای رژیم سخت |
 | `mental_health` | آرام | همراه سلامت روان | ملایم و صبور؛ اول گوش می‌دهد، عجله نمی‌کند |
 
-- داده: `backend-go/db/migrations/00147_assistant_personas.sql` (اسم = `name`، نقش = `tagline`، خوش‌آمد = `intro`؛
+- داده: `backend-go/db/migrations/00150_assistant_personas.sql` (اسم = `name`، نقش = `tagline`، خوش‌آمد = `intro`؛
   هر سه از پنل ادمین قابل ویرایش‌اند). کاراکتر هیچ‌وقت ادعای انسان یا پزشک بودن نمی‌کند.
 - چهره‌ها با Canva ساخته شده‌اند: `frontend/public/assistant/avatars/<code>.webp` (۲۰۰×۲۰۰)؛
   بخشی بدون چهره آیکنش را نشان می‌دهد (`entities/assistant/model/persona.ts`).

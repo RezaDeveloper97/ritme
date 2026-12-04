@@ -1293,7 +1293,7 @@
     "cycle": "Cycle and period history",
     "log": "Daily log",
     "logCustomize": "Customize the log",
-    "profile": "Me",
+    "profile": "Profile",
     "services": "Services",
     "analysis": "Analysis",
     "reminders": "Reminders",
@@ -1417,7 +1417,8 @@
     "shop_cart": "Cart",
     "shop_checklist": "Shopping checklist",
     "profile_orders": "My orders",
-    "pregnancy_dates": "Edit pregnancy dates"
+    "pregnancy_dates": "Edit pregnancy dates",
+    "companion_learn": "Companion learn (articles)"
    },
    "sheets": {
     "log": "Daily log",
@@ -2224,10 +2225,9 @@
     "privacy_export_pdf": "Export as PDF",
     "about_open_terms": "Terms of use",
     "about_open_privacy": "Privacy policy",
-    "support_search": "Search FAQ",
-    "support_report": "Report a problem",
-    "report_message": "Problem report text",
-    "report_send": "Send report",
+    "report_message": "Message to support",
+    "report_send": "Send message to support",
+    "support_new_message": "Send another message",
     "plus_open_plus_manage": "Manage subscription",
     "plus_open_plus_plans": "See plans",
     "plus_plan": "Subscription plan",
@@ -2263,6 +2263,7 @@
     "companion_join_submit": "Connect with code",
     "companion_join_confirm": "Start companionship",
     "companion_open_companion": "Companion home",
+    "companion_open_companion_calendar": "See her likely days in the calendar",
     "companion_open_companion_actions": "Companion suggestions",
     "companion_open_companion_links": "Companion code",
     "companion_add_for": "Add for partner",
@@ -2278,6 +2279,7 @@
     "companion_signal_energy": "Share “Energy” with companion",
     "companion_signal_sleep": "Share “Sleep” with companion",
     "companion_period_days": "Share “Likely period days” with companion",
+    "companion_fertile_days": "Share “Likely ovulation days” with companion",
     "companion_prefs_save": "Save companion preferences",
     "companion_access_save": "Save access",
     "companion_children_save": "Save shared children",
@@ -2481,7 +2483,15 @@
     "notif_reminder_pill": "Birth control pill reminder",
     "preg_dates_save": "Save pregnancy dates",
     "account_avatar": "Change avatar",
-    "avatar_pick": "Choose avatar"
+    "avatar_pick": "Choose avatar",
+    "companion_open_companion_learn": "Open all learn articles",
+    "companion_learn_more": "More articles",
+    "companion_learn_retry": "Retry loading articles",
+    "med_sms_settings": "Open SMS settings (medication)",
+    "appt_sms_settings": "Open SMS settings (appointment)",
+    "notif_sms_kind": "SMS for this reminder kind",
+    "notifications_filter_all": "Notifications filter: all",
+    "notifications_filter_unread": "Notifications filter: unread"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -3568,7 +3578,13 @@
     "title": "SMS reminder",
     "hint": "We text you as well as notify you",
     "lockedHint": "With Ritme Plus, get this reminder by SMS too",
-    "plus": "Plus"
+    "plus": "Plus",
+    "offAll": "You turned SMS reminders off in notification settings; turn them on there first.",
+    "offKind": {
+     "medications": "You turned medication SMS off in notification settings; turn it on there first.",
+     "appointments": "You turned appointment SMS off in notification settings; turn it on there first."
+    },
+    "openSettings": "Open notification settings"
    },
    "medicationForm": {
     "title": "Add medication",
@@ -5092,6 +5108,23 @@
     "heading": "Better support, with a little knowledge",
     "sub": "Short, simple reads — no medical or definitive language.",
     "disclaimer": "These notes are general and educational and don't replace advice from a professional.",
+    "blog": {
+     "loading": "Loading articles…",
+     "forPhase": "For {name}'s days right now",
+     "forPhaseNoName": "Right for these days",
+     "forStart": "A good place to start",
+     "allTitle": "All articles",
+     "min": "{n, number} min read",
+     "more": "More articles",
+     "partners": "Articles for supporting",
+     "someone": "Your partner",
+     "emptyTitle": "No articles here yet",
+     "emptyBody": "New reads on being a better companion are on their way. Until then, have a look at these short notes.",
+     "errorTitle": "Articles didn't load",
+     "errorBody": "Check your internet connection and try again.",
+     "retry": "Try again",
+     "seeAll": "All articles"
+    },
     "myths": {
      "title": "Common myths about periods and mood",
      "body": "Not every change in how someone feels is “because of her period”; pinning a person's behaviour on her cycle is neither accurate nor respectful. Her feelings are as real as anyone else's. Everyone's experience is their own."
@@ -5158,7 +5191,8 @@
     "errors": {
      "invalid": "This code isn't right or has expired. Ask for a new one.",
      "throttled": "Too many tries in a row. Please try again in a little while.",
-     "generic": "Couldn't connect. Please try again."
+     "generic": "Couldn't connect. Please try again.",
+     "taken": "You're already someone's companion. A companion account links to one person only — leave your current link first to join a new one."
     }
    },
    "join": {
@@ -5193,7 +5227,10 @@
     "none": "You aren't connected to anyone yet.",
     "loadError": "Couldn't load your connections.",
     "retry": "Try again",
-    "toHome": "Go to Today"
+    "toHome": "Go to Today",
+    "titleLinked": "My companionship",
+    "oneOnly": "You're {name}'s companion. A companion account links to one person only, so you don't need a new code. To join someone else, leave this companionship first.",
+    "linkedOne": "You're linked to"
    },
    "invite": {
     "title": "She doesn't have Ritme yet?",
@@ -5228,6 +5265,15 @@
     "at": "at {time}",
     "a11yPeriod": "likely {name}'s period day",
     "a11yAppointments": "{count, plural, one {# appointment} other {# appointments}}",
+    "legendFertile": "{name}'s likely fertile days",
+    "legendOvulation": "{name}'s likely ovulation day",
+    "fertileTitle": "Likely {name}'s fertile days",
+    "fertileBody": "Pregnancy is more likely on these days. If you have plans, talk them over together.",
+    "ovulationTitle": "Likely {name}'s ovulation day",
+    "ovulationBody": "This is a prediction and may shift by a few days.",
+    "a11yFertile": "likely {name}'s fertile day",
+    "a11yOvulation": "likely {name}'s ovulation day",
+    "notSharedFertile": "{name} hasn't shared her likely ovulation days; only period days are shown here.",
     "addTitle": "New reminder",
     "addMedication": "Medication reminder",
     "addAppointment": "Doctor's appointment",
@@ -5240,6 +5286,16 @@
      "thu": "Th",
      "fri": "Fr"
     }
+   },
+   "forecast": {
+    "label": "Days ahead",
+    "periodToday": "{name} is likely on her period these days.",
+    "periodTomorrow": "{name}'s period will likely start tomorrow.",
+    "periodOn": "{name}'s period will likely start around {date} — {days, plural, one {# day} other {# days}} from now.",
+    "fertileNow": "These are likely {name}'s fertile days.",
+    "ovulationOn": "{name}'s likely ovulation day: around {date}.",
+    "openCalendar": "See in calendar",
+    "note": "A prediction; it may shift by a few days."
    }
   },
   "companions": {
@@ -5277,7 +5333,8 @@
    "listSeparator": ", ",
    "nothingShared": "Nothing shared yet",
    "access": {
-    "levelLabel": "Access to {section}"
+    "levelLabel": "Access to {section}",
+    "ownerOnly": "Only you log this; your companion can at most see it."
    },
    "goalLabel": "Companionship goal",
    "goalsHint": "You can pick more than one.",
@@ -5611,8 +5668,12 @@
    "periodDays": {
     "label": "Companion calendar",
     "title": "Likely period days",
-    "desc": "Your companion sees in his calendar which days your period is likely to fall on. Upcoming predictions only — no history, no cycle numbers.",
+    "desc": "Your companion sees in his calendar and on his Today page which days your period is likely to fall on. Upcoming predictions only — no history, no cycle numbers.",
     "needsCycle": "To see these days, he also needs the “Cycle” section shared in access."
+   },
+   "fertileDays": {
+    "title": "Likely ovulation days",
+    "desc": "Your companion sees your likely fertile days and likely ovulation day in his calendar and on his Today page. Separate from period days; upcoming predictions only."
    }
   },
   "conditions": {
@@ -9937,7 +9998,7 @@
    }
   },
   "me": {
-   "title": "Me",
+   "title": "Profile",
    "settings": "Settings",
    "guest": "Ritme user",
    "noPhone": "No number yet",
@@ -10059,7 +10120,8 @@
      "cycle": "Cycle",
      "health": "Health",
      "other": "Other",
-     "quiet": "Quiet hours"
+     "quiet": "Quiet hours",
+     "sms": "SMS notifications"
     },
     "items": {
      "before_period": {
@@ -10141,8 +10203,19 @@
     },
     "sms": {
      "title": "SMS reminders",
-     "body": "We also text you about medications and doctor visits.",
-     "plus": "Plus"
+     "body": "Reminders with “SMS reminder” ticked are texted too.",
+     "plus": "Plus",
+     "lockedBody": "With Ritme Plus, get medication and appointment reminders by SMS too.",
+     "items": {
+      "medications": {
+       "title": "Medications & supplements",
+       "sub": "At each dose time"
+      },
+      "appointments": {
+       "title": "Doctor appointments",
+       "sub": "Before the visit, at the time you chose"
+      }
+     }
     },
     "reminders": {
      "edit": "Change time",
@@ -10155,7 +10228,7 @@
    },
    "privacy": {
     "title": "Privacy & lock",
-    "back": "Back to Me",
+    "back": "Back to Profile",
     "groups": {
      "lock": "App lock",
      "data": "Data & AI",
@@ -10230,38 +10303,35 @@
    },
    "support": {
     "title": "Support",
-    "back": "Back to Me",
-    "search": "Search your question…",
-    "clear": "Clear",
+    "back": "Back to Profile",
     "chat": "Chat with support",
-    "chatSoon": "Coming soon",
-    "report": "Report a problem",
-    "reportSub": "With a screenshot",
     "faq": "Frequently asked",
-    "noResults": "No question matches “{query}”.",
     "empty": "No questions yet.",
     "loading": "Loading questions",
     "error": "Couldn't load the questions.",
     "retry": "Try again",
-    "reportSheet": {
-     "title": "Report a problem",
-     "label": "What happened?",
-     "placeholder": "Describe the problem in a few sentences — which screen, and what you did before it happened.",
+    "form": {
+     "title": "Contact support",
+     "lead": "A question, an idea or a problem? Write to us, and attach a picture if it helps.",
+     "label": "Your message",
+     "placeholder": "Write your message here…",
      "hint": "At least 10 characters. Please don't include health details here.",
-     "attach": "Add a screenshot",
-     "replace": "Change screenshot",
-     "remove": "Remove screenshot",
-     "tooLarge": "The image must be smaller than 5 MB.",
-     "send": "Send report",
-     "sent": "Report received",
-     "sentBody": "Thanks for helping make Ritme better. If needed, support will get back to you.",
-     "done": "OK",
+     "attach": "Add a picture",
+     "replace": "Change picture",
+     "remove": "Remove picture",
+     "imageHint": "JPG, PNG or WebP pictures only, up to 5 MB.",
+     "tooLarge": "The picture must be smaller than 5 MB.",
+     "notImage": "This file isn't a picture. Send a JPG, PNG or WebP.",
+     "send": "Send message",
+     "sent": "Message received",
+     "sentBody": "Thanks for writing to us. If needed, support will get back to you.",
+     "again": "Send another message",
      "error": "Not sent. Try again."
     }
    },
    "about": {
     "title": "About Ritme",
-    "back": "Back to Me",
+    "back": "Back to Profile",
     "terms": "Terms of use",
     "privacy": "Privacy policy",
     "version": "Version {version} · © {year} Ritme",
@@ -10920,7 +10990,7 @@
    "services": "Services",
    "learn": "Learn",
    "actions": "Actions",
-   "me": "Me",
+   "me": "Profile",
    "badgeNew": "New",
    "badgeCount": "{count, plural, one {# new item} other {# new items}}",
    "logSheet": {
@@ -11028,6 +11098,25 @@
     "alerts": "Health alerts",
     "notifications": "Notifications",
     "history": "Past alerts"
+   },
+   "filter": {
+    "label": "Show notifications",
+    "all": "All",
+    "unread": "Unread",
+    "unreadCount": "Unread ({count, number})"
+   },
+   "summary": "{count, plural, one {# unread} other {# unread}}",
+   "groups": {
+    "new": "New",
+    "earlier": "Earlier"
+   },
+   "row": {
+    "read": "Read",
+    "markRead": "{title} — mark as read"
+   },
+   "caughtUp": {
+    "title": "You're all caught up",
+    "body": "Nothing unread left."
    }
   },
   "onboarding": {
@@ -11203,7 +11292,7 @@
      "title": "Your Ritme is ready",
      "subtitle": "Get to know your body's rhythm with Ritme",
      "titleMale": "Your companion panel is ready",
-     "subtitleMale": "When your partner sends you an invite code, connect from «Me» and be there for her.",
+     "subtitleMale": "When your partner sends you an invite code, connect from «Profile» and be there for her.",
      "nextPeriod": "Next period",
      "about": "Around {date}",
      "fertile": "Fertile window",
@@ -13557,6 +13646,7 @@
     "body": "New services will appear here soon."
    },
    "soon": "Soon",
+   "beta": "Beta",
    "soonLabel": "{title} (coming soon)",
    "search": {
     "label": "Search",

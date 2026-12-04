@@ -1,5 +1,5 @@
 /**
- * The assistant clinic's characters (goose 00147): every department is a named character — «نیلا» (women's and
+ * The assistant clinic's characters (goose 00150): every department is a named character — «نیلا» (women's and
  * general health), «رها» (sexual health), «یاس» (skin & beauty), «پونه» (nutrition), «آرام» (mental health). Her name,
  * role (tagline) and greeting (intro) are admin data; her portrait is a static asset keyed by the department code
  * (made in Canva, `public/assistant/avatars/<code>.webp`). A department without one falls back to its icon.

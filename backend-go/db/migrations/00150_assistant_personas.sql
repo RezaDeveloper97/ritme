@@ -1,4 +1,4 @@
--- 00147_assistant_personas.sql — the assistant clinic gets a simpler shape (user request 2026-12-04): every department
+-- 00150_assistant_personas.sql — the assistant clinic gets a simpler shape (user request 2026-12-04): every department
 -- is a named character with her own avatar and voice, and the general-medicine department merges into gynecology.
 --
 --   general       is_active = 0; its conversations move to gynecology so the history stays in one place.

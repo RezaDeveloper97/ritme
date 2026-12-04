@@ -344,7 +344,7 @@ func TestAssistant_HubDepartmentsAndAuth(t *testing.T) {
 	r := e.do(t, "GET", "/api/v1/assistant", tok, nil)
 	require.Equal(t, 200, r.status, r.raw)
 	depts := r.data()["departments"].([]any)
-	require.Len(t, depts, 5, "general merged into gynecology (00147)")
+	require.Len(t, depts, 5, "general merged into gynecology (00150)")
 	assert.Equal(t, "gynecology", depts[0].(map[string]any)["code"])
 	assert.Equal(t, "نیلا", depts[0].(map[string]any)["name"])
 	assert.Equal(t, "مشاور زنان و سلامت عمومی", depts[0].(map[string]any)["tagline"])
@@ -407,7 +407,7 @@ func TestAssistant_EmergencyBeforeModelAndConsent(t *testing.T) {
 	assert.NotContains(t, m["text"], "[[")
 	assert.Contains(t, e.spy.last().System, "You are a health assistant in Ritme")
 	assert.Contains(t, e.spy.last().System, "gynecology advisor")
-	assert.Contains(t, e.spy.last().System, "Your name is Nila.", "the persona paragraph leads the department prompt (00147)")
+	assert.Contains(t, e.spy.last().System, "Your name is Nila.", "the persona paragraph leads the department prompt (00150)")
 	assert.Contains(t, e.spy.last().System, "everyday general health", "gynecology also covers what general did")
 	assert.Contains(t, e.spy.last().System, `"رها" (مشاور سلامت جنسی)`, "the scope rule names the other characters with their role")
 }

@@ -215,6 +215,9 @@ func (s *Service) CreateInvite(ctx context.Context, ownerID uint64, in InviteInp
 		if err := checkTeenRule(ctx, q, ownerID, in.Type); err != nil {
 			return err
 		}
+		if err := invites.OwnerRule(ctx, q, ownerID, string(in.Type), ""); err != nil {
+			return err
+		}
 		if in.Phone != "" {
 			own, err := q.GetUserMobile(ctx, ownerID)
 			if err != nil {
@@ -244,7 +247,7 @@ func (s *Service) CreateInvite(ctx context.Context, ownerID uint64, in InviteInp
 			OwnerID: ownerID, Type: string(in.Type), DisplayName: nstr(in.DisplayName), Now: nt(now),
 			Goal: goalColumn(in.Preferences.Goals), SharePain: in.Preferences.Signals.On(SignalPain),
 			ShareMood: in.Preferences.Signals.On(SignalMood), ShareEnergy: in.Preferences.Signals.On(SignalEnergy),
-			ShareSleep: in.Preferences.Signals.On(SignalSleep), SharePeriodDays: in.Preferences.PeriodDays,
+			ShareSleep: in.Preferences.Signals.On(SignalSleep), SharePeriodDays: in.Preferences.PeriodDays, ShareFertileDays: in.Preferences.FertileDays,
 			ActionPrefs: actionsColumn(in.Preferences.Actions),
 		})
 		if err != nil {

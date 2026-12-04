@@ -1,81 +1,146 @@
-/* `notif-` styles — moved out of src/app/globals.css (T-M12-27) so only routes that render them download them. */
+/* `notif-` styles — the notifications sheet (screens/profile-notifications). Loaded only where the sheet renders. */
 
-.notif-section { padding: 4px 0 8px; }
+.notif-section { padding: 4px 0 8px; display: flex; flex-direction: column; gap: 16px; }
 
-.notif-group { margin-bottom: 14px; }
+/* ── Filter + bulk action ─────────────────────────────────── */
 
-.notif-group-t { margin: 0 2px 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.notif-toolbar { display: flex; flex-direction: column; gap: 10px; }
+
+.notif-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
+
+.notif-summary { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+
+.notif-markall {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font: inherit;
+  font-size: 12.5px; font-weight: 800; color: var(--brand); cursor: pointer;
+}
+
+.notif-markall:hover { background: var(--brand-soft); }
+
+.notif-markall:disabled { opacity: .55; cursor: default; }
+
+.notif-markall:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ── Groups ───────────────────────────────────────────────── */
+
+.notif-group { display: flex; flex-direction: column; gap: 8px; }
+
+.notif-group-t {
+  display: flex; align-items: center; gap: 6px; margin: 0 2px;
+  font-size: 12.5px; font-weight: 800; color: var(--text-3);
+}
+
+.notif-group-t.is-warning { color: var(--danger-deep); }
+
+/* ── Health-alert cards ───────────────────────────────────── */
 
 .notif-alerts { display: flex; flex-direction: column; gap: 10px; }
 
+/* Warning cards carry their level on the start edge (Todoist-style stripe), so they read apart from the list. */
+.notif-alerts .nb-card.pgn-alert { border-inline-start: 4px solid var(--nb-tone); }
+
+/* Acknowledged and past alerts step back. */
+.notif-alerts .nb-card.is-acked,
+.notif-alerts.is-history .nb-card { opacity: .62; }
+
 .notif-alerts-more,
 .notif-history-toggle {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; align-self: flex-start;
   background: transparent; border: 0; font: inherit;
   font-size: 13px; font-weight: 700; color: var(--brand); cursor: pointer;
 }
+
+.notif-history-toggle { color: var(--text-2); }
 
 .notif-alerts-more:disabled { opacity: .55; cursor: default; }
 
 .notif-history-chev { transition: transform .2s ease; }
 
-.notif-history-chev.is-open { transform: rotate(180deg); }
+.notif-history-toggle[aria-expanded="true"] .notif-history-chev { transform: rotate(180deg); }
 
-.notif-alerts-empty { margin: 0 2px 8px; font-size: 13px; color: var(--muted); }
+.notif-alerts-empty { margin: 0 2px 8px; font-size: 13px; color: var(--text-3); }
 
 @media (prefers-reduced-motion: reduce) {
-  .notif-history-chev { transition: none; }
+  .notif-history-chev,
+  .notif-row { transition: none; }
 }
 
-.notif-actions { display: flex; justify-content: flex-end; padding: 0 2px 10px; }
+/* ── The list ─────────────────────────────────────────────── */
 
-.notif-markall {
-  display: flex; align-items: center; gap: 5px;
-  background: transparent; border: 0; font: inherit;
-  font-size: 13px; font-weight: 700; color: var(--brand); cursor: pointer;
+.notif-list {
+  list-style: none; margin: 0; padding: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface);
 }
 
-.notif-markall:disabled { opacity: .55; cursor: default; }
+.notif-row { position: relative; transition: background-color .2s ease, opacity .2s ease; }
 
-.notif-list { display: flex; flex-direction: column; overflow: hidden; }
+.notif-row + .notif-row { border-top: 1px solid var(--line); }
 
-.notif-item { display: contents; }
-
-.notif-divider { height: 1px; background: var(--line); margin-inline-start: 35px; }
-
-.notif-row {
+.notif-row-main {
   display: flex; align-items: flex-start; gap: 12px; width: 100%;
-  padding: 13px 14px; background: transparent; border: 0; font: inherit;
+  padding: 14px; background: transparent; border: 0; font: inherit; color: inherit;
   text-align: start;
 }
 
-.notif-row.is-unread { background: var(--pink-soft); cursor: pointer; }
+button.notif-row-main { cursor: pointer; }
 
-.notif-dot {
-  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 6px;
-  background: var(--brand);
+button.notif-row-main:disabled { cursor: default; }
+
+button.notif-row-main:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-card); }
+
+/* Unread: a soft brand tint, bold title, a dot at the end. */
+.notif-row.is-unread { background: color-mix(in srgb, var(--brand-soft) 55%, var(--surface)); }
+
+.notif-row.is-unread .notif-row-t { font-weight: 800; color: var(--text-1); }
+
+/* Read: the whole row steps back. */
+.notif-row.is-read .notif-row-main { opacity: .62; }
+
+.notif-row.is-read .notif-row-t { font-weight: 600; color: var(--text-2); }
+
+.notif-row-icon { flex: none; }
+
+.notif-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: start; }
+
+.notif-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+
+.notif-row-t { min-width: 0; font-size: 14px; line-height: 1.6; color: var(--text-1); }
+
+.notif-row-time { flex: none; font-size: 11px; color: var(--text-3); }
+
+.notif-row-b { font-size: 13px; line-height: 1.7; color: var(--text-2); }
+
+.notif-read-tick {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 2px;
+  font-size: 11px; font-weight: 700; color: var(--data-deep);
 }
 
-.notif-dot.is-read { background: transparent; border: 1px solid var(--line); }
+.notif-dot {
+  flex: none; width: 9px; height: 9px; margin-top: 8px; border-radius: 50%;
+  background: var(--brand-fill); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+}
 
-.notif-body { flex: 1; min-width: 0; text-align: start; }
+.notif-row-cta {
+  display: inline-flex; align-items: center; gap: 4px; margin: -6px 0 12px; margin-inline-start: 60px;
+  font-size: 12.5px; font-weight: 800; color: var(--brand); text-decoration: none;
+}
 
-.notif-row-t { display: block; font-size: 14px; font-weight: 800; color: var(--ink); }
+.notif-row-cta:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
 
-.notif-row-t.is-read { font-weight: 600; }
+/* The chevron points «forward»: left in RTL, right in LTR. */
+[dir="ltr"] .notif-row-cta-chev { transform: scaleX(-1); }
 
-.notif-row-b { display: block; font-size: 13px; line-height: 1.7; color: var(--muted); margin-top: 3px; }
+/* ── Empty / caught up ────────────────────────────────────── */
 
-.notif-row-time { display: block; font-size: 11px; color: var(--muted); margin-top: 6px; }
-
-.notif-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 32px 24px; gap: 6px; }
+.notif-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 32px 32px 16px; gap: 6px; }
 
 .notif-empty-icon {
   width: 64px; height: 64px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: var(--pink-soft); color: var(--brand); margin-bottom: 8px;
+  background: var(--brand-soft); color: var(--brand); margin-bottom: 8px;
 }
 
-.notif-empty-t { font-size: 15px; font-weight: 800; color: var(--ink); }
+.notif-empty-t { font-size: 15px; font-weight: 800; color: var(--text-1); }
 
-.notif-empty-b { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.8; }
+.notif-empty-b { font-size: 13px; color: var(--text-2); margin: 0; line-height: 1.8; }

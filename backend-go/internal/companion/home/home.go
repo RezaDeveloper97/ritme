@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,12 +22,11 @@ import (
 	"github.com/ritme/backend-go/internal/auth"
 	"github.com/ritme/backend-go/internal/companion"
 	"github.com/ritme/backend-go/internal/companion/store"
-	"github.com/ritme/backend-go/internal/content"
-	"github.com/ritme/backend-go/internal/content/sanitizer"
 	"github.com/ritme/backend-go/internal/enums"
 	"github.com/ritme/backend-go/internal/family"
 	"github.com/ritme/backend-go/internal/family/projections"
 	"github.com/ritme/backend-go/internal/i18n"
+	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
@@ -48,8 +48,8 @@ type Options struct {
 	Logger *slog.Logger
 	// Children builds the shared-children card of a spouse link (children.Service, bloom B-N5-02); nil = no card.
 	Children ChildCards
-	// Forecast reads the owner's likely period days for GET /companion/calendar (internal/companion/shared); nil =
-	// never shared.
+	// Forecast reads the owner's likely period / fertile days for GET /companion/calendar and the home forecast line
+	// (internal/companion/shared); nil = never shared.
 	Forecast ForecastReader
 }
 
@@ -222,6 +222,10 @@ func (h *Handlers) partner(ctx context.Context, svc *companion.Service, tc *tipC
 	for _, t := range tc.tips(phase, shownName) {
 		tips = append(tips, jsonx.Obj("key", t.Key, "title", t.Title, "body", nullable(t.Body)))
 	}
+	forecast, err := h.homeForecast(ctx, l, views[companion.SectionCycle] != nil, now)
+	if err != nil {
+		return nil, "", err
+	}
 	var child any
 	if h.children != nil && l.Type == companion.TypeSpouse && len(l.SharedChildIDs) > 0 {
 		var err error
@@ -243,7 +247,60 @@ func (h *Handlers) partner(ctx context.Context, svc *companion.Service, tc *tipC
 		"settings", companion.SettingsJSON(l.Preferences),
 		// signalsShown also needs the cycle card to have been read (and audited) above.
 		"signals", signalsJSON(l.Preferences.Signals, day, signalsShown(l) && views[companion.SectionCycle] != nil),
+		"forecast", forecast,
 	), phase, nil
+}
+
+// HomeForecastDays is how far ahead the today page looks for her next likely period / ovulation (about two cycles).
+const HomeForecastDays = 60
+
+// homeForecast is the today page's «پریود احتمالاً حدود …» line: her next likely period and ovulation from today on,
+// each only behind its own consent on the link, and only once the cycle card was read (and audited) above. nil (JSON
+// null) when she shares neither.
+func (h *Handlers) homeForecast(ctx context.Context, l companion.Link, cycleRead bool, now time.Time) (any, error) {
+	prefs := l.Preferences
+	if h.forecast == nil || !cycleRead || (!prefs.PeriodDays && !prefs.FertileDays) {
+		return nil, nil
+	}
+	today := civildate.InTehran(now)
+	p, f, err := h.forecast.CycleForecastFor(ctx, l, today, today.AddDays(HomeForecastDays), now)
+	if errors.Is(err, companion.ErrProjectionDenied) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return ForecastJSON(today, prefs.PeriodDays, prefs.FertileDays, p, f), nil
+}
+
+// ForecastJSON is the home forecast object: next_period / next_ovulation as {date, in_days} (null when not shared or
+// nothing is predicted in the window, e.g. while she is late), in_period / fertile_now as today's yes/no (null when
+// not shared). Dates only — never a cycle day, a length, lateness or a confidence.
+func ForecastJSON(today civildate.Date, periodShared, fertileShared bool, p projections.PeriodForecast,
+	f projections.FertileForecast) *jsonx.OrderedMap {
+	var nextPeriod, inPeriod, nextOvulation, fertileNow any
+	if periodShared {
+		nextPeriod = dayAhead(today, p.Days)
+		inPeriod = len(p.Days) > 0 && p.Days[0] == today.String()
+	}
+	if fertileShared {
+		nextOvulation = dayAhead(today, f.OvulationDays)
+		fertileNow = slices.Contains(f.FertileDays, today.String())
+	}
+	return jsonx.Obj("next_period", nextPeriod, "in_period", inPeriod, "next_ovulation", nextOvulation,
+		"fertile_now", fertileNow)
+}
+
+// dayAhead is the first day of days (Y-m-d, ascending, today onwards) as {date, in_days}, or nil.
+func dayAhead(today civildate.Date, days []string) any {
+	for _, raw := range days {
+		d, err := civildate.Parse(raw)
+		if err != nil || d.Before(today) {
+			continue
+		}
+		return jsonx.Obj("date", d.String(), "in_days", today.DiffDays(d))
+	}
+	return nil
 }
 
 // tipPhase is pregnancy when a shared pregnancy is active, else the shared cycle's phase, else general.
@@ -257,74 +314,21 @@ func tipPhase(views map[companion.Section]any) string {
 	return PhaseGeneral
 }
 
-// articles are up to 4 published articles: category companion first, then ones tagged with the phase (the legacy
-// cycle phase the articles admin tags with).
+// articles are up to 4 published companion articles (audience companion, goose 00148) for the first shared phase or
+// for any phase, phase-matched first. Women's articles are never companion reading.
 func (h *Handlers) articles(ctx context.Context, q *store.Queries, phase, locale, deflt string) ([]*jsonx.OrderedMap, error) {
-	var tags []string
-	if lp, ok := legacyPhase(phase); ok {
-		tags = []string{lp}
+	if phase == "" {
+		phase = PhaseGeneral
 	}
-	raw, err := json.Marshal(append([]string{}, tags...))
-	if err != nil {
-		return nil, err
-	}
-	hasPhases := int64(0)
-	if len(tags) > 0 {
-		hasPhases = 1
-	}
-	rows, err := q.ListCompanionArticles(ctx, store.ListCompanionArticlesParams{HasPhases: hasPhases, Phases: string(raw)})
+	rows, err := q.ListCompanionArticles(ctx, store.ListCompanionArticlesParams{Phases: phasesArg(phase)})
 	if err != nil {
 		return nil, fmt.Errorf("companion home: articles: %w", err)
 	}
 	out := make([]*jsonx.OrderedMap, 0, len(rows))
 	for _, a := range rows {
-		var excerpt, image, category, minutes any
-		if a.Excerpt.Valid {
-			if s := pickString(a.Excerpt.V, locale, deflt); s != "" {
-				if txt, ok := sanitizer.PlainText(s); ok {
-					excerpt = txt
-				}
-			}
-		}
-		switch {
-		case a.ImagePath.Valid && a.ImagePath.String != "":
-			image = content.PublicURL(h.appURL, a.ImagePath.String)
-		case a.ImageUrl.Valid && a.ImageUrl.String != "":
-			image = a.ImageUrl.String
-		}
-		if a.Category.Valid {
-			category = a.Category.String
-		}
-		if a.ReadTimeMinutes.Valid {
-			minutes = int(a.ReadTimeMinutes.Int16)
-		}
-		out = append(out, jsonx.Obj(
-			"id", a.ID,
-			"slug", a.Slug,
-			"title", nullable(pickString(a.Title, locale, deflt)),
-			"excerpt", excerpt,
-			"read_time_minutes", minutes,
-			"image_url", image,
-			"category", category,
-		))
+		out = append(out, h.card(articleCard(a), locale, deflt))
 	}
 	return out, nil
-}
-
-// legacyPhase is the articles' cycle_phases tag of a tip phase (enums.CyclePhase values); none for pregnancy and
-// general.
-func legacyPhase(phase string) (string, bool) {
-	switch phase {
-	case PhaseMenstrual:
-		return string(enums.CyclePhaseMenstruation), true
-	case PhaseFollicular:
-		return string(enums.CyclePhaseFollicular), true
-	case PhaseFertile:
-		return string(enums.CyclePhaseOvulation), true
-	case PhaseLuteal:
-		return string(enums.CyclePhaseLuteal), true
-	}
-	return "", false
 }
 
 func pickString(raw json.RawMessage, locale, deflt string) string {

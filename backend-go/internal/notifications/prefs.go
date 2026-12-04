@@ -51,10 +51,41 @@ const (
 	// reminders also go out by SMS. On by default — the sender only reaches Plus users — and not a row of Groups:
 	// it is the settings' own sms_reminders field.
 	SMSReminders Category = "sms_reminders"
+	// SMSMedications / SMSAppointments are the per-kind switches under «یادآور پیامکی» (the settings' sms_categories):
+	// which Plus reminders may go out by SMS. On by default; independent of the push switches «داروها» / «نوبت پزشک».
+	SMSMedications  Category = "sms_medications"
+	SMSAppointments Category = "sms_appointments"
 )
 
 // extraCategories are known categories that are not a switch of the notification-settings screen.
-var extraCategories = []Category{Pill, SMSReminders}
+var extraCategories = []Category{Pill, SMSReminders, SMSMedications, SMSAppointments}
+
+// SMSCategories maps the reminder categories that can go out by SMS (the settings' sms_categories codes, in screen
+// order) to their SMS switch.
+var SMSCategories = []struct {
+	Reminder Category
+	Switch   Category
+}{
+	{Medications, SMSMedications},
+	{Appointments, SMSAppointments},
+}
+
+// SMSSwitchOf is the SMS switch of reminder category c; ok is false when c never goes out by SMS.
+func SMSSwitchOf(c Category) (Category, bool) {
+	for _, s := range SMSCategories {
+		if s.Reminder == c {
+			return s.Switch, true
+		}
+	}
+	return "", false
+}
+
+// SMSEnabled reports whether reminders of category c may go out by SMS: the «یادآور پیامکی» switch and the
+// switch of c under it (SMSCategories) are both on.
+func (p Preferences) SMSEnabled(c Category) bool {
+	sw, ok := SMSSwitchOf(c)
+	return ok && p.Enabled(SMSReminders) && p.Enabled(sw)
+}
 
 // Group is a titled block of categories.
 type Group struct {

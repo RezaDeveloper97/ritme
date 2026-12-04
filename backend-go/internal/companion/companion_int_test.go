@@ -321,7 +321,7 @@ func TestRevoke_RemovesAccess(t *testing.T) {
 	ali := e.user(t, "09120000002")
 	other := e.user(t, "09120000003")
 
-	inv, err := e.svc.CreateInvite(ctx, owner, companion.InviteInput{Type: companion.TypePartner, Grants: companion.Grants{companion.SectionCycle: companion.LevelEdit}})
+	inv, err := e.svc.CreateInvite(ctx, owner, companion.InviteInput{Type: companion.TypePartner, Grants: companion.Grants{companion.SectionCycle: companion.LevelView}})
 	require.NoError(t, err)
 	_, err = e.svc.Accept(ctx, ali, inv.Code)
 	require.NoError(t, err)
@@ -428,6 +428,11 @@ func TestGrantMatrix(t *testing.T) {
 				}
 			}
 			link, err := e.svc.SetGrants(ctx, owner, inv.Link.ID, g)
+			if lvl == companion.LevelEdit && sec.MaxLevel() != companion.LevelEdit {
+				// Only meds / appointments take edit: the rest is the owner's own record (view at most).
+				require.ErrorIs(t, err, companion.ErrInvalidLevel, "%s=edit", sec)
+				continue
+			}
 			require.NoError(t, err)
 			for _, s := range companion.Sections {
 				want, back := companion.LevelNone, companion.LevelNone
@@ -458,7 +463,7 @@ func TestGrantMatrix(t *testing.T) {
 	assert.Positive(t, e.count(t, "SELECT COUNT(*) FROM consent_events WHERE user_id = ? AND consent = 'family_sharing' AND source = 'family'", owner))
 
 	// Only the owner sets grants; bad input is refused.
-	_, err = e.svc.SetGrants(ctx, ali, inv.Link.ID, companion.Grants{companion.SectionCycle: companion.LevelEdit})
+	_, err = e.svc.SetGrants(ctx, ali, inv.Link.ID, companion.Grants{companion.SectionCycle: companion.LevelView})
 	require.ErrorIs(t, err, companion.ErrNotFound)
 	_, err = e.svc.SetGrants(ctx, owner, inv.Link.ID, companion.Grants{"diary": companion.LevelView})
 	require.ErrorIs(t, err, companion.ErrInvalidSection)

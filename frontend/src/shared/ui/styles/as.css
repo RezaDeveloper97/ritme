@@ -165,7 +165,7 @@
 
 .as-quota.is-credits { display: block; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); color: var(--text-1); }
 
-/* Characters (goose 00147): the hub's cast list, the portrait, the chat's persona header. */
+/* Characters (goose 00150): the hub's cast list, the portrait, the chat's persona header. */
 .as-avatar { display: block; flex-shrink: 0; border-radius: 50%; object-fit: cover; background: var(--brand-soft); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
 
 .as-avatar.is-sm { inline-size: 30px; block-size: 30px; box-shadow: 0 0 0 1px var(--line); }

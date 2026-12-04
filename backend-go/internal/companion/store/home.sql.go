@@ -15,6 +15,18 @@ import (
 	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
+const countCompanionBlogArticles = `-- name: CountCompanionBlogArticles :one
+SELECT COUNT(*) FROM ` + "`" + `articles` + "`" + ` WHERE is_published = 1 AND audience = 'companion'
+`
+
+// Every published companion article (the blog list total).
+func (q *Queries) CountCompanionBlogArticles(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countCompanionBlogArticles)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getUserGender = `-- name: GetUserGender :one
 
 SELECT gender FROM ` + "`" + `user_life_profiles` + "`" + ` WHERE user_id = ? LIMIT 1
@@ -31,18 +43,17 @@ func (q *Queries) GetUserGender(ctx context.Context, userID uint64) (sql.NullStr
 }
 
 const listCompanionArticles = `-- name: ListCompanionArticles :many
-SELECT id, slug, title, excerpt, category, read_time_minutes, image_url, image_path
+SELECT id, slug, title, excerpt, category, read_time_minutes, image_url, image_path, published_at
 FROM ` + "`" + `articles` + "`" + `
-WHERE is_published = 1
-  AND (category = 'companion'
-    OR (CAST(? AS SIGNED) = 1 AND cycle_phases IS NOT NULL AND JSON_OVERLAPS(cycle_phases, ?)))
-ORDER BY (category = 'companion') DESC, sort_order, id
+WHERE is_published = 1 AND audience = 'companion'
+  AND (companion_phases IS NULL OR JSON_LENGTH(companion_phases) = 0
+    OR JSON_OVERLAPS(companion_phases, ?))
+ORDER BY COALESCE(JSON_OVERLAPS(companion_phases, ?), 0) DESC, sort_order, published_at DESC, id DESC
 LIMIT 4
 `
 
 type ListCompanionArticlesParams struct {
-	HasPhases int64
-	Phases    string
+	Phases string
 }
 
 type ListCompanionArticlesRow struct {
@@ -54,12 +65,14 @@ type ListCompanionArticlesRow struct {
 	ReadTimeMinutes sql.NullInt16
 	ImageUrl        sql.NullString
 	ImagePath       sql.NullString
+	PublishedAt     sql.NullTime
 }
 
-// «برای خواندن» on the companion home: published articles of category `companion`, then articles tagged with the
-// partner's phase (has_phases = 0 skips them); untagged general articles are not companion reading.
+// «برای خواندن» on the companion home: published companion articles (audience = companion) written for the partner's
+// phase or for any phase (companion_phases NULL / empty), phase-matched first. phases is a one-element JSON list of a
+// tip phase; for general nothing matches and only the untagged articles come back. Women's articles never show here.
 func (q *Queries) ListCompanionArticles(ctx context.Context, arg ListCompanionArticlesParams) ([]ListCompanionArticlesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCompanionArticles, arg.HasPhases, arg.Phases)
+	rows, err := q.db.QueryContext(ctx, listCompanionArticles, arg.Phases, arg.Phases)
 	if err != nil {
 		return nil, err
 	}
@@ -76,6 +89,131 @@ func (q *Queries) ListCompanionArticles(ctx context.Context, arg ListCompanionAr
 			&i.ReadTimeMinutes,
 			&i.ImageUrl,
 			&i.ImagePath,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCompanionBlogArticles = `-- name: ListCompanionBlogArticles :many
+SELECT id, slug, title, excerpt, category, read_time_minutes, image_url, image_path, published_at
+FROM ` + "`" + `articles` + "`" + `
+WHERE is_published = 1 AND audience = 'companion'
+ORDER BY COALESCE(JSON_OVERLAPS(companion_phases, ?), 0) DESC, sort_order, published_at DESC, id DESC
+LIMIT ? OFFSET ?
+`
+
+type ListCompanionBlogArticlesParams struct {
+	Phases string
+	Limit  int32
+	Offset int32
+}
+
+type ListCompanionBlogArticlesRow struct {
+	ID              uint64
+	Slug            string
+	Title           json.RawMessage
+	Excerpt         db.NullRawJSON
+	Category        sql.NullString
+	ReadTimeMinutes sql.NullInt16
+	ImageUrl        sql.NullString
+	ImagePath       sql.NullString
+	PublishedAt     sql.NullTime
+}
+
+// The companion blog list (GET /companion/articles items): every published companion article, the ones tagged with
+// the partner's phase first, then sort_order, newest first.
+func (q *Queries) ListCompanionBlogArticles(ctx context.Context, arg ListCompanionBlogArticlesParams) ([]ListCompanionBlogArticlesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listCompanionBlogArticles, arg.Phases, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCompanionBlogArticlesRow{}
+	for rows.Next() {
+		var i ListCompanionBlogArticlesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Title,
+			&i.Excerpt,
+			&i.Category,
+			&i.ReadTimeMinutes,
+			&i.ImageUrl,
+			&i.ImagePath,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCompanionPhaseArticles = `-- name: ListCompanionPhaseArticles :many
+SELECT id, slug, title, excerpt, category, read_time_minutes, image_url, image_path, published_at
+FROM ` + "`" + `articles` + "`" + `
+WHERE is_published = 1 AND audience = 'companion'
+  AND ((CAST(? AS SIGNED) = 1 AND (companion_phases IS NULL OR JSON_LENGTH(companion_phases) = 0))
+    OR (CAST(? AS SIGNED) = 0 AND JSON_OVERLAPS(companion_phases, ?)))
+ORDER BY sort_order, published_at DESC, id DESC
+LIMIT 6
+`
+
+type ListCompanionPhaseArticlesParams struct {
+	Untagged int64
+	Phases   string
+}
+
+type ListCompanionPhaseArticlesRow struct {
+	ID              uint64
+	Slug            string
+	Title           json.RawMessage
+	Excerpt         db.NullRawJSON
+	Category        sql.NullString
+	ReadTimeMinutes sql.NullInt16
+	ImageUrl        sql.NullString
+	ImagePath       sql.NullString
+	PublishedAt     sql.NullTime
+}
+
+// «مناسب این روزها» of the companion blog (GET /companion/articles for_phase): up to 6 published companion articles
+// tagged with the partner's phase; untagged = 1 (phase general: no link or no readable grant) asks for the articles
+// written for any phase instead.
+func (q *Queries) ListCompanionPhaseArticles(ctx context.Context, arg ListCompanionPhaseArticlesParams) ([]ListCompanionPhaseArticlesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listCompanionPhaseArticles, arg.Untagged, arg.Untagged, arg.Phases)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCompanionPhaseArticlesRow{}
+	for rows.Next() {
+		var i ListCompanionPhaseArticlesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Title,
+			&i.Excerpt,
+			&i.Category,
+			&i.ReadTimeMinutes,
+			&i.ImageUrl,
+			&i.ImagePath,
+			&i.PublishedAt,
 		); err != nil {
 			return nil, err
 		}

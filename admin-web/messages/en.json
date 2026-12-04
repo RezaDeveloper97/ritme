@@ -708,7 +708,24 @@
     "draft": "Draft",
     "publish": "Publish",
     "publishHint": "Unpublished articles are hidden in the app.",
-    "unpublish": "Unpublish"
+    "unpublish": "Unpublish",
+    "audience": "Audience",
+    "audienceHint": "Companion articles appear only in the companion's “Learn” blog and never in the user's library.",
+    "audienceAll": "All audiences",
+    "audiences": {
+      "user": "User",
+      "companion": "Companion"
+    },
+    "partnerPhases": {
+      "menstrual": "Period",
+      "follicular": "After the period (follicular)",
+      "fertile": "Fertile days",
+      "luteal": "Before the period (luteal)",
+      "pregnancy": "Pregnancy"
+    },
+    "partnerPhasesLabel": "Partner's phase",
+    "partnerPhasesHint": "Shown first in the companion's “For these days” while his partner is in one of these phases. Her phase is only known when she shares her cycle or pregnancy with him. With no phase ticked, the article fits every phase.",
+    "emptyFiltered": "No articles match this filter."
   },
   "broadcasts": {
     "title": "Broadcasts",

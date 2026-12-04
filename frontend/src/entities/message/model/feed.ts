@@ -51,7 +51,8 @@ export interface FeedChallenge {
 
 export interface MessageFeed {
   slots: Record<FeedSlot, FeedItem[]>;
-  alerts: { open: number; urgent: number };
+  /** open/urgent: every open inbox row; unread/unreadUrgent: the ones not acknowledged yet (the bell badge). */
+  alerts: { open: number; urgent: number; unread: number; unreadUrgent: number };
   rulesRev: number;
   /** null = no pick (the home keeps the legacy card). */
   dailyChallenge: FeedChallenge | null;

@@ -120,6 +120,23 @@
     "heading": "Better support, with a little knowledge",
     "sub": "Short, simple reads — no medical or definitive language.",
     "disclaimer": "These notes are general and educational and don't replace advice from a professional.",
+    "blog": {
+      "loading": "Loading articles…",
+      "forPhase": "For {name}'s days right now",
+      "forPhaseNoName": "Right for these days",
+      "forStart": "A good place to start",
+      "allTitle": "All articles",
+      "min": "{n, number} min read",
+      "more": "More articles",
+      "partners": "Articles for supporting",
+      "someone": "Your partner",
+      "emptyTitle": "No articles here yet",
+      "emptyBody": "New reads on being a better companion are on their way. Until then, have a look at these short notes.",
+      "errorTitle": "Articles didn't load",
+      "errorBody": "Check your internet connection and try again.",
+      "retry": "Try again",
+      "seeAll": "All articles"
+    },
     "myths": {
       "title": "Common myths about periods and mood",
       "body": "Not every change in how someone feels is “because of her period”; pinning a person's behaviour on her cycle is neither accurate nor respectful. Her feelings are as real as anyone else's. Everyone's experience is their own."
@@ -186,7 +203,8 @@
     "errors": {
       "invalid": "This code isn't right or has expired. Ask for a new one.",
       "throttled": "Too many tries in a row. Please try again in a little while.",
-      "generic": "Couldn't connect. Please try again."
+      "generic": "Couldn't connect. Please try again.",
+      "taken": "You're already someone's companion. A companion account links to one person only — leave your current link first to join a new one."
     }
   },
   "join": {
@@ -221,7 +239,10 @@
     "none": "You aren't connected to anyone yet.",
     "loadError": "Couldn't load your connections.",
     "retry": "Try again",
-    "toHome": "Go to Today"
+    "toHome": "Go to Today",
+    "titleLinked": "My companionship",
+    "oneOnly": "You're {name}'s companion. A companion account links to one person only, so you don't need a new code. To join someone else, leave this companionship first.",
+    "linkedOne": "You're linked to"
   },
   "invite": {
     "title": "She doesn't have Ritme yet?",
@@ -256,6 +277,15 @@
     "at": "at {time}",
     "a11yPeriod": "likely {name}'s period day",
     "a11yAppointments": "{count, plural, one {# appointment} other {# appointments}}",
+    "legendFertile": "{name}'s likely fertile days",
+    "legendOvulation": "{name}'s likely ovulation day",
+    "fertileTitle": "Likely {name}'s fertile days",
+    "fertileBody": "Pregnancy is more likely on these days. If you have plans, talk them over together.",
+    "ovulationTitle": "Likely {name}'s ovulation day",
+    "ovulationBody": "This is a prediction and may shift by a few days.",
+    "a11yFertile": "likely {name}'s fertile day",
+    "a11yOvulation": "likely {name}'s ovulation day",
+    "notSharedFertile": "{name} hasn't shared her likely ovulation days; only period days are shown here.",
     "addTitle": "New reminder",
     "addMedication": "Medication reminder",
     "addAppointment": "Doctor's appointment",
@@ -268,5 +298,15 @@
       "thu": "Th",
       "fri": "Fr"
     }
+  },
+  "forecast": {
+    "label": "Days ahead",
+    "periodToday": "{name} is likely on her period these days.",
+    "periodTomorrow": "{name}'s period will likely start tomorrow.",
+    "periodOn": "{name}'s period will likely start around {date} — {days, plural, one {# day} other {# days}} from now.",
+    "fertileNow": "These are likely {name}'s fertile days.",
+    "ovulationOn": "{name}'s likely ovulation day: around {date}.",
+    "openCalendar": "See in calendar",
+    "note": "A prediction; it may shift by a few days."
   }
 }

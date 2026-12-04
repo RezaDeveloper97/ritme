@@ -8,7 +8,7 @@ export {
   orderedCategories,
   type PickedAction,
 } from './model/actions';
-export { dailyIndex, LEARN_TOPICS, learnTopic, type LearnTopic, type LearnTopicId, matchArticle } from './model/learn';
+export { dailyIndex, LEARN_TOPICS, learnTopic, type LearnTopic, type LearnTopicId } from './model/learn';
 export { useSuggestionsMuted } from './model/mute';
 export { ActionCard } from './ui/ActionCard';
 export { LearnTile } from './ui/LearnTile';

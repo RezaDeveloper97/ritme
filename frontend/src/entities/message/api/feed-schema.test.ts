@@ -37,7 +37,7 @@ describe('parseFeed', () => {
         daily_challenge: [],
         modal: [{ ...banner, id: 7 }],
       },
-      alerts: { open: 2, urgent: 1 },
+      alerts: { open: 2, urgent: 1, unread: 1, unread_urgent: 0 },
       rules_rev: 8,
       daily_challenge: { id: 11, title: 'Walk', description: null, category: 'exercise', duration_days: 7, day: 2, reason: 'ongoing' },
     });
@@ -45,7 +45,14 @@ describe('parseFeed', () => {
     expect(feed?.slots.status_banner[0]?.ctaDeeplink).toBe('ritme://period/last');
     expect(feed?.slots.smart_tip[0]?.ctaText).toBeNull();
     expect(feed?.slots.daily_advice).toHaveLength(2);
-    expect(feed?.alerts).toEqual({ open: 2, urgent: 1 });
+    expect(feed?.alerts).toEqual({ open: 2, urgent: 1, unread: 1, unreadUrgent: 0 });
+    // An API without the unread counts falls back to the open ones.
+    expect(parseFeed({ slots: {}, alerts: { open: 3, urgent: 1 }, rules_rev: 1 })?.alerts).toEqual({
+      open: 3,
+      urgent: 1,
+      unread: 3,
+      unreadUrgent: 1,
+    });
     expect(feed?.dailyChallenge).toMatchObject({ id: 11, day: 2, category: 'exercise' });
   });
 

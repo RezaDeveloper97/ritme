@@ -37,6 +37,9 @@
         "quiet_hours.start": "quiet hours start",
         "quiet_hours.end": "quiet hours end",
         "neutral_copy": "neutral text",
-        "sms_reminders": "SMS reminders"
+        "sms_reminders": "SMS reminders",
+        "sms_categories": "SMS reminders",
+        "sms_categories.medications": "Medication SMS",
+        "sms_categories.appointments": "Doctor appointment SMS"
     }
 }
