@@ -505,6 +505,7 @@
 | `med.duration` | action | مدت مصرف | route `/reminders/medication/new` | — | — |
 | `med.notify` | bool | یادآوری با اعلان | route `/reminders/medication/new` | — | — |
 | `med.sms` | bool | پیامک یادآور دارو (پلاس) | route `/reminders/medication/new` | — | — |
+| `med.sms-settings` | action | رفتن به تنظیمات پیامک (دارو) | route `/reminders/medication/new` | — | — |
 | `med.notes` | text | یادداشت دارو | route `/reminders/medication/new` | — | — |
 | `med.save` | action | ذخیره‌ی یادآور دارو | route `/reminders/medication/new` | — | — |
 | `med.date` | date | تاریخ شروع | route `/reminders/medication/new` | yes | — |
@@ -530,6 +531,7 @@
 | `appt.location` | text | محل یا لینک | route `/reminders/appointment/new` | — | — |
 | `appt.remind` | single | یادآوری قبل از نوبت | route `/reminders/appointment/new` | — | `1h` `3h` `1d` `2d` |
 | `appt.sms` | bool | پیامک یادآور نوبت (پلاس) | route `/reminders/appointment/new` | — | — |
+| `appt.sms-settings` | action | رفتن به تنظیمات پیامک (نوبت) | route `/reminders/appointment/new` | — | — |
 | `appt.prep` | text | چیزهایی که باید ببرم | route `/reminders/appointment/new` | — | — |
 | `appt.save` | action | ذخیره‌ی نوبت | route `/reminders/appointment/new` | — | — |
 | `appt.date-pick` | date | روز نوبت | route `/reminders/appointment/new` | yes | — |
@@ -1076,6 +1078,7 @@
 | `notif.quiet-end` | time | پایان ساعت سکوت | route `/profile/notifications` | yes | — |
 | `notif.quiet-done` | action | تأیید بازه‌ی سکوت | route `/profile/notifications` | yes | — |
 | `notif.sms` | bool | پیامک یادآور | route `/profile/notifications` | — | — |
+| `notif.sms-kind:*` | bool | پیامک برای این نوع یادآور | route `/profile/notifications` | — | — |
 | `notif.neutral-copy` | bool | متن خنثی اعلان‌ها | route `/profile/notifications` | — | — |
 | `privacy.open:companions` | action | همدم‌ها | route `/profile/privacy` | — | — |
 | `privacy.open:companions-footer` | action | مدیریت همدم‌ها | route `/profile/privacy` | — | — |

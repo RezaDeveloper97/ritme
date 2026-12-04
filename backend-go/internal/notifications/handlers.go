@@ -63,7 +63,17 @@ func SettingsJSON(p Preferences) *jsonx.OrderedMap {
 		),
 		"neutral_copy", p.NeutralCopy,
 		"sms_reminders", p.Enabled(SMSReminders),
+		"sms_categories", smsCategoriesJSON(p),
 	)
+}
+
+// smsCategoriesJSON is the switches under «یادآور پیامکی», each as stored (the master switch is sms_reminders).
+func smsCategoriesJSON(p Preferences) []any {
+	out := make([]any, 0, len(SMSCategories))
+	for _, s := range SMSCategories {
+		out = append(out, jsonx.Obj("code", string(s.Reminder), "enabled", p.Enabled(s.Switch)))
+	}
+	return out
 }
 
 // Show is GET /profile/notification-settings (defaults when the user never saved).
@@ -90,6 +100,10 @@ func updateRules() validation.Rules {
 		F("quiet_hours.end", "sometimes", "date_format:H:i"),
 		F("neutral_copy", "sometimes", "boolean"),
 		F("sms_reminders", "sometimes", "boolean"),
+		F("sms_categories", "sometimes", "array"),
+	}
+	for _, s := range SMSCategories {
+		rules = append(rules, F("sms_categories."+string(s.Reminder), "sometimes", "boolean"))
 	}
 	for _, g := range Groups {
 		for _, cat := range g.Categories {
@@ -136,6 +150,11 @@ func Apply(p Preferences, body phpval.Map, locale string, now time.Time) (Prefer
 	}
 	if val, ok := phpval.Get(body, "sms_reminders"); ok {
 		out.Categories[SMSReminders] = phpval.Truthy(val)
+	}
+	for _, s := range SMSCategories {
+		if val, ok := phpval.Get(body, "sms_categories."+string(s.Reminder)); ok {
+			out.Categories[s.Switch] = phpval.Truthy(val)
+		}
 	}
 	return out, nil
 }

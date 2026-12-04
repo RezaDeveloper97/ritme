@@ -89,6 +89,19 @@ func Decide(p Preferences, c Category, now, lastSent time.Time) Decision {
 	return Decision{Send: true}
 }
 
+// DecideSMS is the gate of a reminder SMS (internal/remindersms) of reminder category c (medications /
+// appointments): the SMS switches (Preferences.SMSEnabled) — not the push switch of c, the SMS section of the settings
+// is its own choice — then quiet hours as for the push (medications ignore them, BE10-2).
+func DecideSMS(p Preferences, c Category, now time.Time) Decision {
+	if !p.SMSEnabled(c) {
+		return Decision{Reason: ReasonCategoryOff}
+	}
+	if !ignoresQuietHours[c] && p.InQuietHours(now) {
+		return Decision{Reason: ReasonQuietHours, DeferUntil: p.QuietEndsAt(now)}
+	}
+	return Decision{Send: true}
+}
+
 // Message is what a sender wants to say; Title/Body may carry health data («پریودت ۲ روز دیگر است»).
 type Message struct {
 	Category Category

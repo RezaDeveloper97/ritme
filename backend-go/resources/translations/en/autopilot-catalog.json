@@ -1195,7 +1195,10 @@
     "notif_reminder_pill": "Birth control pill reminder",
     "preg_dates_save": "Save pregnancy dates",
     "account_avatar": "Change avatar",
-    "avatar_pick": "Choose avatar"
+    "avatar_pick": "Choose avatar",
+    "med_sms_settings": "Open SMS settings (medication)",
+    "appt_sms_settings": "Open SMS settings (appointment)",
+    "notif_sms_kind": "SMS for this reminder kind"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

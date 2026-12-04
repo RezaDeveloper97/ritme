@@ -2533,7 +2533,10 @@
     "notif_reminder_pill": "Birth control pill reminder",
     "preg_dates_save": "Save pregnancy dates",
     "account_avatar": "Change avatar",
-    "avatar_pick": "Choose avatar"
+    "avatar_pick": "Choose avatar",
+    "med_sms_settings": "Open SMS settings (medication)",
+    "appt_sms_settings": "Open SMS settings (appointment)",
+    "notif_sms_kind": "SMS for this reminder kind"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -3620,7 +3623,13 @@
     "title": "SMS reminder",
     "hint": "We text you as well as notify you",
     "lockedHint": "With Ritme Plus, get this reminder by SMS too",
-    "plus": "Plus"
+    "plus": "Plus",
+    "offAll": "You turned SMS reminders off in notification settings; turn them on there first.",
+    "offKind": {
+     "medications": "You turned medication SMS off in notification settings; turn it on there first.",
+     "appointments": "You turned appointment SMS off in notification settings; turn it on there first."
+    },
+    "openSettings": "Open notification settings"
    },
    "medicationForm": {
     "title": "Add medication",
@@ -10111,7 +10120,8 @@
      "cycle": "Cycle",
      "health": "Health",
      "other": "Other",
-     "quiet": "Quiet hours"
+     "quiet": "Quiet hours",
+     "sms": "SMS notifications"
     },
     "items": {
      "before_period": {
@@ -10193,8 +10203,19 @@
     },
     "sms": {
      "title": "SMS reminders",
-     "body": "We also text you about medications and doctor visits.",
-     "plus": "Plus"
+     "body": "Reminders with “SMS reminder” ticked are texted too.",
+     "plus": "Plus",
+     "lockedBody": "With Ritme Plus, get medication and appointment reminders by SMS too.",
+     "items": {
+      "medications": {
+       "title": "Medications & supplements",
+       "sub": "At each dose time"
+      },
+      "appointments": {
+       "title": "Doctor appointments",
+       "sub": "Before the visit, at the time you chose"
+      }
+     }
     },
     "reminders": {
      "edit": "Change time",

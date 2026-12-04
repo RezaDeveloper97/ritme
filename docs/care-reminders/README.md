@@ -235,11 +235,14 @@ itself stays free (in-app, Web Push, shell alarm) — SPEC §4.3 still holds; on
 - What is texted, for reminders with `sms` on only: every due dose of an active medication with `notify` on (not yet
   ticked), and every active, scheduled appointment at `scheduled_at − remind_before`. `internal/care` only stores the
   tick; a free user's tick does nothing until she subscribes (the audience is `PlusUsers`).
-- Gate, per SMS: the user's `sms_reminders` switch (notification settings, default on) → the category switch
-  («داروها» / «نوبت پزشک») and quiet hours (`notifications.Decide`; a reminder in quiet hours is dropped) → the
+- Gate, per SMS (2026-12-04): the reminder's own `sms` tick → the SMS section of the notification settings: the
+  master `sms_reminders` switch and the kind's switch in `sms_categories` (`medications` / `appointments`), all on by
+  default (`notifications.DecideSMS`). The SMS no longer follows the push switches («داروها» / «نوبت پزشک») nor the
+  medication's `notify`: «اعلان روی گوشی» off + SMS on = the dose by SMS only. Then quiet hours (appointments only;
+  doses ignore them, BE10-2) → the
   per-day cap (`REMINDER_SMS_DAILY_CAP`, default 8, counted from the user's local midnight) plus a rolling 24 h ceiling
-  of twice the cap (the stored zone comes from `X-Timezone`, so the local day alone could be reopened by zone hops) → «متن خنثی»: the neutral gateway template, and no SMS at all
-  when `KAVENEGAR_TEMPLATE_REMINDER_NEUTRAL` is unset.
+  of twice the cap → «متن خنثی»: the neutral gateway template, and no SMS at all when
+  `KAVENEGAR_TEMPLATE_REMINDER_NEUTRAL` is unset.
 - Dedupe: `reminder_sms` (goose 00122 + Laravel twin), one row per reminder occurrence, claimed with INSERT IGNORE.
 - Off by default: `REMINDER_SMS_PROVIDER=none`. `gateway` uses Kavenegar verify/lookup with the OTP credentials and
   three templates (see `.env.example`); `fake` only logs.
