@@ -11,15 +11,6 @@
   "title": "My to-dos",
   "progress": "{done} of {total} tasks done",
   "progressShort": "{done, number}/{total, number}",
-  "summary": {
-    "label": "Task summary",
-    "headline": "{done, plural, =0 {Let's get today started} other {# of {total, number} done today}}",
-    "headlineEmpty": "Nothing planned for today",
-    "sub": "{left, plural, =0 {Everything for today is done} one {# task left} other {# tasks left}}",
-    "today": "Today",
-    "overdue": "Overdue",
-    "done": "Done"
-  },
   "filters": {
     "label": "Categories",
     "all": "All"
@@ -54,7 +45,8 @@
   "empty": {
     "allDoneTitle": "All tasks done",
     "freshTitle": "No tasks yet",
-    "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads."
+    "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads.",
+    "quickHint": "Type your task in the box below and send it — that's it."
   },
   "check": {
     "mark": "Mark done: {title}",
@@ -119,11 +111,24 @@
     "hint": "Besides the notification, we'll also text you this reminder",
     "needsRemind": "Turn on the reminder with a date and time first",
     "lockedHint": "With Ritme Plus, important tasks are also texted to you",
+    "plus": "Plus"
+  },
+  "quick": {
+    "label": "New task",
+    "placeholder": "Type a task and send…",
+    "add": "Add task",
+    "when": "When?",
+    "whenOptions": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "none": "No date"
+    },
+    "time": "Time",
+    "sms": "SMS",
     "plus": "Plus",
-    "promoTitle": "SMS reminders for tasks",
-    "promoBody": "Never miss an important task, even offline: with Ritme Plus its reminder is also sent by SMS.",
-    "promoCta": "See Ritme Plus",
-    "activeTitle": "SMS reminders are on",
-    "activeBody": "{count, plural, =0 {Turn on “SMS” on any task that has a reminder.} one {# task's reminder is also texted.} other {# tasks' reminders are also texted.}}"
+    "needsTime": "Set a time first to get a reminder.",
+    "added": "“{title}” added",
+    "error": "Couldn't save; try again.",
+    "timeRemind": "Time (with a reminder)"
   }
 }

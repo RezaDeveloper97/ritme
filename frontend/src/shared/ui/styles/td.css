@@ -6,64 +6,6 @@
 
 .td-hub { align-items: flex-end; padding-inline: var(--gutter-form); }
 
-.td-ring-text { font-size: 14px; font-weight: 900; color: var(--text-1); }
-
-/* Summary card (redesign 2026-12-04): today's ring + headline, then three stat cells. */
-.td-sum {
-  display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--r-card);
-  border: 1px solid var(--line); background: var(--hero-tint);
-}
-
-.td-sum-top { display: flex; align-items: center; gap: 14px; }
-
-.td-ring { flex-shrink: 0; }
-
-.td-sum-text { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
-
-.td-sum-title { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.5; color: var(--text-1); }
-
-.td-sum-sub { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
-
-.td-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
-
-.td-stat {
-  display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding: 10px 6px; border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--surface) 78%, transparent); border: 1px solid var(--line);
-}
-
-.td-stat-label { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
-
-.td-stat-value { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.1; color: var(--nb-tone-ink); }
-
-.td-stat.nb-tone-neutral .td-stat-value { color: var(--text-1); }
-
-/* «یادآور پیامکی» — the Ritme Plus strip (amber = Plus, CLAUDE.md §10.2). */
-.td-sms {
-  display: flex; align-items: center; gap: 12px; min-block-size: 64px; padding: 12px 14px; border-radius: 20px;
-  border: 1px solid color-mix(in srgb, var(--warm) 38%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--warm) 18%, transparent), var(--surface) 70%);
-  color: var(--text-1); text-decoration: none;
-}
-
-.td-sms.is-promo { cursor: pointer; }
-
-.td-sms.is-promo:focus-visible { outline: none; box-shadow: var(--ring); }
-
-.td-sms-icon {
-  inline-size: 40px; block-size: 40px; flex-shrink: 0; border-radius: 14px; display: inline-grid; place-items: center;
-  background: var(--warm-soft); color: var(--warm-deep);
-}
-
-.td-sms-text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
-
-.td-sms-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; }
-
-.td-sms-body { font-size: 12px; font-weight: 600; line-height: 1.7; color: var(--text-2); }
-
-.td-sms-chev { flex-shrink: 0; color: var(--text-3); }
-
-[dir="ltr"] .td-sms-chev { transform: scaleX(-1); }
-
 .td-body { display: flex; flex-direction: column; gap: 16px; padding: 4px var(--gutter-form) 24px; }
 
 .td-skel-suggest.nb-skel.is-block { block-size: 72px; }
@@ -79,13 +21,6 @@
 }
 
 .td-chip[aria-pressed="true"] { border-color: var(--nb-tone); background: color-mix(in srgb, var(--nb-tone) 14%, transparent); color: var(--text-1); }
-
-.td-chip-count {
-  min-inline-size: 20px; block-size: 20px; padding: 0 6px; border-radius: var(--r-pill); display: inline-grid; place-items: center;
-  background: var(--surface-3); color: var(--text-2); font-size: 11px; font-weight: 800; box-sizing: border-box;
-}
-
-.td-chip[aria-pressed="true"] .td-chip-count { background: var(--nb-tone); color: var(--page); }
 
 .td-chip:focus-visible { outline: none; box-shadow: var(--ring); }
 
@@ -119,57 +54,9 @@
 
 .td-suggest-err { flex-basis: 100%; margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--danger-deep); }
 
-.td-group { display: flex; flex-direction: column; gap: 8px; }
-
-.td-group-head { display: flex; align-items: center; gap: 8px; padding: 2px 2px 0; }
-
-.td-group-icon {
-  inline-size: 28px; block-size: 28px; border-radius: 10px; display: inline-grid; place-items: center;
-  background: var(--brand-soft); color: var(--brand-ink);
-}
-
-.td-group.is-tomorrow .td-group-icon { background: var(--data-soft); color: var(--data-deep); }
-
-.td-group.is-later .td-group-icon { background: var(--surface-3); color: var(--text-2); }
-
-.td-group-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--text-1); }
-
-.td-group-count {
-  min-inline-size: 22px; block-size: 22px; padding: 0 7px; border-radius: var(--r-pill); display: inline-grid; place-items: center;
-  background: var(--brand-soft); color: var(--brand-ink); font-size: 11.5px; font-weight: 800; box-sizing: border-box;
-}
-
-/* Rows grouped in one flat card (Liven / Amie). */
-.td-rows.td-card { padding-inline: 14px 8px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); }
-
-.td-card > .td-row:last-child { border-bottom: 0; }
-
 .td-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 
 .td-row { display: flex; align-items: center; gap: 4px; min-block-size: 56px; border-bottom: 1px solid var(--line); }
-
-.td-row.is-task { position: relative; }
-
-/* The category accent on the start edge of a task (Liven). */
-.td-card > .td-row.is-task::before {
-  content: ""; position: absolute; inset-inline-start: -8px; inset-block: 16px; inline-size: 3px;
-  border-radius: 3px; background: var(--nb-tone);
-}
-
-.td-row.is-task.is-done::before { opacity: .35; }
-
-.td-row-end { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-inline-end: 4px; }
-
-.td-time-chip {
-  padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--text-1);
-  font-size: 11.5px; font-weight: 800;
-}
-
-.td-time-chip.is-danger { background: var(--danger-soft); color: var(--danger-deep); }
-
-.td-row-flags { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); }
-
-.td-flag-sms { color: var(--warm-deep); }
 
 .td-check {
   inline-size: 44px; block-size: 44px; flex-shrink: 0; display: inline-grid; place-items: center; margin-inline-start: -9px;
@@ -212,11 +99,7 @@
 
 .td-row-del:focus-visible { outline: none; box-shadow: var(--ring); }
 
-.td-cta { box-shadow: var(--shadow-cta); }
-
 .td-done-acc .td-row:last-child { border-bottom: 0; }
-
-.td-done-acc .td-rows.td-card { border: 0; padding-inline: 14px 0; background: transparent; }
 
 /* «یادآور پیامکی» row of the add sheet (Ritme Plus). */
 .td-sms-row {
@@ -338,9 +221,12 @@
 
 .td-form-row { display: flex; align-items: center; gap: 12px; }
 
-.td-time-label { display: block; }
+.td-time-input {
+  min-block-size: 40px; padding: 0 10px; border-radius: var(--r-md); border: 1.5px solid var(--line-strong);
+  background: var(--surface); color: var(--text-1); font: inherit; font-size: 15px; font-weight: 700;
+}
 
-.td-time-input { min-block-size: 44px; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 700; }
+.td-time-input:focus-visible { outline: none; border-color: var(--brand); box-shadow: var(--ring); }
 
 .td-link-btn {
   min-block-size: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--brand-strong); font: inherit;
@@ -351,13 +237,129 @@
 
 .td-form-del { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 
-.td-save {
-  inline-size: 48px; block-size: 48px; flex-shrink: 0; border-radius: 50%; border: 0; display: inline-grid; place-items: center;
-  background: var(--brand-fill); color: var(--on-brand); box-shadow: var(--shadow-cta); cursor: pointer;
-}
-
-.td-save:disabled { opacity: .5; cursor: default; box-shadow: none; }
-
-.td-save:focus-visible { outline: none; box-shadow: var(--ring); }
+.td-save.nb-btn { min-inline-size: 140px; }
 
 .td-cal { display: flex; flex-direction: column; gap: 12px; }
+
+/* ── Redesign 2 (2026-12-04, Mobbin: Superlist «Inbox», Evernote / ChatGPT composers) ── */
+
+.td-group { display: flex; flex-direction: column; }
+
+.td-group-title { margin: 0 0 2px; font-size: 13px; font-weight: 800; color: var(--text-2); }
+
+.td-group.is-today .td-group-title { color: var(--brand); }
+
+/* The time + reminder glyphs at the end of an open row. */
+.td-row-end { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding-inline-end: 2px; }
+
+.td-time-chip { font-size: 12px; font-weight: 800; color: var(--text-2); }
+
+.td-time-chip.is-danger { color: var(--danger-deep); }
+
+.td-row-flags { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); }
+
+.td-flag-sms { color: var(--warm-deep); }
+
+/* The composer floats over the bottom nav like the nav floats over the screen. */
+.td-quick {
+  position: absolute; z-index: var(--z-tabbar); inset-inline: 14px;
+  inset-block-end: calc(24px + var(--h-nav) + 10px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.td-screen:not(:has(> .nbnav)) .td-quick { inset-block-end: calc(12px + var(--safe-bottom)); }
+
+.view.td-screen:has(> .nbnav) > .scroll::after { block-size: calc(var(--h-nav) + 170px); }
+
+.td-quick-bar {
+  display: flex; align-items: center; gap: 6px; min-block-size: 56px; padding-inline: 14px 6px; border-radius: var(--r-pill);
+  border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-float);
+}
+
+.td-quick.is-open .td-quick-bar { border-color: var(--brand); }
+
+.td-quick-plus { display: inline-grid; place-items: center; color: var(--brand); flex-shrink: 0; }
+
+.td-quick-input {
+  flex: 1; min-inline-size: 0; min-block-size: 44px; border: 0; background: transparent; color: var(--text-1);
+  font: inherit; font-size: 15px; font-weight: 700;
+}
+
+.td-quick-input::placeholder { color: var(--text-3); }
+
+.td-quick-input:focus { outline: none; }
+
+.td-quick-send {
+  inline-size: 44px; block-size: 44px; flex-shrink: 0; border-radius: 50%; border: 0; display: inline-grid; place-items: center;
+  background: var(--brand-fill); color: var(--on-brand); cursor: pointer;
+}
+
+.td-quick-send:disabled { background: var(--surface-3); color: var(--text-3); cursor: default; }
+
+.td-quick-send:focus-visible { outline: none; box-shadow: var(--ring); }
+
+[dir="rtl"] .td-quick-send-ic { transform: scaleX(-1); }
+
+.td-quick-pills { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
+
+.td-quick-pills::-webkit-scrollbar { display: none; }
+
+.td-quick-when { display: flex; gap: 6px; flex-shrink: 0; }
+
+.td-qpill {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; min-block-size: 40px; padding: 0 11px;
+  border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--text-2);
+  font: inherit; font-size: 12.5px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: var(--shadow-float);
+}
+
+.td-qpill[aria-pressed="true"],
+.td-qpill.is-time.is-on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); }
+
+.td-qpill.is-sms[aria-pressed="true"] { border-color: var(--warm); background: var(--warm-soft); color: var(--warm-deep); }
+
+.td-qpill.is-disabled { opacity: .5; }
+
+.td-qpill:focus-visible,
+.td-qpill:focus-within { outline: none; box-shadow: var(--ring); }
+
+.td-qtime {
+  min-block-size: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit;
+  font-size: 13px; font-weight: 800;
+}
+
+/* The pill already shows a clock / bell; a tap anywhere on it opens the native picker. */
+.td-qtime::-webkit-calendar-picker-indicator { display: none; }
+
+.td-qtime:focus { outline: none; }
+
+.td-quick-status {
+  align-self: center; margin: 0; padding: 4px 12px; border-radius: var(--r-pill); background: var(--surface);
+  box-shadow: var(--shadow-float); font-size: 12px; font-weight: 700; color: var(--text-2); text-align: center; }
+
+.td-quick-status:empty { display: none; }
+
+/* Edit sheet: labelled fields and setting rows, nothing folded. */
+.td-field { display: flex; flex-direction: column; gap: 8px; }
+
+.td-field-label { font-size: 12.5px; font-weight: 800; color: var(--text-2); }
+
+.td-setting {
+  display: flex; align-items: center; gap: 12px; min-block-size: 56px; padding: 6px 12px; border-radius: var(--r-lg);
+  border: 1px solid var(--line); background: var(--surface);
+}
+
+.td-setting-ic { color: var(--text-2); flex-shrink: 0; }
+
+.td-setting-text { flex: 1; min-inline-size: 0; font-size: 14px; font-weight: 800; color: var(--text-1); }
+
+/* «یادآور پیامکی» row parts (Ritme Plus, amber = Plus, CLAUDE.md §10.2). */
+.td-sms-icon {
+  inline-size: 34px; block-size: 34px; flex-shrink: 0; border-radius: 12px; display: inline-grid; place-items: center;
+  background: var(--warm-soft); color: var(--warm-deep);
+}
+
+.td-sms-text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.td-sms-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; }
+
+.td-sms-body { font-size: 12px; font-weight: 600; line-height: 1.7; color: var(--text-2); }

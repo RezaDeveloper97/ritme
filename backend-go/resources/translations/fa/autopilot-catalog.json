@@ -542,7 +542,6 @@
     "vtr_range_90d": "بازه‌ی ۹۰ روز",
     "vtr_more": "اندازه‌گیری‌های بیشتر",
     "todo_filter": "دسته‌ی کارها",
-    "todo_new": "کار جدید",
     "todo_done_section": "کارهای انجام‌شده",
     "todo_suggest_add": "افزودن پیشنهاد",
     "todo_suggest_dismiss": "رد پیشنهاد",
@@ -551,9 +550,7 @@
     "tdadd_today": "امروز",
     "tdadd_tomorrow": "فردا",
     "tdadd_date": "انتخاب تاریخ",
-    "tdadd_time_open": "ساعت کار",
     "tdadd_time": "ساعت انجام",
-    "tdadd_category_open": "دسته‌ی کار",
     "tdadd_category": "دسته‌ی کار",
     "tdadd_remind": "یادآوری کار",
     "tdadd_save": "ذخیره‌ی کار",
@@ -1206,7 +1203,12 @@
     "appt_sms_settings": "رفتن به تنظیمات پیامک (نوبت)",
     "notif_sms_kind": "پیامک برای این نوع یادآور",
     "notifications_filter_all": "فیلتر اعلان‌ها: همه",
-    "notifications_filter_unread": "فیلتر اعلان‌ها: خوانده‌نشده"
+    "notifications_filter_unread": "فیلتر اعلان‌ها: خوانده‌نشده",
+    "todo_quick": "کار جدید (نوشتن سریع)",
+    "todo_quick_when": "زمان کار جدید",
+    "todo_quick_time": "ساعت کار جدید",
+    "todo_quick_sms": "یادآور پیامکی کار جدید",
+    "todo_quick_add": "افزودن کار"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1905,6 +1907,11 @@
       "ponytail": "دم‌اسبی با پاپیون",
       "pigtails": "دو دم‌اسبی",
       "headphones": "هدفون"
+    },
+    "todo_quick_when": {
+      "today": "امروز",
+      "tomorrow": "فردا",
+      "none": "بی‌تاریخ"
     }
   },
   "units": {

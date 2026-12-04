@@ -224,7 +224,7 @@ export const ROUTE_NAMESPACES = {
   vitals: ['common', 'nav', 'vitals'], // B-N6-02 /vitals (Vitals_Hub; plan editor sheet; bottom nav)
   vitalsAdd: ['common', 'vitals'], // B-N6-02 /vitals/{bp,glucose,heart-rate}/new (features/add-vital; CalendarPicker = common)
   vitalsReport: ['common', 'vitals'], // B-N6-02 /vitals/{bp,glucose,heart-rate} reports
-  todo: ['care.smsReminder', 'common', 'nav', 'plus', 'todo'], // B-N6-08 /todo (Todo_Home / Todo_Empty; bottom nav); 2026-12-04 «یادآور پیامکی» strip (entities/plus + features/sms-reminder barrels)
+  todo: ['common', 'nav', 'plus', 'todo'], // B-N6-08 /todo (Todo_Home / Todo_Empty; bottom nav); 2026-12-04 quick-add composer with the «پیامک» pill of Ritme Plus (entities/plus barrel)
   todoList: ['common', 'todo'], // B-N6-08 /todo/lists/[id] (Todo_List; CalendarPicker of the add sheet = common)
   learn: ['common', 'learn', 'nav'], // B-N8-03 /learn (Learn_Hub; bottom nav)
   learnCourse: ['common', 'learn'], // B-N8-03 /learn/[course]

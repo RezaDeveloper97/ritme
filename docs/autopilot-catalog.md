@@ -650,10 +650,14 @@
 | `vtr.range:90d` | action | بازه‌ی ۹۰ روز | — | — | — |
 | `vtr.more` | action | اندازه‌گیری‌های بیشتر | — | — | — |
 | `todo.filter` | single | دسته‌ی کارها | route `/todo` | — | `all` `shopping` `work` `personal` `health` |
-| `todo.new` | action | کار جدید | route `/todo` | — | — |
 | `todo.done-section` | section | کارهای انجام‌شده | route `/todo` | — | — |
 | `todo.suggest-add` | action | افزودن پیشنهاد | route `/todo` | — | — |
 | `todo.sms-promo` | action | باز کردن ریتمی پلاس از کارها | route `/todo` | — | — |
+| `todo.quick` | text | کار جدید (نوشتن سریع) | route `/todo` | — | — |
+| `todo.quick-when` | single | زمان کار جدید | route `/todo` | yes | `today` `tomorrow` `none` |
+| `todo.quick-time` | time | ساعت کار جدید | route `/todo` | yes | — |
+| `todo.quick-sms` | bool | یادآور پیامکی کار جدید | route `/todo` | yes | — |
+| `todo.quick-add` | action | افزودن کار | route `/todo` | — | — |
 | `todo.suggest-dismiss` | action | رد پیشنهاد | route `/todo` | — | — |
 | `todo.task:*` | bool | — | — | — | — |
 | `todo.open:*` | action | — | — | — | — |
@@ -663,10 +667,8 @@
 | `tdadd.today` | bool | امروز | sheet `todo-add` | — | — |
 | `tdadd.tomorrow` | bool | فردا | sheet `todo-add` | — | — |
 | `tdadd.date` | action | انتخاب تاریخ | sheet `todo-add` | — | — |
-| `tdadd.time-open` | section | ساعت کار | sheet `todo-add` | — | — |
-| `tdadd.time` | time | ساعت انجام | sheet `todo-add` | yes | — |
-| `tdadd.category-open` | section | دسته‌ی کار | sheet `todo-add` | — | — |
-| `tdadd.category` | single | دسته‌ی کار | sheet `todo-add` | yes | `shopping` `work` `personal` `health` |
+| `tdadd.time` | time | ساعت انجام | sheet `todo-add` | — | — |
+| `tdadd.category` | single | دسته‌ی کار | sheet `todo-add` | — | `shopping` `work` `personal` `health` |
 | `tdadd.remind` | bool | یادآوری کار | sheet `todo-add` | — | — |
 | `tdadd.sms` | bool | یادآور پیامکی کار | sheet `todo-add` | — | — |
 | `tdadd.save` | action | ذخیره‌ی کار | sheet `todo-add` | — | — |

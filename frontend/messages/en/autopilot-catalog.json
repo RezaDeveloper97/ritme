@@ -542,7 +542,6 @@
     "vtr_range_90d": "Range 90 days",
     "vtr_more": "More readings",
     "todo_filter": "Task category",
-    "todo_new": "New task",
     "todo_done_section": "Done tasks",
     "todo_suggest_add": "Add suggestion",
     "todo_suggest_dismiss": "Dismiss suggestion",
@@ -551,9 +550,7 @@
     "tdadd_today": "Today",
     "tdadd_tomorrow": "Tomorrow",
     "tdadd_date": "Pick a date",
-    "tdadd_time_open": "Task time",
     "tdadd_time": "Task time of day",
-    "tdadd_category_open": "Task category",
     "tdadd_category": "Task category",
     "tdadd_remind": "Remind me",
     "tdadd_save": "Save task",
@@ -1206,7 +1203,12 @@
     "appt_sms_settings": "Open SMS settings (appointment)",
     "notif_sms_kind": "SMS for this reminder kind",
     "notifications_filter_all": "Notifications filter: all",
-    "notifications_filter_unread": "Notifications filter: unread"
+    "notifications_filter_unread": "Notifications filter: unread",
+    "todo_quick": "New task (quick add)",
+    "todo_quick_when": "New task: when",
+    "todo_quick_time": "New task time",
+    "todo_quick_sms": "New task SMS reminder",
+    "todo_quick_add": "Add task"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1905,6 +1907,11 @@
       "ponytail": "Ponytail with bow",
       "pigtails": "Pigtails",
       "headphones": "Headphones"
+    },
+    "todo_quick_when": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "none": "No date"
     }
   },
   "units": {
