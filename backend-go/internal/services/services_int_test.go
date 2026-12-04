@@ -141,6 +141,9 @@ func TestHub_SeededCatalog(t *testing.T) {
 	assert.Equal(t, []string{"assistant", "record", "labs", "vitals", "insurance"}, codes(d["care"]))
 	// no profile → cycle mode: every program incl. contraception
 	assert.Equal(t, []string{"pain_endometriosis", "pmdd", "heavy_bleeding", "pelvic_floor", "contraception"}, codes(d["programs"]))
+	// goose 00152: the cycle-mode tools
+	assert.Equal(t, []string{"pms_test", "supplements"}, codes(d["tools"]))
+	assert.Equal(t, "/programs/pmdd/screen", byCode(d["tools"], "pms_test")["href"])
 
 	care := byCode(d["care"], "record")
 	assert.Equal(t, "پرونده سلامت", care["title"])
@@ -189,4 +192,17 @@ func TestHub_TeenHidesShopAndContraception(t *testing.T) {
 	_, d, raw := e.get(t, tok, "fa")
 	assert.NotContains(t, codes(d["programs"]), "contraception", raw)
 	assert.NotContains(t, codes(d["sections"]), "shop", "teen mode has no shop")
+	assert.Equal(t, []string{"pms_test"}, codes(d["tools"]), raw)
+}
+
+func TestHub_PregnancyTools(t *testing.T) {
+	e := setup(t)
+	uid, tok := e.user(t, "09900047005")
+	_, err := e.db.Exec(`INSERT INTO user_life_profiles (user_id, life_mode, created_at, updated_at) VALUES (?, 'pregnancy', NOW(), NOW())`, uid)
+	require.NoError(t, err)
+	_, d, raw := e.get(t, tok, "fa")
+	assert.Equal(t, []string{"supplements", "baby_names", "food_check", "birth_bag", "weight_gain"}, codes(d["tools"]), raw)
+	for _, c := range codes(d["tools"]) {
+		assert.Equal(t, "live", byCode(d["tools"], c)["status"], c)
+	}
 }

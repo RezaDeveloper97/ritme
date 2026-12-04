@@ -130,7 +130,13 @@
     "shop_checklist": "Shopping checklist",
     "profile_orders": "My orders",
     "pregnancy_dates": "Edit pregnancy dates",
-    "companion_learn": "Companion learn (articles)"
+    "companion_learn": "Companion learn (articles)",
+    "programs_pmdd_screen": "PMS & PMDD test",
+    "reminders_medication_templates": "My supplements",
+    "pregnancy_names": "Baby names",
+    "pregnancy_foods": "Can I eat this? (foods in pregnancy)",
+    "pregnancy_hospital_bag": "Hospital bag",
+    "pregnancy_weight_gain": "Pregnancy weight gain"
   },
   "sheets": {
     "log": "Daily log",
@@ -1207,7 +1213,29 @@
     "tdadd_minute": "Minute",
     "tdadd_time_done": "Confirm time",
     "tdadd_clear_time": "No time",
-    "todo_new": "New task"
+    "todo_new": "New task",
+    "home_log_today": "Log today",
+    "tdadd_time_open": "Task time",
+    "tdadd_category_open": "Task category",
+    "support_search": "Search FAQ",
+    "support_report": "Report a problem",
+    "assistant_open_services_doctors": "Find a doctor",
+    "assistant_open_services_doctors_all": "All doctors",
+    "pms_prev": "Previous question",
+    "pms_daily": "Start the daily questionnaire",
+    "pms_doctor": "Book a doctor",
+    "pms_restart": "Restart the test",
+    "supplements_mine": "My medicine & supplement reminders",
+    "names_search": "Search names",
+    "names_filter": "Filter names",
+    "foods_search": "Search foods",
+    "foods_category": "Food category",
+    "bag_layette": "Layette list",
+    "weight_height": "Height",
+    "weight_pre": "Pre-pregnancy weight",
+    "weight_current": "Current weight",
+    "weight_week": "Pregnancy week",
+    "weight_twins": "Twin pregnancy"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1906,6 +1934,28 @@
       "ponytail": "Ponytail with bow",
       "pigtails": "Pigtails",
       "headphones": "Headphones"
+    },
+    "pms_answer": {
+      "0": "Not at all",
+      "1": "Mild",
+      "2": "Moderate",
+      "3": "Severe"
+    },
+    "names_filter": {
+      "all": "All",
+      "girl": "Girls",
+      "boy": "Boys",
+      "favorites": "Saved"
+    },
+    "foods_category": {
+      "all": "All",
+      "dairy": "Dairy",
+      "meat_egg": "Meat & eggs",
+      "seafood": "Fish & seafood",
+      "drinks": "Drinks",
+      "fruit_veg": "Fruit & veg",
+      "herbal": "Herbal & teas",
+      "other": "Other"
     }
   },
   "units": {
@@ -1953,6 +2003,9 @@
     "ins_setup_deadline": "days",
     "ins_claim_new_amount": "toman",
     "ins_claim_step_amount": "toman",
-    "notif_days_before": "days"
+    "notif_days_before": "days",
+    "weight_height": "cm",
+    "weight_pre": "kg",
+    "weight_current": "kg"
   }
 }

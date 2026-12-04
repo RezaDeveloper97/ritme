@@ -1,0 +1,31 @@
+/* `sup-` styles — «مکمل‌های من» (/reminders/medication/templates). Route-scoped (T-M12-27). */
+
+.sup-page { background: var(--page); }
+
+.sup-scroll { position: relative; z-index: 1; display: flex; flex-direction: column; min-block-size: 100%; }
+
+.sup-body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 4px var(--gutter) 24px; }
+
+.sup-skel { display: flex; flex-direction: column; gap: 12px; }
+
+.sup-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+
+.nb-card.sup-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; text-align: start; }
+
+.sup-head { display: flex; align-items: center; gap: 12px; }
+
+.sup-head-text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+
+.sup-title { margin: 0; font-size: 16px; font-weight: 800; color: var(--text-1); }
+
+.sup-facts { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--data-deep); }
+
+.sup-why { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.9; color: var(--text-2); }
+
+.sup-tip {
+  margin: 0; padding: 8px 12px; border-radius: var(--r-sm);
+  background: var(--data-soft); color: var(--text-1);
+  font-size: var(--fs-xs); font-weight: 700; line-height: 1.8;
+}
+
+.sup-note { margin-block-start: 2px; }

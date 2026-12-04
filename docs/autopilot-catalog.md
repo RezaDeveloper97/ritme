@@ -58,6 +58,10 @@
 | `/loss/next` | قدم بعدی بعد از سقط | — |
 | `/teen/onboarding` | شروع نوجوان | teen |
 | `/teen/parent` | همراهی مادر | teen |
+| `/pregnancy/names` | انتخاب اسم نوزاد | — |
+| `/pregnancy/foods` | این رو بخورم؟ (خوراکی‌ها در بارداری) | — |
+| `/pregnancy/hospital-bag` | ساک بیمارستان | — |
+| `/pregnancy/weight-gain` | وزن مجاز بارداری | — |
 | `/reminders/medication/new` | یادآور دارو | — |
 | `/reminders/appointment/new` | یادآور نوبت دکتر | — |
 | `/checkups/history` | تاریخچه‌ی چکاپ‌ها | — |
@@ -78,6 +82,7 @@
 | `/menopause/report` | گزارش یائسگی | menopause |
 | `/profile/backup` | پشتیبان‌گیری | — |
 | `/profile/devices` | دستگاه‌ها | devices |
+| `/reminders/medication/templates` | مکمل‌های من | — |
 | `/menopause/alert` | هشدار یائسگی | menopause |
 | `/menopause/hot-flash` | گرگرفتگی | menopause |
 | `/menopause/score` | امتیاز علائم یائسگی | menopause |
@@ -102,6 +107,7 @@
 | `/ivf/scan` | سونوی IVF | ivf |
 | `/ivf/tww` | انتظار دو هفته‌ای | ivf |
 | `/profile/mode` | حالت زندگی | — |
+| `/programs/pmdd/screen` | تست PMS و PMDD | programs |
 | `/profile/account` | حساب من | — |
 | `/profile/language` | زبان و تقویم | — |
 | `/profile/privacy` | حریم خصوصی | — |
@@ -480,6 +486,19 @@
 | `teen.invite-name` | text | اسم مادر | route `/teen/parent` | yes | — |
 | `teen.parent-note` | text | یادداشت برای مادر | route `/teen/parent` | — | — |
 | `teen.parent-note-save` | action | ذخیره‌ی یادداشت برای مادر | route `/teen/parent` | — | — |
+| `names.search` | text | جست‌وجوی اسم | route `/pregnancy/names` | — | — |
+| `names.filter` | single | فیلتر اسم‌ها | route `/pregnancy/names` | — | `all` `girl` `boy` `favorites` |
+| `names.like:*` | bool | — | route `/pregnancy/names` | — | — |
+| `foods.search` | text | جست‌وجوی خوراکی | route `/pregnancy/foods` | — | — |
+| `foods.category` | single | دسته خوراکی | route `/pregnancy/foods` | — | `all` `dairy` `meat_egg` `seafood` `drinks` `fruit_veg` `herbal` `other` |
+| `foods.item:*` | section | — | route `/pregnancy/foods` | — | — |
+| `bag.item:*` | bool | — | route `/pregnancy/hospital-bag` | — | — |
+| `bag.layette` | action | لیست سیسمونی | route `/pregnancy/hospital-bag` | — | — |
+| `weight.height` | integer | قد | route `/pregnancy/weight-gain` | — | — |
+| `weight.pre` | integer | وزن پیش از بارداری | route `/pregnancy/weight-gain` | — | — |
+| `weight.current` | integer | وزن فعلی | route `/pregnancy/weight-gain` | — | — |
+| `weight.week` | integer | هفته بارداری | route `/pregnancy/weight-gain` | — | — |
+| `weight.twins` | bool | بارداری دوقلو | route `/pregnancy/weight-gain` | — | — |
 | `care.tab:all` | action | همه‌ی یادآورها | route `/reminders` | — | — |
 | `care.tab:medications` | action | تب داروها | route `/reminders` | — | — |
 | `care.tab:appointments` | action | تب نوبت‌ها | route `/reminders` | — | — |
@@ -832,6 +851,8 @@
 | `devices.notify:pressure` | bool | خبرم کن، فشارسنج | route `/profile/devices` | — | — |
 | `devices.notify:glucose` | bool | خبرم کن، قندسنج | route `/profile/devices` | — | — |
 | `devices.vitals` | action | ثبت دستی علائم حیاتی | route `/profile/devices` | — | — |
+| `supplements.add:*` | action | — | route `/reminders/medication/templates` | — | — |
+| `supplements.mine` | action | یادآورهای دارو و مکمل من | route `/reminders/medication/templates` | — | — |
 | `menopause.alert-book` | action | وقت پزشک زنان | route `/menopause/alert` | — | — |
 | `menopause.alert-report` | action | گزارش برای پزشک | route `/menopause/alert` | — | — |
 | `menopause.stage` | single | مرحله‌ی یائسگی | route `/menopause/stage` | — | `peri` `meno` `post` `unsure` |
@@ -1004,6 +1025,11 @@
 | `mode.contraception` | bool | پیگیری پیشگیری | route `/profile/mode` | — | — |
 | `mode.contraception-manage` | action | مدیریت پیشگیری | route `/profile/mode` | — | — |
 | `mode.confirm-go` | action | تایید تغییر حالت | — | — | — |
+| `pms.answer:*` | single | — | route `/programs/pmdd/screen` | — | `0` `1` `2` `3` |
+| `pms.prev` | action | سؤال قبلی | route `/programs/pmdd/screen` | — | — |
+| `pms.daily` | action | شروع پرسشنامه روزانه | route `/programs/pmdd/screen` | — | — |
+| `pms.doctor` | action | رزرو نوبت پزشک | route `/programs/pmdd/screen` | — | — |
+| `pms.restart` | action | شروع دوباره تست | route `/programs/pmdd/screen` | — | — |
 | `me.open:profile-account` | action | باز کردن «حساب من» | route `/profile` | — | — |
 | `me.open:profile-credits` | action | باز کردن «اعتبار هوش مصنوعی» | route `/profile` | — | — |
 | `me.open:companion-links` | action | باز کردن «کد همدم» | route `/profile` | — | — |

@@ -29,6 +29,7 @@ export const PROGRAMS_ROUTES: readonly CatalogRoute[] = [
   { route: '/ivf/scan', titleKey: 'routes.ivf_scan', module: 'ivf' },
   { route: '/ivf/tww', titleKey: 'routes.ivf_tww', module: 'ivf' },
   { route: '/profile/mode', titleKey: 'routes.profile_mode' },
+  { route: '/programs/pmdd/screen', titleKey: 'routes.programs_pmdd_screen', module: 'programs' },
 ];
 
 export const PROGRAMS_SHEETS: readonly CatalogSheet[] = [
@@ -208,4 +209,9 @@ export const PROGRAMS_TARGETS: readonly CatalogTarget[] = [
   { id: 'mode.contraception', value: 'bool', titleKey: 'targets.mode_contraception', surface: { route: '/profile/mode' } },
   { id: 'mode.contraception-manage', value: 'action', titleKey: 'targets.mode_contraception_manage', surface: { route: '/profile/mode' } },
   { id: 'mode.confirm-go', value: 'action', titleKey: 'targets.mode_confirm_go' },
+  { id: 'pms.answer:*', value: 'single', surface: { route: '/programs/pmdd/screen' }, module: 'programs', options: [{ value: '0', titleKey: 'options.pms_answer.0' }, { value: '1', titleKey: 'options.pms_answer.1' }, { value: '2', titleKey: 'options.pms_answer.2' }, { value: '3', titleKey: 'options.pms_answer.3' }] },
+  { id: 'pms.prev', value: 'action', titleKey: 'targets.pms_prev', surface: { route: '/programs/pmdd/screen' }, module: 'programs' },
+  { id: 'pms.daily', value: 'action', titleKey: 'targets.pms_daily', surface: { route: '/programs/pmdd/screen' }, module: 'programs' },
+  { id: 'pms.doctor', value: 'action', titleKey: 'targets.pms_doctor', surface: { route: '/programs/pmdd/screen' }, module: 'programs' },
+  { id: 'pms.restart', value: 'action', titleKey: 'targets.pms_restart', surface: { route: '/programs/pmdd/screen' }, module: 'programs' },
 ];
