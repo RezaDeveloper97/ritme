@@ -14719,6 +14719,7 @@ paths:
                   quiet_hours: {enabled: true, start: "23:00", end: "08:00"}
                   neutral_copy: true
                   sms_reminders: true
+                  sms_categories: [{code: medications, enabled: true}, {code: appointments, enabled: true}]
         '401': {$ref: "#/components/responses/Unauthenticated"}
     put:
       tags: [Profile]
@@ -14749,6 +14750,12 @@ paths:
                     end: {type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$"}
                 neutral_copy: {type: boolean}
                 sms_reminders: {type: boolean}
+                sms_categories:
+                  type: object
+                  description: "The switches under «یادآور پیامکی», by reminder kind."
+                  properties:
+                    medications: {type: boolean}
+                    appointments: {type: boolean}
             example: {categories: {fertile_window: true}, quiet_hours: {enabled: true, start: "22:30", end: "07:00"}, neutral_copy: true}
       responses:
         '200':
@@ -29539,6 +29546,7 @@ components:
         tone: {type: string, enum: [brand, data, warm, period, bloom, success, danger, neutral]}
         href: {type: [string, "null"]}
         status: {type: string, enum: [live, soon]}
+        badge: {type: [string, "null"], enum: [beta, null], description: "meta.badge on a live tile: beta = «آزمایشی»; null otherwise"}
         count: {type: [integer, "null"], description: "Care tiles only: the health record's document count on the record tile, else null"}
     TodoBoard:
       type: object
@@ -32649,7 +32657,7 @@ components:
               cycle_day: {type: integer, minimum: 0}
     NotificationSettings:
       type: object
-      required: [groups, quiet_hours, neutral_copy, sms_reminders]
+      required: [groups, quiet_hours, neutral_copy, sms_reminders, sms_categories]
       properties:
         groups:
           type: array
@@ -32674,7 +32682,16 @@ components:
             start: {type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$"}
             end: {type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$"}
         neutral_copy: {type: boolean, description: "«متن خنثی» = discreet notifications (CB-PRIV-01): push, web push and SMS copy is neutral («یادآور امروز»)."}
-        sms_reminders: {type: boolean, description: "«یادآور پیامکی» (default on): Ritme Plus subscribers (`plus.sms_reminders`) also get their medication doses and appointment reminders by SMS, behind the same category switches, quiet hours (appointments only: doses ignore them) and neutral copy, at most a few per day. Without Plus the switch has no effect."}
+        sms_reminders: {type: boolean, description: "«یادآور پیامکی» (default on), the master switch of the SMS section: Ritme Plus subscribers (`plus.sms_reminders`) get a medication dose or an appointment reminder by SMS when its own `sms` tick is on, this switch and the kind's switch in `sms_categories` are on — independent of the push category switches and of the medication's `notify` — outside quiet hours (appointments only: doses ignore them), in the neutral copy when asked, at most a few per day. Without Plus it has no effect."}
+        sms_categories:
+          type: array
+          description: "The switches under «یادآور پیامکی», in screen order; each defaults to on."
+          items:
+            type: object
+            required: [code, enabled]
+            properties:
+              code: {type: string, enum: [medications, appointments]}
+              enabled: {type: boolean}
     ContraceptionMethodCode:
       type: string
       enum: [combined_pill, progestin_pill, copper_iud, hormonal_iud, injection, implant, condom, other]

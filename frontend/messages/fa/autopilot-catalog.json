@@ -1201,7 +1201,10 @@
     "avatar_pick": "انتخاب آواتار",
     "companion_open_companion_learn": "رفتن به همهٔ نوشته‌های یادگیری",
     "companion_learn_more": "نوشته‌های بیشتر",
-    "companion_learn_retry": "تلاش دوباره برای بارگذاری نوشته‌ها"
+    "companion_learn_retry": "تلاش دوباره برای بارگذاری نوشته‌ها",
+    "med_sms_settings": "رفتن به تنظیمات پیامک (دارو)",
+    "appt_sms_settings": "رفتن به تنظیمات پیامک (نوبت)",
+    "notif_sms_kind": "پیامک برای این نوع یادآور"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

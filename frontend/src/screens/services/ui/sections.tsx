@@ -13,7 +13,8 @@ import './svc.css';
 
 /*
  * The «خدمات» hub sections (B-N7-01, v17_Main). Copy comes from the API (admin catalog) with the bundled strings as
- * fallback. A destination with status `soon` is plain text plus a «به‌زودی» pill — never a link, never a button.
+ * fallback. A destination with status `soon` is plain text plus a «به‌زودی» pill — never a link, never a button. A live
+ * tile with `badge: beta` is linked and carries an «آزمایشی» pill.
  */
 
 /**
@@ -37,6 +38,11 @@ const ART_BY_CODE: Partial<Record<string, Art3dName>> = {
   medication_reminders: 'medication',
   beauty: 'beauty',
 };
+
+function BetaPill() {
+  const t = useTranslations('services');
+  return <StatusPill tone="brand">{t('beta')}</StatusPill>;
+}
 
 function SoonPill() {
   const t = useTranslations('services');
@@ -85,7 +91,8 @@ function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
     <li className={live ? `${className} is-live` : className}>
       <div className="svc-tile-top">
         {art ? <Art3d name={art} size={48} /> : <IconCircle icon={tile.icon} tone={tile.tone} />}
-        {live ? null : <SoonPill />}
+        {!live ? <SoonPill /> : null}
+        {live && tile.badge === 'beta' ? <BetaPill /> : null}
       </div>
       <p className="svc-tile-title">
         {live ? (
@@ -132,6 +139,7 @@ export function CheckupsGrid({ section, remindersOn }: { section: ServiceSection
     href,
     status: href ? 'live' : 'soon',
     count: null,
+    badge: null,
   });
   const tiles: ServiceTile[] = [
     tile('checkups', t('checkups.checkup'), 'stetho', section.href),

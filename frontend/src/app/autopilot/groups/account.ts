@@ -113,6 +113,7 @@ export const ACCOUNT_TARGETS: readonly CatalogTarget[] = [
   { id: 'notif.quiet-end', value: 'time', titleKey: 'targets.notif_quiet_end', surface: { route: '/profile/notifications' }, reveal: () => [{ do: 'expand', target: `notif.quiet-edit` }] },
   { id: 'notif.quiet-done', value: 'action', titleKey: 'targets.notif_quiet_done', surface: { route: '/profile/notifications' }, reveal: () => [{ do: 'expand', target: `notif.quiet-edit` }] },
   { id: 'notif.sms', value: 'bool', titleKey: 'targets.notif_sms', surface: { route: '/profile/notifications' } },
+  { id: 'notif.sms-kind:*', value: 'bool', titleKey: 'targets.notif_sms_kind', surface: { route: '/profile/notifications' } },
   { id: 'notif.neutral-copy', value: 'bool', titleKey: 'targets.notif_neutral_copy', surface: { route: '/profile/notifications' } },
   { id: 'privacy.open:companions', value: 'action', titleKey: 'targets.privacy_open_companions', surface: { route: '/profile/privacy' } },
   { id: 'privacy.open:companions-footer', value: 'action', titleKey: 'targets.privacy_open_companions_footer', surface: { route: '/profile/privacy' } },
