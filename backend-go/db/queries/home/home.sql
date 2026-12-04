@@ -58,9 +58,10 @@ WHERE rn = 1;
 -- name: ListPublishedHomeArticles :many
 -- Article::published(), whole table in sort_order, id (T-M9-13b: a configcache snapshot). forPhase($candidates)
 -- (untagged, or JSON_OVERLAPS with the candidates), the `cycle_phases is null` ordering and limit(6) are applied in Go.
+-- Companion articles (audience = companion, goose 00148) are never a woman's reading.
 SELECT id, slug, title, excerpt, cycle_phases, category, read_time_minutes, image_url, image_path
 FROM `articles`
-WHERE is_published = 1
+WHERE is_published = 1 AND audience <> 'companion'
 ORDER BY sort_order, id;
 
 -- name: CountUserNotifications :one

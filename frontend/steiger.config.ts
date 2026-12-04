@@ -26,6 +26,7 @@ export default defineConfig([
       './src/features/skip-period/**', // T-M9-47: consumed by screens/home
       './src/widgets/plus-required-sheet/**', // consumed by screens/companion-invite (Plus-only invite code)
       './src/features/sms-reminder/**', // consumed by screens/reminder-medication-form + reminder-appointment-form
+      './src/entities/notification-preference/**', // consumed by screens/notification-settings + features/sms-reminder
     ],
     rules: { 'fsd/insignificant-slice': 'off' },
   },

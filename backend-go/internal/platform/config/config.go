@@ -253,7 +253,7 @@ type Push struct {
 // Enabled reports whether both VAPID keys are set.
 func (p Push) Enabled() bool { return p.VAPIDPublicKey != "" && p.VAPIDPrivateKey != "" }
 
-// ReminderSMS holds the reminder-by-SMS settings (Ritme Plus: medication doses and doctor appointments).
+// ReminderSMS holds the reminder-by-SMS settings (Ritme Plus: medication doses, doctor appointments, to-do tasks).
 type ReminderSMS struct {
 	// Provider is REMINDER_SMS_PROVIDER: none | fake | gateway (the CompanionSMS* ids). Unset = none everywhere:
 	// the sender starts only when asked to. fake with APP_ENV=production is refused at start-up.
@@ -263,6 +263,8 @@ type ReminderSMS struct {
 	// AppointmentTemplate (KAVENEGAR_TEMPLATE_APPOINTMENT_REMINDER): token10 = appointment title, token20 = when
 	// («فردا ساعت 10:30»).
 	AppointmentTemplate string
+	// TodoTemplate (KAVENEGAR_TEMPLATE_TODO_REMINDER): token10 = to-do task title, token = due time.
+	TodoTemplate string
 	// NeutralTemplate (KAVENEGAR_TEMPLATE_REMINDER_NEUTRAL): the wording without health data for users with
 	// «متن خنثی» on (the default); token = the time. Empty = those users get no SMS.
 	NeutralTemplate string
@@ -797,6 +799,7 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 			Provider:            strings.ToLower(e.str("REMINDER_SMS_PROVIDER", CompanionSMSNone)),
 			MedicationTemplate:  e.str("KAVENEGAR_TEMPLATE_MED_REMINDER", "med-reminder"),
 			AppointmentTemplate: e.str("KAVENEGAR_TEMPLATE_APPOINTMENT_REMINDER", "appointment-reminder"),
+			TodoTemplate:        e.str("KAVENEGAR_TEMPLATE_TODO_REMINDER", "todo-reminder"),
 			NeutralTemplate:     e.str("KAVENEGAR_TEMPLATE_REMINDER_NEUTRAL", ""),
 			DailyCap:            e.integer("REMINDER_SMS_DAILY_CAP", 8),
 		},

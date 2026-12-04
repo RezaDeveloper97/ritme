@@ -3,10 +3,10 @@
 
 -- name: InsertTask :execlastid
 INSERT INTO `todo_tasks` (
-  user_id, title, note, category, due_date, due_time, remind, done_at, suggestion_key, created_at, updated_at
+  user_id, title, note, category, due_date, due_time, remind, sms, done_at, suggestion_key, created_at, updated_at
 ) VALUES (
   sqlc.arg(user_id), sqlc.arg(title), sqlc.narg(note), sqlc.arg(category), sqlc.narg(due_date), sqlc.narg(due_time),
-  sqlc.arg(remind), NULL, sqlc.narg(suggestion_key), sqlc.arg(now), sqlc.arg(now)
+  sqlc.arg(remind), sqlc.arg(sms), NULL, sqlc.narg(suggestion_key), sqlc.arg(now), sqlc.arg(now)
 );
 
 -- name: GetTask :one
@@ -15,7 +15,7 @@ SELECT * FROM `todo_tasks` WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_i
 -- name: UpdateTask :execrows
 UPDATE `todo_tasks`
 SET title = sqlc.arg(title), note = sqlc.narg(note), category = sqlc.arg(category), due_date = sqlc.narg(due_date),
-    due_time = sqlc.narg(due_time), remind = sqlc.arg(remind), done_at = sqlc.narg(done_at), updated_at = sqlc.arg(now)
+    due_time = sqlc.narg(due_time), remind = sqlc.arg(remind), sms = sqlc.arg(sms), done_at = sqlc.narg(done_at), updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);
 
 -- name: DeleteTask :execrows
@@ -30,8 +30,8 @@ SELECT COUNT(*) FROM `todo_tasks` WHERE user_id = sqlc.arg(user_id);
 -- no settings row) for the board's reminder switch. Driven by the user's own row, so an empty board is still one row
 -- (task_id NULL) carrying the categories; with tasks, every row repeats them.
 SELECT np.categories AS notification_categories,
-  t.id AS task_id, t.title, t.note, t.category, t.due_date, t.due_time, t.remind, t.done_at, t.suggestion_key,
-  t.created_at,
+  t.id AS task_id, t.title, t.note, t.category, t.due_date, t.due_time, t.remind, t.sms, t.done_at,
+  t.suggestion_key, t.created_at,
   (SELECT COUNT(*) FROM `todo_items` i WHERE i.task_id = t.id) AS items_total,
   (SELECT COUNT(*) FROM `todo_items` i WHERE i.task_id = t.id AND i.done_at IS NULL) AS items_open
 FROM `users` u

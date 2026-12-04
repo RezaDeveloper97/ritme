@@ -43,3 +43,30 @@ export function pickPartner(
 export function periodDaySet(partner: CompanionCalendarPartner | null): ReadonlySet<string> {
   return new Set(partner?.periodDays ?? []);
 }
+
+/** What the calendar shows of her forecast: each list as a set, and whether she shares it at all. */
+export interface PartnerForecast {
+  period: ReadonlySet<string>;
+  fertile: ReadonlySet<string>;
+  ovulation: ReadonlySet<string>;
+  periodShared: boolean;
+  fertileShared: boolean;
+}
+
+export function partnerForecast(partner: CompanionCalendarPartner | null): PartnerForecast {
+  return {
+    period: periodDaySet(partner),
+    fertile: new Set(partner?.fertileDays ?? []),
+    ovulation: new Set(partner?.ovulationDays ?? []),
+    periodShared: partner?.periodDays != null,
+    fertileShared: partner?.fertileDays != null,
+  };
+}
+
+/** The kind of a day on his calendar: her likely period wins over the fertile window (they never overlap). */
+export function forecastKind(f: PartnerForecast, iso: string): 'period' | 'ovulation' | 'fertile' | null {
+  if (f.period.has(iso)) return 'period';
+  if (f.ovulation.has(iso)) return 'ovulation';
+  if (f.fertile.has(iso)) return 'fertile';
+  return null;
+}

@@ -193,6 +193,9 @@ func (s *Service) Create(ctx context.Context, ownerID uint64, in CreateInput) (C
 		if mode.Valid && mode.String == string(enums.LifeModeTeen) {
 			return ErrTeenParentOnly // a minor invites only a parent (/companions, CB-TEEN-01)
 		}
+		if err := OwnerRule(ctx, q, ownerID, linkType, in.Role.String()); err != nil {
+			return err
+		}
 		if in.Phone != "" {
 			own, err := q.GetUserMobile(ctx, ownerID)
 			if err != nil {
@@ -352,6 +355,9 @@ func (s *Service) Preview(ctx context.Context, viewerID uint64, typed string) (P
 	if err := teenRule(ctx, q, inv.OwnerID, c.Type); err != nil {
 		return Preview{}, err
 	}
+	if err := MemberRule(ctx, q, viewerID, c.Type, c.Role.String); err != nil {
+		return Preview{}, err
+	}
 	if n, err := q.CountOpenLinks(ctx, store.CountOpenLinksParams{OwnerID: inv.OwnerID, CompanionUserID: nid(viewerID)}); err != nil {
 		return Preview{}, fmt.Errorf("family invites: links: %w", err)
 	} else if n > 0 {
@@ -425,11 +431,8 @@ func (s *Service) Accept(ctx context.Context, viewerID uint64, in AcceptInput) (
 	now := s.now()
 	var out Accepted
 	err = s.inTx(ctx, func(tx *sql.Tx, q *store.Queries) error {
-		ids := []uint64{inv.OwnerID}
-		if in.Mutual != nil {
-			ids = append(ids, viewerID)
-		}
-		if err := lock(ctx, q, ids...); err != nil {
+		// The viewer is locked too: MemberRule counts his partner links, so two accepts of his must not interleave.
+		if err := lock(ctx, q, inv.OwnerID, viewerID); err != nil {
 			return err
 		}
 		inv, err := q.GetInvite(ctx, inv.ID) // re-read under the owner lock
@@ -448,6 +451,9 @@ func (s *Service) Accept(ctx context.Context, viewerID uint64, in AcceptInput) (
 		}
 		if err := teenRule(ctx, q, inv.OwnerID, c.Type); err != nil {
 			return err // the owner's mode changed since the invite (CB-TEEN-01); not a failed attempt
+		}
+		if err := MemberRule(ctx, q, viewerID, c.Type, c.Role.String); err != nil {
+			return err // a man already partnered with someone (one partner per companion); not a failed attempt
 		}
 		linked, err := q.CountOpenLinks(ctx, store.CountOpenLinksParams{OwnerID: inv.OwnerID, CompanionUserID: nid(viewerID)})
 		if err != nil {

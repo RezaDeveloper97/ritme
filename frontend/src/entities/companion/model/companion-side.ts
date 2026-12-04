@@ -79,6 +79,25 @@ export interface CompanionTip {
   body: string | null;
 }
 
+/** A day ahead in her forecast: ISO day (`YYYY-MM-DD`) and how many days from today. */
+export interface CompanionForecastDay {
+  date: string;
+  inDays: number;
+}
+
+/**
+ * Her forecast as the companion's «امروز» page reads it — each part null unless she turned on its consent for this
+ * link (period days / fertile days) and shares her cycle. Predictions only, never her history.
+ */
+export interface CompanionForecast {
+  nextPeriod: CompanionForecastDay | null;
+  /** Today falls on one of her likely period days; null = not shared. */
+  inPeriod: boolean | null;
+  nextOvulation: CompanionForecastDay | null;
+  /** Today falls in her likely fertile window; null = not shared. */
+  fertileNow: boolean | null;
+}
+
 /** One partner card set on the companion home. */
 export interface CompanionPartner {
   link: ViewerLink;
@@ -96,14 +115,43 @@ export interface CompanionPartner {
   signals: CompanionSignals;
   /** The shared child card (B-N5); always null for now. */
   child: unknown | null;
+  /** Her likely period / ovulation days ahead; null when she shares neither. */
+  forecast: CompanionForecast | null;
 }
 
+/** A companion article card (`GET /companion/home` articles, `GET /companion/articles`); read with `/articles/{slug}`. */
 export interface CompanionArticle {
   id: number;
   slug: string;
   title: string | null;
+  /** Plain-text summary (the API strips the editor's markup). */
+  excerpt: string | null;
   readTimeMinutes: number | null;
   imageUrl: string | null;
+  category: string | null;
+  /** ISO day (`YYYY-MM-DD`) it went live. */
+  publishedAt: string | null;
+}
+
+/** One page of the companion blog «یادگیری» (`GET /companion/articles`). */
+export interface CompanionArticlesPage {
+  /**
+   * The chosen link's phase as the home reads it (`general` without a link or a readable cycle / pregnancy grant).
+   * Kept in memory only — never in a URL, a log or the autopilot manifest (CLAUDE.md §11).
+   */
+  phase: CompanionPhase;
+  /** The link the phase was read from; null without links. */
+  linkId: number | null;
+  partnerName: string | null;
+  /** Every partner link, for the switch. */
+  partners: { linkId: number; partnerName: string | null }[];
+  /** Up to 6 articles written for the phase (for `general`, the ones for any phase). */
+  forPhase: CompanionArticle[];
+  /** This page of every companion article, phase-matched first. */
+  items: CompanionArticle[];
+  page: number;
+  lastPage: number;
+  total: number;
 }
 
 export interface CompanionHome {

@@ -157,6 +157,7 @@ a party to — family alerts and notices only on her side as the owner (a member
 | `reminder_pushes` | delivery bookkeeping: push de-duplication (reminders and intakes are exported) |
 | `scheduled_pushes` | delivery bookkeeping: push de-duplication of the reminder feed (the plan items, tasks, reminders and settings behind it are exported) |
 | `reminder_sms` | delivery bookkeeping: SMS de-duplication (reminders and intakes are exported) |
+| `todo_reminder_sms` | delivery bookkeeping: SMS de-duplication of to-do task reminders (goose 00151; the tasks are exported) |
 | `learning_courses` | catalog: courses she publishes as an instructor (content, not personal data; her instructor row is exported) |
 | `learning_chapters` | catalog: chapters of her published courses |
 | `learning_lessons` | catalog: lessons of her published courses |

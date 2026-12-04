@@ -10,13 +10,13 @@ export {
   useDeleteConversations,
   useDepartment,
   useGrantConsent,
-  useHandoff,
   useHub,
-  usePrepareSummary,
   useSaveProfile,
   useStartConversation,
 } from './api/queries';
-export { ASSISTANT_HANDOFF_AVAILABLE } from './model/handoff';
-export { EMERGENCY_PHONE, TRIAGE_TONE, deptIcon, scalarOf, stashDraft, takeDraft } from './model/format';
+export { EMERGENCY_PHONE, TRIAGE_TONE, deptIcon, scalarOf, stashDraft, takeDraft, type Draft } from './model/format';
+export { deptAvatar } from './model/persona';
+export { AssistantAvatar } from './ui/AssistantAvatar';
+export { PersonaHeader } from './ui/PersonaHeader';
 export { BodySkeleton, ConsentCard, Disclaimer, EmergencyCard, LoadError, TriagePill, useAssistantError } from './ui/AssistantBits';
 export { ConversationRow, useWhen } from './ui/ConversationRow';

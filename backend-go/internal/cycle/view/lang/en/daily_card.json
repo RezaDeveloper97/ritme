@@ -1,0 +1,55 @@
+{
+  "titles": {
+    "period_day": "Day :day of your period",
+    "period_end_missing": "Period end not logged yet",
+    "period_due": "Your predicted period is due",
+    "predicted_period_day": "Day :day of your predicted period",
+    "period_start_missing": "Period start not logged yet",
+    "past_predicted_date": ":days day(s) past the predicted date",
+    "about_days_to_period": "About :days days to your next period",
+    "period_likely_near": "Your period is likely near",
+    "fertile_rising": "Your fertile window may be approaching",
+    "high_fertility": "You're likely in your fertile window",
+    "ovulation_likely": "Ovulation is likely near",
+    "post_ovulation": "You've likely passed your fertile window",
+    "days_to_fertile": ":days day(s) to your fertile window",
+    "days_to_period": ":days day(s) to your next period",
+    "predicted_cycle_day": "Day :day of the predicted cycle",
+    "cycle_day": "Day :day of your cycle"
+  },
+  "subtitles": {
+    "period_logged": "This day is logged as a period day. Gentle self-care can help.",
+    "period_end_missing": "To keep your calendar accurate, tell us when the bleeding stopped.",
+    "period_open": "This period is still open. Log its end once the bleeding stops.",
+    "period_due": "Until you log the start, this is only a prediction.",
+    "predicted_period_day": "This is only a prediction. If your period started on this day, log it to keep your calendar accurate.",
+    "period_overdue": "A few days off from the prediction is normal, especially if ovulation shifted.",
+    "late_cycle": "Late in the cycle, energy, sleep or mood may shift for some.",
+    "period_close": "Your period is likely close.",
+    "bleeding_soon": "Bleeding may start soon.",
+    "fertile": "Fertility is estimated higher here based on your cycle, but real ovulation timing can differ.",
+    "post_ovulation": "Based on your cycle, your fertile window has likely closed and fertility is estimated lower from here, but real ovulation timing can differ.",
+    "days_to_fertile": "Based on your cycle prediction, your fertile window starts in about :days day(s).",
+    "days_to_period": "Based on the prediction, your next period starts in about :days day(s).",
+    "predicted_cycle_day": "This is a calendar prediction and may change.",
+    "cycle_day": "A typical predicted cycle day."
+  },
+  "actions": {
+    "log_symptoms": "Log today's symptoms",
+    "log_period_end": "Log period end",
+    "still_bleeding": "Still ongoing",
+    "confirm_period_start": "Has your period started?",
+    "period_not_started": "Not started yet",
+    "period_started_this_day": "My period started this day",
+    "period_did_not_start": "It didn't start",
+    "log_period_start": "Log period start",
+    "set_reminder": "Set a reminder",
+    "complete_day": "Complete this day",
+    "day_details": "This day's details",
+    "today_details": "Today's details",
+    "prediction_details": "Prediction details"
+  },
+  "badges": {
+    "cycle_day": "Day :day"
+  }
+}

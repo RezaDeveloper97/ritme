@@ -234,17 +234,7 @@
             }
           ],
           "empty_state": null,
-          "articles": [
-            {
-              "id": 4,
-              "slug": "ovulation-signs",
-              "title": "نشانه‌های تخمک‌گذاری را بشناس",
-              "excerpt": "تغییرات ترشحات، دمای بدن و علائمی که تخمک‌گذاری را نشان می‌دهند",
-              "read_time_minutes": 4,
-              "image_url": null,
-              "category": "fertility"
-            }
-          ]
+          "articles": []
         }
       }
     },

@@ -59,7 +59,6 @@ export function moduleOfRoute(pathname: string): AppModule | null {
   if (under('/record')) return 'record';
   if (under('/profile/devices')) return 'devices';
   if (under('/services/doctors') || under('/services/bookings')) return 'doctors';
-  if (/^\/assistant\/chat\/[^/]+\/handoff$/.test(path)) return 'doctors'; // «ارسال خلاصه به پزشک» needs a booking
   if (under('/todo')) return 'todo';
   // Only the hub: pregnancy visits, IVF, checkups and the companion book through /reminders/{appointment,medication}.
   if (path === '/reminders') return 'reminders';

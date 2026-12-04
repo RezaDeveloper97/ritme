@@ -1,9 +1,9 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { apiClient } from '@/shared/api';
-import { notificationKeys } from '@/entities/notification';
+import { type NotificationList, notificationKeys } from '@/entities/notification';
 
 /**
  * Marking notifications as read (CLAUDE.md §8.1). Both mutations invalidate
@@ -14,6 +14,25 @@ import { notificationKeys } from '@/entities/notification';
  * here is logged.
  */
 
+/**
+ * Optimistic read: the row fades and the bell drops at once instead of after the refetch (a tap that changed
+ * nothing on screen read as "it did not work"). The caller's `onSettled` invalidation corrects any drift.
+ */
+async function markLocally(queryClient: QueryClient, isTarget: (id: string) => boolean): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+  const now = new Date().toISOString();
+  queryClient.setQueriesData<NotificationList>({ queryKey: notificationKeys.all }, (list) => {
+    if (!list) return list;
+    let changed = 0;
+    const items = list.items.map((n) => {
+      if (n.isRead || !isTarget(n.id)) return n;
+      changed++;
+      return { ...n, isRead: true, readAt: now };
+    });
+    return { ...list, items, unreadCount: Math.max(0, list.unreadCount - changed) };
+  });
+}
+
 /** POST /home/notifications/{id}/read — marks a single notification read. */
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
@@ -21,7 +40,8 @@ export function useMarkNotificationRead() {
     mutationFn: async (id) => {
       await apiClient.post(`/home/notifications/${id}/read`);
     },
-    onSuccess: () => {
+    onMutate: (id) => markLocally(queryClient, (n) => n === id),
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
     },
   });
@@ -34,7 +54,8 @@ export function useMarkAllNotificationsRead() {
     mutationFn: async () => {
       await apiClient.post('/home/notifications/read-all');
     },
-    onSuccess: () => {
+    onMutate: () => markLocally(queryClient, () => true),
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
     },
   });

@@ -40,6 +40,10 @@ const (
 	ErrorCodeTeenParentOnly = "teen_parent_only"
 	// ErrorCodeInviteNotAllowed: accept refused because the owner's life mode no longer allows the link type.
 	ErrorCodeInviteNotAllowed = "invite_not_allowed"
+	// ErrorCodeMemberTaken: accept refused — the companion account is already linked to a partner (one per man).
+	ErrorCodeMemberTaken = "companion_member_taken"
+	// ErrorCodeMaleOwner: a companion (male) account tried to create a partner / spouse invite.
+	ErrorCodeMaleOwner = "companion_male_owner"
 )
 
 // ErrProjectionDenied: the section reader re-decided (family.Decide) and refused — answered 403 section_not_shared
@@ -456,6 +460,11 @@ func (h *Handlers) Accept(c fiber.Ctx) error {
 	}
 	svc := h.svc(c)
 	link, err := svc.Accept(c.Context(), viewerID, str(body, "code"))
+	if errors.Is(err, ErrMemberTaken) {
+		msg := T("messages.member_taken", locale)
+		return httpx.Fail(fiber.StatusConflict, msg, "errors", jsonx.Obj("code", []string{msg}),
+			"error_code", ErrorCodeMemberTaken)
+	}
 	if errors.Is(err, ErrInviteNotAllowed) {
 		msg := T("messages.invite_not_allowed", locale)
 		return httpx.Fail(fiber.StatusUnprocessableEntity, msg, "errors", jsonx.Obj("code", []string{msg}),
@@ -697,7 +706,11 @@ func parseGrants(locale string, body phpval.Map, t Type) (Grants, error) {
 			return nil, fieldError(locale, "grants."+k, T("validation.level_invalid", locale))
 		}
 		if !s.Permits(l) {
-			return nil, fieldError(locale, "grants."+k, T("validation.level_view_only", locale))
+			msg := "validation.level_owner_only"
+			if s.IsTeen() {
+				msg = "validation.level_view_only"
+			}
+			return nil, fieldError(locale, "grants."+k, T(msg, locale))
 		}
 		if l != LevelNone {
 			out[s] = l
@@ -751,6 +764,8 @@ func mapError(locale string, err error) error {
 		return coded(locale, "messages.parent_needs_teen", ErrorCodeParentNeedsTeen)
 	case errors.Is(err, ErrTeenParentOnly):
 		return coded(locale, "messages.teen_parent_only", ErrorCodeTeenParentOnly)
+	case errors.Is(err, ErrMaleOwner):
+		return coded(locale, "messages.male_owner", ErrorCodeMaleOwner)
 	}
 	return err
 }
@@ -868,6 +883,7 @@ func ownerLinkJSON(l Link, names map[uint64]string) *jsonx.OrderedMap {
 		"goals", goalsJSON(l.Preferences.Goals),
 		"signals", signalsScopeJSON(l.Preferences.Signals),
 		"period_days", l.Preferences.PeriodDays,
+		"fertile_days", l.Preferences.FertileDays,
 		"action_prefs", actionsJSON(l.Preferences.Actions),
 	)
 }

@@ -129,6 +129,12 @@ func (hc *Context) Profile() *cyclestore.UserProfile {
 	return hc.Snapshot.Profile
 }
 
+// L is the home_sections line key (lang/<code>/home_sections.json, admin-editable) in the request locale; a locale
+// without its own file reads English, as hc.T does.
+func (hc *Context) L(key string) string {
+	return sectionLang().Trans("home_sections."+key, nil, hc.Locale)
+}
+
 // IsFa is `$locale === 'fa'`.
 func (hc *Context) IsFa() bool { return hc.Locale == "fa" }
 

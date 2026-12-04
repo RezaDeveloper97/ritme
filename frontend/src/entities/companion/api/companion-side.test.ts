@@ -117,3 +117,27 @@ describe('companionHomeSchema (member side, T-M9-02)', () => {
     expect(p.symptomDays).toBeNull();
   });
 });
+
+describe('companion home forecast', () => {
+  it('reads her shared forecast and drops malformed parts', () => {
+    const parsed = companionHomeSchema.parse(
+      home({
+        forecast: {
+          next_period: { date: '2026-12-10', in_days: 6 },
+          in_period: false,
+          next_ovulation: { date: 'soon', in_days: 3 },
+          fertile_now: null,
+        },
+      }),
+    );
+    expect(parsed.partners[0]!.forecast).toEqual({
+      nextPeriod: { date: '2026-12-10', inDays: 6 },
+      inPeriod: false,
+      nextOvulation: null,
+      fertileNow: null,
+    });
+  });
+  it('reads a missing forecast as not shared', () => {
+    expect(companionHomeSchema.parse(home({})).partners[0]!.forecast).toBeNull();
+  });
+});

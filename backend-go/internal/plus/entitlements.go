@@ -14,7 +14,7 @@ const (
 	PDFShare          Key = "plus.pdf_share"           // doctor report PDF + 7-day share link (B-N6-04)
 	VisitDiscount     Key = "plus.visit_discount"      // discount on online doctor visits (B-N7)
 	AnalysisLongRange Key = "plus.analysis_long_range" // analysis ranges of a year and more: 1y, all (T-M10-29, D-178)
-	SMSReminders      Key = "plus.sms_reminders"       // medication + appointment reminders also by SMS (internal/remindersms)
+	SMSReminders      Key = "plus.sms_reminders"       // medication, appointment and to-do reminders also by SMS (internal/remindersms)
 	Companion         Key = "plus.companion"           // «ریتمی همراه»: inviting a partner / spouse (POST /companions)
 )
 

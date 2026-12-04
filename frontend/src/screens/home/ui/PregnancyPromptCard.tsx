@@ -15,12 +15,14 @@ export function PregnancyPromptCard({ onDismiss }: { onDismiss: () => void }) {
       <span className="ch-alert-body">
         <b className="ch-alert-title">{t('title')}</b>
         <span className="ch-alert-text">{t('body')}</span>
-        <Link href="/profile/mode" className="ch-link">
-          {t('cta')}
-        </Link>
-        <button type="button" className="ch-link" onClick={onDismiss}>
-          {t('dismiss')}
-        </button>
+        <span className="ch-alert-actions">
+          <Link href="/profile/mode" className="ch-link">
+            {t('cta')}
+          </Link>
+          <button type="button" className="ch-link" onClick={onDismiss}>
+            {t('dismiss')}
+          </button>
+        </span>
       </span>
     </div>
   );
