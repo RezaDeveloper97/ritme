@@ -40,7 +40,7 @@
     "end": "End",
     "today": "Today · {date}",
     "none": "—",
-    "suggestHint": "Dashed days are suggested from your usual period length ({days, plural, one {# day} other {# days}}); tap any day to add or remove it.",
+    "suggestHint": "Tap the first day to fill in your usual length ({days, plural, one {# day} other {# days}}); only coming days are dashed, as a prediction. Tap the first day again to undo, the last day to drop one, the day after to add one, or any middle day to end the period there.",
     "spotting": "Not yet, it's just spotting",
     "spottingError": "Spotting couldn't be saved. Please try again.",
     "loadError": "Couldn't load your periods. Try again in a moment.",

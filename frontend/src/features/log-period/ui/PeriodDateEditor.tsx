@@ -73,10 +73,11 @@ interface PeriodDateEditorProps {
 
 /**
  * Edit period (B-N1-08, `nbl_/nbd_Cycle_EditPeriod`). A bottom sheet with one
- * month grid: every logged bleeding day is a solid red circle, the days the app
- * suggests from the usual period length are dashed, and each day is an
- * independent toggle. Tapping an empty day that starts a new run suggests the
- * rest of the usual length; tapping a suggested day trims the run from there.
+ * month grid: every logged bleeding day is a solid red circle and only the
+ * coming days of a period (after today) are dashed. Tapping an empty day starts
+ * a period of the usual length (solid for past days); tapping its start again
+ * undoes it, its last day shortens it, a middle day ends it there, and a day
+ * just after it extends it — see `toggleDay`.
  * On save, solid + suggested days are reconciled against the logged history in
  * one action, so moving, extending, splitting or removing periods all work.
  * «هنوز نه، فقط لکه‌بینی است» logs spotting for today instead of a period.
@@ -117,7 +118,7 @@ export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent, 
   // Re-seed whenever the editor opens (dropping unsaved edits) or the logged
   // data changes; nothing renders while closed, so seeding then is free.
   useEffect(() => {
-    setSel(open && preselectToday ? preselectDay(seeded, todayIso, periodDuration) : seeded);
+    setSel(open && preselectToday ? preselectDay(seeded, todayIso, periodDuration, todayIso) : seeded);
     if (open) {
       reconcile.reset();
       spotting.reset();
@@ -144,7 +145,7 @@ export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent, 
 
   const toggle = (iso: string) => {
     if (!isReachable(iso)) return;
-    setSel((prev) => toggleDay(prev, iso, periodDuration));
+    setSel((prev) => toggleDay(prev, iso, periodDuration, todayIso));
   };
 
   const busy = reconcile.isPending || spotting.isPending;
