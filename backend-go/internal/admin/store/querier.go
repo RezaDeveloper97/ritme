@@ -132,7 +132,8 @@ type Querier interface {
 	//   * numeric filters use 0 = none (ids and days are ≥ 1).
 	// ---------------------------------------------------------------------------
 	// Articles
-	CountAdminArticles(ctx context.Context) (int64, error)
+	// audience is a pattern ('%' = every audience; goose 00148).
+	CountAdminArticles(ctx context.Context, audience interface{}) (int64, error)
 	CountAdminAuditLogs(ctx context.Context, arg CountAdminAuditLogsParams) (int64, error)
 	// ---------------------------------------------------------------------------
 	// Banners
@@ -325,7 +326,7 @@ type Querier interface {
 	// user_activity_days (KEY user_id, day), and the newest engine snapshot on or after snapshot_since (today's row on the
 	// user's own day; yesterday's covers a zone behind Tehran).
 	ListAdminActivitySources(ctx context.Context, arg ListAdminActivitySourcesParams) ([]ListAdminActivitySourcesRow, error)
-	// Article::orderBy('sort_order')->orderByDesc('id')->paginate(20).
+	// Article::orderBy('sort_order')->orderByDesc('id')->paginate(20), optionally one audience ('%' = all).
 	ListAdminArticles(ctx context.Context, arg ListAdminArticlesParams) ([]Article, error)
 	// Filters are optional: 0 / '' / NULL = no filter. action matches a prefix ("article." → every article action).
 	ListAdminAuditLogs(ctx context.Context, arg ListAdminAuditLogsParams) ([]ListAdminAuditLogsRow, error)

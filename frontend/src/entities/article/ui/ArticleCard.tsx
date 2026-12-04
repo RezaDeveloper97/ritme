@@ -1,5 +1,6 @@
 'use client';
 
+import type { PilotAttrs } from '@/shared/pilot';
 import { Icon } from '@/shared/ui';
 
 import type { Article } from '../model/types';
@@ -25,6 +26,8 @@ export interface ArticleCardProps {
   categoryLabel?: string | null;
   /** Compact variant for horizontal rails (related reads). */
   compact?: boolean;
+  /** Autopilot target of the card (CLAUDE.md §11.6), from the host's id scheme. */
+  pilot?: PilotAttrs;
 }
 
 /**
@@ -37,6 +40,7 @@ export function ArticleCard({
   readTimeLabel,
   categoryLabel,
   compact = false,
+  pilot,
 }: ArticleCardProps) {
   const category = categoryLabel === undefined ? article.category : categoryLabel;
   const meta = readTimeLabel ?? category;
@@ -46,6 +50,7 @@ export function ArticleCard({
       type="button"
       onClick={onSelect}
       className={compact ? 'ac ac-compact' : 'ac'}
+      {...pilot}
     >
       <div className="ac-cover">
         {article.imageUrl ? (

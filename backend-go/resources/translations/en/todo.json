@@ -32,7 +32,9 @@
     "noDate": "No date",
     "items": "{count, plural, one {# item} other {# items}}",
     "overdue": "Overdue since {date}",
-    "doneOn": "Done {date}"
+    "doneOn": "Done {date}",
+    "remind": "Reminder on",
+    "sms": "SMS reminder on"
   },
   "suggestion": {
     "label": "Ritme suggestion",
@@ -43,7 +45,8 @@
   "empty": {
     "allDoneTitle": "All tasks done",
     "freshTitle": "No tasks yet",
-    "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads."
+    "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads.",
+    "newHint": "Tap “New task” to add your first one."
   },
   "check": {
     "mark": "Mark done: {title}",
@@ -65,7 +68,7 @@
     "timeLabel": "Task time",
     "clearTime": "No time",
     "categoryGroup": "Category",
-    "remind": "Reminder",
+    "remind": "Reminder (phone notification)",
     "remindNeedsTime": "Pick a date and a time to get a reminder.",
     "remindOff": "“Appointments” notifications are off; turn them on in notification settings to get reminders.",
     "save": "Save",
@@ -76,7 +79,9 @@
     "clearDate": "No date",
     "done": "Done",
     "markDone": "Done",
-    "notFound": "Task not found."
+    "notFound": "Task not found.",
+    "remindHint": "Your phone gets a notification at the task's time",
+    "pickTime": "Pick a time"
   },
   "list": {
     "remaining": "{open, number} of {total, number} left",
@@ -102,5 +107,12 @@
       "today": "Today",
       "yesterday": "Yesterday"
     }
+  },
+  "sms": {
+    "title": "SMS reminder",
+    "hint": "Besides the notification, we'll also text you this reminder",
+    "needsRemind": "Turn on the reminder with a date and time first",
+    "lockedHint": "With Ritme Plus, important tasks are also texted to you",
+    "plus": "Plus"
   }
 }

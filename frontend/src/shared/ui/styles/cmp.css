@@ -118,8 +118,10 @@
 
 .cmp-access-title { font-size: 14px; font-weight: 800; color: var(--text-1); }
 
+.cmp-access-note { margin: -4px 0 0; font-size: 12px; line-height: 1.7; color: var(--text-3); }
+
 .cmp-levels {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px;
   border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line);
 }
 

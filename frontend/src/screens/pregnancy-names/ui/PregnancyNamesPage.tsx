@@ -24,7 +24,7 @@ import {
 import '@/shared/ui/styles/ptool.css';
 
 /*
- * «انتخاب اسم» (`/pregnancy/names`, tool `baby_names`, goose 00147). Search over name and meaning, a gender / «نشان‌شده»
+ * «انتخاب اسم» (`/pregnancy/names`, tool `baby_names`, goose 00152). Search over name and meaning, a gender / «نشان‌شده»
  * chip row and one card per name with its meaning, origin and a heart (Mobbin: Vocabulary «Favorites», Insight Timer
  * «Ideas / Saved»). Names are admin content (catalog `baby_names`); the hearts stay on this device (entities/pregnancy-guide
  * picks), keyed by the account.

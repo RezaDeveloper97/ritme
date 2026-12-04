@@ -1091,19 +1091,16 @@
     "disclaimer": "The Ritme assistant does not diagnose and is not a substitute for a doctor. In an emergency call 115."
    },
    "hub": {
-    "title": "Ritme assistant clinic",
+    "title": "Health assistant",
     "subtitle": "Smart guidance · no medical diagnosis",
-    "greeting": "Hi, how can I help today?",
-    "placeholder": "e.g. “the spots on my face got darker after pregnancy”",
+    "greeting": "Who would you like to talk to?",
+    "pick": "Each one helps with one area. Pick one and ask your question right there.",
     "plus": "Ritme Plus",
-    "knows": "The assistant uses your profile",
+    "knows": "The assistants use your health profile",
+    "knowsOff": "The assistants know nothing from your profile for now",
     "knowsNone": "The assistant knows nothing from your profile for now; turn sharing on whenever you like.",
-    "edit": "Edit",
-    "departments": "Clinic departments",
     "recent": "Recent chats",
     "all": "All",
-    "emptyTitle": "No chats yet",
-    "emptyBody": "Pick a department or type your question.",
     "urgent": "Is it an emergency?",
     "noSubscription": "The assistant needs a subscription",
     "credits": "Credit usage"
@@ -1121,20 +1118,12 @@
     "emergency": "Emergency"
    },
    "dept": {
-    "subtitle": "Health assistant",
     "askLab": "I'd like to understand my lab result better.",
-    "notFound": "This department was not found",
-    "knows": "What does it know about you?",
-    "previous": "Earlier chats in this department",
-    "count": "{count, plural, one {# chat} other {# chats}}",
-    "switchHint": "You can turn any item off; the guidance becomes more general.",
-    "doesNot": "What this department does not do",
-    "start": "Start chat"
+    "notFound": "This department was not found"
    },
    "chat": {
     "thread": "Chat with the assistant",
-    "subtitle": "Ritme smart assistant · profile active",
-    "summary": "Chat summary",
+    "subtitle": "Ritme smart assistant",
     "notFound": "This chat was not found",
     "typing": "The assistant is typing",
     "partial": "The answer was cut off. You can ask again.",
@@ -1153,11 +1142,6 @@
     "ai_user_budget_exhausted": "You've used today's assistant share; try again tomorrow.",
     "ai_busy": "The assistant is busy with another answer; wait a moment.",
     "too_many_requests": "Too many requests; try again in a moment.",
-    "summary_empty": "There is nothing to summarise yet.",
-    "summary_failed": "The summary could not be prepared. Please try again later.",
-    "share_consent_required": "To send the summary, turn on sharing «Assistant conversations» for this visit.",
-    "booking_closed": "This visit is no longer active.",
-    "booking_not_found": "This visit was not found.",
     "assistant_photo_not_found": "This photo was not found.",
     "storage_unavailable": "Photos cannot be stored right now. Please try again later.",
     "photo_type": "Only JPG, PNG or WebP photos are accepted.",
@@ -1165,40 +1149,6 @@
    },
    "consent": {
     "accept": "I agree, continue"
-   },
-   "summary": {
-    "title": "Chat summary",
-    "emptyTitle": "Nothing to summarise yet",
-    "emptyBody": "Exchange a few messages with the assistant and the summary will be ready.",
-    "backToChat": "Back to chat",
-    "failedTitle": "The summary could not be prepared",
-    "suggestion": "Assistant's suggestion",
-    "scale": "Suggested level",
-    "said": "What you said and the guidance",
-    "photos": "{count, plural, one {# photo attached} other {# photos attached}}",
-    "stale": "New messages came after this summary; reopen it to update.",
-    "connect": "Connect with a doctor",
-    "consentNote": "This summary is sent to the doctor only with your consent.",
-    "send": "Choose a doctor and send the summary",
-    "footnote": "This summary was prepared by the smart assistant and is not a medical diagnosis."
-   },
-   "handoff": {
-    "title": "Send to a doctor",
-    "subtitle": "Your upcoming visits",
-    "sentTitle": "Summary sent",
-    "sentBody": "The doctor sees the summary before the visit. You can revoke access after the visit.",
-    "noSummary": "Prepare the chat summary first",
-    "preview": "Summary preview",
-    "pick": "Which visit?",
-    "noBookingTitle": "No upcoming visit",
-    "noBookingBody": "To send the summary, book a visit with a doctor first.",
-    "findDoctor": "Find a doctor",
-    "alreadySent": "Sent",
-    "consent": "Send the chat summary only to the doctor of this visit",
-    "revoke": "You can revoke access after the visit.",
-    "openBooking": "Open the visit",
-    "send": "Send summary",
-    "allDoctors": "All doctors"
    },
    "history": {
     "title": "My health history",
@@ -1343,7 +1293,7 @@
     "cycle": "Cycle and period history",
     "log": "Daily log",
     "logCustomize": "Customize the log",
-    "profile": "Me",
+    "profile": "Profile",
     "services": "Services",
     "analysis": "Analysis",
     "reminders": "Reminders",
@@ -1468,6 +1418,7 @@
     "shop_checklist": "Shopping checklist",
     "profile_orders": "My orders",
     "pregnancy_dates": "Edit pregnancy dates",
+    "companion_learn": "Companion learn (articles)",
     "programs_pmdd_screen": "PMS & PMDD test",
     "reminders_medication_templates": "My supplements",
     "pregnancy_names": "Baby names",
@@ -1551,7 +1502,6 @@
     "home_reminder_add": "Add reminder",
     "home_phase_more": "Phase details",
     "home_phase_action": "Phase card action",
-    "home_log_today": "Log today",
     "home_period_started": "My period started",
     "home_period_not_yet": "Not yet",
     "home_period_ended": "My period ended",
@@ -1885,7 +1835,6 @@
     "vtr_range_90d": "Range 90 days",
     "vtr_more": "More readings",
     "todo_filter": "Task category",
-    "todo_new": "New task",
     "todo_done_section": "Done tasks",
     "todo_suggest_add": "Add suggestion",
     "todo_suggest_dismiss": "Dismiss suggestion",
@@ -1894,9 +1843,7 @@
     "tdadd_today": "Today",
     "tdadd_tomorrow": "Tomorrow",
     "tdadd_date": "Pick a date",
-    "tdadd_time_open": "Task time",
-    "tdadd_time": "Task time of day",
-    "tdadd_category_open": "Task category",
+    "tdadd_time": "Task time",
     "tdadd_category": "Task category",
     "tdadd_remind": "Remind me",
     "tdadd_save": "Save task",
@@ -2280,10 +2227,9 @@
     "privacy_export_pdf": "Export as PDF",
     "about_open_terms": "Terms of use",
     "about_open_privacy": "Privacy policy",
-    "support_search": "Search FAQ",
-    "support_report": "Report a problem",
-    "report_message": "Problem report text",
-    "report_send": "Send report",
+    "report_message": "Message to support",
+    "report_send": "Send message to support",
+    "support_new_message": "Send another message",
     "plus_open_plus_manage": "Manage subscription",
     "plus_open_plus_plans": "See plans",
     "plus_plan": "Subscription plan",
@@ -2296,8 +2242,6 @@
     "credits_more": "Show more usage",
     "assistant_open_assistant_profile": "What the assistant knows",
     "assistant_open_assistant": "Back to assistant",
-    "assistant_open_services_doctors": "Find a doctor",
-    "assistant_open_services_doctors_all": "All doctors",
     "assistant_open_handoff": "Send summary to a doctor",
     "assistant_export_pdf": "Export history as PDF",
     "assistant_profile_save": "Save assistant data",
@@ -2321,6 +2265,7 @@
     "companion_join_submit": "Connect with code",
     "companion_join_confirm": "Start companionship",
     "companion_open_companion": "Companion home",
+    "companion_open_companion_calendar": "See her likely days in the calendar",
     "companion_open_companion_actions": "Companion suggestions",
     "companion_open_companion_links": "Companion code",
     "companion_add_for": "Add for partner",
@@ -2336,6 +2281,7 @@
     "companion_signal_energy": "Share “Energy” with companion",
     "companion_signal_sleep": "Share “Sleep” with companion",
     "companion_period_days": "Share “Likely period days” with companion",
+    "companion_fertile_days": "Share “Likely ovulation days” with companion",
     "companion_prefs_save": "Save companion preferences",
     "companion_access_save": "Save access",
     "companion_children_save": "Save shared children",
@@ -2540,6 +2486,29 @@
     "preg_dates_save": "Save pregnancy dates",
     "account_avatar": "Change avatar",
     "avatar_pick": "Choose avatar",
+    "tdadd_sms": "Task SMS reminder",
+    "todo_sms_promo": "Open Ritme Plus from tasks",
+    "services_todo": "“My tasks” card",
+    "companion_open_companion_learn": "Open all learn articles",
+    "companion_learn_more": "More articles",
+    "companion_learn_retry": "Retry loading articles",
+    "med_sms_settings": "Open SMS settings (medication)",
+    "appt_sms_settings": "Open SMS settings (appointment)",
+    "notif_sms_kind": "SMS for this reminder kind",
+    "notifications_filter_all": "Notifications filter: all",
+    "notifications_filter_unread": "Notifications filter: unread",
+    "tdadd_hour": "Hour",
+    "tdadd_minute": "Minute",
+    "tdadd_time_done": "Confirm time",
+    "tdadd_clear_time": "No time",
+    "todo_new": "New task",
+    "home_log_today": "Log today",
+    "tdadd_time_open": "Task time",
+    "tdadd_category_open": "Task category",
+    "support_search": "Search FAQ",
+    "support_report": "Report a problem",
+    "assistant_open_services_doctors": "Find a doctor",
+    "assistant_open_services_doctors_all": "All doctors",
     "pms_prev": "Previous question",
     "pms_daily": "Start the daily questionnaire",
     "pms_doctor": "Book a doctor",
@@ -3666,7 +3635,13 @@
     "title": "SMS reminder",
     "hint": "We text you as well as notify you",
     "lockedHint": "With Ritme Plus, get this reminder by SMS too",
-    "plus": "Plus"
+    "plus": "Plus",
+    "offAll": "You turned SMS reminders off in notification settings; turn them on there first.",
+    "offKind": {
+     "medications": "You turned medication SMS off in notification settings; turn it on there first.",
+     "appointments": "You turned appointment SMS off in notification settings; turn it on there first."
+    },
+    "openSettings": "Open notification settings"
    },
    "medicationForm": {
     "title": "Add medication",
@@ -5203,6 +5178,23 @@
     "heading": "Better support, with a little knowledge",
     "sub": "Short, simple reads — no medical or definitive language.",
     "disclaimer": "These notes are general and educational and don't replace advice from a professional.",
+    "blog": {
+     "loading": "Loading articles…",
+     "forPhase": "For {name}'s days right now",
+     "forPhaseNoName": "Right for these days",
+     "forStart": "A good place to start",
+     "allTitle": "All articles",
+     "min": "{n, number} min read",
+     "more": "More articles",
+     "partners": "Articles for supporting",
+     "someone": "Your partner",
+     "emptyTitle": "No articles here yet",
+     "emptyBody": "New reads on being a better companion are on their way. Until then, have a look at these short notes.",
+     "errorTitle": "Articles didn't load",
+     "errorBody": "Check your internet connection and try again.",
+     "retry": "Try again",
+     "seeAll": "All articles"
+    },
     "myths": {
      "title": "Common myths about periods and mood",
      "body": "Not every change in how someone feels is “because of her period”; pinning a person's behaviour on her cycle is neither accurate nor respectful. Her feelings are as real as anyone else's. Everyone's experience is their own."
@@ -5269,7 +5261,8 @@
     "errors": {
      "invalid": "This code isn't right or has expired. Ask for a new one.",
      "throttled": "Too many tries in a row. Please try again in a little while.",
-     "generic": "Couldn't connect. Please try again."
+     "generic": "Couldn't connect. Please try again.",
+     "taken": "You're already someone's companion. A companion account links to one person only — leave your current link first to join a new one."
     }
    },
    "join": {
@@ -5304,7 +5297,10 @@
     "none": "You aren't connected to anyone yet.",
     "loadError": "Couldn't load your connections.",
     "retry": "Try again",
-    "toHome": "Go to Today"
+    "toHome": "Go to Today",
+    "titleLinked": "My companionship",
+    "oneOnly": "You're {name}'s companion. A companion account links to one person only, so you don't need a new code. To join someone else, leave this companionship first.",
+    "linkedOne": "You're linked to"
    },
    "invite": {
     "title": "She doesn't have Ritme yet?",
@@ -5339,6 +5335,15 @@
     "at": "at {time}",
     "a11yPeriod": "likely {name}'s period day",
     "a11yAppointments": "{count, plural, one {# appointment} other {# appointments}}",
+    "legendFertile": "{name}'s likely fertile days",
+    "legendOvulation": "{name}'s likely ovulation day",
+    "fertileTitle": "Likely {name}'s fertile days",
+    "fertileBody": "Pregnancy is more likely on these days. If you have plans, talk them over together.",
+    "ovulationTitle": "Likely {name}'s ovulation day",
+    "ovulationBody": "This is a prediction and may shift by a few days.",
+    "a11yFertile": "likely {name}'s fertile day",
+    "a11yOvulation": "likely {name}'s ovulation day",
+    "notSharedFertile": "{name} hasn't shared her likely ovulation days; only period days are shown here.",
     "addTitle": "New reminder",
     "addMedication": "Medication reminder",
     "addAppointment": "Doctor's appointment",
@@ -5351,6 +5356,16 @@
      "thu": "Th",
      "fri": "Fr"
     }
+   },
+   "forecast": {
+    "label": "Days ahead",
+    "periodToday": "{name} is likely on her period these days.",
+    "periodTomorrow": "{name}'s period will likely start tomorrow.",
+    "periodOn": "{name}'s period will likely start around {date} — {days, plural, one {# day} other {# days}} from now.",
+    "fertileNow": "These are likely {name}'s fertile days.",
+    "ovulationOn": "{name}'s likely ovulation day: around {date}.",
+    "openCalendar": "See in calendar",
+    "note": "A prediction; it may shift by a few days."
    }
   },
   "companions": {
@@ -5388,7 +5403,8 @@
    "listSeparator": ", ",
    "nothingShared": "Nothing shared yet",
    "access": {
-    "levelLabel": "Access to {section}"
+    "levelLabel": "Access to {section}",
+    "ownerOnly": "Only you log this; your companion can at most see it."
    },
    "goalLabel": "Companionship goal",
    "goalsHint": "You can pick more than one.",
@@ -5722,8 +5738,12 @@
    "periodDays": {
     "label": "Companion calendar",
     "title": "Likely period days",
-    "desc": "Your companion sees in his calendar which days your period is likely to fall on. Upcoming predictions only — no history, no cycle numbers.",
+    "desc": "Your companion sees in his calendar and on his Today page which days your period is likely to fall on. Upcoming predictions only — no history, no cycle numbers.",
     "needsCycle": "To see these days, he also needs the “Cycle” section shared in access."
+   },
+   "fertileDays": {
+    "title": "Likely ovulation days",
+    "desc": "Your companion sees your likely fertile days and likely ovulation day in his calendar and on his Today page. Separate from period days; upcoming predictions only."
    }
   },
   "conditions": {
@@ -9086,7 +9106,7 @@
     "end": "End",
     "today": "Today · {date}",
     "none": "—",
-    "suggestHint": "Dashed days are suggested from your usual period length ({days, plural, one {# day} other {# days}}); tap any day to add or remove it.",
+    "suggestHint": "Tap the first day to fill in your usual length ({days, plural, one {# day} other {# days}}); only coming days are dashed, as a prediction. Tap the first day again to undo, the last day to drop one, the day after to add one, or any middle day to end the period there.",
     "spotting": "Not yet, it's just spotting",
     "spottingError": "Spotting couldn't be saved. Please try again.",
     "loadError": "Couldn't load your periods. Try again in a moment.",
@@ -10090,7 +10110,7 @@
    }
   },
   "me": {
-   "title": "Me",
+   "title": "Profile",
    "settings": "Settings",
    "guest": "Ritme user",
    "noPhone": "No number yet",
@@ -10212,7 +10232,8 @@
      "cycle": "Cycle",
      "health": "Health",
      "other": "Other",
-     "quiet": "Quiet hours"
+     "quiet": "Quiet hours",
+     "sms": "SMS notifications"
     },
     "items": {
      "before_period": {
@@ -10294,8 +10315,19 @@
     },
     "sms": {
      "title": "SMS reminders",
-     "body": "We also text you about medications and doctor visits.",
-     "plus": "Plus"
+     "body": "Reminders with “SMS reminder” ticked are texted too.",
+     "plus": "Plus",
+     "lockedBody": "With Ritme Plus, get medication and appointment reminders by SMS too.",
+     "items": {
+      "medications": {
+       "title": "Medications & supplements",
+       "sub": "At each dose time"
+      },
+      "appointments": {
+       "title": "Doctor appointments",
+       "sub": "Before the visit, at the time you chose"
+      }
+     }
     },
     "reminders": {
      "edit": "Change time",
@@ -10308,7 +10340,7 @@
    },
    "privacy": {
     "title": "Privacy & lock",
-    "back": "Back to Me",
+    "back": "Back to Profile",
     "groups": {
      "lock": "App lock",
      "data": "Data & AI",
@@ -10383,38 +10415,35 @@
    },
    "support": {
     "title": "Support",
-    "back": "Back to Me",
-    "search": "Search your question…",
-    "clear": "Clear",
+    "back": "Back to Profile",
     "chat": "Chat with support",
-    "chatSoon": "Coming soon",
-    "report": "Report a problem",
-    "reportSub": "With a screenshot",
     "faq": "Frequently asked",
-    "noResults": "No question matches “{query}”.",
     "empty": "No questions yet.",
     "loading": "Loading questions",
     "error": "Couldn't load the questions.",
     "retry": "Try again",
-    "reportSheet": {
-     "title": "Report a problem",
-     "label": "What happened?",
-     "placeholder": "Describe the problem in a few sentences — which screen, and what you did before it happened.",
+    "form": {
+     "title": "Contact support",
+     "lead": "A question, an idea or a problem? Write to us, and attach a picture if it helps.",
+     "label": "Your message",
+     "placeholder": "Write your message here…",
      "hint": "At least 10 characters. Please don't include health details here.",
-     "attach": "Add a screenshot",
-     "replace": "Change screenshot",
-     "remove": "Remove screenshot",
-     "tooLarge": "The image must be smaller than 5 MB.",
-     "send": "Send report",
-     "sent": "Report received",
-     "sentBody": "Thanks for helping make Ritme better. If needed, support will get back to you.",
-     "done": "OK",
+     "attach": "Add a picture",
+     "replace": "Change picture",
+     "remove": "Remove picture",
+     "imageHint": "JPG, PNG or WebP pictures only, up to 5 MB.",
+     "tooLarge": "The picture must be smaller than 5 MB.",
+     "notImage": "This file isn't a picture. Send a JPG, PNG or WebP.",
+     "send": "Send message",
+     "sent": "Message received",
+     "sentBody": "Thanks for writing to us. If needed, support will get back to you.",
+     "again": "Send another message",
      "error": "Not sent. Try again."
     }
    },
    "about": {
     "title": "About Ritme",
-    "back": "Back to Me",
+    "back": "Back to Profile",
     "terms": "Terms of use",
     "privacy": "Privacy policy",
     "version": "Version {version} · © {year} Ritme",
@@ -11073,7 +11102,7 @@
    "services": "Services",
    "learn": "Learn",
    "actions": "Actions",
-   "me": "Me",
+   "me": "Profile",
    "badgeNew": "New",
    "badgeCount": "{count, plural, one {# new item} other {# new items}}",
    "logSheet": {
@@ -11181,6 +11210,25 @@
     "alerts": "Health alerts",
     "notifications": "Notifications",
     "history": "Past alerts"
+   },
+   "filter": {
+    "label": "Show notifications",
+    "all": "All",
+    "unread": "Unread",
+    "unreadCount": "Unread ({count, number})"
+   },
+   "summary": "{count, plural, one {# unread} other {# unread}}",
+   "groups": {
+    "new": "New",
+    "earlier": "Earlier"
+   },
+   "row": {
+    "read": "Read",
+    "markRead": "{title} — mark as read"
+   },
+   "caughtUp": {
+    "title": "You're all caught up",
+    "body": "Nothing unread left."
    }
   },
   "onboarding": {
@@ -11356,7 +11404,7 @@
      "title": "Your Ritme is ready",
      "subtitle": "Get to know your body's rhythm with Ritme",
      "titleMale": "Your companion panel is ready",
-     "subtitleMale": "When your partner sends you an invite code, connect from «Me» and be there for her.",
+     "subtitleMale": "When your partner sends you an invite code, connect from «Profile» and be there for her.",
      "nextPeriod": "Next period",
      "about": "Around {date}",
      "fertile": "Fertile window",
@@ -11571,7 +11619,7 @@
      "pdf": "PDF report for your doctor",
      "tracking": "Period tracking and reminders",
      "todo": "To-do list",
-     "sms": "SMS reminders for medications and doctor visits",
+     "sms": "SMS reminders for medications, doctor visits and tasks",
      "credits": "Monthly credits for the assistant and smart analysis"
     },
     "cta": "Choose a plan",
@@ -13845,6 +13893,7 @@
     "body": "New services will appear here soon."
    },
    "soon": "Soon",
+   "beta": "Beta",
    "soonLabel": "{title} (coming soon)",
    "search": {
     "label": "Search",
@@ -13871,7 +13920,12 @@
     "heading": "Checkups & reminders",
     "checkup": "Periodic checkups",
     "medication": "Medication reminders",
-    "doctor": "Doctor reminders"
+    "doctor": "Doctor reminders",
+    "todo": "My tasks",
+    "todoSub": "Tasks and shopping lists, with reminders",
+    "todoCount": "{count, plural, =0 {Nothing for today} one {# task today} other {# tasks today}}",
+    "sms": "SMS reminders",
+    "plus": "Plus"
    },
    "programs": {
     "title": "Care programs",
@@ -14544,7 +14598,9 @@
     "noDate": "No date",
     "items": "{count, plural, one {# item} other {# items}}",
     "overdue": "Overdue since {date}",
-    "doneOn": "Done {date}"
+    "doneOn": "Done {date}",
+    "remind": "Reminder on",
+    "sms": "SMS reminder on"
    },
    "suggestion": {
     "label": "Ritme suggestion",
@@ -14555,7 +14611,8 @@
    "empty": {
     "allDoneTitle": "All tasks done",
     "freshTitle": "No tasks yet",
-    "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads."
+    "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads.",
+    "newHint": "Tap “New task” to add your first one."
    },
    "check": {
     "mark": "Mark done: {title}",
@@ -14577,7 +14634,7 @@
     "timeLabel": "Task time",
     "clearTime": "No time",
     "categoryGroup": "Category",
-    "remind": "Reminder",
+    "remind": "Reminder (phone notification)",
     "remindNeedsTime": "Pick a date and a time to get a reminder.",
     "remindOff": "“Appointments” notifications are off; turn them on in notification settings to get reminders.",
     "save": "Save",
@@ -14588,7 +14645,9 @@
     "clearDate": "No date",
     "done": "Done",
     "markDone": "Done",
-    "notFound": "Task not found."
+    "notFound": "Task not found.",
+    "remindHint": "Your phone gets a notification at the task's time",
+    "pickTime": "Pick a time"
    },
    "list": {
     "remaining": "{open, number} of {total, number} left",
@@ -14614,6 +14673,13 @@
      "today": "Today",
      "yesterday": "Yesterday"
     }
+   },
+   "sms": {
+    "title": "SMS reminder",
+    "hint": "Besides the notification, we'll also text you this reminder",
+    "needsRemind": "Turn on the reminder with a date and time first",
+    "lockedHint": "With Ritme Plus, important tasks are also texted to you",
+    "plus": "Plus"
    }
   },
   "vitals": {

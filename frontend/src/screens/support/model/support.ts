@@ -54,20 +54,6 @@ export function contactOf(boxes: readonly SupportBox[]): SupportContact {
   };
 }
 
-/** Case- and diacritic-insensitive FAQ search over question and answer. */
-export function filterFaq(boxes: readonly SupportBox[], query: string): SupportBox[] {
-  const norm = (s: string) =>
-    s
-      .toLocaleLowerCase()
-      .replace(/[ً-ٰٟ‌]/g, '')
-      .replace(/ي/g, 'ی')
-      .replace(/ك/g, 'ک')
-      .trim();
-  const q = norm(query);
-  if (!q) return [...boxes];
-  return boxes.filter((b) => norm(`${b.heading} ${b.body}`).includes(q));
-}
-
 export const REPORT_MIN = 10;
 export const REPORT_MAX = 2000;
 export const SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
@@ -75,4 +61,21 @@ export const SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
 export function isReportValid(message: string): boolean {
   const n = message.trim().length;
   return n >= REPORT_MIN && n <= REPORT_MAX;
+}
+
+/** The only formats the contact form sends; the server checks the bytes again and re-encodes to WebP. */
+export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp';
+
+export type ImageKind = 'jpeg' | 'png' | 'webp';
+
+/**
+ * Identifies a JPEG / PNG / WebP by its leading bytes, not by its name or the
+ * browser's MIME guess — a renamed SVG, HTML or script is `null`.
+ */
+export function sniffImage(head: Uint8Array): ImageKind | null {
+  const at = (i: number, bytes: readonly number[]) => bytes.every((b, k) => head[i + k] === b);
+  if (at(0, [0xff, 0xd8, 0xff])) return 'jpeg';
+  if (at(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'png';
+  if (at(0, [0x52, 0x49, 0x46, 0x46]) && at(8, [0x57, 0x45, 0x42, 0x50])) return 'webp';
+  return null;
 }

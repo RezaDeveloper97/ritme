@@ -68,6 +68,7 @@ function preferencesBody(prefs: Partial<CompanionPreferences> | undefined): Reco
   if (prefs.signals) body.signals = prefs.signals;
   if (prefs.actionPrefs) body.action_prefs = prefs.actionPrefs;
   if (prefs.periodDays !== undefined) body.period_days = prefs.periodDays;
+  if (prefs.fertileDays !== undefined) body.fertile_days = prefs.fertileDays;
   return body;
 }
 

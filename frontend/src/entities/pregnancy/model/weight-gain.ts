@@ -1,5 +1,5 @@
 /*
- * «وزن مجاز بارداری» (`/pregnancy/weight-gain`, tool `weight_gain`, goose 00147): the healthy total weight gain by
+ * «وزن مجاز بارداری» (`/pregnancy/weight-gain`, tool `weight_gain`, goose 00152): the healthy total weight gain by
  * pre-pregnancy BMI (Institute of Medicine 2009 guidelines, used by ACOG and Iran's maternal-care protocol) and the
  * range it implies at a given week. Pure and unit-tested (§7); informational, never a verdict on the user (§11).
  *

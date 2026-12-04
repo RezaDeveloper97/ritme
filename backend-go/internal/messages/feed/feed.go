@@ -95,7 +95,9 @@ type Slot struct {
 }
 
 // Alerts are the open inbox counts.
-type Alerts struct{ Open, Urgent int64 }
+// Alerts are the inbox badge counts: Open/Urgent every open row (active, acknowledged, noted), Unread/UnreadUrgent
+// only the open rows not acknowledged yet — what the header bell counts, so reading an alert clears it.
+type Alerts struct{ Open, Urgent, Unread, UnreadUrgent int64 }
 
 // Result is a built feed.
 type Result struct {
@@ -241,7 +243,7 @@ func (s *Service) alerts(ctx context.Context, req Request) (Alerts, error) {
 	if err != nil {
 		return Alerts{}, err
 	}
-	return Alerts{Open: a.OpenCount, Urgent: a.UrgentCount}, nil
+	return Alerts{Open: a.OpenCount, Urgent: a.UrgentCount, Unread: a.UnreadCount, UnreadUrgent: a.UnreadUrgentCount}, nil
 }
 
 // capacity is the winners a slot keeps.

@@ -37,7 +37,7 @@ describe('servicesHubSchema', () => {
     ]);
     expect(hub.care[2]).toMatchObject({ title: 'Health record', href: '/record', count: 0, icon: 'fileDoc' });
     expect(hub.programs.find((p) => p.code === 'contraception')?.href).toBe('/contraception');
-    // goose 00147: the cycle-mode tools
+    // goose 00152: the cycle-mode tools
     expect(hub.tools.map((t) => [t.code, t.href, t.icon])).toEqual([
       ['pms_test', '/programs/pmdd/screen', 'brain'],
       ['supplements', '/reminders/medication/templates', 'capsule'],
@@ -53,7 +53,7 @@ describe('servicesHubSchema', () => {
       ],
       upcoming_booking: { id: 3, kind: 'video', provider_name: 'Dr', starts_at: '2026-10-15T18:00:00+03:30', duration_minutes: 20, href: '//evil' },
       care: [
-        { code: 'record', title: 'Record', subtitle: 'Docs', icon: 'fileDoc', tone: 'brand', href: '/record', status: 'live', count: 41 },
+        { code: 'record', title: 'Record', subtitle: 'Docs', icon: 'fileDoc', tone: 'brand', href: '/record', status: 'live', count: 41, badge: null },
         { code: 'odd', title: 'Odd', subtitle: null, icon: '<svg>', tone: 'neon', href: null, status: 'soon' },
         { broken: true },
       ],

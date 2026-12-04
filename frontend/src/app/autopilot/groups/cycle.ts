@@ -96,7 +96,6 @@ export const CYCLE_TARGETS: readonly CatalogTarget[] = [
   { id: 'home.day:*', value: 'action', surface: { route: '/home' } },
   { id: 'home.phase-more', value: 'action', titleKey: 'targets.home_phase_more', surface: { route: '/home' } },
   { id: 'home.phase-action', value: 'action', titleKey: 'targets.home_phase_action', surface: { route: '/home' } },
-  { id: 'home.log-today', value: 'action', titleKey: 'targets.home_log_today', surface: { route: '/home' }, module: 'ttc' },
   { id: 'home.period-started', value: 'action', titleKey: 'targets.home_period_started', surface: { route: '/home' } },
   { id: 'home.period-not-yet', value: 'action', titleKey: 'targets.home_period_not_yet', surface: { route: '/home' } },
   { id: 'home.period-ended', value: 'action', titleKey: 'targets.home_period_ended', surface: { route: '/home' } },

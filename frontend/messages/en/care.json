@@ -93,7 +93,13 @@
     "title": "SMS reminder",
     "hint": "We text you as well as notify you",
     "lockedHint": "With Ritme Plus, get this reminder by SMS too",
-    "plus": "Plus"
+    "plus": "Plus",
+    "offAll": "You turned SMS reminders off in notification settings; turn them on there first.",
+    "offKind": {
+      "medications": "You turned medication SMS off in notification settings; turn it on there first.",
+      "appointments": "You turned appointment SMS off in notification settings; turn it on there first."
+    },
+    "openSettings": "Open notification settings"
   },
   "medicationForm": {
     "title": "Add medication",

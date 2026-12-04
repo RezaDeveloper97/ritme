@@ -8,7 +8,7 @@ interface Props {
   params: Promise<{ locale: string }>;
   // `for`: the owner a companion records for / whose record this is (B-N4-06).
   searchParams: Promise<{ from?: string; for?: string; template?: string }>;
-  // `template`: a supplement template code (goose 00147 «مکمل‌های من») — a catalog code, never user data.
+  // `template`: a supplement template code (goose 00152 «مکمل‌های من») — a catalog code, never user data.
 }
 
 export default async function NewMedicationRoute({ params, searchParams }: Props) {

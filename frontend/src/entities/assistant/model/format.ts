@@ -25,21 +25,32 @@ export const EMERGENCY_PHONE = '115';
 
 export const DRAFT_KEY = (id: number) => `assistant:draft:${id}`;
 
-/** Keeps the first message typed on the hub / lab link for the chat screen — never in a URL (privacy §11). */
-export function stashDraft(id: number, text: string) {
+export interface Draft {
+  text: string;
+  photoId: number | null;
+}
+
+/**
+ * Keeps the first message (and its photo id) written before the conversation existed — the new-chat screen or the lab
+ * link — for the chat screen to send once. Never in a URL (privacy §11).
+ */
+export function stashDraft(id: number, draft: Draft) {
   try {
-    sessionStorage.setItem(DRAFT_KEY(id), text);
+    sessionStorage.setItem(DRAFT_KEY(id), JSON.stringify(draft));
   } catch {
     /* private mode: the user types it again */
   }
 }
 
-export function takeDraft(id: number): string {
+export function takeDraft(id: number): Draft | null {
   try {
     const v = sessionStorage.getItem(DRAFT_KEY(id));
     sessionStorage.removeItem(DRAFT_KEY(id));
-    return v ?? '';
+    if (!v) return null;
+    const d = JSON.parse(v) as Partial<Draft>;
+    const text = typeof d.text === 'string' ? d.text.trim() : '';
+    return text ? { text, photoId: typeof d.photoId === 'number' ? d.photoId : null } : null;
   } catch {
-    return '';
+    return null;
   }
 }

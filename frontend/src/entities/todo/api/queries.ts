@@ -49,6 +49,7 @@ export function toTaskBody(input: TodoTaskInput): Record<string, unknown> {
     due_date: input.dueDate,
     due_time: input.dueTime,
     remind: input.remind,
+    sms: input.remind && input.sms,
   };
 }
 

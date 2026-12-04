@@ -33,7 +33,7 @@ import {
 import '@/shared/ui/styles/ptool.css';
 
 /*
- * «این رو بخورم؟» (`/pregnancy/foods`, tool `food_check`, goose 00147): search a food, filter by group, and read a
+ * «این رو بخورم؟» (`/pregnancy/foods`, tool `food_check`, goose 00152): search a food, filter by group, and read a
  * three-level verdict — «بی‌خطر» · «با احتیاط» · «نخور» — with a one-line reason (Mobbin: Yuka's additive list with a
  * coloured risk label at the row's end). Admin content (catalog `pregnancy_foods`, needs_review until the content owner
  * signs it off); general guidance, not medical advice (§11).

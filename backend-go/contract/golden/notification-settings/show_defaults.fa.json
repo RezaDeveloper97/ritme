@@ -83,7 +83,17 @@
             "end": "08:00"
           },
           "neutral_copy": true,
-          "sms_reminders": true
+          "sms_reminders": true,
+          "sms_categories": [
+            {
+              "code": "medications",
+              "enabled": true
+            },
+            {
+              "code": "appointments",
+              "enabled": true
+            }
+          ]
         }
       }
     }

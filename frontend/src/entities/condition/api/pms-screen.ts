@@ -7,7 +7,7 @@ import { isAuthenticated } from '@/shared/session';
 import { PMS_SCREEN_KINDS, type PmsScreenItem } from '../model/pms-screen';
 import { conditionKeys } from './keys';
 
-/** Catalog group of the screening items (goose 00147). */
+/** Catalog group of the screening items (goose 00152). */
 export const PMS_SCREEN_GROUP = 'pms_screen_items';
 
 const itemSchema = z.object({

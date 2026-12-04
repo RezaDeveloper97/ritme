@@ -17,7 +17,7 @@ import {
   type PregnancyFood,
 } from '../model/types';
 
-/** Catalog groups of the pregnancy tools (goose 00147). */
+/** Catalog groups of the pregnancy tools (goose 00152). */
 export const GUIDE_GROUPS = { names: 'baby_names', foods: 'pregnancy_foods', bag: 'birth_bag_items' } as const;
 
 export const pregnancyGuideKeys = {

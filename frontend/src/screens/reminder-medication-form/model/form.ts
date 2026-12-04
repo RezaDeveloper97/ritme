@@ -389,7 +389,7 @@ export function returnHref(
   from: string | undefined,
 ): '/home' | '/reminders' | '/companion' | '/companion/calendar' | '/reminders/medication/templates' {
   if (from === 'home') return '/home';
-  // goose 00147 «مکمل‌های من»: a template picked on the supplements screen.
+  // goose 00152 «مکمل‌های من»: a template picked on the supplements screen.
   if (from === 'templates') return '/reminders/medication/templates';
   // B-N4-06: «افزودن برای …» on the companion panel home.
   if (from === 'companion') return '/companion';

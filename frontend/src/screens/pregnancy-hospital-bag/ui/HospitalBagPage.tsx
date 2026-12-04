@@ -25,7 +25,7 @@ import {
 import '@/shared/ui/styles/ptool.css';
 
 /*
- * «ساک بیمارستان و سیسمونی» (`/pregnancy/hospital-bag`, tool `birth_bag`, goose 00147). The bag is a checklist in four
+ * «ساک بیمارستان و سیسمونی» (`/pregnancy/hospital-bag`, tool `birth_bag`, goose 00152). The bag is a checklist in four
  * groups (مدارک · مادر · نوزاد · همراه) with an overall progress card and a «x از y» count per group (Mobbin: Trip.com
  * packing list, Target registry checklist). The ticks stay on this device (entities/pregnancy-guide picks), keyed by
  * the account. The layette list («سیسمونی») already lives in the shop (`/shop/checklist`, CB-SHOP-09, with

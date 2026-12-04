@@ -15,6 +15,8 @@
         "too_many_attempts": "Too many attempts. Please try again later.",
         "limit_reached": "You have reached the maximum number of members.",
         "teen_parent_only": "In teen mode you can only invite your mother or a parent.",
+        "member_taken": "You're already someone's companion. A companion account can be linked to one person only — leave that link first to join a new one.",
+        "male_owner": "A companion account doesn't create invite codes — ask your partner for her code and enter it.",
         "mutual_exists": "You already share with this person.",
         "level_not_allowed": "This access level isn't allowed for this part."
     },

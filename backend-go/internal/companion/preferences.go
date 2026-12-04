@@ -116,6 +116,9 @@ type Preferences struct {
 	// PeriodDays is her consent (off by default, goose 00132) to show the companion the days her period is likely to
 	// fall on in his calendar. It adds nothing without the cycle grant: GET /companion/calendar needs both.
 	PeriodDays bool
+	// FertileDays is her separate consent (off by default, goose 00151) to show him the days of her likely fertile
+	// window and ovulation, in his calendar and on his today page. Like PeriodDays it needs the cycle grant too.
+	FertileDays bool
 }
 
 // DefaultPreferences are what a new link (and an old row) has: no goal (unknown), every signal off, no action kinds.
@@ -133,10 +136,11 @@ func (p Preferences) Goal() Goal {
 
 // PreferencesPatch is a partial update: nil fields stay as they are; a present Signals map changes only its keys.
 type PreferencesPatch struct {
-	Goals      *[]Goal
-	Signals    SignalScope
-	Actions    *[]ActionPref
-	PeriodDays *bool
+	Goals       *[]Goal
+	Signals     SignalScope
+	Actions     *[]ActionPref
+	PeriodDays  *bool
+	FertileDays *bool
 }
 
 // Preference validation errors (the handlers answer 422 on the field).
@@ -190,7 +194,7 @@ func (p *Preferences) Validate() error {
 // Apply merges a patch onto p and validates the result.
 func (p Preferences) Apply(patch PreferencesPatch) (Preferences, error) {
 	out := Preferences{Goals: slices.Clone(p.Goals), Signals: SignalScope{}, Actions: slices.Clone(p.Actions),
-		PeriodDays: p.PeriodDays}
+		PeriodDays: p.PeriodDays, FertileDays: p.FertileDays}
 	for s, on := range p.Signals {
 		out.Signals[s] = on
 	}
@@ -206,12 +210,16 @@ func (p Preferences) Apply(patch PreferencesPatch) (Preferences, error) {
 	if patch.PeriodDays != nil {
 		out.PeriodDays = *patch.PeriodDays
 	}
+	if patch.FertileDays != nil {
+		out.FertileDays = *patch.FertileDays
+	}
 	return out, out.Validate()
 }
 
 // Empty reports whether the patch changes nothing.
 func (patch PreferencesPatch) Empty() bool {
-	return patch.Goals == nil && len(patch.Signals) == 0 && patch.Actions == nil && patch.PeriodDays == nil
+	return patch.Goals == nil && len(patch.Signals) == 0 && patch.Actions == nil && patch.PeriodDays == nil &&
+		patch.FertileDays == nil
 }
 
 // preferencesOf reads the stored columns (NULL / unknown codes read as the defaults: a code dropped from the enum
@@ -230,6 +238,7 @@ func preferencesOf(c store.Companion) Preferences {
 	p.Signals = SignalScope{SignalPain: c.SharePain, SignalMood: c.ShareMood, SignalEnergy: c.ShareEnergy,
 		SignalSleep: c.ShareSleep}
 	p.PeriodDays = c.SharePeriodDays
+	p.FertileDays = c.ShareFertileDays
 	for _, code := range strings.Split(c.ActionPrefs.String, ",") {
 		if a := ActionPref(strings.TrimSpace(code)); a.Valid() && !slices.Contains(p.Actions, a) {
 			p.Actions = append(p.Actions, a)
@@ -284,7 +293,7 @@ func (s *Service) UpdatePreferences(ctx context.Context, ownerID, companionID ui
 		_, err = q.UpdateCompanionPreferences(ctx, store.UpdateCompanionPreferencesParams{
 			Goal: goalColumn(next.Goals), SharePain: next.Signals.On(SignalPain), ShareMood: next.Signals.On(SignalMood),
 			ShareEnergy: next.Signals.On(SignalEnergy), ShareSleep: next.Signals.On(SignalSleep),
-			SharePeriodDays: next.PeriodDays, ActionPrefs: actionsColumn(next.Actions), Now: nt(now), ID: c.ID, OwnerID: ownerID,
+			SharePeriodDays: next.PeriodDays, ShareFertileDays: next.FertileDays, ActionPrefs: actionsColumn(next.Actions), Now: nt(now), ID: c.ID, OwnerID: ownerID,
 		})
 		if err != nil {
 			return fmt.Errorf("companion: preferences: %w", err)

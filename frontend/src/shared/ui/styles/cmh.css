@@ -445,6 +445,40 @@
 
 .cmh2-myth-body { margin: 0; font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-body); color: var(--text-2); text-align: start; }
 
+/* «یادگیری» blog (GET /companion/articles): the phase rail, the article list, «بیشتر». Cards are entities/article. */
+.cmh2-blog-head { margin: 0; font-size: var(--fs-lg); font-weight: 800; line-height: 1.5; color: var(--text-1); text-align: start; }
+
+.cmh2-blog-strip {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px;
+  scrollbar-width: none; margin: 0 -20px; padding: 2px 20px 4px;
+}
+
+.cmh2-blog-strip::-webkit-scrollbar { display: none; }
+
+.cmh2-blog-strip > .ac { scroll-snap-align: start; }
+
+.cmh2-blog-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.cmh2-blog-list[aria-busy="true"] { opacity: .6; transition: opacity .2s ease; }
+
+.cmh2-blog-list > .nb-skel { block-size: 196px; }
+
+.cmh2-blog-more { margin-block-start: 4px; }
+
+.cmh2-blog-note { margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: var(--lh-body); color: var(--text-3); text-align: start; }
+
+/* Home «کمی بیشتر بدانیم» when there are articles: two compact cards and a link to the blog. */
+.cmh2-home-reads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+.cmh2-home-reads > .ac-compact { inline-size: auto; flex: initial; }
+
+.cmh2-home-all {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: var(--fs-sm); font-weight: 800;
+  color: var(--brand-strong); text-decoration: none;
+}
+
+.cmh2-home-all:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--r-xs); }
+
 .cmh2-sheet-copy { display: flex; flex-direction: column; gap: 10px; }
 
 .cmh2-sheet-copy > p { margin: 0; font-size: var(--fs-base); font-weight: 600; line-height: var(--lh-body); color: var(--text-1); text-align: start; }
@@ -471,3 +505,31 @@
 .cmh-child { color: var(--text-1); text-decoration: none; }
 
 .cmh-child + .cmh-child { margin-block-start: 10px; }
+
+/* «پیش‌بینی روزها» — her likely period / ovulation day (only what she shares). */
+.cmh2-forecast {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px; text-align: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+}
+
+.cmh2-forecast-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); font-weight: 700; color: var(--period-deep); }
+
+.cmh2-forecast-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.cmh2-forecast-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: var(--fs-base); font-weight: 700; line-height: 1.75; color: var(--text-1);
+}
+
+.cmh2-forecast-dot { flex: none; inline-size: 10px; block-size: 10px; margin-block-start: 8px; border-radius: 50%; }
+.cmh2-forecast-item.is-period .cmh2-forecast-dot { background: var(--period); }
+.cmh2-forecast-item.is-data .cmh2-forecast-dot { background: var(--data); }
+
+.cmh2-forecast-note { margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: var(--lh-body); color: var(--text-3); }
+
+.cmh2-forecast-link {
+  align-self: flex-start; font-size: var(--fs-md); font-weight: 700; color: var(--brand);
+  text-decoration: none; border-radius: var(--r-xs);
+}
+.cmh2-forecast-link:hover { text-decoration: underline; }
+.cmh2-forecast-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

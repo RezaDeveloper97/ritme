@@ -261,7 +261,7 @@ state in `features/ai-gate`, no `?sheet=` id — it opens from an AI request, no
 | اعتبار اضافه شد | V | `/plus/return` (pack invoice) | `screens/plus-success` | `invoice.kind === 'credit_pack'` |
 | AI gate sheet | S | — (global, shell) | `features/ai-gate` | `openAiGate(denial)` / `useAiGate().guard()` / `handleError()` |
 
-## Services tools («خدمات» → «ابزارها», goose 00147) — not in the artboards
+## Services tools («خدمات» → «ابزارها», goose 00152) — not in the artboards
 
 Added 2026-12-04 with the `tools` section of the services hub (`services_tools` catalog group, filtered by life mode).
 All are back-header routes with their own scroll; designs follow Mobbin references (one question per step, checklist

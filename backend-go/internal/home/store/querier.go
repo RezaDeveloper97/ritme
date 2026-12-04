@@ -30,6 +30,7 @@ type Querier interface {
 	ListHomeRemindersV6(ctx context.Context, arg ListHomeRemindersV6Params) ([]ListHomeRemindersV6Row, error)
 	// Article::published(), whole table in sort_order, id (T-M9-13b: a configcache snapshot). forPhase($candidates)
 	// (untagged, or JSON_OVERLAPS with the candidates), the `cycle_phases is null` ordering and limit(6) are applied in Go.
+	// Companion articles (audience = companion, goose 00148) are never a woman's reading.
 	ListPublishedHomeArticles(ctx context.Context) ([]ListPublishedHomeArticlesRow, error)
 	// $user->appNotifications()->orderByDesc('created_at')->paginate($perPage).
 	ListUserNotifications(ctx context.Context, arg ListUserNotificationsParams) ([]ListUserNotificationsRow, error)

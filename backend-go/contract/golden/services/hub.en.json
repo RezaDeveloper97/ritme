@@ -139,6 +139,7 @@
               "tone": "brand",
               "href": null,
               "status": "soon",
+              "badge": null,
               "count": null
             },
             {
@@ -149,6 +150,7 @@
               "tone": "data",
               "href": null,
               "status": "soon",
+              "badge": null,
               "count": null
             },
             {
@@ -159,6 +161,7 @@
               "tone": "brand",
               "href": "/record",
               "status": "live",
+              "badge": null,
               "count": 0
             },
             {
@@ -169,6 +172,7 @@
               "tone": "period",
               "href": "/labs",
               "status": "live",
+              "badge": null,
               "count": null
             },
             {
@@ -179,6 +183,7 @@
               "tone": "period",
               "href": "/vitals",
               "status": "live",
+              "badge": null,
               "count": null
             },
             {
@@ -189,6 +194,7 @@
               "tone": "data",
               "href": "/insurance",
               "status": "live",
+              "badge": null,
               "count": null
             }
           ],
@@ -200,7 +206,8 @@
               "icon": "flame",
               "tone": "period",
               "href": null,
-              "status": "soon"
+              "status": "soon",
+              "badge": null
             },
             {
               "code": "pmdd",
@@ -209,7 +216,8 @@
               "icon": "smile",
               "tone": "brand",
               "href": null,
-              "status": "soon"
+              "status": "soon",
+              "badge": null
             },
             {
               "code": "heavy_bleeding",
@@ -218,7 +226,8 @@
               "icon": "drop",
               "tone": "period",
               "href": null,
-              "status": "soon"
+              "status": "soon",
+              "badge": null
             },
             {
               "code": "pelvic_floor",
@@ -227,7 +236,8 @@
               "icon": "target",
               "tone": "data",
               "href": null,
-              "status": "soon"
+              "status": "soon",
+              "badge": null
             },
             {
               "code": "contraception",
@@ -236,7 +246,8 @@
               "icon": "pill",
               "tone": "brand",
               "href": "/contraception",
-              "status": "live"
+              "status": "live",
+              "badge": null
             }
           ],
           "tools": [
@@ -247,7 +258,8 @@
               "icon": "brain",
               "tone": "brand",
               "href": "/programs/pmdd/screen",
-              "status": "live"
+              "status": "live",
+              "badge": null
             },
             {
               "code": "supplements",
@@ -256,7 +268,8 @@
               "icon": "capsule",
               "tone": "data",
               "href": "/reminders/medication/templates",
-              "status": "live"
+              "status": "live",
+              "badge": null
             }
           ]
         }

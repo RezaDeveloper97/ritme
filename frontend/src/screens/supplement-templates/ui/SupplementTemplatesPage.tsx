@@ -24,7 +24,7 @@ import {
 import './sup.css';
 
 /*
- * «مکمل‌های من» (`/reminders/medication/templates`, tool `supplements` of «خدمات» → «ابزارها», goose 00147): the
+ * «مکمل‌های من» (`/reminders/medication/templates`, tool `supplements` of «خدمات» → «ابزارها», goose 00152): the
  * supplement templates for the user's life mode (catalog `supplement_templates`, audiences). «افزودن یادآور» opens the
  * medication form prefilled (`?template=<code>&from=templates`) — nothing is saved until the user confirms there.
  * Mobbin reference: a card list with one primary action each (Medisafe / Apple Health «Medications»).

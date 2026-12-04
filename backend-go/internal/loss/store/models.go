@@ -284,6 +284,8 @@ type Article struct {
 	SortOrder       int32
 	CreatedAt       sql.NullTime
 	UpdatedAt       sql.NullTime
+	Audience        string
+	CompanionPhases db.NullRawJSON
 }
 
 type AssistantConversation struct {
@@ -884,6 +886,7 @@ type Companion struct {
 	ActionPrefs      sql.NullString
 	Goal             sql.NullString
 	SharePeriodDays  bool
+	ShareFertileDays bool
 }
 
 type CompanionAuditLog struct {
@@ -3401,6 +3404,15 @@ type TodoItem struct {
 	UpdatedBy sql.NullInt64
 }
 
+type TodoReminderSm struct {
+	ID         uint64
+	UserID     uint64
+	TaskID     uint64
+	Occurrence string
+	Sent       bool
+	SentAt     time.Time
+}
+
 type TodoSuggestionEvent struct {
 	ID            uint64
 	UserID        uint64
@@ -3428,6 +3440,7 @@ type TodoTask struct {
 	UpdatedBy     sql.NullInt64
 	Scope         string
 	AssignedTo    sql.NullInt64
+	Sms           bool
 }
 
 type TreatmentIntake struct {

@@ -1,4 +1,4 @@
-// Public API of the `pregnancy-guide` entity — the pregnancy tools of «خدمات» → «ابزارها» (goose 00147): baby names,
+// Public API of the `pregnancy-guide` entity — the pregnancy tools of «خدمات» → «ابزارها» (goose 00152): baby names,
 // the food check and the hospital bag. Import only from here (CLAUDE.md §3.3).
 
 export {

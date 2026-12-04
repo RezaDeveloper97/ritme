@@ -1,7 +1,7 @@
 import { DAY_EVERY_MAX, type DoseUnit, type Meal } from './types';
 
 /*
- * «مکمل‌های من» (tool `supplements` of «خدمات» → «ابزارها», goose 00147): ready-made medication reminders per life
+ * «مکمل‌های من» (tool `supplements` of «خدمات» → «ابزارها», goose 00152): ready-made medication reminders per life
  * mode — catalog `supplement_templates`, audiences = the modes that see a template. Picking one opens the medication
  * form prefilled (`/reminders/medication/new?template=<code>`); the user still reviews and saves it. Content only —
  * nothing about the user is read or sent.

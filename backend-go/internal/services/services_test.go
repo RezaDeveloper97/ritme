@@ -164,6 +164,7 @@ func TestHub_CareTilesHrefCountAndAudience(t *testing.T) {
 	assert.Equal(t, "live", rec["status"])
 	doc := care[1].(map[string]any)
 	assert.Equal(t, "soon", doc["status"])
+	assert.Nil(t, doc["badge"])
 	assert.Nil(t, doc["href"])
 	assert.Nil(t, doc["count"])
 	evil := care[2].(map[string]any)
@@ -249,4 +250,18 @@ func TestHub_MotherChildSectionGoesLiveWithCityListings(t *testing.T) {
 	_, err := base().WithCityServices(func(context.Context) (bool, error) { return false, errors.New("db") }).
 		Hub(context.Background(), 1, pinnedNow, loc)
 	assert.Error(t, err)
+}
+
+func TestHub_BetaBadgeOnlyOnLiveTile(t *testing.T) {
+	cat := fakeCatalog{GroupCare: {
+		item("assistant", "Assistant", `{"icon":"sparkle","href":"/assistant","badge":"beta"}`),
+		item("soonbeta", "Soon", `{"badge":"beta"}`),
+		item("other", "Other", `{"href":"/x","badge":"<b>"}`),
+	}}
+	care := hub(t, NewService(cat, &fakeDocs{}, modeOf(enums.LifeModeCycle), nil))["care"].([]any)
+	a := care[0].(map[string]any)
+	assert.Equal(t, "live", a["status"])
+	assert.Equal(t, BadgeBeta, a["badge"])
+	assert.Nil(t, care[1].(map[string]any)["badge"], "a soon tile keeps its soon pill")
+	assert.Nil(t, care[2].(map[string]any)["badge"], "unknown badges are dropped")
 }

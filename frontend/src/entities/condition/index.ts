@@ -84,7 +84,7 @@ export {
 export { homeNudges } from './model/home-nudges';
 export { ConditionNudgeCard } from './ui/ConditionNudgeCard';
 export { HomeConditionNudge } from './ui/HomeConditionNudge';
-// goose 00147 «تست PMS و PMDD» — the one-off screening test in front of the daily questionnaire.
+// goose 00152 «تست PMS و PMDD» — the one-off screening test in front of the daily questionnaire.
 export {
   PMS_RATINGS,
   PMS_SAFETY_ITEM,

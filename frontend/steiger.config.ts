@@ -27,6 +27,7 @@ export default defineConfig([
       './src/widgets/plus-required-sheet/**', // consumed by screens/companion-invite (Plus-only invite code)
       './src/features/sms-reminder/**', // consumed by screens/reminder-medication-form + reminder-appointment-form
       './src/entities/pregnancy-guide/**', // goose 00147: consumed by screens/pregnancy-{names,foods,hospital-bag}
+      './src/entities/notification-preference/**', // consumed by screens/notification-settings + features/sms-reminder
     ],
     rules: { 'fsd/insignificant-slice': 'off' },
   },

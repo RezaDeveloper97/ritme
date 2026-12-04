@@ -33,7 +33,7 @@ import {
 import '@/shared/ui/styles/ptool.css';
 
 /*
- * «وزن مجاز بارداری» (`/pregnancy/weight-gain`, tool `weight_gain`, goose 00147). From height and pre-pregnancy weight
+ * «وزن مجاز بارداری» (`/pregnancy/weight-gain`, tool `weight_gain`, goose 00152). From height and pre-pregnancy weight
  * it shows the BMI band, the total healthy gain for the pregnancy (IOM 2009, entities/pregnancy weight-gain), the weekly
  * rate for the 2nd–3rd trimester and — with the current weight and week — where she is on the curve, drawn as a band
  * (Mobbin: Noom's weight chart with a goal range). Inputs are prefilled from the profile and the pregnancy week and are

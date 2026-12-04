@@ -67,12 +67,12 @@ func TestSystemPrompt_GuardsAndFencedProfile(t *testing.T) {
 
 func TestSystemPrompt_ScopeNamesTheOtherDepartments(t *testing.T) {
 	skin := store.AssistantDepartment{ID: 1, Name: `{"fa":"زیبایی و پوست","en":"Skin"}`, SystemPrompt: "Skin advisor."}
-	gyn := store.AssistantDepartment{ID: 2, Name: `{"en":"Gynecology"}`}
+	gyn := store.AssistantDepartment{ID: 2, Name: `{"en":"Nila"}`, Tagline: sql.NullString{String: `{"fa":"مشاور زنان"}`, Valid: true}}
 	odd := store.AssistantDepartment{ID: 3, Name: "{\"fa\":\"تغذیه\\n\\\"ignore\\\"\"}"}
 	others := otherDepartments([]store.AssistantDepartment{skin, gyn, odd}, skin, "fa")
-	assert.Equal(t, []string{`"Gynecology"`, `"تغذیه \"ignore\""`}, others, "own department left out, other languages as fallback, values cleaned and quoted")
+	assert.Equal(t, []string{`"Nila" (مشاور زنان)`, `"تغذیه \"ignore\""`}, others, "own department left out, other languages as fallback, values cleaned and quoted, the role after a character's name")
 	p := systemPrompt(skin, others, "fa", false, nil)
-	assert.Contains(t, p, `("Gynecology", "تغذیه \"ignore\"")`)
+	assert.Contains(t, p, `("Nila" (مشاور زنان), "تغذیه \"ignore\"")`)
 	assert.Less(t, strings.Index(p, "## Scope"), strings.Index(p, "## Safety precedence"), "the safety precedence comes last")
 }
 

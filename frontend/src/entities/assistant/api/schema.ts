@@ -131,14 +131,6 @@ export type ConversationPage = z.infer<typeof conversationPageSchema>;
 
 export const conversationListSchema = z.object({ conversations: z.array(conversationSchema) });
 
-export const summaryPageSchema = z.object({
-  conversation: conversationSchema,
-  summary: summarySchema,
-  photos_count: z.number().catch(0),
-  triage_levels: z.array(z.string()).catch([]),
-});
-export type SummaryPage = z.infer<typeof summaryPageSchema>;
-
 export const consentSchema = z
   .object({
     consent: z.object({

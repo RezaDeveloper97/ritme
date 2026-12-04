@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { toTaskBody } from '../api/queries';
 import { boardSchema } from '../api/schema';
 import { daysBetween, doneKind, filterGroups, groupsProgress, isFreshBoard, itemDueKind, opensList } from './board';
 import type { TodoGroup, TodoTask } from './types';
@@ -12,6 +13,7 @@ const task = (over: Partial<TodoTask>): TodoTask => ({
   dueDate: null,
   dueTime: null,
   remind: false,
+  sms: false,
   done: false,
   doneAt: null,
   overdue: false,
@@ -68,6 +70,7 @@ describe('todo board model', () => {
           tasks: [
             { id: 2, title: 'Fruit', note: null, category: 'shopping', due_date: '2026-09-23', due_time: null, remind: false, done: false, done_at: null, overdue: false, suggestion_key: null, list: { total: 2, open: 1 }, created_at: '2026-09-23T10:00:00+03:30' },
             { id: 9, title: 'Odd', category: 'gardening' },
+            { id: 10, title: 'Call', note: null, category: 'work', due_date: '2026-09-23', due_time: '18:00', remind: true, sms: true, done: false, done_at: null, overdue: false, suggestion_key: null, list: null, created_at: null },
           ],
         },
         { key: 'tomorrow', date: '2026-09-24', tasks: [] },
@@ -76,9 +79,20 @@ describe('todo board model', () => {
       done: [],
       notifications: { category: 'appointments', enabled: false },
     });
-    expect(board.groups[0].tasks).toHaveLength(1);
+    expect(board.groups[0].tasks).toHaveLength(2);
     expect(board.groups[0].tasks[0].list).toEqual({ total: 2, open: 1 });
+    // «یادآور پیامکی»: read when sent, false for an older payload without it.
+    expect(board.groups[0].tasks[0].sms).toBe(false);
+    expect(board.groups[0].tasks[1].sms).toBe(true);
     expect(board.suggestion?.days).toBe(3);
     expect(board.remindersEnabled).toBe(false);
+  });
+});
+
+describe('toTaskBody', () => {
+  it('sends «یادآور پیامکی» only together with the reminder', () => {
+    const input = { title: ' x ', note: null, category: 'work' as const, dueDate: '2026-09-23', dueTime: '18:00', remind: true, sms: true };
+    expect(toTaskBody(input)).toMatchObject({ title: 'x', remind: true, sms: true });
+    expect(toTaskBody({ ...input, remind: false })).toMatchObject({ remind: false, sms: false });
   });
 });

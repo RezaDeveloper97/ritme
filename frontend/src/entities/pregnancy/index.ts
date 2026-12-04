@@ -188,7 +188,7 @@ export {
   usePregnancyWeek,
   useSetupCopy,
 } from './api/v2-queries';
-// goose 00147 «وزن مجاز بارداری» — IOM weight-gain ranges by pre-pregnancy BMI.
+// goose 00152 «وزن مجاز بارداری» — IOM weight-gain ranges by pre-pregnancy BMI.
 export {
   TERM_WEEK,
   WEIGHT_LIMITS,

@@ -22,7 +22,7 @@ export function TriagePill({ level }: { level: TriageLevel }) {
   );
 }
 
-const KNOWN = new Set(['ai_unavailable', 'ai_failed', 'ai_budget_exhausted', 'ai_user_budget_exhausted', 'ai_busy', 'too_many_requests', 'summary_empty', 'summary_failed', 'share_consent_required', 'booking_closed', 'booking_not_found', 'assistant_photo_not_found', 'storage_unavailable']);
+const KNOWN = new Set(['ai_unavailable', 'ai_failed', 'ai_budget_exhausted', 'ai_user_budget_exhausted', 'ai_busy', 'too_many_requests', 'assistant_photo_not_found', 'storage_unavailable']);
 
 /** Localized text for a failed assistant call: known `error_code` → our copy, else the server's message, else generic. */
 export function useAssistantError() {
@@ -75,7 +75,7 @@ export function EmergencyCard({ card }: { card?: AssistantMessage['card'] }) {
   );
 }
 
-/** Standing «not a doctor» note under hub / chat / summary. */
+/** Standing «not a doctor» note under hub and chat. */
 export function Disclaimer() {
   const t = useTranslations('assistant');
   return <InfoNote icon="shield">{t('common.disclaimer')}</InfoNote>;

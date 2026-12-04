@@ -35,6 +35,21 @@ func (q *Queries) AddFamilyChild(ctx context.Context, arg AddFamilyChildParams) 
 	return err
 }
 
+const countMemberPartnerLinks = `-- name: CountMemberPartnerLinks :one
+SELECT COUNT(*) FROM ` + "`" + `companions` + "`" + `
+WHERE companion_user_id = ? AND status IN ('active', 'awaiting_owner')
+  AND type IN ('partner', 'spouse') AND (role IS NULL OR role = 'partner')
+`
+
+// A member's live partner links with any owner (active or awaiting the owner): a man is the companion of one partner
+// only (companion.MemberRule). Teen-parent, carer and friend links do not count.
+func (q *Queries) CountMemberPartnerLinks(ctx context.Context, memberID sql.NullInt64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countMemberPartnerLinks, memberID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countOpenCompanions = `-- name: CountOpenCompanions :one
 SELECT COUNT(*) FROM ` + "`" + `companions` + "`" + `
 WHERE owner_id = ? AND status <> 'revoked'
@@ -74,24 +89,25 @@ func (q *Queries) CountOpenLinks(ctx context.Context, arg CountOpenLinksParams) 
 
 const createCompanion = `-- name: CreateCompanion :execlastid
 INSERT INTO ` + "`" + `companions` + "`" + ` (owner_id, type, status, display_name, invited_at, goal, share_pain, share_mood, share_energy,
-  share_sleep, share_period_days, action_prefs, created_at, updated_at)
+  share_sleep, share_period_days, share_fertile_days, action_prefs, created_at, updated_at)
 VALUES (?, ?, 'invited', ?, ?, ?,
   ?, ?, ?, ?,
-  ?, ?, ?, ?)
+  ?, ?, ?, ?, ?)
 `
 
 type CreateCompanionParams struct {
-	OwnerID         uint64
-	Type            string
-	DisplayName     sql.NullString
-	Now             sql.NullTime
-	Goal            sql.NullString
-	SharePain       bool
-	ShareMood       bool
-	ShareEnergy     bool
-	ShareSleep      bool
-	SharePeriodDays bool
-	ActionPrefs     sql.NullString
+	OwnerID          uint64
+	Type             string
+	DisplayName      sql.NullString
+	Now              sql.NullTime
+	Goal             sql.NullString
+	SharePain        bool
+	ShareMood        bool
+	ShareEnergy      bool
+	ShareSleep       bool
+	SharePeriodDays  bool
+	ShareFertileDays bool
+	ActionPrefs      sql.NullString
 }
 
 // goal / share_* / action_prefs are the owner's «ریتمی همراه» v2 preferences (goose 00117; validated in Go).
@@ -107,6 +123,7 @@ func (q *Queries) CreateCompanion(ctx context.Context, arg CreateCompanionParams
 		arg.ShareEnergy,
 		arg.ShareSleep,
 		arg.SharePeriodDays,
+		arg.ShareFertileDays,
 		arg.ActionPrefs,
 		arg.Now,
 		arg.Now,
@@ -240,7 +257,7 @@ func (q *Queries) DeletePregnancyNoticesForOwner(ctx context.Context, ownerID ui
 }
 
 const getCompanion = `-- name: GetCompanion :one
-SELECT id, owner_id, companion_user_id, type, status, display_name, invited_at, accepted_at, revoked_at, revoked_by, created_at, updated_at, role, template, expires_at, urgent_sms, owner_confirmed_at, share_pain, share_mood, share_energy, share_sleep, action_prefs, goal, share_period_days FROM ` + "`" + `companions` + "`" + ` WHERE id = ? LIMIT 1
+SELECT id, owner_id, companion_user_id, type, status, display_name, invited_at, accepted_at, revoked_at, revoked_by, created_at, updated_at, role, template, expires_at, urgent_sms, owner_confirmed_at, share_pain, share_mood, share_energy, share_sleep, action_prefs, goal, share_period_days, share_fertile_days FROM ` + "`" + `companions` + "`" + ` WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetCompanion(ctx context.Context, id uint64) (Companion, error) {
@@ -271,6 +288,7 @@ func (q *Queries) GetCompanion(ctx context.Context, id uint64) (Companion, error
 		&i.ActionPrefs,
 		&i.Goal,
 		&i.SharePeriodDays,
+		&i.ShareFertileDays,
 	)
 	return i, err
 }
@@ -480,7 +498,7 @@ func (q *Queries) InsertUserNotification(ctx context.Context, arg InsertUserNoti
 }
 
 const listCompanionLinks = `-- name: ListCompanionLinks :many
-SELECT id, owner_id, companion_user_id, type, status, display_name, invited_at, accepted_at, revoked_at, revoked_by, created_at, updated_at, role, template, expires_at, urgent_sms, owner_confirmed_at, share_pain, share_mood, share_energy, share_sleep, action_prefs, goal, share_period_days FROM ` + "`" + `companions` + "`" + ` WHERE companion_user_id = ? AND status = 'active' ORDER BY id
+SELECT id, owner_id, companion_user_id, type, status, display_name, invited_at, accepted_at, revoked_at, revoked_by, created_at, updated_at, role, template, expires_at, urgent_sms, owner_confirmed_at, share_pain, share_mood, share_energy, share_sleep, action_prefs, goal, share_period_days, share_fertile_days FROM ` + "`" + `companions` + "`" + ` WHERE companion_user_id = ? AND status = 'active' ORDER BY id
 `
 
 // The active links in which the user is the companion, oldest first.
@@ -518,6 +536,7 @@ func (q *Queries) ListCompanionLinks(ctx context.Context, companionUserID sql.Nu
 			&i.ActionPrefs,
 			&i.Goal,
 			&i.SharePeriodDays,
+			&i.ShareFertileDays,
 		); err != nil {
 			return nil, err
 		}
@@ -728,7 +747,7 @@ func (q *Queries) ListOpenInvitesForOwner(ctx context.Context, arg ListOpenInvit
 }
 
 const listOwnerCompanions = `-- name: ListOwnerCompanions :many
-SELECT id, owner_id, companion_user_id, type, status, display_name, invited_at, accepted_at, revoked_at, revoked_by, created_at, updated_at, role, template, expires_at, urgent_sms, owner_confirmed_at, share_pain, share_mood, share_energy, share_sleep, action_prefs, goal, share_period_days FROM ` + "`" + `companions` + "`" + ` WHERE owner_id = ? AND status <> 'revoked' ORDER BY id
+SELECT id, owner_id, companion_user_id, type, status, display_name, invited_at, accepted_at, revoked_at, revoked_by, created_at, updated_at, role, template, expires_at, urgent_sms, owner_confirmed_at, share_pain, share_mood, share_energy, share_sleep, action_prefs, goal, share_period_days, share_fertile_days FROM ` + "`" + `companions` + "`" + ` WHERE owner_id = ? AND status <> 'revoked' ORDER BY id
 `
 
 // The owner's invited and active links, oldest first.
@@ -766,6 +785,7 @@ func (q *Queries) ListOwnerCompanions(ctx context.Context, ownerID uint64) ([]Co
 			&i.ActionPrefs,
 			&i.Goal,
 			&i.SharePeriodDays,
+			&i.ShareFertileDays,
 		); err != nil {
 			return nil, err
 		}
@@ -919,21 +939,22 @@ const updateCompanionPreferences = `-- name: UpdateCompanionPreferences :execrow
 UPDATE ` + "`" + `companions` + "`" + `
 SET goal = ?, share_pain = ?, share_mood = ?,
   share_energy = ?, share_sleep = ?,
-  share_period_days = ?, action_prefs = ?, updated_at = ?
+  share_period_days = ?, share_fertile_days = ?, action_prefs = ?, updated_at = ?
 WHERE id = ? AND owner_id = ? AND status <> 'revoked'
 `
 
 type UpdateCompanionPreferencesParams struct {
-	Goal            sql.NullString
-	SharePain       bool
-	ShareMood       bool
-	ShareEnergy     bool
-	ShareSleep      bool
-	SharePeriodDays bool
-	ActionPrefs     sql.NullString
-	Now             sql.NullTime
-	ID              uint64
-	OwnerID         uint64
+	Goal             sql.NullString
+	SharePain        bool
+	ShareMood        bool
+	ShareEnergy      bool
+	ShareSleep       bool
+	SharePeriodDays  bool
+	ShareFertileDays bool
+	ActionPrefs      sql.NullString
+	Now              sql.NullTime
+	ID               uint64
+	OwnerID          uint64
 }
 
 // The owner's preferences of one of her invited or active links (the caller merged the partial update); scoped by the
@@ -946,6 +967,7 @@ func (q *Queries) UpdateCompanionPreferences(ctx context.Context, arg UpdateComp
 		arg.ShareEnergy,
 		arg.ShareSleep,
 		arg.SharePeriodDays,
+		arg.ShareFertileDays,
 		arg.ActionPrefs,
 		arg.Now,
 		arg.ID,

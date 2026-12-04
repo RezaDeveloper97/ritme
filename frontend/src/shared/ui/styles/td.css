@@ -6,8 +6,6 @@
 
 .td-hub { align-items: flex-end; padding-inline: var(--gutter-form); }
 
-.td-ring-text { font-size: 13px; font-weight: 900; color: var(--text-1); }
-
 .td-body { display: flex; flex-direction: column; gap: 16px; padding: 4px var(--gutter-form) 24px; }
 
 .td-skel-suggest.nb-skel.is-block { block-size: 72px; }
@@ -56,14 +54,6 @@
 
 .td-suggest-err { flex-basis: 100%; margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--danger-deep); }
 
-.td-group { display: flex; flex-direction: column; }
-
-.td-group-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
-
-.td-group-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--text-1); }
-
-.td-group-count { font-size: 12px; font-weight: 700; color: var(--text-2); }
-
 .td-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 
 .td-row { display: flex; align-items: center; gap: 4px; min-block-size: 56px; border-bottom: 1px solid var(--line); }
@@ -109,9 +99,20 @@
 
 .td-row-del:focus-visible { outline: none; box-shadow: var(--ring); }
 
-.td-cta { box-shadow: var(--shadow-cta); }
-
 .td-done-acc .td-row:last-child { border-bottom: 0; }
+
+/* «یادآور پیامکی» row of the add sheet (Ritme Plus). */
+.td-sms-row {
+  display: flex; align-items: center; gap: 12px; min-block-size: 56px; padding: 8px 12px; border-radius: var(--r-lg);
+  border: 1px solid color-mix(in srgb, var(--warm) 38%, transparent);
+  background: color-mix(in srgb, var(--warm) 10%, transparent); color: var(--text-1); text-decoration: none;
+}
+
+.td-sms-row:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.td-sms-row .td-sms-icon { inline-size: 34px; block-size: 34px; border-radius: 12px; }
+
+.td-sms-row.is-off { opacity: .7; }
 
 .td-empty { padding-block: 40px 20px; }
 
@@ -220,10 +221,6 @@
 
 .td-form-row { display: flex; align-items: center; gap: 12px; }
 
-.td-time-label { display: block; }
-
-.td-time-input { min-block-size: 44px; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 700; }
-
 .td-link-btn {
   min-block-size: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--brand-strong); font: inherit;
   font-size: var(--fs-sm); font-weight: 800; cursor: pointer;
@@ -233,13 +230,79 @@
 
 .td-form-del { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 
-.td-save {
-  inline-size: 48px; block-size: 48px; flex-shrink: 0; border-radius: 50%; border: 0; display: inline-grid; place-items: center;
-  background: var(--brand-fill); color: var(--on-brand); box-shadow: var(--shadow-cta); cursor: pointer;
-}
-
-.td-save:disabled { opacity: .5; cursor: default; box-shadow: none; }
-
-.td-save:focus-visible { outline: none; box-shadow: var(--ring); }
+.td-save.nb-btn { min-inline-size: 140px; }
 
 .td-cal { display: flex; flex-direction: column; gap: 12px; }
+
+/* ── Redesign 2 (2026-12-04, Mobbin: Superlist «Inbox», Evernote / ChatGPT composers) ── */
+
+.td-group { display: flex; flex-direction: column; }
+
+.td-group-title { margin: 0 0 2px; font-size: 13px; font-weight: 800; color: var(--text-2); }
+
+.td-group.is-today .td-group-title { color: var(--brand); }
+
+/* The time + reminder glyphs at the end of an open row. */
+.td-row-end { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding-inline-end: 2px; }
+
+.td-time-chip { font-size: 12px; font-weight: 800; color: var(--text-2); }
+
+.td-time-chip.is-danger { color: var(--danger-deep); }
+
+.td-row-flags { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); }
+
+.td-flag-sms { color: var(--warm-deep); }
+
+/* «کار جدید» floats over the bottom nav like the nav floats over the screen. */
+.td-new-dock {
+  position: absolute; z-index: var(--z-tabbar); inset-inline: 14px; display: flex; justify-content: center; pointer-events: none;
+  inset-block-end: calc(24px + var(--h-nav) + 12px + env(safe-area-inset-bottom, 0px));
+}
+
+.td-screen:not(:has(> .nbnav)) .td-new-dock { inset-block-end: calc(12px + var(--safe-bottom)); }
+
+.td-new.nb-btn { pointer-events: auto; min-inline-size: 168px; box-shadow: var(--shadow-cta); }
+
+.view.td-screen:has(> .nbnav) > .scroll::after { block-size: calc(var(--h-nav) + 110px); }
+
+/* Edit sheet: labelled fields and setting rows, nothing folded. */
+.td-field { display: flex; flex-direction: column; gap: 8px; }
+
+.td-field-label { font-size: 12.5px; font-weight: 800; color: var(--text-2); }
+
+.td-setting {
+  display: flex; align-items: center; gap: 12px; min-block-size: 56px; padding: 6px 12px; border-radius: var(--r-lg);
+  border: 1px solid var(--line); background: var(--surface);
+}
+
+.td-setting-ic { color: var(--text-2); flex-shrink: 0; }
+
+.td-setting-text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 800; color: var(--text-1); text-align: start; }
+
+.td-setting-title { font-size: 14px; font-weight: 800; }
+
+.td-setting-sub { font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--text-2); }
+
+.td-setting.is-button { inline-size: 100%; font: inherit; color: inherit; cursor: pointer; }
+
+.td-setting.is-button:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.td-setting-value { flex-shrink: 0; padding: 4px 12px; border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 800; }
+
+.td-setting-value.is-empty { background: var(--surface-3); color: var(--text-2); }
+
+.td-time-foot { display: flex; gap: 10px; }
+
+.td-time-foot > .nb-btn.is-primary { flex: 1; }
+
+/* «یادآور پیامکی» row parts (Ritme Plus, amber = Plus, CLAUDE.md §10.2). */
+.td-sms-icon {
+  inline-size: 34px; block-size: 34px; flex-shrink: 0; border-radius: 12px; display: inline-grid; place-items: center;
+  background: var(--warm-soft); color: var(--warm-deep);
+}
+
+.td-sms-text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.td-sms-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; }
+
+.td-sms-body { font-size: 12px; font-weight: 600; line-height: 1.7; color: var(--text-2); }

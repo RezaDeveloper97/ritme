@@ -8,10 +8,10 @@
 //
 //	services_sections   one item per section (codes in SectionCodes); is_active hides it, sort_order orders it; title /
 //	                    body are the heading / sub-heading; meta {href?, caption?, phone?, categories?}
-//	services_care       the «مراقبت سلامت» tiles; meta {icon, tone, href?, counter?}
-//	services_programs   the «برنامه‌های مراقبتی» cards; meta {icon, tone, href?}; audiences = life modes that see it
+//	services_care       the «مراقبت سلامت» tiles; meta {icon, tone, href?, counter?, badge?}
+//	services_programs   the «برنامه‌های مراقبتی» cards; meta {icon, tone, href?, badge?}; audiences = life modes that see it
 //	services_tools      the «ابزارها» tiles (self-serve tools: PMS test, supplement templates, baby names, food
-//	                    check, birth bag, weight gain); meta {icon, tone, href?}; audiences = life modes that see it
+//	                    check, birth bag, weight gain); meta {icon, tone, href?, badge?}; audiences = life modes that see it
 //
 // A tile, card or section with no valid internal href is «به‌زودی» (status soon): screens that do not exist yet are
 // never linked and never faked. An admin flips one live by setting meta.href once its screen ships. Go only — no
@@ -64,6 +64,9 @@ const (
 	StatusLive = "live"
 	StatusSoon = "soon"
 )
+
+// BadgeBeta marks a live tile or card as «آزمایشی» (meta.badge). Any other badge value reads as none.
+const BadgeBeta = "beta"
 
 // CounterRecordDocuments is the care-tile counter that shows the health record's document count.
 const CounterRecordDocuments = "record_documents"
@@ -184,6 +187,7 @@ type meta struct {
 	Icon       string          `json:"icon"`
 	Tone       string          `json:"tone"`
 	Counter    string          `json:"counter"`
+	Badge      string          `json:"badge"`
 	Caption    json.RawMessage `json:"caption"`
 	Phone      string          `json:"phone"`
 	Categories []struct {
@@ -214,6 +218,14 @@ func status(h any) string {
 		return StatusLive
 	}
 	return StatusSoon
+}
+
+// badge is the tile's badge ("beta") — only on a live tile: a «به‌زودی» tile keeps its soon pill.
+func badge(s string, h any) any {
+	if s == BadgeBeta && h != nil {
+		return s
+	}
+	return nil
 }
 
 func icon(s, fallback string) string {
@@ -428,6 +440,7 @@ func tileJSON(it catalog.Item, m meta, loc catalog.Localizer, extra ...any) *jso
 		"tone", tone(m.Tone),
 		"href", h,
 		"status", status(h),
+		"badge", badge(m.Badge, h),
 	)
 	for i := 0; i+1 < len(extra); i += 2 {
 		o.Set(extra[i].(string), extra[i+1])

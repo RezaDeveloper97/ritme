@@ -18,9 +18,12 @@ import {
   useNotifyError,
 } from '@/shared/ui';
 
-import { useSaveTranslations, useTranslationsPage, type TranslationsPage } from '../api/languages';
+import { translationScopeOf, useSaveTranslations, useTranslationsPage, type TranslationsPage } from '../api/languages';
 
-/** /languages/:id/translations?namespace= — the app's UI strings for one language (Blade translations.index). */
+/**
+ * /languages/:id/translations?scope=&namespace= — one language's texts (Blade translations.index): the app's UI
+ * strings (scope app) or the texts the API answers with — errors, alerts, card copy (scope server).
+ */
 export function TranslationsScreen({ id }: { id: number }) {
   return (
     <RequireSuper>
@@ -31,8 +34,10 @@ export function TranslationsScreen({ id }: { id: number }) {
 
 function TranslationsLoader({ id }: { id: number }) {
   const t = useTranslations('translations');
-  const namespace = useSearchParams().get('namespace') ?? '';
-  const query = useTranslationsPage(id, namespace);
+  const params = useSearchParams();
+  const namespace = params.get('namespace') ?? '';
+  const scope = translationScopeOf(params.get('scope'));
+  const query = useTranslationsPage(id, scope, namespace);
   const header = <PageHeader title={t('title')} backHref="/languages" backLabel={t('backToLanguages')} />;
 
   if (query.error && !query.data) {
@@ -60,8 +65,10 @@ function TranslationsLoader({ id }: { id: number }) {
       </div>
     );
   }
-  // Remount per namespace so the draft starts from that namespace's values.
-  return <TranslationsEditor key={`${query.data.namespace}:${query.dataUpdatedAt}`} id={id} page={query.data} />;
+  // Remount per scope and namespace so the draft starts from that section's values.
+  return (
+    <TranslationsEditor key={`${query.data.scope}:${query.data.namespace}:${query.dataUpdatedAt}`} id={id} page={query.data} />
+  );
 }
 
 function TranslationsEditor({ id, page }: { id: number; page: TranslationsPage }) {
@@ -76,15 +83,23 @@ function TranslationsEditor({ id, page }: { id: number; page: TranslationsPage }
   const { language } = page;
   const dir = language.direction === 'rtl' ? 'rtl' : 'ltr';
   const refDir = languages?.find((l) => l.code === page.default_code)?.direction;
+  const server = page.scope === 'server';
+  const base = `/languages/${id}/translations`;
 
   const submit = () =>
     save.mutate(
-      { namespace: page.namespace, rows: page.rows.map((r) => ({ key: r.key, value: draft[r.key] ?? '' })) },
+      { scope: page.scope, namespace: page.namespace, rows: page.rows.map((r) => ({ key: r.key, value: draft[r.key] ?? '' })) },
       {
-        onSuccess: (data) => toast.success(t('savedToast', { count: formatNumber(data.saved, locale), namespace: page.namespace })),
+        onSuccess: (data) =>
+          toast.success(
+            t(server ? 'serverSavedToast' : 'savedToast', { count: formatNumber(data.saved, locale), namespace: page.namespace }),
+          ),
         onError: notifyError,
       },
     );
+
+  let hint = page.is_default_locale ? t('hintDefault') : t('hintOther', { language: page.default_name });
+  if (server) hint = t('hintServer');
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,17 +118,23 @@ function TranslationsEditor({ id, page }: { id: number; page: TranslationsPage }
         saving={save.isPending}
       >
         <LinkTabs
+          label={t('scopes')}
+          items={[
+            { key: 'app', href: base, label: t('scopeApp'), active: !server },
+            { key: 'server', href: `${base}?scope=server`, label: t('scopeServer'), active: server },
+          ]}
+        />
+        <LinkTabs
           label={t('namespaces')}
           items={page.namespaces.map((ns) => ({
             key: ns,
-            href: `/languages/${id}/translations?namespace=${encodeURIComponent(ns)}`,
+            href: `${base}?${server ? 'scope=server&' : ''}namespace=${encodeURIComponent(ns)}`,
             label: ns,
             active: ns === page.namespace,
           }))}
         />
         <p className="field-hint m-0">
-          {page.is_default_locale ? t('hintDefault') : t('hintOther', { language: page.default_name })}{' '}
-          {t('placeholders')}
+          {hint} {server ? t('placeholdersServer') : t('placeholders')}
         </p>
         {page.rows.length === 0 ? (
           <p className="m-0 text-center text-muted">{t('empty')}</p>

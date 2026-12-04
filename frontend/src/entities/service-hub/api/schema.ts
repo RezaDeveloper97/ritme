@@ -51,6 +51,7 @@ const tileRaw = z.object({
   tone: z.enum(TONES).catch('neutral' satisfies Tone),
   href,
   count: z.number().int().nonnegative().nullable().optional().catch(null),
+  badge: z.literal('beta').nullable().optional().catch(null),
 });
 
 const bookingRaw = z.object({
@@ -67,7 +68,7 @@ const hubRaw = z.object({
   upcoming_booking: z.unknown().nullable().optional(),
   care: z.array(z.unknown()),
   programs: z.array(z.unknown()),
-  // goose 00147 «ابزارها»; absent on an older API → no tools section.
+  // goose 00152 «ابزارها»; absent on an older API → no tools section.
   tools: z.array(z.unknown()).optional().catch([]),
 });
 
@@ -88,6 +89,7 @@ function tiles(list: unknown[]): ServiceTile[] {
       href: t.href,
       status: t.href ? 'live' : 'soon',
       count: t.count ?? null,
+      badge: t.href && t.badge ? t.badge : null,
     });
   }
   return out;

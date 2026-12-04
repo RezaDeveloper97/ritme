@@ -1,0 +1,8 @@
+{
+  "recurrences": {
+    "none": "یک‌بار",
+    "daily": "روزانه",
+    "weekly": "هفتگی",
+    "monthly": "ماهانه"
+  }
+}

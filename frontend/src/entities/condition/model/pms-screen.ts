@@ -1,5 +1,5 @@
 /*
- * The PMS / PMDD screening test (`/programs/pmdd/screen`, catalog `pms_screen_items`, goose 00147). A one-off,
+ * The PMS / PMDD screening test (`/programs/pmdd/screen`, catalog `pms_screen_items`, goose 00152). A one-off,
  * retrospective screen in the spirit of the Premenstrual Symptoms Screening Tool: each item is rated
  * none · mild · moderate · severe for "the week before your period, in recent months". It is a door into the daily
  * PMDD questionnaire (`/programs/pmdd`), never a diagnosis — answers stay on the device and are not sent anywhere (§11).

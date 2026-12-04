@@ -3,11 +3,10 @@
 import { useTranslations } from 'next-intl';
 
 import { Link } from '@/shared/i18n';
-import { IconCircle } from '@/shared/ui';
 
 import type { Conversation } from '../api/schema';
-import { deptIcon } from '../model/format';
 import { TriagePill } from './AssistantBits';
+import { AssistantAvatar } from './AssistantAvatar';
 import '@/shared/ui/styles/as.css';
 
 /** Relative day label for a conversation row («امروز», «دیروز», «۲ هفته پیش»). */
@@ -24,13 +23,13 @@ export function useWhen() {
   };
 }
 
-/** One conversation: department icon, title, «department · when», triage pill. Opens the chat. */
+/** One conversation: the character's portrait, title, «department · when», triage pill. Opens the chat. */
 export function ConversationRow({ c }: { c: Conversation }) {
   const t = useTranslations('assistant');
   const when = useWhen();
   return (
     <Link href={`/assistant/chat/${c.id}`} className="as-row">
-      <IconCircle icon={deptIcon(c.department.icon)} tone="brand" size="md" />
+      <AssistantAvatar dept={c.department} size="sm" className="as-row-avatar" />
       <span className="as-row-main">
         <strong>{c.title || t('history.untitled')}</strong>
         <span>{[c.department.name, when(c.last_message_at ?? c.created_at)].filter(Boolean).join(' · ')}</span>

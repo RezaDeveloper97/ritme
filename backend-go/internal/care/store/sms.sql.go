@@ -10,6 +10,8 @@ import (
 	"database/sql"
 	"strings"
 	"time"
+
+	"github.com/ritme/backend-go/internal/platform/civildate"
 )
 
 const claimReminderSMS = `-- name: ClaimReminderSMS :execrows
@@ -38,8 +40,37 @@ func (q *Queries) ClaimReminderSMS(ctx context.Context, arg ClaimReminderSMSPara
 	return result.RowsAffected()
 }
 
+const claimTodoSMS = `-- name: ClaimTodoSMS :execrows
+INSERT IGNORE INTO ` + "`" + `todo_reminder_sms` + "`" + ` (user_id, task_id, occurrence, sent, sent_at)
+VALUES (?, ?, ?, 0, ?)
+`
+
+type ClaimTodoSMSParams struct {
+	UserID     uint64
+	TaskID     uint64
+	Occurrence string
+	SentAt     time.Time
+}
+
+// 1 = this process handles the task reminder occurrence; 0 = another one already did.
+func (q *Queries) ClaimTodoSMS(ctx context.Context, arg ClaimTodoSMSParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, claimTodoSMS,
+		arg.UserID,
+		arg.TaskID,
+		arg.Occurrence,
+		arg.SentAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const countReminderSMSSince = `-- name: CountReminderSMSSince :one
-SELECT COUNT(*) FROM ` + "`" + `reminder_sms` + "`" + ` WHERE user_id = ? AND sent = 1 AND sent_at >= ?
+SELECT CAST(
+  (SELECT COUNT(*) FROM ` + "`" + `reminder_sms` + "`" + ` r WHERE r.user_id = ? AND r.sent = 1 AND r.sent_at >= ?)
+  + (SELECT COUNT(*) FROM ` + "`" + `todo_reminder_sms` + "`" + ` t WHERE t.user_id = ? AND t.sent = 1 AND t.sent_at >= ?)
+AS SIGNED) AS sent_count
 `
 
 type CountReminderSMSSinceParams struct {
@@ -47,12 +78,17 @@ type CountReminderSMSSinceParams struct {
 	SentAt time.Time
 }
 
-// The SMS a user was sent since a moment (the per-day cap).
+// The SMS a user was sent since a moment (the per-day cap): care reminders and to-do tasks together.
 func (q *Queries) CountReminderSMSSince(ctx context.Context, arg CountReminderSMSSinceParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countReminderSMSSince, arg.UserID, arg.SentAt)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
+	row := q.db.QueryRowContext(ctx, countReminderSMSSince,
+		arg.UserID,
+		arg.SentAt,
+		arg.UserID,
+		arg.SentAt,
+	)
+	var sent_count int64
+	err := row.Scan(&sent_count)
+	return sent_count, err
 }
 
 const getUserMobile = `-- name: GetUserMobile :one
@@ -189,6 +225,70 @@ func (q *Queries) ListActiveMedicationsOfUsers(ctx context.Context, userIds []ui
 	return items, nil
 }
 
+const listSMSTasksOfUsers = `-- name: ListSMSTasksOfUsers :many
+SELECT id, user_id, title, due_date, due_time FROM ` + "`" + `todo_tasks` + "`" + `
+WHERE user_id IN (/*SLICE:user_ids*/?) AND remind = 1 AND sms = 1 AND done_at IS NULL AND due_time IS NOT NULL
+  AND due_date >= ? AND due_date <= ?
+ORDER BY user_id, id
+`
+
+type ListSMSTasksOfUsersParams struct {
+	UserIds  []uint64
+	DateFrom civildate.NullDate
+	DateTo   civildate.NullDate
+}
+
+type ListSMSTasksOfUsersRow struct {
+	ID      uint64
+	UserID  uint64
+	Title   string
+	DueDate civildate.NullDate
+	DueTime sql.NullString
+}
+
+// To-do tasks (goose 00151) whose reminder is also texted: open, «یادآور» and «پیامک» on, dated and timed, due in
+// [date_from, date_to] (the caller places each on the user's own clock).
+func (q *Queries) ListSMSTasksOfUsers(ctx context.Context, arg ListSMSTasksOfUsersParams) ([]ListSMSTasksOfUsersRow, error) {
+	query := listSMSTasksOfUsers
+	var queryParams []interface{}
+	if len(arg.UserIds) > 0 {
+		for _, v := range arg.UserIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(arg.UserIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
+	}
+	queryParams = append(queryParams, arg.DateFrom)
+	queryParams = append(queryParams, arg.DateTo)
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSMSTasksOfUsersRow{}
+	for rows.Next() {
+		var i ListSMSTasksOfUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Title,
+			&i.DueDate,
+			&i.DueTime,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markReminderSMSSent = `-- name: MarkReminderSMSSent :exec
 UPDATE ` + "`" + `reminder_sms` + "`" + ` SET sent = 1 WHERE reminder_id = ? AND occurrence = ?
 `
@@ -203,11 +303,34 @@ func (q *Queries) MarkReminderSMSSent(ctx context.Context, arg MarkReminderSMSSe
 	return err
 }
 
+const markTodoSMSSent = `-- name: MarkTodoSMSSent :exec
+UPDATE ` + "`" + `todo_reminder_sms` + "`" + ` SET sent = 1 WHERE task_id = ? AND occurrence = ?
+`
+
+type MarkTodoSMSSentParams struct {
+	TaskID     uint64
+	Occurrence string
+}
+
+func (q *Queries) MarkTodoSMSSent(ctx context.Context, arg MarkTodoSMSSentParams) error {
+	_, err := q.db.ExecContext(ctx, markTodoSMSSent, arg.TaskID, arg.Occurrence)
+	return err
+}
+
 const pruneReminderSMS = `-- name: PruneReminderSMS :exec
 DELETE FROM ` + "`" + `reminder_sms` + "`" + ` WHERE sent_at < ?
 `
 
 func (q *Queries) PruneReminderSMS(ctx context.Context, sentAt time.Time) error {
 	_, err := q.db.ExecContext(ctx, pruneReminderSMS, sentAt)
+	return err
+}
+
+const pruneTodoSMS = `-- name: PruneTodoSMS :exec
+DELETE FROM ` + "`" + `todo_reminder_sms` + "`" + ` WHERE sent_at < ?
+`
+
+func (q *Queries) PruneTodoSMS(ctx context.Context, sentAt time.Time) error {
+	_, err := q.db.ExecContext(ctx, pruneTodoSMS, sentAt)
 	return err
 }

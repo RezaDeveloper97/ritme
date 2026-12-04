@@ -180,43 +180,83 @@ export function SignalSwitches({ value, onChange, disabled }: SignalSwitchesProp
   );
 }
 
-interface PeriodDaysSwitchProps {
+interface ConsentSwitchBaseProps {
   value: boolean;
   onChange: (on: boolean) => void;
   disabled?: boolean;
 }
 
-/**
- * «روزهای احتمالی پریود در تقویمش» — her separate consent (off by default) to show the companion the days her
- * period is likely to fall on. Predicted days only, never her logged history or cycle numbers; he also needs the
- * cycle section shared.
- */
-export function PeriodDaysSwitch({ value, onChange, disabled }: PeriodDaysSwitchProps) {
+interface ConsentSwitchProps extends ConsentSwitchBaseProps {
+  icon: IconName;
+  tone: Tone;
+  ns: 'periodDays' | 'fertileDays';
+  pilotId: string;
+}
+
+/** One forecast consent as a card row with a switch (the period and the fertile-days consents). */
+function ConsentSwitch({ value, onChange, disabled, icon, tone, ns, pilotId }: ConsentSwitchProps) {
   const t = useTranslations('companions');
   const baseId = useId();
   const titleId = `${baseId}-t`;
   const descId = `${baseId}-d`;
   return (
-    <ul className="cmp2-toggles">
-      <li className="nb-card cmp2-toggle">
-        <IconCircle icon="calendar" tone="bloom" />
-        <span className="cmp2-toggle-text">
-          <b id={titleId} className="cmp2-toggle-title">
-            {t('periodDays.title')}
-          </b>
-          <span id={descId} className="cmp2-toggle-desc">
-            {t('periodDays.desc')}
-          </span>
+    <li className="nb-card cmp2-toggle">
+      <IconCircle icon={icon} tone={tone} />
+      <span className="cmp2-toggle-text">
+        <b id={titleId} className="cmp2-toggle-title">
+          {t(`${ns}.title`)}
+        </b>
+        <span id={descId} className="cmp2-toggle-desc">
+          {t(`${ns}.desc`)}
         </span>
-        <Switch
-          checked={value}
-          labelledBy={titleId}
-          describedBy={descId}
-          disabled={disabled}
-          pilot={pilot('companion.period-days')}
-          onCheckedChange={onChange}
-        />
-      </li>
+      </span>
+      <Switch
+        checked={value}
+        labelledBy={titleId}
+        describedBy={descId}
+        disabled={disabled}
+        pilot={pilot(pilotId)}
+        onCheckedChange={onChange}
+      />
+    </li>
+  );
+}
+
+interface ForecastSwitchesProps {
+  periodDays: boolean;
+  fertileDays: boolean;
+  onPeriodDays: (on: boolean) => void;
+  onFertileDays: (on: boolean) => void;
+  disabled?: boolean;
+}
+
+/**
+ * «تقویم همراه» — her two separate consents (both off by default): «روزهای احتمالی پریود» (the days her period is
+ * likely to fall on) and «روزهای احتمالی تخمک‌گذاری» (her likely fertile window and ovulation day), shown in his
+ * calendar and on his today page. Predicted days only, never her logged history or cycle numbers; he also needs the
+ * cycle section shared.
+ */
+export function ForecastSwitches({ periodDays, fertileDays, onPeriodDays, onFertileDays, disabled }: ForecastSwitchesProps) {
+  return (
+    <ul className="cmp2-toggles">
+      <ConsentSwitch
+        value={periodDays}
+        onChange={onPeriodDays}
+        disabled={disabled}
+        icon="calendar"
+        tone="bloom"
+        ns="periodDays"
+        pilotId="companion.period-days"
+      />
+      <ConsentSwitch
+        value={fertileDays}
+        onChange={onFertileDays}
+        disabled={disabled}
+        icon="drop"
+        tone="data"
+        ns="fertileDays"
+        pilotId="companion.fertile-days"
+      />
     </ul>
   );
 }

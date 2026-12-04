@@ -1,5 +1,5 @@
 /*
- * «ابزارهای بارداری» of «خدمات» → «ابزارها» (goose 00147): admin content read from the catalog — baby names
+ * «ابزارهای بارداری» of «خدمات» → «ابزارها» (goose 00152): admin content read from the catalog — baby names
  * (`baby_names`), the food check (`pregnancy_foods`) and the hospital bag (`birth_bag_items`). Content only: the
  * user's own picks (favourite names, packed items) stay on this device (./picks.ts), as codes.
  */
