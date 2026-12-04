@@ -411,13 +411,13 @@ function PhaseCard({
         // The sheet reads the phase from live cycle data, never from the URL (§11).
         <button type="button" className="home-phase-more" onClick={() => openSheet('phase')} {...pilot('home.phase-more')}>
           {t('phaseCard.more')}
-          <Icon name="chevronLeft" size={15} strokeWidth={2.2} className="home-phase-more-chev" />
+          <Icon name="chevronLeft" size={14} strokeWidth={2.2} className="home-phase-more-chev" />
         </button>
       )}
       {action && (
         <button type="button" className="home-phase-more" onClick={action.onClick} {...pilot('home.phase-action')}>
           {action.label}
-          <Icon name="chevronLeft" size={15} strokeWidth={2.2} className="home-phase-more-chev" />
+          <Icon name="chevronLeft" size={14} strokeWidth={2.2} className="home-phase-more-chev" />
         </button>
       )}
     </section>
