@@ -9,7 +9,6 @@ import { useSaveHealthLog } from '@/entities/health-log';
 import { useUserProfile } from '@/entities/user';
 import { useDirection, type Locale } from '@/shared/i18n';
 import {
-  addDays,
   formatDayMonth,
   formatMonthLabel,
   fromApiDate,
@@ -139,7 +138,9 @@ export function PeriodDateEditor({ open, onClose, initialView, onSaved, intent, 
   const canNext = ord < currentOrd + MONTHS_FORWARD;
   const weeks = useMemo(() => monthMatrix(view.year, view.month, locale), [view.year, view.month, locale]);
 
-  const isReachable = (iso: string) => iso <= todayIso || union.has(iso) || union.has(toApiDate(addDays(fromApiDate(iso), -1)));
+  // Only days that have happened can be marked: the coming days of a period are the engine's prediction (dashed),
+  // never logged (user rule, 2026-12-04).
+  const isReachable = (iso: string) => iso <= todayIso;
 
   const toggle = (iso: string) => {
     if (!isReachable(iso)) return;

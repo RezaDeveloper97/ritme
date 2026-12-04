@@ -34,7 +34,8 @@ export function seedSelection(history: readonly LoggedPeriod[], periodDuration: 
   const suggested = new Set<string>();
   for (const p of history) {
     if (p.period_end_date) {
-      for (const d of isoRange(p.period_start_date, p.period_end_date)) selected.add(d);
+      // A recorded end in the future (older data) still shows its coming days as a prediction only.
+      for (const d of isoRange(p.period_start_date, p.period_end_date)) (d <= todayIso ? selected : suggested).add(d);
       continue;
     }
     for (const d of isoRange(p.period_start_date, next(p.period_start_date, Math.max(0, periodDuration - 1)))) {

@@ -51,4 +51,14 @@ describe('planPeriodReconcile', () => {
     const plan = planPeriodReconcile([{ start: '2026-10-18', end: TODAY }], [], 5, TODAY);
     expect(plan.creates).toEqual([{ start: '2026-10-18', end: null }]);
   });
+
+  it('never stores a future end: a run into the coming days is saved ongoing (they stay a prediction)', () => {
+    const plan = planPeriodReconcile([{ start: TODAY, end: '2026-10-24' }], [], 5, TODAY);
+    expect(plan.creates).toEqual([{ start: TODAY, end: null }]);
+  });
+
+  it('does not save a run that starts in the future', () => {
+    const plan = planPeriodReconcile([{ start: '2026-10-25', end: '2026-10-27' }], [], 5, TODAY);
+    expect(plan).toEqual({ deletes: [], updates: [], creates: [] });
+  });
 });

@@ -77,3 +77,11 @@ describe('preselectDay', () => {
     expect(preselectDay(suggested, '2026-12-01', 5)).toBe(suggested);
   });
 });
+
+describe('seedSelection — future days', () => {
+  it('shows the coming days of a period recorded with a future end as suggested, not logged', () => {
+    const s = seedSelection([period('2026-10-04', '2026-10-08')], 5, '2026-10-05');
+    expect(sorted(s.selected)).toEqual(['2026-10-04', '2026-10-05']);
+    expect(sorted(s.suggested)).toEqual(['2026-10-06', '2026-10-07', '2026-10-08']);
+  });
+});
