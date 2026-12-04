@@ -80,6 +80,7 @@ func TestHub_EmptyCatalogFallsBackToBoardOrder(t *testing.T) {
 	assert.Nil(t, m["upcoming_booking"], "no telemedicine yet → null")
 	assert.Empty(t, m["care"])
 	assert.Empty(t, m["programs"])
+	assert.Empty(t, m["tools"])
 	sos := m["sections"].([]any)[len(SectionCodes)-1].(map[string]any)
 	assert.Equal(t, "115", sos["phone"])
 	assert.Nil(t, sos["title"], "no catalog copy → clients use their bundled strings")
@@ -181,6 +182,21 @@ func TestHub_ProgramsFilteredByMode(t *testing.T) {
 	}}
 	assert.Equal(t, []string{"pmdd", "contraception"}, codes(hub(t, NewService(cat, &fakeDocs{}, modeOf(enums.LifeModeCycle), nil))["programs"]))
 	assert.Equal(t, []string{"pmdd"}, codes(hub(t, NewService(cat, &fakeDocs{}, modeOf(enums.LifeModePregnancy), nil))["programs"]))
+}
+
+func TestHub_ToolsFilteredByMode(t *testing.T) {
+	cat := fakeCatalog{GroupTools: {
+		item("pms_test", "PMS", `{"icon":"brain","tone":"brand","href":"/programs/pmdd/screen"}`, "cycle", "ttc"),
+		item("supplements", "Supps", `{"icon":"capsule","href":"/reminders/medication/templates"}`, "cycle", "pregnancy"),
+		item("baby_names", "Names", `{"icon":"star","tone":"bloom","href":"https://evil.example"}`, "pregnancy"),
+	}}
+	assert.Equal(t, []string{"pms_test", "supplements"}, codes(hub(t, NewService(cat, &fakeDocs{}, modeOf(enums.LifeModeCycle), nil))["tools"]))
+	preg := hub(t, NewService(cat, &fakeDocs{}, modeOf(enums.LifeModePregnancy), nil))["tools"]
+	assert.Equal(t, []string{"supplements", "baby_names"}, codes(preg))
+	names := preg.([]any)[1].(map[string]any)
+	assert.Nil(t, names["href"], "external URL rejected")
+	assert.Equal(t, "soon", names["status"])
+	assert.Equal(t, "bloom", names["tone"])
 }
 
 func TestHub_UpcomingBooking(t *testing.T) {

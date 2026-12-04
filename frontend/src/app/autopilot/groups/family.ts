@@ -20,6 +20,10 @@ export const FAMILY_ROUTES: readonly CatalogRoute[] = [
   { route: '/loss/next', titleKey: 'routes.loss_next' },
   { route: '/teen/onboarding', titleKey: 'routes.teen_onboarding', module: 'teen' },
   { route: '/teen/parent', titleKey: 'routes.teen_parent', module: 'teen' },
+  { route: '/pregnancy/names', titleKey: 'routes.pregnancy_names' },
+  { route: '/pregnancy/foods', titleKey: 'routes.pregnancy_foods' },
+  { route: '/pregnancy/hospital-bag', titleKey: 'routes.pregnancy_hospital_bag' },
+  { route: '/pregnancy/weight-gain', titleKey: 'routes.pregnancy_weight_gain' },
 ];
 
 export const FAMILY_SHEETS: readonly CatalogSheet[] = [
@@ -247,4 +251,17 @@ export const FAMILY_TARGETS: readonly CatalogTarget[] = [
   { id: 'teen.invite-name', value: 'text', titleKey: 'targets.teen_invite_name', surface: { route: '/teen/parent' }, reveal: () => [{ do: 'expand', target: `teen.invite-open` }], module: 'teen' },
   { id: 'teen.parent-note', value: 'text', titleKey: 'targets.teen_parent_note', surface: { route: '/teen/parent' }, module: 'teen' },
   { id: 'teen.parent-note-save', value: 'action', titleKey: 'targets.teen_parent_note_save', surface: { route: '/teen/parent' }, module: 'teen' },
+  { id: 'names.search', value: 'text', titleKey: 'targets.names_search', surface: { route: '/pregnancy/names' } },
+  { id: 'names.filter', value: 'single', titleKey: 'targets.names_filter', surface: { route: '/pregnancy/names' }, options: [{ value: 'all', titleKey: 'options.names_filter.all' }, { value: 'girl', titleKey: 'options.names_filter.girl' }, { value: 'boy', titleKey: 'options.names_filter.boy' }, { value: 'favorites', titleKey: 'options.names_filter.favorites' }] },
+  { id: 'names.like:*', value: 'bool', surface: { route: '/pregnancy/names' } },
+  { id: 'foods.search', value: 'text', titleKey: 'targets.foods_search', surface: { route: '/pregnancy/foods' } },
+  { id: 'foods.category', value: 'single', titleKey: 'targets.foods_category', surface: { route: '/pregnancy/foods' }, options: [{ value: 'all', titleKey: 'options.foods_category.all' }, { value: 'dairy', titleKey: 'options.foods_category.dairy' }, { value: 'meat_egg', titleKey: 'options.foods_category.meat_egg' }, { value: 'seafood', titleKey: 'options.foods_category.seafood' }, { value: 'drinks', titleKey: 'options.foods_category.drinks' }, { value: 'fruit_veg', titleKey: 'options.foods_category.fruit_veg' }, { value: 'herbal', titleKey: 'options.foods_category.herbal' }, { value: 'other', titleKey: 'options.foods_category.other' }] },
+  { id: 'foods.item:*', value: 'section', surface: { route: '/pregnancy/foods' } },
+  { id: 'bag.item:*', value: 'bool', surface: { route: '/pregnancy/hospital-bag' } },
+  { id: 'bag.layette', value: 'action', titleKey: 'targets.bag_layette', surface: { route: '/pregnancy/hospital-bag' }, module: 'shop' },
+  { id: 'weight.height', value: 'integer', titleKey: 'targets.weight_height', surface: { route: '/pregnancy/weight-gain' }, min: 120, max: 220, unitKey: 'units.weight_height' },
+  { id: 'weight.pre', value: 'integer', titleKey: 'targets.weight_pre', surface: { route: '/pregnancy/weight-gain' }, min: 30, max: 250, unitKey: 'units.weight_pre' },
+  { id: 'weight.current', value: 'integer', titleKey: 'targets.weight_current', surface: { route: '/pregnancy/weight-gain' }, min: 30, max: 250, unitKey: 'units.weight_current' },
+  { id: 'weight.week', value: 'integer', titleKey: 'targets.weight_week', surface: { route: '/pregnancy/weight-gain' }, min: 0, max: 42 },
+  { id: 'weight.twins', value: 'bool', titleKey: 'targets.weight_twins', surface: { route: '/pregnancy/weight-gain' } },
 ];

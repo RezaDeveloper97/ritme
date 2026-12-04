@@ -185,5 +185,47 @@
       "123": "Social emergency"
     },
     "note": "This questionnaire doesn't diagnose; it keeps your ratings for a talk with your doctor or counsellor."
+  },
+  "pmsScreen": {
+    "title": "PMS & PMDD test",
+    "subtitle": "14 questions, about 2 minutes",
+    "back": "Back",
+    "loading": "Preparing the test…",
+    "loadError": "The questions didn't load",
+    "retry": "Try again",
+    "progress": "Question {n} of {total}",
+    "lead": "In recent months, in the week before your period (easing once it starts):",
+    "leadImpact": "In those days before your period:",
+    "rating": {
+      "0": "Not at all",
+      "1": "Mild",
+      "2": "Moderate",
+      "3": "Severe"
+    },
+    "prev": "Previous question",
+    "private": "Your answers stay on this screen only; they aren't saved or sent anywhere.",
+    "resultCaption": "Screening result",
+    "result": {
+      "pmdd": {
+        "title": "Possible PMDD",
+        "body": "You have strong mood symptoms before your period that disrupt daily life. To be sure, log your symptoms daily for two cycles and talk to a doctor or psychiatrist; PMDD is treatable."
+      },
+      "pms": {
+        "title": "Possible moderate to severe PMS",
+        "body": "Your premenstrual symptoms affect your work and relationships. Logging them daily makes the pattern clearer, there's a lot that helps, and seeing a doctor is worthwhile."
+      },
+      "mild": {
+        "title": "Mild premenstrual symptoms",
+        "body": "You notice some symptoms before your period, but they don't disrupt daily life much. Enough sleep, movement and less caffeine and salt usually help."
+      },
+      "none": {
+        "title": "No signs of PMS",
+        "body": "From your answers, you don't have notable symptoms before your period. If something changes, take the test again."
+      }
+    },
+    "daily": "Start the daily mood log",
+    "doctor": "Book a doctor",
+    "restart": "Take the test again",
+    "disclaimer": "This is a screening, not a diagnosis. PMDD is diagnosed by logging symptoms daily for at least two cycles together with a doctor."
   }
 }

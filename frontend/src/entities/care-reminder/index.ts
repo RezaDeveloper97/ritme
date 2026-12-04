@@ -65,3 +65,11 @@ export {
   useMedication,
   useMedications,
 } from './api/queries';
+// goose 00152 «مکمل‌های من»: ready-made supplement reminders per life mode.
+export {
+  SUPPLEMENT_TEMPLATE_GROUP,
+  supplementPrefill,
+  type SupplementPrefill,
+  type SupplementTemplate,
+} from './model/supplement-template';
+export { supplementTemplatesSchema, useSupplementTemplates } from './api/supplement-templates';

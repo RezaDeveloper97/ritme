@@ -26,6 +26,7 @@ import {
   ProgramsRow,
   ShopCard,
   SosCard,
+  ToolsGrid,
 } from './sections';
 import './svc.css';
 
@@ -90,6 +91,8 @@ function hasContent(section: ServiceSection, hub: ServicesHub): boolean {
       return hub.care.length > 0;
     case 'programs':
       return hub.programs.length > 0;
+    case 'tools':
+      return hub.tools.length > 0;
     case 'search':
     case 'emergency':
       return false;
@@ -124,6 +127,7 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
     sections: raw.sections.filter((x) => sectionOn(x.code)),
     care: raw.care.filter((x) => on(x.href)),
     programs: raw.programs.filter((x) => on(x.href)),
+    tools: raw.tools.filter((x) => on(x.href)),
   };
   const locale = useLocale() as Locale;
   const empty = !hub.sections.some((s) => hasContent(s, hub));
@@ -141,6 +145,8 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
             ) : null;
           case 'care':
             return hub.care.length ? <CareGrid key={section.code} section={section} tiles={hub.care} /> : null;
+          case 'tools':
+            return hub.tools.length ? <ToolsGrid key={section.code} section={section} tiles={hub.tools} /> : null;
           case 'checkups':
             return <CheckupsGrid key={section.code} section={section} remindersOn={modules.reminders} todoOn={modules.todo} />;
           case 'programs':

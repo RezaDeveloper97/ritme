@@ -387,8 +387,10 @@ export function mapServerErrors(body: unknown): {
 /** Where save/delete return to: the home card or the reminders hub (default). */
 export function returnHref(
   from: string | undefined,
-): '/home' | '/reminders' | '/companion' | '/companion/calendar' {
+): '/home' | '/reminders' | '/companion' | '/companion/calendar' | '/reminders/medication/templates' {
   if (from === 'home') return '/home';
+  // goose 00152 «مکمل‌های من»: a template picked on the supplements screen.
+  if (from === 'templates') return '/reminders/medication/templates';
   // B-N4-06: «افزودن برای …» on the companion panel home.
   if (from === 'companion') return '/companion';
   // The companion's calendar «+ یادآور دارو».

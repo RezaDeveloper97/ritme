@@ -134,12 +134,17 @@ export const ROUTE_NAMESPACES = {
   pregnancyWeek: ['common', 'nav', 'pregnancyV2'],
   pregnancyKicks: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/kicks (Log_Kick)
   pregnancyContractions: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/contractions (Log_Contraction)
+  pregnancyNames: ['common', 'pregnancyTools.names'], // goose 00152 /pregnancy/names (tool baby_names)
+  pregnancyFoods: ['common', 'pregnancyTools.foods'], // goose 00152 /pregnancy/foods (tool food_check)
+  pregnancyHospitalBag: ['common', 'pregnancyTools.bag'], // goose 00152 /pregnancy/hospital-bag (tool birth_bag)
+  pregnancyWeightGain: ['common', 'pregnancyTools.weight'], // goose 00152 /pregnancy/weight-gain (tool weight_gain)
   pregnancyCalendar: ['care', 'common', 'nav', 'pregnancyV2'],
   pregnancyOnboarding: ['common', 'onboarding', 'pregnancy', 'pregnancyV2'],
   pregnancySetup: ['common', 'onboarding', 'pregnancy', 'pregnancyV2'],
   pregnancyDates: ['common', 'onboarding.flow', 'pregnancyV2.dates'], // /pregnancy/dates: re-date a running pregnancy (the dating form of widgets/pregnancy-dating)
   reminders: ['care', 'common'],
   reminderMedForm: ['care', 'common', 'companions', 'plus', 'pwa'], // plus: entities/plus barrel (features/sms-reminder «یادآور پیامکی» row); pwa: features/push-notifications explainer sheet (medication form only)
+  supplementTemplates: ['care', 'common'], // goose 00152 /reminders/medication/templates «مکمل‌های من» (tool supplements)
   reminderForm: ['care', 'common', 'companions', 'plus'], // plus: entities/plus barrel (features/sms-reminder «یادآور پیامکی» row); B-N4-06 medication / appointment forms: «ثبت برای چه کسی؟» (entities/companion barrel)
   checkups: ['checkups', 'common'],
   contraception: ['common', 'contraception'], // CB-CONTRA-02 /contraception (pill pack)
@@ -158,6 +163,7 @@ export const ROUTE_NAMESPACES = {
   programsBleeding: ['common', 'conditions'], // CB-COND-05 /programs/bleeding (nbl_Cond_Bleed, PBAC form, no nav)
   programsPain: ['common', 'conditions'], // CB-COND-03 /programs/pain (nbl_Cond_Endo, form, no nav)
   programsPmdd: ['common', 'conditions'], // CB-COND-04 /programs/pmdd (nbl_Cond_PMDD, form, no nav)
+  programsPmsScreen: ['common', 'conditions.nudge', 'conditions.pmdd', 'conditions.pmsScreen'], // goose 00152 /programs/pmdd/screen (tool pms_test, flow, no nav)
   search: ['common', 'search'], // CB-NAV-02 /search (global search, flow — no nav)
   menopauseStage: ['common', 'menopause'], // CB-MENO-05 /menopause/stage (stage form, no nav)
   menopauseHotFlash: ['common', 'menopause'], // CB-MENO-07 /menopause/hot-flash (timer flow, no nav)
