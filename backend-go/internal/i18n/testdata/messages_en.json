@@ -2531,7 +2531,9 @@
     "cycle_settings_edit_height": "Edit height",
     "notif_days_before": "Days before period to remind",
     "notif_reminder_pill": "Birth control pill reminder",
-    "preg_dates_save": "Save pregnancy dates"
+    "preg_dates_save": "Save pregnancy dates",
+    "account_avatar": "Change avatar",
+    "avatar_pick": "Choose avatar"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -3220,6 +3222,16 @@
      "ultrasound": "Ultrasound",
      "due": "Due date",
      "week": "Current week"
+    },
+    "avatar_pick": {
+     "classic": "Long hair",
+     "hijab": "Headscarf",
+     "bun": "Bun with glasses",
+     "curly": "Curly",
+     "bob": "Bob with bangs",
+     "ponytail": "Ponytail with bow",
+     "pigtails": "Pigtails",
+     "headphones": "Headphones"
     }
    },
    "units": {
@@ -12711,6 +12723,23 @@
     "birthdayFuture": "The date of birth must be before today.",
     "nameRequired": "Please enter your name.",
     "lastPeriodFuture": "The last period start date can't be in the future."
+   },
+   "avatar": {
+    "title": "Choose an avatar",
+    "open": "Change avatar",
+    "hint": "Pick one",
+    "choice": "Avatar",
+    "kinds": {
+     "classic": "Long hair",
+     "hijab": "Headscarf",
+     "bun": "Bun with glasses",
+     "curly": "Curly",
+     "bob": "Bob with bangs",
+     "ponytail": "Ponytail with bow",
+     "pigtails": "Pigtails",
+     "headphones": "Headphones"
+    },
+    "done": "Done"
    }
   },
   "profile-info": {
@@ -13580,6 +13609,7 @@
     "body": "New services will appear here soon."
    },
    "soon": "Soon",
+   "beta": "Beta",
    "soonLabel": "{title} (coming soon)",
    "search": {
     "label": "Search",
