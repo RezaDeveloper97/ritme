@@ -253,17 +253,24 @@
 
 .td-flag-sms { color: var(--warm-deep); }
 
-/* «کار جدید» floats over the bottom nav like the nav floats over the screen. */
-.td-new-dock {
-  position: absolute; z-index: var(--z-tabbar); inset-inline: 14px; display: flex; justify-content: center; pointer-events: none;
-  inset-block-end: calc(24px + var(--h-nav) + 12px + env(safe-area-inset-bottom, 0px));
+/* «افزودن کار…»: the first row of the board, an empty task waiting to be written (Things / Superlist). */
+.td-addrow {
+  display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 56px; padding: 0 12px;
+  border-radius: 18px; border: 1.5px dashed color-mix(in srgb, var(--brand) 45%, transparent);
+  background: color-mix(in srgb, var(--brand) 7%, transparent); color: var(--text-2);
+  font: inherit; font-size: 14.5px; font-weight: 700; text-align: start; cursor: pointer;
 }
 
-.td-screen:not(:has(> .nbnav)) .td-new-dock { inset-block-end: calc(12px + var(--safe-bottom)); }
+.td-addrow:hover { background: color-mix(in srgb, var(--brand) 12%, transparent); }
 
-.td-new.nb-btn { pointer-events: auto; min-inline-size: 168px; box-shadow: var(--shadow-cta); }
+.td-addrow:focus-visible { outline: none; box-shadow: var(--ring); }
 
-.view.td-screen:has(> .nbnav) > .scroll::after { block-size: calc(var(--h-nav) + 110px); }
+.td-addrow-plus {
+  inline-size: 26px; block-size: 26px; flex-shrink: 0; border-radius: 50%; display: inline-grid; place-items: center;
+  background: var(--brand-fill); color: var(--on-brand);
+}
+
+.td-addrow-text { flex: 1; min-inline-size: 0; }
 
 /* Edit sheet: labelled fields and setting rows, nothing folded. */
 .td-field { display: flex; flex-direction: column; gap: 8px; }

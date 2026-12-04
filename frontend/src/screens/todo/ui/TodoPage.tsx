@@ -34,9 +34,9 @@ const FILTERS: readonly TodoFilter[] = ['all', ...TODO_CATEGORIES];
 
 /**
  * `/todo` — «کارهای من» (redesign 2 of 2026-12-04, after Mobbin's Superlist «Inbox»):
- * a plain list — today / tomorrow / later as quiet headings over flat rows — and one «کار جدید» button floating over
- * the bottom nav. The button and a tap on a task open the same sheet (`?sheet=todo-add`): new tasks preset the
- * active chip's category. A hub: the bottom nav shows («من» tab).
+ * an «افزودن کار…» row on top that looks like an empty task (Things / Superlist), then today / tomorrow / later as
+ * quiet headings over flat rows. The row and a tap on a task open the same sheet (`?sheet=todo-add`): new tasks
+ * preset the active chip's category. A hub: the bottom nav shows («خدمات» tab).
  */
 export function TodoPage() {
   const t = useTranslations('todo');
@@ -81,6 +81,12 @@ export function TodoPage() {
     body = (
       <div className="td-body">
         {b.suggestion ? <SuggestionCard suggestion={b.suggestion} /> : null}
+        <button type="button" className="td-addrow" onClick={() => openSheet('todo-add', filter === 'all' ? undefined : filter)} {...pilot('todo.new')}>
+          <span className="td-addrow-plus" aria-hidden>
+            <Icon name="plus" size={18} strokeWidth={2.6} />
+          </span>
+          <span className="td-addrow-text">{t('newTaskRow')}</span>
+        </button>
         {empty ? (
           <EmptyState
             icon={filter === 'all' ? 'todo' : CATEGORY_LOOK[filter].icon}
@@ -138,11 +144,6 @@ export function TodoPage() {
           ))}
         </div>
         {body}
-      </div>
-      <div className="td-new-dock">
-        <PrimaryButton icon="plus" block={false} className="td-new" onClick={() => openSheet('todo-add', filter === 'all' ? undefined : filter)} {...pilot('todo.new')}>
-          {t('newTask')}
-        </PrimaryButton>
       </div>
       <BottomNav />
     </div>

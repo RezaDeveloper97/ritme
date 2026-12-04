@@ -94,7 +94,7 @@ describe('activeTabKey', () => {
     expect(activeTabKey(navConfig('cycle'), '/services/doctors')).toBe('services');
     expect(activeTabKey(navConfig('cycle'), '/vitals')).toBe('services');
     expect(activeTabKey(navConfig('cycle'), '/city-services/pharmacy')).toBe('services');
-    expect(activeTabKey(navConfig('cycle'), '/todo')).toBe('me');
+    expect(activeTabKey(navConfig('cycle'), '/todo')).toBe('services');
     expect(activeTabKey(navConfig('cycle'), '/profile')).toBe('me');
     expect(activeTabKey(navConfig('cycle'), '/analysis')).toBe('analysis');
     expect(activeTabKey(navConfig('ttc'), '/analysis/fertility')).toBe('analysis');
