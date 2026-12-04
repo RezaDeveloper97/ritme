@@ -46,7 +46,7 @@
     "allDoneTitle": "All tasks done",
     "freshTitle": "No tasks yet",
     "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads.",
-    "newHint": "Tap “New task” to add your first one."
+    "newHint": "Use “Add a task…” above to write your first one."
   },
   "check": {
     "mark": "Mark done: {title}",
@@ -114,5 +114,6 @@
     "needsRemind": "Turn on the reminder with a date and time first",
     "lockedHint": "With Ritme Plus, important tasks are also texted to you",
     "plus": "Plus"
-  }
+  },
+  "newTaskRow": "Add a task…"
 }

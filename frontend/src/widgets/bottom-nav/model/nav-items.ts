@@ -98,7 +98,7 @@ export interface NavOptions {
 
 // «تحلیل»: the analysis hub + the cycle history (`/cycle` redirects to `/analysis?tab=history`).
 const ANALYSIS: NavTab = { key: 'analysis', href: '/analysis', icon: 'analysis', alsoActive: ['/analysis/', '/cycle', '/cycle/'] };
-// «خدمات»: the services hub and its sub-hubs (B-N6-02 vitals, programs, insurance, assistant, city services).
+// «خدمات»: the services hub and its sub-hubs (B-N6-02 vitals, programs, insurance, assistant, city services, to-do).
 const SERVICES_PATHS: readonly string[] = [
   '/services/',
   '/vitals',
@@ -108,10 +108,11 @@ const SERVICES_PATHS: readonly string[] = [
   '/assistant',
   '/city-services',
   '/city-services/',
+  '/todo', // «کارهای من» is a service (card on /services, user request 2026-12-04)
 ];
 const SERVICES: NavTab = { key: 'services', href: '/services', icon: 'services', alsoActive: SERVICES_PATHS };
-// B-N6-08: «کارهای من» lives under «من» (nav.md: Todo_Home → من), like «دوره‌های من».
-const ME: NavTab = { key: 'me', href: '/profile', icon: 'me', alsoActive: ['/todo', '/learn'] };
+// «دوره‌های من» lives under «من»; «کارهای من» moved to «خدمات» (2026-12-04).
+const ME: NavTab = { key: 'me', href: '/profile', icon: 'me', alsoActive: ['/learn'] };
 
 /** The second tab, whose label and target follow the mode. */
 export function modeTab(mode: NavMode, options: NavOptions = {}): NavTab | null {
