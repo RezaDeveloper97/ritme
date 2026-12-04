@@ -52,6 +52,7 @@ import { BottomNav } from '@/widgets/bottom-nav';
 
 import { DayLogSummary } from './DayLogSummary';
 import { DayVitals } from './DayVitals';
+import { TtcTodayChance } from './TtcTodayChance';
 import '@/shared/ui/styles/btn.css';
 import '@/shared/ui/styles/home.css';
 import '@/shared/ui/styles/sec.css';
@@ -947,6 +948,10 @@ export function CalendarPage() {
             </div>
           </div>
         </div>
+
+        {/* TTC «باروری» tab: today's chance of pregnancy + its three quick tiles, right under the calendar
+            (moved from the Today home, user request 2026-12-04). Renders nothing outside TTC. */}
+        <TtcTodayChance />
 
         {/* Selected-day panel — everything logged/predicted for the tapped day,
             inline under the grid (no sheet) and split into labelled groups. */}

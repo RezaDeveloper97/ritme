@@ -227,6 +227,7 @@
 | `cycle.symptoms` | action | الگوی علائم | route `/cycle` | — | — |
 | `phase-details.tab:*` | action | — | sheet `phase` | — | — |
 | `calendar.day:*` | action | — | route `/calendar` | — | — |
+| `calendar.ttc-tile:*` | action | — | route `/calendar` | — | — |
 | `calendar.month-prev` | action | ماه قبل | route `/calendar` | — | — |
 | `calendar.month-next` | action | ماه بعد | route `/calendar` | — | — |
 | `calendar.full-month` | bool | نمای ماه کامل | route `/calendar` | — | — |
@@ -245,7 +246,6 @@
 | `home.reminders-all` | action | همه‌ی یادآورها | route `/home` | — | — |
 | `home.reminder-add` | action | افزودن یادآور | route `/home` | — | — |
 | `home.dose:*` | bool | — | route `/home` | — | — |
-| `home.ttc-tile:*` | action | — | route `/home` | — | — |
 | `home.day:*` | action | — | route `/home` | — | — |
 | `home.phase-more` | action | جزئیات فاز | route `/home` | — | — |
 | `home.phase-action` | action | اقدام کارت فاز | route `/home` | — | — |

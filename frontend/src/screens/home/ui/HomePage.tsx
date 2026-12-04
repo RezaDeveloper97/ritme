@@ -99,8 +99,6 @@ import {
 import { CompanionInviteBanner } from '@/widgets/companion-invite-banner';
 import { LearnHomeCard } from '@/widgets/learn-home-card';
 import {
-  FertilityChanceCard,
-  FertilityTiles,
   TtcPhasePills,
   ttcPhase,
 } from '@/widgets/fertility-tiles';
@@ -695,15 +693,11 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
     schedule,
     fertilitySuppressed,
     limits,
-    fmt,
     overview,
-    windowSlot,
     pmsSlot,
-    nextPeriodDate,
-    ovulationDate,
     toPrediction,
   } = usePredictionSlots();
-  // A suppressed user gets the plain cycle home: no TTC chance card, tiles or ovulation ring.
+  // A suppressed user gets the plain cycle home: no TTC ovulation ring.
   const isTtc = ttcProfile && !limits.hideFertility;
 
   // ── Selected-day info for the ring and the phase card ──
@@ -977,17 +971,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
           ? t('nb.nearText', { days: daysLeft, n: formatNumber(daysLeft, loc) })
           : infoPhaseDesc;
 
-  // ── TTC blocks (`v19_Main`) ──
-  const chanceTitle = isToday
-    ? tf('home.chanceCard.title')
-    : tf('home.chanceCard.titleDay', { date: fmt(selectedDate) });
-  // In the window the line names the days the ring counts down to (ovulation
-  // in N days), never a fixed «۲ روز» that only fits one day of the window.
-  const chanceDesc =
-    isToday && infoView?.mainPhase === 'fertile' && daysToOvulation != null && daysToOvulation >= 0
-      ? tf('home.chanceCard.inWindow', { days: daysToOvulation, n: formatNumber(daysToOvulation, loc) })
-      : infoPhaseDesc;
-
   // Today's data failed and nothing is cached: an error card with a retry
   // instead of a ring and cards full of «—».
   const loadFailed = !booting && todayQuery.isError && !todayData;
@@ -1138,20 +1121,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
           loading={false}
           action={{ label: t('phaseCard.noData.cta'), onClick: () => setDateEditorOpen(true) }}
         />
-      ) : isTtc ? (
-        <>
-          <FertilityChanceCard
-            title={chanceTitle}
-            level={loadingInfo ? null : infoFertilityLevel}
-            levelLabel={loadingInfo ? dash : (infoFertilityLabel ?? tf('chance.levels.unknown'))}
-            description={loadingInfo ? t('unavailable') : chanceDesc}
-            windowStart={windowSlot ? fmt(windowSlot.start) : null}
-            ovulation={ovulationDate}
-            nextPeriod={nextPeriodDate}
-            loading={loadingInfo}
-          />
-        </>
-      ) : (
+      ) : isTtc ? null /* TTC: today's chance card moved under the «باروری» calendar (user request, 2026-12-04) */ : (
         <PhaseCard
           t={t}
           title={phaseTitle}
@@ -1262,13 +1232,12 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             <TtcPhasePills active={loadingInfo ? null : ttcPhase(infoView?.mainPhase ?? null)} />
           )}
           {isTtc ? (
-            // TTC order (user request, 2026-12-04): notices → «ثبت امروز» → today's chance + its three tiles →
-            // «توصیه‌های امروز»; «پیشنهاد امروز» opens the feed below.
+            // TTC order (user request, 2026-12-04): notices → «ثبت امروز» → «توصیه‌های امروز»; «پیشنهاد امروز»
+            // opens the feed below. Today's chance card and its three tiles live under the «باروری» calendar.
             <>
               {noticesBlock}
               {logBlock}
               {dayBlock}
-              {!booting && <FertilityTiles />}
               {recsBlock}
             </>
           ) : (
