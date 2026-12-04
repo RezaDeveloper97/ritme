@@ -38,6 +38,11 @@ export const KNOWN_CATEGORIES: readonly CategoryCode[] = [
 ];
 const KNOWN_GROUPS: readonly GroupCode[] = ['cycle', 'health', 'other'];
 
+/** The reminder kinds Ritme Plus can text (the SMS section), in screen order. */
+export type SmsCode = 'medications' | 'appointments';
+export const SMS_CODES: readonly SmsCode[] = ['medications', 'appointments'];
+const isSmsCode = (code: string): code is SmsCode => (SMS_CODES as readonly string[]).includes(code);
+
 export interface CategoryItem {
   code: CategoryCode;
   enabled: boolean;
@@ -52,8 +57,10 @@ export interface NotificationSettings {
   groups: CategoryGroup[];
   quietHours: { enabled: boolean; start: string; end: string };
   neutralCopy: boolean;
-  /** Plus: an SMS for medication doses and doctor visits too. Absent from an older server → true. */
+  /** Plus: the master switch of the SMS section. Absent from an older server → true. */
   smsReminders: boolean;
+  /** Plus: which reminder kinds may go out by SMS (under the master switch). Absent → all on. */
+  smsCategories: Record<SmsCode, boolean>;
 }
 
 /** A partial PUT body — omitted keys keep their stored value. */
@@ -62,6 +69,7 @@ export interface SettingsPatch {
   quiet_hours?: { enabled?: boolean; start?: string; end?: string };
   neutral_copy?: boolean;
   sms_reminders?: boolean;
+  sms_categories?: Partial<Record<SmsCode, boolean>>;
 }
 
 const isCategory = (code: string): code is CategoryCode => (KNOWN_CATEGORIES as readonly string[]).includes(code);
@@ -87,6 +95,7 @@ export const settingsSchema = z
       .prefault({}),
     neutral_copy: z.boolean().default(true),
     sms_reminders: z.boolean().default(true),
+    sms_categories: z.array(z.object({ code: z.string(), enabled: z.boolean() })).catch([]).default([]),
   })
   .transform(
     (raw): NotificationSettings => ({
@@ -98,8 +107,24 @@ export const settingsSchema = z
       quietHours: raw.quiet_hours,
       neutralCopy: raw.neutral_copy,
       smsReminders: raw.sms_reminders,
+      smsCategories: smsCategoriesOf(raw.sms_categories),
     }),
   );
+
+function smsCategoriesOf(items: { code: string; enabled: boolean }[]): Record<SmsCode, boolean> {
+  const out: Record<SmsCode, boolean> = { medications: true, appointments: true };
+  for (const i of items) if (isSmsCode(i.code)) out[i.code] = i.enabled;
+  return out;
+}
+
+/**
+ * Whether a reminder of `kind` may go out by SMS under these settings: the
+ * master «یادآور پیامکی» switch and the kind's switch are both on (the server
+ * gate, notifications.SMSEnabled).
+ */
+export function smsAllowedFor(s: NotificationSettings, kind: SmsCode): boolean {
+  return s.smsReminders && s.smsCategories[kind];
+}
 
 /** The settings with `patch` applied — the optimistic cache value while a PUT is in flight. */
 export function applyPatch(s: NotificationSettings, patch: SettingsPatch): NotificationSettings {
@@ -112,6 +137,7 @@ export function applyPatch(s: NotificationSettings, patch: SettingsPatch): Notif
     quietHours: { ...s.quietHours, ...patch.quiet_hours },
     neutralCopy: patch.neutral_copy ?? s.neutralCopy,
     smsReminders: patch.sms_reminders ?? s.smsReminders,
+    smsCategories: { ...s.smsCategories, ...stripUndefined(patch.sms_categories) },
   };
 }
 
@@ -126,4 +152,10 @@ export function isClock(value: string): boolean {
 export function displayClock(value: string): string {
   const m = CLOCK.exec(value);
   return m ? `${Number(m[1])}:${m[2]}` : value;
+}
+
+function stripUndefined(patch: Partial<Record<SmsCode, boolean>> | undefined): Partial<Record<SmsCode, boolean>> {
+  const out: Partial<Record<SmsCode, boolean>> = {};
+  for (const code of SMS_CODES) if (patch?.[code] !== undefined) out[code] = patch[code];
+  return out;
 }
