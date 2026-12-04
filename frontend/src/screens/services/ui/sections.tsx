@@ -82,15 +82,15 @@ export function BookingCard({ booking, locale }: { booking: UpcomingBooking; loc
 }
 
 function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
-  const t = useTranslations('services');
   const title = tile.title ?? tile.code;
-  const sub = tile.count !== null && tile.count > 0 ? t('care.docCount', { count: tile.count }) : tile.subtitle;
   const live = tile.status === 'live' && tile.href;
   const art = ART_BY_CODE[tile.code];
   return (
     <li className={live ? `${className} is-live` : className}>
       <div className="svc-tile-top">
-        {art ? <Art3d name={art} size={48} /> : <IconCircle icon={tile.icon} tone={tile.tone} />}
+        <span className="svc-tile-icon">
+          {art ? <Art3d name={art} size={48} /> : <IconCircle icon={tile.icon} tone={tile.tone} />}
+        </span>
         {!live ? <SoonPill /> : null}
         {live && tile.badge === 'beta' ? <BetaPill /> : null}
       </div>
@@ -103,7 +103,6 @@ function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
           title
         )}
       </p>
-      {sub ? <p className="svc-tile-sub">{sub}</p> : null}
     </li>
   );
 }
