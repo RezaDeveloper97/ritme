@@ -243,7 +243,6 @@
 | `home.day:*` | action | — | route `/home` | — | — |
 | `home.phase-more` | action | جزئیات فاز | route `/home` | — | — |
 | `home.phase-action` | action | اقدام کارت فاز | route `/home` | — | — |
-| `home.log-today` | action | ثبت امروز | route `/home` | — | — |
 | `home.period-started` | action | پریودم شروع شد | route `/home` | — | — |
 | `home.period-not-yet` | action | هنوز نه | route `/home` | — | — |
 | `home.period-ended` | action | پریودم تموم شد | route `/home` | — | — |

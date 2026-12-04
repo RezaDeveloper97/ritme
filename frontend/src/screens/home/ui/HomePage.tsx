@@ -951,7 +951,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
           : t('ring.cycleDay', { n: infoCycleDay })
         : null;
   // «ثبت امروز» opens the day log for the selected day (never a future one).
-  const logHref = selApiDate < toApiDate(base) ? `/fertility/log?date=${selApiDate}` : '/fertility/log';
   const ringLabel = ringCycleDay != null
     ? t('ring.label', { day: ringCycleDay, length: ringLength })
     : t('ring.labelEmpty');
@@ -1214,12 +1213,8 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
                 </div>
               )}
               {ringSub && !noPeriodData && <span className="home-ring-sub">{ringSub}</span>}
-              {ttcRing ? (
-                <Link href={logHref} className="home-ring-edit is-ink" {...pilot('home.log-today')}>
-                  <Icon name="plus" size={16} strokeWidth={2.4} />
-                  {tf('home.logToday')}
-                </Link>
-              ) : hero.startPrompt ? (
+              {/* No «ثبت امروز» on the TTC ring: the three «ثبت امروز» cards sit under it (user request, 2026-12-04). */}
+              {ttcRing ? null : hero.startPrompt ? (
                 // «پریودم شروع شد / هنوز نه» (nbl_Cycle_Home_Near): logs today as day 1.
                 <>
                   <button
