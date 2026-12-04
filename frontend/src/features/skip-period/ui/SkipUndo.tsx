@@ -37,9 +37,11 @@ export function SkipUndo() {
       <div role="status" className="ch-alert" data-skip-note>
         <span className="ch-alert-body">
           <span className="ch-alert-text">{t('note.text')}</span>
-          <button type="button" className="ch-link" onClick={onUndo} disabled={undo.isPending}>
-            {t('undo')}
-          </button>
+          <span className="ch-alert-actions">
+            <button type="button" className="ch-link" onClick={onUndo} disabled={undo.isPending}>
+              {t('undo')}
+            </button>
+          </span>
           {undo.isError && <span className="ch-alert-text text-(--danger)">{t('errors.undo')}</span>}
         </span>
       </div>
