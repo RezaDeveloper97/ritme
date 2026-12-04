@@ -1193,7 +1193,9 @@
     "cycle_settings_edit_height": "ویرایش قد",
     "notif_days_before": "چند روز قبل از پریود یادآوری شود",
     "notif_reminder_pill": "یادآور قرص پیشگیری",
-    "preg_dates_save": "ذخیره‌ی تاریخ بارداری"
+    "preg_dates_save": "ذخیره‌ی تاریخ بارداری",
+    "account_avatar": "تغییر آواتار",
+    "avatar_pick": "انتخاب آواتار"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1882,6 +1884,16 @@
       "ultrasound": "سونوگرافی",
       "due": "تاریخ زایمان",
       "week": "هفته‌ی فعلی"
+    },
+    "avatar_pick": {
+      "classic": "موی بلند",
+      "hijab": "روسری",
+      "bun": "گوجه‌ای با عینک",
+      "curly": "فرفری",
+      "bob": "کوتاه چتری",
+      "ponytail": "دم‌اسبی با پاپیون",
+      "pigtails": "دو دم‌اسبی",
+      "headphones": "هدفون"
     }
   },
   "units": {

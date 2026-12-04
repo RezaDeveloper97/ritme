@@ -33,7 +33,7 @@
 .me-avatar {
   width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  overflow: hidden; align-items: flex-end;
+  overflow: hidden;
   background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 33%, transparent);
 }
 

@@ -1,15 +1,57 @@
-/* `wav-` — the default woman avatar (shared/ui/illustrations/WomanAvatar). */
+/* `wav-` — the woman avatar set (shared/ui/illustrations/WomanAvatar). */
 
 .wav { display: block; }
 
-.wav-hair { fill: var(--avatar-hair); }
+.wav-c-skin { fill: var(--avatar-skin); }
+.wav-c-skin2 { fill: var(--avatar-skin-2); }
+.wav-c-skin3 { fill: var(--avatar-skin-3); }
+.wav-c-hair { fill: var(--avatar-hair); }
+.wav-c-hair2 { fill: var(--avatar-hair-2); }
+.wav-c-hair3 { fill: var(--avatar-hair-3); }
+.wav-c-bloom { fill: var(--avatar-top); }
+.wav-c-brand { fill: var(--brand-fill); }
+.wav-c-data { fill: var(--data); }
+.wav-c-warm { fill: var(--warm); }
+.wav-c-success { fill: var(--success-fill); }
 
-.wav-skin { fill: var(--avatar-skin); }
-
-.wav-top { fill: var(--avatar-top); }
+.wav-bg-bloom { fill: color-mix(in srgb, var(--bloom) 20%, var(--surface)); }
+.wav-bg-brand { fill: color-mix(in srgb, var(--brand) 18%, var(--surface)); }
+.wav-bg-data { fill: color-mix(in srgb, var(--data) 18%, var(--surface)); }
+.wav-bg-warm { fill: color-mix(in srgb, var(--warm) 22%, var(--surface)); }
+.wav-bg-success { fill: color-mix(in srgb, var(--success-fill) 18%, var(--surface)); }
 
 .wav-cheek { fill: var(--avatar-cheek); opacity: .55; }
 
-.wav-eye { fill: var(--avatar-hair); }
+.wav-ink { fill: var(--avatar-ink); }
 
-.wav-smile { fill: none; stroke: var(--avatar-hair); stroke-width: 1.6; stroke-linecap: round; }
+.wav-line { fill: none; stroke: var(--avatar-ink); stroke-width: 1.6; stroke-linecap: round; }
+
+.wav-mouth { fill: var(--avatar-ink); }
+
+.wav-glass { fill: color-mix(in srgb, var(--surface) 30%, transparent); stroke: var(--avatar-ink); stroke-width: 1.6; }
+
+.wav-scarf-band { fill: color-mix(in srgb, var(--brand-fill) 65%, var(--surface)); }
+
+.wav-bow { fill: var(--avatar-top); }
+.wav-bow-knot { fill: color-mix(in srgb, var(--avatar-top) 70%, var(--avatar-ink)); }
+
+.wav-freckle { fill: var(--avatar-hair-2); opacity: .7; }
+
+.wav-band { fill: none; stroke: var(--brand-fill); stroke-width: 4; stroke-linecap: round; }
+
+/* The picker grid (features/edit-profile AvatarPickerSheet). */
+.wav-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 4px 4px 12px; justify-items: center; }
+
+.wav-option {
+  width: 76px; height: 76px; padding: 0; border-radius: 50%; overflow: hidden; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+
+.wav-option:active { transform: scale(.94); }
+
+.wav-option.is-on { border-color: var(--brand-fill); }
+
+.wav-option:focus-visible { outline: none; box-shadow: var(--ring); }
+
+@media (prefers-reduced-motion: reduce) { .wav-option { transition: none; } }

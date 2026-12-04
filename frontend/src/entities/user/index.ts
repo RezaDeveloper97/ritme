@@ -1,4 +1,5 @@
 export { resetOnboardingFor, useOnboardingStore } from './model/store';
+export { useAvatarStore, useUserAvatar } from './model/avatar';
 export { OnboardingCalendarSync } from './ui/OnboardingCalendarSync';
 export type {
   AuthUser,

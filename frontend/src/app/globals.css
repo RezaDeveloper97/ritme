@@ -89,6 +89,11 @@
   --avatar-skin:  #F6C9A8;
   --avatar-cheek: #F3A3A0;
   --avatar-hair:  #4A2E3F;
+  --avatar-skin-2: #DDA47C;
+  --avatar-skin-3: #A8724F;
+  --avatar-hair-2: #7A4A2E;
+  --avatar-hair-3: #B5532F;
+  --avatar-ink:    #3A2433;
   --avatar-top:   var(--bloom);
 
   --success:      #0F7B6C;
@@ -316,6 +321,11 @@
   --avatar-skin:  #E8B896;
   --avatar-cheek: #E58E8B;
   --avatar-hair:  #2B1A26;
+  --avatar-skin-2: #CF9670;
+  --avatar-skin-3: #976546;
+  --avatar-hair-2: #5E3822;
+  --avatar-hair-3: #9A4528;
+  --avatar-ink:    #2B1A26;
   --avatar-top:   var(--brand-fill);
 
   --success:      #7FE0A8;

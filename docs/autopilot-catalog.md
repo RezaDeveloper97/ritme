@@ -1023,6 +1023,8 @@
 | `me.open:profile-about` | action | باز کردن «درباره‌ی ریتمی» | route `/profile` | — | — |
 | `me.open:plus` | action | باز کردن «اشتراک ریتمی پلاس» | route `/profile` | — | — |
 | `me.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/profile` | — | — |
+| `account.avatar` | action | تغییر آواتار | route `/profile/account` | — | — |
+| `avatar.pick` | single | انتخاب آواتار | route `/profile/account` | yes | `classic` `hijab` `bun` `curly` `bob` `ponytail` `pigtails` `headphones` |
 | `account.edit:name` | action | ویرایش نام | route `/profile/account` | — | — |
 | `account.edit:birthday` | action | ویرایش تاریخ تولد | route `/profile/account` | — | — |
 | `quick.name` | text | نام | — | yes | — |

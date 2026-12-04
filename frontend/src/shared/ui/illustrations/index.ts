@@ -1,7 +1,13 @@
 // Public API of `shared/ui/illustrations` — token-coloured SVG drawings for
 // pregnancy mode v2 (M7). Import from `@/shared/ui/illustrations`.
 export { FetusSize, type FetusSizeProps } from './FetusSize';
-export { WomanAvatar } from './WomanAvatar';
+export {
+  DEFAULT_WOMAN_AVATAR,
+  isWomanAvatarKind,
+  WOMAN_AVATARS,
+  WomanAvatar,
+  type WomanAvatarKind,
+} from './WomanAvatar';
 export type { IllustrationProps } from './svg-a11y';
 export {
   FETUS_DRAWINGS,

@@ -42,5 +42,22 @@
     "birthdayFuture": "The date of birth must be before today.",
     "nameRequired": "Please enter your name.",
     "lastPeriodFuture": "The last period start date can't be in the future."
+  },
+  "avatar": {
+    "title": "Choose an avatar",
+    "open": "Change avatar",
+    "hint": "Pick one",
+    "choice": "Avatar",
+    "kinds": {
+      "classic": "Long hair",
+      "hijab": "Headscarf",
+      "bun": "Bun with glasses",
+      "curly": "Curly",
+      "bob": "Bob with bangs",
+      "ponytail": "Ponytail with bow",
+      "pigtails": "Pigtails",
+      "headphones": "Headphones"
+    },
+    "done": "Done"
   }
 }

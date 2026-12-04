@@ -59,6 +59,8 @@ export const ACCOUNT_TARGETS: readonly CatalogTarget[] = [
   { id: 'me.open:profile-about', value: 'action', titleKey: 'targets.me_open_profile_about', surface: { route: '/profile' } },
   { id: 'me.open:plus', value: 'action', titleKey: 'targets.me_open_plus', surface: { route: '/profile' } },
   { id: 'me.header:theme', value: 'action', titleKey: 'targets.me_header_theme', surface: { route: '/profile' } },
+  { id: 'account.avatar', value: 'action', titleKey: 'targets.account_avatar', surface: { route: '/profile/account' } },
+  { id: 'avatar.pick', value: 'single', titleKey: 'targets.avatar_pick', surface: { route: '/profile/account' }, reveal: () => [{ do: 'expand', target: `account.avatar` }], options: [{ value: 'classic', titleKey: 'options.avatar_pick.classic' }, { value: 'hijab', titleKey: 'options.avatar_pick.hijab' }, { value: 'bun', titleKey: 'options.avatar_pick.bun' }, { value: 'curly', titleKey: 'options.avatar_pick.curly' }, { value: 'bob', titleKey: 'options.avatar_pick.bob' }, { value: 'ponytail', titleKey: 'options.avatar_pick.ponytail' }, { value: 'pigtails', titleKey: 'options.avatar_pick.pigtails' }, { value: 'headphones', titleKey: 'options.avatar_pick.headphones' }] },
   { id: 'account.edit:name', value: 'action', titleKey: 'targets.account_edit_name', surface: { route: '/profile/account' } },
   { id: 'account.edit:birthday', value: 'action', titleKey: 'targets.account_edit_birthday', surface: { route: '/profile/account' } },
   { id: 'quick.name', value: 'text', titleKey: 'targets.quick_name', reveal: () => [{ do: 'expand', target: `account.edit:name` }] },

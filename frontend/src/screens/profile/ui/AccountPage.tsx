@@ -4,9 +4,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 
 import { useUserMode } from '@/entities/message';
-import { useUserProfile } from '@/entities/user';
+import { useUserAvatar, useUserProfile } from '@/entities/user';
 import { useLogout } from '@/features/auth';
-import { QuickEditSheet, type QuickEditField } from '@/features/edit-profile';
+import { AvatarPickerSheet, QuickEditSheet, type QuickEditField } from '@/features/edit-profile';
 import { DeleteAccountConfirm } from '@/features/manage-account';
 import { pilot } from '@/shared/pilot';
 import { localizeHref, useRouter, type Locale } from '@/shared/i18n';
@@ -59,11 +59,12 @@ function FieldRow({
  * `/profile/account`. Name and birth date are editable today (POST /profile);
  * family name, email, phone change and the device list have no API yet
  * and show «به‌زودی» (bloom/QUESTIONS.md); photo upload is off for now, so the
- * avatar is the default `WomanAvatar`. The cycle & health numbers (lengths,
+ * avatar is one of the built-in `WomanAvatar`s, picked in `AvatarPickerSheet`. The cycle & health numbers (lengths,
  * last period, weight, height) are edited only on `/cycle/settings`.
  */
 export function AccountPage() {
   const t = useTranslations('me');
+  const te = useTranslations('profileEdit');
   const router = useRouter();
   const loc = useLocale() as Locale;
   const mounted = useMounted();
@@ -72,9 +73,11 @@ export function AccountPage() {
   const logout = useLogout();
   const [editing, setEditing] = useState<QuickEditField | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   const profile = profileQuery.data;
   const health = profile?.health;
+  const avatar = useUserAvatar(profile?.id);
   const loading = !mounted || profileQuery.isLoading;
   const soon = <StatusPill tone="neutral">{t('soon')}</StatusPill>;
 
@@ -115,9 +118,20 @@ export function AccountPage() {
           <>
             {/* Photo upload is off for now — everyone gets the default avatar. */}
             <div className="acct-photo">
-              <span className="acct-avatar" aria-hidden>
-                <WomanAvatar size={92} />
-              </span>
+              <button
+                type="button"
+                className="acct-avatar"
+                aria-label={te('avatar.open')}
+                aria-expanded={avatarOpen}
+                onClick={() => setAvatarOpen(true)}
+                {...pilot('account.avatar')}
+              >
+                <WomanAvatar kind={avatar} size={92} />
+                <span className="acct-avatar-edit" aria-hidden>
+                  <Icon name="pencil" size={14} />
+                </span>
+              </button>
+              <span className="acct-photo-hint">{te('avatar.open')}</span>
             </div>
 
             <section className="nb-card acct-fields">
@@ -168,6 +182,7 @@ export function AccountPage() {
         </button>
       </div>
 
+      <AvatarPickerSheet open={avatarOpen} onClose={() => setAvatarOpen(false)} userId={profile?.id} />
       <QuickEditSheet
         field={editing}
         values={{ name: profile?.name, birthday: health?.birthday }}

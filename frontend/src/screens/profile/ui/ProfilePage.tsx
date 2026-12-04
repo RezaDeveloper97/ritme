@@ -8,7 +8,7 @@ import { useUserMode } from '@/entities/message';
 import { formatCredits, useAiCredits } from '@/entities/ai-credit';
 import { usePlusStatus } from '@/entities/plus';
 import { primaryParentLink, useTeenToday } from '@/entities/teen';
-import { useUserProfile } from '@/entities/user';
+import { useUserAvatar, useUserProfile } from '@/entities/user';
 import { useAppLock } from '@/features/app-lock';
 import { useLogout } from '@/features/auth';
 import { useSwitchLocale } from '@/features/switch-locale';
@@ -81,6 +81,7 @@ export function ProfilePage() {
   const appLock = useAppLock();
 
   const profile = profileQuery.data;
+  const avatar = useUserAvatar(profile?.id);
   // Life-stage mode (B-N2-03) — menopause/teen/postpartum exist only there; falls back to /messages/mode.
   const navState = useNavMode();
   const navMode = navState.mode ?? 'cycle';
@@ -150,7 +151,7 @@ export function ProfilePage() {
           <div className="me-id">
             <button type="button" className="me-id-main" onClick={() => router.push('/profile/account')} {...pilot('me.open:profile-account')}>
               <span className="me-avatar" aria-hidden>
-                <WomanAvatar size={54} />
+                <WomanAvatar kind={avatar} size={54} />
               </span>
               <span className="me-id-body">
                 <span className="me-id-name">{profile?.name || t('guest')}</span>
