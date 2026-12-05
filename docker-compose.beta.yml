@@ -108,6 +108,11 @@ services:
       PAYMENT_HTTP_TIMEOUT_SECONDS: ${PAYMENT_HTTP_TIMEOUT_SECONDS:-15}
       ZARINPAL_MERCHANT_ID: ${ZARINPAL_MERCHANT_ID:-}
       ZARINPAL_SANDBOX: ${ZARINPAL_SANDBOX:-false}
+      # Payment channels: a store build of the app pays through its store's provider (bazaar:bazaarpay). In
+      # production the channel answers 503 until BAZAARPAY_DESTINATION is set (the token Bazaar issues by ticket).
+      PAYMENT_CHANNELS: ${PAYMENT_CHANNELS:-}
+      BAZAARPAY_DESTINATION: ${BAZAARPAY_DESTINATION:-}
+      BAZAARPAY_TOKEN: ${BAZAARPAY_TOKEN:-}
       BAZAAR_PACKAGE_NAME: ${BAZAAR_PACKAGE_NAME:-web.ritme.app}
       BAZAAR_RSA_PUBLIC_KEY: ${BAZAAR_RSA_PUBLIC_KEY:-}
       MYKET_PACKAGE_NAME: ${MYKET_PACKAGE_NAME:-web.ritme.app}

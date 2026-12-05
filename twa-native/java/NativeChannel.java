@@ -109,11 +109,14 @@ final class NativeChannel {
 
     /**
      * The launch URL with the secret and the channel's version in its hash (#nd=<secret>&nv=<version>), for the web
-     * app to bind. A URL that has a hash of its own is left alone.
+     * app to bind. A store build adds its payment channel (&pc=bazaar): the web app sends it with every checkout and
+     * the API picks that store's payment service. A URL that has a hash of its own is left alone.
      */
     static Uri withToken(Context ctx, Uri uri) {
         if (uri == null || uri.getFragment() != null) return uri;
-        return uri.buildUpon().encodedFragment("nd=" + token(ctx) + "&nv=" + VERSION).build();
+        String hash = "nd=" + token(ctx) + "&nv=" + VERSION;
+        if (!NativeConfig.PAY_CHANNEL.isEmpty()) hash += "&pc=" + NativeConfig.PAY_CHANNEL;
+        return uri.buildUpon().encodedFragment(hash).build();
     }
 
     /** Called on every launch: keep both timers armed and ask soon (the user may have just signed in). */

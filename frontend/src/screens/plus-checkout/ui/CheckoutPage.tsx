@@ -23,7 +23,7 @@ import {
 import { ApiError, getApiErrorCode, getApiErrorStatus, type ApiEnvelope } from '@/shared/api';
 import { useRouter, type Locale } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
-import { useBillingChannel } from '@/shared/billing';
+import { useBillingChannel, usePaymentChannel } from '@/shared/billing';
 import {
   EmptyState,
   Icon,
@@ -81,6 +81,7 @@ function PlanCheckout() {
   const navMode = useNavMode().mode;
   const plans = usePlusPlans();
   const { channel, ready } = useBillingChannel();
+  const payChannel = usePaymentChannel();
   const store = channel !== 'web' ? channel : null;
   const storeOff = !!plans.data && store !== null && !storeAvailable(plans.data, store);
   const offered = !plans.data || storeOff ? [] : store ? plansForChannel(plans.data.plans, store) : plans.data.plans;
@@ -333,20 +334,22 @@ function PlanCheckout() {
         ) : null}
 
         <section className="plus-methods" aria-labelledby="plus-methods-title">
-          <h2 id="plus-methods-title" className="plus-section-title">
+          <h2 id="plus-methods-title" className={payChannel ? 'sr-only' : 'plus-section-title'}>
             {t('checkout.methods')}
           </h2>
-          {/* Web shows the bank gateway only; Bazaar / Myket in-app billing is Android-only. */}
-          <div role="radiogroup" aria-labelledby="plus-methods-title">
-            <div role="radio" aria-checked tabIndex={0} className="plus-method">
-              <span className="plus-plan-dot" aria-hidden />
-              <span className="plus-method-text">
-                <b>{t('checkout.gateway')}</b>
-                <span>{t('checkout.gatewaySub')}</span>
-              </span>
-              <Icon name="card" size={22} strokeWidth={1.8} className="plus-method-icon" />
+          {/* The bank gateway row is the default channel's; a store build pays through its store's own page. */}
+          {payChannel ? null : (
+            <div role="radiogroup" aria-labelledby="plus-methods-title">
+              <div role="radio" aria-checked tabIndex={0} className="plus-method">
+                <span className="plus-plan-dot" aria-hidden />
+                <span className="plus-method-text">
+                  <b>{t('checkout.gateway')}</b>
+                  <span>{t('checkout.gatewaySub')}</span>
+                </span>
+                <Icon name="card" size={22} strokeWidth={1.8} className="plus-method-icon" />
+              </div>
             </div>
-          </div>
+          )}
           <p className="plus-secure">
             <Icon name="lock" size={14} />
             {t('checkout.secure')}

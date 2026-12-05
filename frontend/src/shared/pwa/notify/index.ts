@@ -14,6 +14,7 @@ export {
   nativeChannelVersion,
   nativeDeviceInitScript,
   nativeDeviceToken,
+  nativePayChannel,
   pokeNativeChannel,
 } from './device';
 export {

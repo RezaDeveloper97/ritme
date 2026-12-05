@@ -55,7 +55,7 @@ tags:
   - {name: PregnancyTools, description: "Kick counter and contraction timer (Go only, bloom B-N5-03): kick sessions write the day total into the fetal movement log; the 5-1-1 rule is the pregnancy alert engine's contractions_511 rule (admin-editable copy). One running session per user"}
   - {name: Loss, description: "Pregnancy loss path (Go only, CB-LOSS-01): record a loss (stops pregnancy content durably), physical follow-up as care appointments, mood check-ins, an encrypted private note, the next step. Owner-only; a companion gets one line at most"}
   - {name: Plus, description: "Ritme Plus (Go only): plans, trial, checkout through the payment port, verify, cancel, restore, history, entitlements and usage. Amounts are integer rials"}
-  - {name: Payments, description: "Payment gateway adapter (Go only): browser return hop and the fake provider's TEST page. PAYMENT_PROVIDER = fake (default outside production) | zarinpal | none. Café Bazaar / Myket billing is Android-only and out of scope"}
+  - {name: Payments, description: "Payment gateway adapter (Go only): browser return hop and the fake provider's TEST page. PAYMENT_PROVIDER = fake (default outside production) | zarinpal | bazaarpay | none; PAYMENT_CHANNELS maps a store build's payment channel to its provider (bazaar:bazaarpay)"}
   - {name: Companion, description: "Companion «همدم» & family (Go only, B-N4-02): owner invites (SMS adapter or shared code), access per section, revoke, audit trail; companion accept, links, leave and the access-filtered section reads. «ثبت برای …» = `for_user_id` on the care routes"}
   - {name: Teen, description: "Teen mode (Go only, CB-TEEN-01): onboarding answers, school-kit checklist, readiness / signs / FAQ from the catalog, the parent note, and the parent's read-only card (companion type `parent`, teen sections only). No commercial surface for teen accounts"}
   - {name: Daily Health Log, description: "One log per day: symptoms, mood, vitals, lifestyle"}
@@ -3007,6 +3007,15 @@ paths:
                 plan_id: {type: integer, minimum: 1}
                 discount_code: {type: [string, "null"], maxLength: 64}
                 preview: {type: [boolean, "null"]}
+                channel:
+                  type: [string, "null"]
+                  maxLength: 32
+                  description: >-
+                    The build's payment channel: a store build of the Android app sends its store's id (`bazaar`);
+                    the web app and direct downloads send nothing. `PAYMENT_CHANNELS` maps a channel to the provider
+                    that store requires (`bazaar:bazaarpay`); anything else pays through `PAYMENT_PROVIDER`. It only
+                    picks the gateway, never the price. A channel whose provider is not configured answers 503
+                    `payment_unavailable`.
             example: {plan_id: 2, discount_code: RITME10}
       responses:
         '200':
@@ -3205,6 +3214,15 @@ paths:
               properties:
                 pack_id: {type: integer, minimum: 1}
                 preview: {type: [boolean, "null"]}
+                channel:
+                  type: [string, "null"]
+                  maxLength: 32
+                  description: >-
+                    The build's payment channel: a store build of the Android app sends its store's id (`bazaar`);
+                    the web app and direct downloads send nothing. `PAYMENT_CHANNELS` maps a channel to the provider
+                    that store requires (`bazaar:bazaarpay`); anything else pays through `PAYMENT_PROVIDER`. It only
+                    picks the gateway, never the price. A channel whose provider is not configured answers 503
+                    `payment_unavailable`.
             example: {pack_id: 2}
       responses:
         '200':
@@ -3498,8 +3516,9 @@ paths:
         it is on the allow-list (`PLUS_CALLBACK_URL`, `PAYMENT_RETURN_URLS`; scheme, host and path), otherwise the
         first allowed page (no open redirect) — with `?reference&authority&status` (`status` is `OK` or `NOK`;
         malformed values are dropped). The web app then calls `POST /plus/verify`, which settles server to server with
-        the invoice's stored amount; these query values are never trusted for the verdict or the amount. Only the
-        active `PAYMENT_PROVIDER` answers; any other provider is a 404.
+        the invoice's stored amount; these query values are never trusted for the verdict or the amount. Every
+        configured provider answers (`PAYMENT_PROVIDER` and the providers `PAYMENT_CHANNELS` names); any other is a
+        404. BazaarPay's redirect reports no outcome, so its `status` is always `OK` and verify decides.
       operationId: paymentsReturn
       security: []
       parameters:

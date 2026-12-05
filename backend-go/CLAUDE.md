@@ -158,6 +158,12 @@ Full design and API contract: **`docs/ai-credits.md`**. Users see «اعتبار
 - New provider = a new adapter in `internal/ai` (see `openai_compat.go`) registered in `ai.New`; keys come from the
   env only (`GEMINI_API_KEY`, `ARVAN_AI_API_KEY` + `ARVAN_AI_BASE_URL`) and are never stored, returned or logged.
 
+### Payments
+- Money moves only through `internal/payments` (one `Provider` per gateway). A domain that charges takes the
+  `payments.Set`: the gateway of the request's payment channel at checkout (`Set.For`), the gateway named on the
+  stored invoice at verify (`Set.Named`). Never call a gateway API from a domain and never assume one global provider.
+  Channels, BazaarPay and how to add a store: **`docs/payment-channels.md`**.
+
 ### Code
 - SOLID, DRY, KISS, YAGNI. Small packages, explicit dependencies (`http.Deps`), no globals besides the route
   registry.

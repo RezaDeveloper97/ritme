@@ -1,0 +1,88 @@
+# Payment channels — one app, one gateway per store
+
+Ritme sells the same things everywhere (Plus plans, AI credit packs); plans, packs and prices are admin data in our own
+panel. What differs per build is **which payment service the money must go through**: the web app and a direct
+download use the bank gateway, the Café Bazaar build must use Bazaar's own service, and another store later will have
+its own rule. A *payment channel* is that one fact.
+
+```
+app build (channel "bazaar")
+  └─ launch URL  …#nd=<secret>&nv=2&pc=bazaar            twa-native/java/NativeChannel.java
+       └─ web app keeps it for the tab                    frontend/src/shared/pwa/notify/device.ts
+            └─ every checkout sends {channel: "bazaar"}   frontend/src/features/purchase-plus/api/mutations.ts
+                 └─ API: PAYMENT_CHANNELS bazaar:bazaarpay backend-go/internal/payments/channel.go
+                      └─ provider BazaarPay                backend-go/internal/payments/bazaarpay.go
+```
+
+The channel only picks the gateway. It never changes a price, a plan or what the user gets, so a client that lies
+about it gains nothing.
+
+## Rules
+
+- **No channel = the default gateway** (`PAYMENT_PROVIDER`). The web app, the PWA and the default APK send none.
+- **A channel that is mapped pays only through its provider.** If that provider is not configured the checkout
+  answers 503 `payment_unavailable` — it never falls back to the bank gateway (a store build paying outside its
+  store breaks the store's rules).
+- **A channel that is not mapped** uses the default gateway.
+- **An invoice is settled by the provider that created it** (`plus_invoices.gateway`), whatever the default is at
+  that moment. `payments.Set.For(channel)` at checkout, `payments.Set.Named(invoice.gateway)` at verify / restore.
+- The return hop `GET /api/v1/payments/{provider}/return` serves every configured provider.
+
+## Config (backend-go)
+
+| Env | Meaning |
+|---|---|
+| `PAYMENT_PROVIDER` | Default gateway: `fake` \| `zarinpal` \| `bazaarpay` \| `none` |
+| `PAYMENT_CHANNELS` | Comma separated `channel:provider`, e.g. `bazaar:bazaarpay` |
+| `BAZAARPAY_DESTINATION` | The merchant name Bazaar issues by support ticket. Empty: Bazaar's test merchant `developers` outside production, channel off in production |
+| `BAZAARPAY_TOKEN` | Secret (server `.env` only). Needed for refunds; Bazaar can also require it for commit |
+
+## BazaarPay
+
+Café Bazaar's web payment service — the route Bazaar itself gives TWA apps, which cannot use its in-app billing SDK.
+Docs: <https://developers.cafebazaar.ir/fa/guidelines/in-app-billing/implementation/bazaarpay>.
+
+1. `POST /badje/v1/checkout/init/ {amount, destination, service_name}` → `{checkout_token, payment_url}`.
+2. The user pays at `payment_url&redirect_url=<our return URL>` (phone number + one-time code, then the payment).
+   Bazaar's redirect carries no payment id, so the token rides on our return URL as `authority`.
+3. `POST /badje/v1/trace/ {checkout_token}` → `{status}`; `paid_not_committed` is then committed with
+   `POST /badje/v1/commit/` and counts as paid. **Without the commit Bazaar refunds the user after a few minutes**,
+   so a payment whose verify never ran is not lost money for the user — «بازیابی خرید» (`POST /plus/restore`)
+   re-checks pending invoices while they are still open.
+4. Refund: `POST /badje/v1/refund/` (merchant token), once per checkout, to the user's Bazaar wallet.
+
+The share Bazaar takes is the same as its in-app billing; there is no auto-renewal — every purchase is one payment.
+
+Checked against the live test merchant on 2026-12-05: init answers `{checkout_token, payment_url}`, trace answers
+`unpaid`, and an unknown token is HTTP 404 with `{status: "invalid_token"}`. Not yet seen live: a real payment through
+commit, and whether `amount` is rials or tomans (the adapter sends rials, like every other provider — confirm with one
+real payment before going live).
+
+## Building the app per channel
+
+```bash
+twa-native/build.sh twa bazaar            # → twa/dist/ritme-<version>-<code>-bazaar-universal.apk + .aab
+twa-native/build.sh twa default bazaar    # the direct-download build and the Bazaar build
+twa-native/build.sh twa/beta bazaar       # the same against beta.ritme.app
+```
+
+The only difference between two builds is `NativeConfig.PAY_CHANNEL`; package id, signing key and version are the
+same. The project is left on the default channel afterwards.
+
+## Adding a store later
+
+1. Its payment service as a `Provider` in `backend-go/internal/payments` (skip when the store allows a gateway we
+   already have), registered in `registry.go` `build` and in the config's provider list.
+2. `PAYMENT_CHANNELS=…,<channel>:<provider>` on the server.
+3. `twa-native/build.sh twa <channel>`.
+
+No domain, frontend or app code changes: they only pass the channel along.
+
+## Not covered
+
+- Telemed visit bookings (`internal/telemed`) still use the default gateway only. Visits are switched off
+  (`VisitsAvailable = false`); give `Bookings` the `payments.Set` before they reopen.
+- The checkout screen hides the «درگاه بانکی» row for a store channel but has no line naming the store's payment
+  service yet (a new translation key).
+- `android-shell/` store builds use the older route — the store's in-app billing through `window.RitmeNative` and
+  `/plus/store/*` — and are unchanged.

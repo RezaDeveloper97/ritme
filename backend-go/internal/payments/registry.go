@@ -20,12 +20,17 @@ type Deps struct {
 	HTTPClient *http.Client
 }
 
-// New builds the Gateway for the configured provider, or nil when payments are unavailable (provider none, or a
-// real provider whose keys are missing — then checkout/verify answer 503 payment_unavailable). The fake is never
-// built in production, whatever the config says (config.Load already refuses that combination).
-func New(d Deps) *Gateway {
+// New builds the Gateway of the default channel (PAYMENT_PROVIDER), or nil when payments are unavailable (provider
+// none, or a real provider whose keys are missing — then checkout/verify answer 503 payment_unavailable). The fake
+// is never built in production, whatever the config says (config.Load already refuses that combination).
+// Domains that serve several channels use NewSet.
+func New(d Deps) *Gateway { return build(d, defaultProvider(d)) }
+
+func defaultProvider(d Deps) string { return config.DefaultPaymentProvider(d.Config.Provider, d.App) }
+
+// build makes the Gateway of one provider id, nil when it is unknown or cannot run.
+func build(d Deps, provider string) *Gateway {
 	cfg := d.Config
-	provider := config.DefaultPaymentProvider(cfg.Provider, d.App)
 	base := cfg.CallbackBaseURL
 	if base == "" {
 		base = d.App.URL
@@ -60,10 +65,20 @@ func New(d Deps) *Gateway {
 		p = NewFake(store, base)
 	case ZarinpalName:
 		if cfg.Zarinpal.MerchantID == "" {
-			d.Logger.Error("payments: PAYMENT_PROVIDER=zarinpal but ZARINPAL_MERCHANT_ID is empty; payments unavailable")
+			d.Logger.Error("payments: the zarinpal provider is selected but ZARINPAL_MERCHANT_ID is empty; payments unavailable")
 			return nil
 		}
 		p = NewZarinpal(cfg.Zarinpal.MerchantID, cfg.Zarinpal.BaseURL, cfg.Zarinpal.Sandbox, client)
+	case BazaarPayName:
+		destination := cfg.BazaarPay.Destination
+		if destination == "" && !d.App.IsProduction() {
+			destination = BazaarPayTestDestination // Bazaar's token-less test merchant
+		}
+		if destination == "" {
+			d.Logger.Error("payments: the bazaarpay provider is selected but BAZAARPAY_DESTINATION is empty; its channel is unavailable")
+			return nil
+		}
+		p = NewBazaarPay(destination, cfg.BazaarPay.Token, cfg.BazaarPay.BaseURL, client)
 	default:
 		return nil
 	}

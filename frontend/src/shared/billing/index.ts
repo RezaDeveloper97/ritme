@@ -10,3 +10,4 @@ export {
   type StorePurchase,
 } from './billing';
 export { useBillingChannel } from './useBillingChannel';
+export { getPaymentChannel, usePaymentChannel } from './payChannel';

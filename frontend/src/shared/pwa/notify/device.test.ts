@@ -5,6 +5,7 @@ import {
   nativeChannelVersion,
   nativeDeviceInitScript,
   nativeDeviceToken,
+  nativePayChannel,
   parseDeviceHash,
   parseNativeVersion,
   POKE_GAP_MS,
@@ -62,6 +63,7 @@ function stubTab(hash: string, stored: Record<string, string> = {}) {
   const sessionStorage = {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => void store.set(key, value),
+    removeItem: (key: string) => void store.delete(key),
   };
   const history = {
     state: { kept: true },
@@ -133,6 +135,37 @@ describe('capturing the launch hash', () => {
       expect(nativeChannelVersion()).toBe(0);
     });
   }
+
+  for (const [name, capture] of captures) {
+    it(`${name} keeps a store build's payment channel and takes it out of the address`, () => {
+      const tab = stubTab(`#nd=${token}&nv=2&pc=bazaar`);
+      capture();
+      expect(nativePayChannel()).toBe('bazaar');
+      expect(tab.history.replaceState).toHaveBeenCalledWith({ kept: true }, '', '/fa/splash?x=1');
+    });
+
+    it(`${name} has no payment channel for an app that names none, or names a malformed one`, () => {
+      stubTab(`#nd=${token}&nv=2`, { ritme_native_pay_channel: 'bazaar' });
+      capture();
+      expect(nativePayChannel()).toBeNull();
+      stubTab(`#nd=${token}&pc=Bazaar!`);
+      capture();
+      expect(nativePayChannel()).toBeNull();
+    });
+
+    it(`${name} never takes a payment channel from a plain browser`, () => {
+      stubTab('#pc=bazaar');
+      capture();
+      expect(nativePayChannel()).toBeNull();
+    });
+  }
+
+  it('remembers the payment channel after the hash is gone', () => {
+    stubTab('', { ritme_native_device: token, ritme_native_version: '2', ritme_native_pay_channel: 'bazaar' });
+    expect(nativePayChannel()).toBe('bazaar');
+    stubTab('', { ritme_native_pay_channel: 'bazaar' });
+    expect(nativePayChannel()).toBeNull();
+  });
 
   it('remembers both after the hash is gone (a later navigation in the same tab)', () => {
     stubTab('', { ritme_native_device: token, ritme_native_version: '2' });

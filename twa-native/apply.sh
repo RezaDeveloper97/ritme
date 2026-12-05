@@ -5,18 +5,24 @@
 # NativeConfig (the site host and the API it polls).
 #
 #   twa-native/apply.sh <twa project dir>      # e.g. twa  or  twa/beta
+#   PAY_CHANNEL=bazaar twa-native/apply.sh twa # a store build: its purchases go through that store's payment service
 #
 # Idempotent, and it brings a project patched by an earlier version of this script up to date; run it after every
 # `bubblewrap update` (twa/patch-app.sh does). Each piece is added only when missing, and a missing anchor stops the
 # script instead of leaving the app half wired. The API base is taken from the
 # project's host: the production web host has its API on another host, every other environment serves /api itself.
 # Override with API_BASE=https://… when that is not true.
+#
+# PAY_CHANNEL is the build's payment channel (empty = the default: direct download, pays like the web app). The app
+# only passes it to the web app in the launch URL; the API maps it to a provider (PAYMENT_CHANNELS). Building one
+# APK per channel is twa-native/build.sh.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJECT="$(cd "${1:?usage: apply.sh <twa project dir>}" && pwd)"
-python3 - "$HERE" "$PROJECT" "${API_BASE:-}" <<'PY'
-import json, pathlib, shutil, sys
-here, project, api = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+python3 - "$HERE" "$PROJECT" "${API_BASE:-}" "${PAY_CHANNEL:-}" <<'PY'
+import json, pathlib, re, shutil, sys
+here, project, api, pay_channel = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3], sys.argv[4]
+assert re.fullmatch(r'[a-z0-9_-]{0,32}', pay_channel), f'PAY_CHANNEL {pay_channel!r}: lower-case letters, digits, _ and - only'
 manifest = json.loads((project / 'twa-manifest.json').read_text())
 host, package = manifest['host'], manifest['packageId']
 if not api:
@@ -26,7 +32,8 @@ for f in sorted((here / 'java').glob('*.java')):
     shutil.copyfile(f, src / f.name)
 (src / 'NativeConfig.java').write_text(
     f'package {package};\n\n/** Written by twa-native/apply.sh. */\nfinal class NativeConfig {{\n'
-    f'    static final String HOST = "{host}";\n    static final String API_BASE = "{api.rstrip("/")}";\n\n'
+    f'    static final String HOST = "{host}";\n    static final String API_BASE = "{api.rstrip("/")}";\n'
+    f'    /** The build\'s payment channel ("" = default). */\n    static final String PAY_CHANNEL = "{pay_channel}";\n\n'
     f'    private NativeConfig() {{}}\n}}\n')
 
 p = src / 'LauncherActivity.java'
@@ -136,5 +143,5 @@ s = s.replace('    </application>', added + '    </application>', 1)
 for name, _ in components:
     assert s.count(f'android:name="{name}"') == 1, f'AndroidManifest.xml: {name} is declared {s.count(name)} times'
 p.write_text(s)
-print(f'native channel applied: {project.name} host={host} api={api}')
+print(f'native channel applied: {project.name} host={host} api={api} pay_channel={pay_channel or "(default)"}')
 PY

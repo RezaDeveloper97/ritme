@@ -14,15 +14,16 @@ import (
 //   - GET|POST /api/v1/payments/fake/pay/{authority} — the fake provider's TEST page; mounted only while
 //     PAYMENT_PROVIDER=fake, which config refuses in production.
 //
+// The return route serves every configured provider: the default one and the ones PAYMENT_CHANNELS names.
 // Nothing is mounted when no provider is active (PAYMENT_PROVIDER=none, or a real provider without keys).
 func init() {
 	Register("payments", func(r fiber.Router, d *Deps) {
-		gw := payments.New(paymentDeps(d))
-		if gw == nil {
+		set := payments.NewSet(paymentDeps(d))
+		if set.Empty() {
 			return
 		}
-		r.Get("/api/v1/payments/:provider/return", gw.Return)
-		if fake := payments.FakeHandlersFor(gw); fake != nil {
+		r.Get("/api/v1/payments/:provider/return", set.Return)
+		if fake := payments.FakeHandlersFor(set.Named(payments.FakeName)); fake != nil {
 			r.Get("/api/v1/payments/fake/pay/:authority", fake.Page)
 			r.Post("/api/v1/payments/fake/pay/:authority", writeThrottle(d), fake.Decide)
 		}

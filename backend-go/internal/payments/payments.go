@@ -7,10 +7,17 @@
 //     callback. It supports refunds. PAYMENT_PROVIDER=fake with APP_ENV=production is refused at start-up.
 //   - zarinpal: the Zarinpal v4 REST web gateway (payment.zarinpal.com/pg/v4). Disabled — payments answer 503 —
 //     until ZARINPAL_MERCHANT_ID exists in the server's .env. Refunds are not supported through this adapter.
+//   - bazaarpay: Café Bazaar's web payment service (bazaarpay.go), the provider of the "bazaar" channel. Disabled
+//     in production until BAZAARPAY_DESTINATION exists; elsewhere it falls back to Bazaar's test merchant.
 //   - none (default in production): no provider; checkout/verify answer 503 payment_unavailable.
 //
-// Café Bazaar and Myket in-app billing only work inside their Android stores, so they are out of scope (the web
-// app and the Android WebView shell pay through a web bank gateway).
+// Channels (channel.go): a store build of the Android app sends its payment channel with every checkout and
+// PAYMENT_CHANNELS maps the channel to the provider that store requires (bazaar:bazaarpay). Everything else pays
+// through PAYMENT_PROVIDER. Set holds all configured gateways; an invoice is always settled by the provider that
+// created it.
+//
+// Café Bazaar / Myket in-app billing (signed store purchases, store.go) is a separate route used by the store
+// builds of android-shell.
 //
 // Flow: Gateway.Create → the user pays at RedirectURL → the provider redirects the browser to
 // /api/v1/payments/{provider}/return, which only normalizes the parameters and 303-redirects to an allow-listed
@@ -31,8 +38,9 @@ import (
 
 // Provider ids (PAYMENT_PROVIDER values).
 const (
-	FakeName     = "fake"
-	ZarinpalName = "zarinpal"
+	FakeName      = "fake"
+	ZarinpalName  = "zarinpal"
+	BazaarPayName = "bazaarpay"
 )
 
 // Currency is the only currency the adapter charges: integer Iranian rials.

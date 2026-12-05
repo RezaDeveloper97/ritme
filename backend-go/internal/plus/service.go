@@ -56,26 +56,52 @@ const (
 // Service is the subscription domain. It takes the clock's "now" on every call (handlers pass the request clock,
 // so X-Test-Now drives trials, periods and quotas in tests).
 type Service struct {
-	db      *sql.DB
-	q       *store.Queries
-	cfg     config.Plus
-	gateway Gateway // nil = no payment provider (checkout/verify answer 503)
-	logger  *slog.Logger
-	plans   *configcache.Cache[[]store.PlusPlan] // active plans (T-M9-13); admin plan writes publish PlansTable
-	stores  payments.StoreVerifiers              // Android store billing (store_billing.go); nil = none
+	db       *sql.DB
+	q        *store.Queries
+	cfg      config.Plus
+	gateways Gateways // nil = no payment provider (checkout/verify answer 503)
+	logger   *slog.Logger
+	plans    *configcache.Cache[[]store.PlusPlan] // active plans (T-M9-13); admin plan writes publish PlansTable
+	stores   payments.StoreVerifiers              // Android store billing (store_billing.go); nil = none
 }
 
 // PlansTable is the plans table; the admin plan writers publish it (configcache.Changed) after their commit.
 const PlansTable = "plus_plans"
 
-// NewService wires the domain. gateway may be nil (payments unavailable).
+// NewService wires the domain. gateway may be nil (payments unavailable); it then serves every payment channel.
+// WithGateways replaces it with the per-channel set.
 func NewService(db *sql.DB, cfg config.Plus, gateway Gateway, logger *slog.Logger) *Service {
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
 	}
-	s := &Service{db: db, q: store.New(db), cfg: cfg, gateway: gateway, logger: logger}
+	s := &Service{db: db, q: store.New(db), cfg: cfg, logger: logger}
+	if gateway != nil {
+		s.gateways = singleGateway{gateway}
+	}
 	s.plans = configcache.New(PlansTable, []string{PlansTable}, s.q.ListActivePlans)
 	return s
+}
+
+// WithGateways sets the gateways by payment channel (payments.Set through PaymentSet).
+func (s *Service) WithGateways(g Gateways) *Service {
+	s.gateways = g
+	return s
+}
+
+// gatewayFor is the gateway of ctx's payment channel (payments.WithChannel), nil when unavailable.
+func (s *Service) gatewayFor(ctx context.Context) Gateway {
+	if s.gateways == nil {
+		return nil
+	}
+	return s.gateways.For(payments.ChannelFrom(ctx))
+}
+
+// gatewayNamed is the gateway that created an invoice, nil when that provider is not configured any more.
+func (s *Service) gatewayNamed(name string) Gateway {
+	if s.gateways == nil {
+		return nil
+	}
+	return s.gateways.Named(name)
 }
 
 // Config is the checkout configuration (env VAT rate — see VATRateBps for the effective one —, trial length).
@@ -471,7 +497,8 @@ type Checkout struct {
 // Checkout prices planID (the client never sends an amount), writes a pending invoice holding the discount for
 // PLUS_INVOICE_TTL_MINUTES, and registers the payment with the gateway.
 func (s *Service) Checkout(ctx context.Context, userID, planID uint64, code string, now time.Time) (Checkout, error) {
-	if s.gateway == nil {
+	gw := s.gatewayFor(ctx)
+	if gw == nil {
 		return Checkout{}, ErrPaymentUnavailable
 	}
 	ref, err := newReference()
@@ -496,7 +523,7 @@ func (s *Service) Checkout(ctx context.Context, userID, planID uint64, code stri
 			SubtotalRials: qt.Amounts.Subtotal, DiscountRials: qt.Amounts.Discount,
 			VatRateBps: qt.Amounts.VATRateBps, VatRials: qt.Amounts.VAT, TotalRials: qt.Amounts.Total,
 			DiscountCodeID: qt.DiscountCodeID, DiscountCode: sql.NullString{String: qt.DiscountCode, Valid: qt.DiscountCode != ""},
-			Gateway:   sql.NullString{String: s.gateway.Name(), Valid: true},
+			Gateway:   sql.NullString{String: gw.Name(), Valid: true},
 			ExpiresAt: now.Add(s.cfg.InvoiceTTL), CreatedAt: stamp, UpdatedAt: stamp,
 		})
 		if err != nil {
@@ -516,11 +543,11 @@ func (s *Service) Checkout(ctx context.Context, userID, planID uint64, code stri
 	}
 	out := Checkout{Plan: qt.Plan}
 	if qt.Amounts.Total > 0 {
-		sess, err := s.gateway.Create(ctx, PaymentRequest{
+		sess, err := gw.Create(ctx, PaymentRequest{
 			Reference: ref, AmountRials: qt.Amounts.Total, Description: "Ritme Plus " + qt.Plan.Code, CallbackURL: s.cfg.CallbackURL,
 		})
 		if err != nil {
-			s.logger.WarnContext(ctx, "plus: gateway create failed", "gateway", s.gateway.Name(), "reference", ref, "error", err.Error())
+			s.logger.WarnContext(ctx, "plus: gateway create failed", "gateway", gw.Name(), "reference", ref, "error", err.Error())
 			_ = s.q.MarkInvoiceFailed(ctx, store.MarkInvoiceFailedParams{Now: sql.NullTime{Time: now, Valid: true}, ID: uint64(invoiceID)}) //nolint:gosec // G115
 			return Checkout{}, fmt.Errorf("%w: %w", ErrPaymentUnavailable, err)
 		}
@@ -580,7 +607,8 @@ func (s *Service) PreviewPack(ctx context.Context, packID uint64) (PackQuote, er
 // CheckoutPack prices packID (the client never sends an amount or a credit count), writes a pending invoice that
 // snapshots the pack's credits, and registers the payment with the gateway. The credits are granted by settle.
 func (s *Service) CheckoutPack(ctx context.Context, userID, packID uint64, now time.Time) (Checkout, error) {
-	if s.gateway == nil {
+	gw := s.gatewayFor(ctx)
+	if gw == nil {
 		return Checkout{}, ErrPaymentUnavailable
 	}
 	ref, err := newReference()
@@ -600,7 +628,7 @@ func (s *Service) CheckoutPack(ctx context.Context, userID, packID uint64, now t
 			CreditPackID:  sql.NullInt64{Int64: int64(qt.Pack.ID), Valid: true},      //nolint:gosec // G115: ids are positive
 			Credits:       sql.NullInt32{Int32: int32(qt.Pack.Credits), Valid: true}, //nolint:gosec // G115: admin-bounded
 			SubtotalRials: qt.Amounts.Subtotal, VatRateBps: qt.Amounts.VATRateBps, VatRials: qt.Amounts.VAT, TotalRials: qt.Amounts.Total,
-			Gateway:   sql.NullString{String: s.gateway.Name(), Valid: true},
+			Gateway:   sql.NullString{String: gw.Name(), Valid: true},
 			ExpiresAt: now.Add(s.cfg.InvoiceTTL), CreatedAt: stamp, UpdatedAt: stamp,
 		})
 		if err != nil {
@@ -611,11 +639,11 @@ func (s *Service) CheckoutPack(ctx context.Context, userID, packID uint64, now t
 	if err != nil {
 		return Checkout{}, err
 	}
-	sess, err := s.gateway.Create(ctx, PaymentRequest{
+	sess, err := gw.Create(ctx, PaymentRequest{
 		Reference: ref, AmountRials: qt.Amounts.Total, Description: "Ritme credits " + qt.Pack.Code, CallbackURL: s.cfg.CallbackURL,
 	})
 	if err != nil {
-		s.logger.WarnContext(ctx, "plus: gateway create failed", "gateway", s.gateway.Name(), "reference", ref, "error", err.Error())
+		s.logger.WarnContext(ctx, "plus: gateway create failed", "gateway", gw.Name(), "reference", ref, "error", err.Error())
 		_ = s.q.MarkInvoiceFailed(ctx, store.MarkInvoiceFailedParams{Now: stamp, ID: uint64(invoiceID)}) //nolint:gosec // G115
 		return Checkout{}, fmt.Errorf("%w: %w", ErrPaymentUnavailable, err)
 	}
@@ -759,12 +787,14 @@ func (s *Service) settle(ctx context.Context, userID uint64, reference, authorit
 			return ErrInvoiceClosed
 		case !inv.Authority.Valid || inv.Authority.String != authority:
 			return ErrAuthorityMismatch
-		case s.gateway == nil || inv.Gateway.String != s.gateway.Name():
+		}
+		gw := s.gatewayNamed(inv.Gateway.String)
+		if gw == nil {
 			return ErrPaymentUnavailable
 		}
-		res, err := s.gateway.Verify(ctx, VerifyRequest{Authority: authority, AmountRials: inv.TotalRials, Callback: callback})
+		res, err := gw.Verify(ctx, VerifyRequest{Authority: authority, AmountRials: inv.TotalRials, Callback: callback})
 		if err != nil {
-			s.logger.WarnContext(ctx, "plus: gateway verify failed", "gateway", s.gateway.Name(), "reference", reference, "error", err.Error())
+			s.logger.WarnContext(ctx, "plus: gateway verify failed", "gateway", gw.Name(), "reference", reference, "error", err.Error())
 			return fmt.Errorf("%w: %w", ErrPaymentUnavailable, err)
 		}
 		stamp := sql.NullTime{Time: now, Valid: true}
@@ -782,7 +812,7 @@ func (s *Service) settle(ctx context.Context, userID uint64, reference, authorit
 		case !res.Paid:
 			return fail(ErrPaymentFailed)
 		case res.AmountRials != inv.TotalRials:
-			s.logger.ErrorContext(ctx, "plus: settled amount differs from invoice", "gateway", s.gateway.Name(),
+			s.logger.ErrorContext(ctx, "plus: settled amount differs from invoice", "gateway", gw.Name(),
 				"reference", reference, "invoice_total", inv.TotalRials, "settled", res.AmountRials)
 			return fail(ErrAmountMismatch)
 		}
@@ -792,12 +822,12 @@ func (s *Service) settle(ctx context.Context, userID uint64, reference, authorit
 			return err
 		}
 		err = q.InsertReceipt(ctx, store.InsertReceiptParams{
-			InvoiceID: inv.ID, UserID: userID, Gateway: s.gateway.Name(), RefID: res.RefID,
+			InvoiceID: inv.ID, UserID: userID, Gateway: gw.Name(), RefID: res.RefID,
 			CardPan:     sql.NullString{String: res.CardPAN, Valid: res.CardPAN != ""},
 			AmountRials: res.AmountRials, PaidAt: now, CreatedAt: stamp, UpdatedAt: stamp,
 		})
 		if isDuplicate(err) {
-			s.logger.ErrorContext(ctx, "plus: bank reference already used by another invoice", "gateway", s.gateway.Name(), "reference", reference)
+			s.logger.ErrorContext(ctx, "plus: bank reference already used by another invoice", "gateway", gw.Name(), "reference", reference)
 			return fail(ErrPaymentFailed)
 		}
 		if err != nil {
@@ -827,7 +857,7 @@ func (s *Service) settle(ctx context.Context, userID uint64, reference, authorit
 // return page never verified). It returns how many were settled now. A still-unpaid checkout stays pending until
 // its reservation expires, then is marked failed.
 func (s *Service) Restore(ctx context.Context, userID uint64, now time.Time) (int, error) {
-	if s.gateway == nil {
+	if s.gateways == nil {
 		return 0, nil
 	}
 	pending, err := s.q.ListUserPendingInvoices(ctx, userID)

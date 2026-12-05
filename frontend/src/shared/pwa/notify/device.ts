@@ -9,7 +9,13 @@
  * "poke" — an intent the page starts so the app asks the API right now instead
  * of at its next timer (`pokeNativeChannel`).
  *
- * Both live in sessionStorage, not localStorage: a later visit in a plain
+ * A store build of the app also names its payment channel:
+ * `#nd=<secret>&nv=2&pc=bazaar`. `pc` is where the app was installed from, and
+ * so which payment service its purchases must go through (`nativePayChannel`;
+ * the API maps the channel to a gateway). An app that sends none pays like the
+ * web app.
+ *
+ * All of it lives in sessionStorage, not localStorage: a later visit in a plain
  * browser tab must not believe the app is still installed. They are taken out
  * of the address bar at once and never logged.
  */
@@ -19,6 +25,9 @@ const TOKEN = /^[0-9a-f]{64}$/;
 const VERSION = /^[1-9][0-9]{0,3}$/;
 const HASH_PARAM = 'nd';
 const VERSION_PARAM = 'nv';
+const PAY_CHANNEL_KEY = 'ritme_native_pay_channel';
+const PAY_CHANNEL = /^[a-z0-9_-]{1,32}$/;
+const PAY_CHANNEL_PARAM = 'pc';
 
 /** The first channel version whose app answers a poke. */
 const POKE_MIN_VERSION = 2;
@@ -50,12 +59,23 @@ export function parseNativeVersion(hash: string): number {
   return toVersion(new URLSearchParams(hash.replace(/^#/, '')).get(VERSION_PARAM));
 }
 
-/** The hash without the secret and its version (`''` when nothing else was in it). Pure. */
+/**
+ * The payment channel inside a location hash: null without a well-formed
+ * secret (only the app names a channel) or without a well-formed `pc`. Pure.
+ */
+export function parsePayChannel(hash: string): string | null {
+  if (parseDeviceHash(hash) === null) return null;
+  const value = new URLSearchParams(hash.replace(/^#/, '')).get(PAY_CHANNEL_PARAM);
+  return value !== null && PAY_CHANNEL.test(value) ? value : null;
+}
+
+/** The hash without the app's launch values (`''` when nothing else was in it). Pure. */
 export function stripDeviceHash(hash: string): string {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
-  if (!params.has(HASH_PARAM) && !params.has(VERSION_PARAM)) return hash;
+  if (!params.has(HASH_PARAM) && !params.has(VERSION_PARAM) && !params.has(PAY_CHANNEL_PARAM)) return hash;
   params.delete(HASH_PARAM);
   params.delete(VERSION_PARAM);
+  params.delete(PAY_CHANNEL_PARAM);
   const rest = params.toString();
   return rest ? `#${rest}` : '';
 }
@@ -68,6 +88,9 @@ export function captureNativeDevice(): string | null {
     if (token === null) return window.sessionStorage.getItem(STORAGE_KEY);
     window.sessionStorage.setItem(STORAGE_KEY, token);
     window.sessionStorage.setItem(VERSION_KEY, String(parseNativeVersion(window.location.hash)));
+    const channel = parsePayChannel(window.location.hash);
+    if (channel === null) window.sessionStorage.removeItem(PAY_CHANNEL_KEY);
+    else window.sessionStorage.setItem(PAY_CHANNEL_KEY, channel);
     const { pathname, search, hash } = window.location;
     window.history.replaceState(window.history.state, '', pathname + search + stripDeviceHash(hash));
     return token;
@@ -91,7 +114,10 @@ export const nativeDeviceInitScript =
   `var v=p.get('${VERSION_PARAM}');` +
   `sessionStorage.setItem('${STORAGE_KEY}',d);` +
   `sessionStorage.setItem('${VERSION_KEY}',v&&${String(VERSION)}.test(v)?String(Number(v)):'1');` +
-  `p.delete('${HASH_PARAM}');p.delete('${VERSION_PARAM}');var r=p.toString();` +
+  `var c=p.get('${PAY_CHANNEL_PARAM}');` +
+  `if(c&&${String(PAY_CHANNEL)}.test(c))sessionStorage.setItem('${PAY_CHANNEL_KEY}',c);` +
+  `else sessionStorage.removeItem('${PAY_CHANNEL_KEY}');` +
+  `p.delete('${HASH_PARAM}');p.delete('${VERSION_PARAM}');p.delete('${PAY_CHANNEL_PARAM}');var r=p.toString();` +
   `history.replaceState(history.state,'',location.pathname+location.search+(r?'#'+r:''))` +
   `}catch(e){}})()`;
 
@@ -107,6 +133,21 @@ export function nativeChannelVersion(): number {
     return toVersion(window.sessionStorage.getItem(VERSION_KEY));
   } catch {
     return 1;
+  }
+}
+
+/**
+ * The payment channel of the installed app this tab runs in (`bazaar`, …), or
+ * null in a plain browser and in an app that names none. Sent with every
+ * checkout so the API picks that store's payment service.
+ */
+export function nativePayChannel(): string | null {
+  if (captureNativeDevice() === null) return null;
+  try {
+    const value = window.sessionStorage.getItem(PAY_CHANNEL_KEY);
+    return value !== null && PAY_CHANNEL.test(value) ? value : null;
+  } catch {
+    return null;
   }
 }
 

@@ -47,11 +47,18 @@ type CheckoutInput struct {
 	PlanID       uint64
 	DiscountCode string
 	Preview      bool
+	Channel      string // the client's payment channel ("" = default); picks the gateway, never the price
+}
+
+// channelRule validates the optional payment channel of a checkout body (payments.NormalizeChannel reads it).
+func channelRule() validation.Field {
+	return validation.F("channel", "nullable", "string", "max:32")
 }
 
 func validateCheckout(body phpval.Map, locale string, now time.Time) (CheckoutInput, error) {
 	F := validation.F
-	data, err := validate(body, []string{"plan_id", "discount_code", "preview"}, validation.Rules{
+	data, err := validate(body, []string{"plan_id", "discount_code", "preview", "channel"}, validation.Rules{
+		channelRule(),
 		F("plan_id", "required", "integer", "min:1"),
 		F("discount_code", "nullable", "string", "max:64"),
 		F("preview", "nullable", "boolean"),
@@ -65,6 +72,7 @@ func validateCheckout(body phpval.Map, locale string, now time.Time) (CheckoutIn
 		PlanID:       id,
 		DiscountCode: strings.ToUpper(str(data, "discount_code")),
 		Preview:      phpval.Truthy(preview),
+		Channel:      str(data, "channel"),
 	}, nil
 }
 

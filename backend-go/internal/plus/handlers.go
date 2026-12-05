@@ -10,6 +10,7 @@ import (
 
 	"github.com/ritme/backend-go/internal/auth"
 	"github.com/ritme/backend-go/internal/i18n"
+	"github.com/ritme/backend-go/internal/payments"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/httpx"
@@ -215,7 +216,8 @@ func (h *Handlers) StartTrial(c fiber.Ctx) error {
 	return h.status(c, userID, now, T("messages.trial_started", locale))
 }
 
-// Checkout is POST /plus/checkout {plan_id, discount_code?, preview?}. preview=true prices without creating
+// Checkout is POST /plus/checkout {plan_id, discount_code?, preview?, channel?}. channel is the build's payment
+// channel (a store build of the app sends its store's id); it only picks the gateway. preview=true prices without creating
 // anything ({quote}); otherwise a pending invoice and the gateway redirect ({invoice, payment}). A 100 % discount
 // is settled at once (payment null, invoice paid).
 func (h *Handlers) Checkout(c fiber.Ctx) error {
@@ -239,7 +241,7 @@ func (h *Handlers) Checkout(c fiber.Ctx) error {
 		}
 		return httpx.OK(c, jsonx.Obj("quote", QuoteJSON(q, l)))
 	}
-	out, err := h.svc.Checkout(c, userID, in.PlanID, in.DiscountCode, now)
+	out, err := h.svc.Checkout(payments.WithChannel(c, in.Channel), userID, in.PlanID, in.DiscountCode, now)
 	if err != nil {
 		return fail(err, locale)
 	}
@@ -270,7 +272,7 @@ func (h *Handlers) Packs(c fiber.Ctx) error {
 	return httpx.OK(c, PacksJSON(packs, vat, localizer(c)))
 }
 
-// CheckoutPack is POST /plus/credit-packs/checkout {pack_id, preview?}: the checkout of a credit pack. The answer
+// CheckoutPack is POST /plus/credit-packs/checkout {pack_id, preview?, channel?}: the checkout of a credit pack. The answer
 // has the shape of POST /plus/checkout ({quote} for a preview, else {invoice, payment}); the payment is settled by
 // POST /plus/verify like any other invoice, which then grants the credits.
 func (h *Handlers) CheckoutPack(c fiber.Ctx) error {
@@ -283,7 +285,8 @@ func (h *Handlers) CheckoutPack(c fiber.Ctx) error {
 	}
 	locale, now := i18n.Locale(c), h.now(c)
 	F := validation.F
-	data, err := validate(validation.Input(c), []string{"pack_id", "preview"}, validation.Rules{
+	data, err := validate(validation.Input(c), []string{"pack_id", "preview", "channel"}, validation.Rules{
+		channelRule(),
 		F("pack_id", "required", "integer", "min:1"),
 		F("preview", "nullable", "boolean"),
 	}, locale, now)
@@ -300,7 +303,7 @@ func (h *Handlers) CheckoutPack(c fiber.Ctx) error {
 		}
 		return httpx.OK(c, jsonx.Obj("quote", PackQuoteJSON(q, l)))
 	}
-	out, err := h.svc.CheckoutPack(c, userID, packID, now)
+	out, err := h.svc.CheckoutPack(payments.WithChannel(c, str(data, "channel")), userID, packID, now)
 	if err != nil {
 		return fail(err, locale)
 	}

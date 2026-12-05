@@ -7,7 +7,7 @@ import { formatCredits, useAiCredits, useCreditPackQuote } from '@/entities/ai-c
 import { formatToman } from '@/entities/plus';
 import { goToGateway, useCreditPackCheckout } from '@/features/purchase-plus';
 import { getApiErrorStatus } from '@/shared/api';
-import { useBillingChannel } from '@/shared/billing';
+import { useBillingChannel, usePaymentChannel } from '@/shared/billing';
 import { useRouter, type Locale } from '@/shared/i18n';
 import { EmptyState, Icon, InfoNote, PrimaryButton, ScreenHeader, Skeleton, SkeletonGroup, SkyLayer } from '@/shared/ui';
 import { useNavMode } from '@/widgets/bottom-nav';
@@ -25,6 +25,7 @@ export function PackCheckout({ packId }: { packId: number }) {
   const loc = useLocale() as Locale;
   const navMode = useNavMode().mode;
   const { channel, ready } = useBillingChannel();
+  const payChannel = usePaymentChannel();
   const quote = useCreditPackQuote(packId);
   const credits = useAiCredits();
   const checkout = useCreditPackCheckout();
@@ -112,19 +113,22 @@ export function PackCheckout({ packId }: { packId: number }) {
         </section>
         <InfoNote>{credits.data && !credits.data.canUse ? tc('buy.noSubscription') : tc('checkout.note')}</InfoNote>
         <section className="plus-methods" aria-labelledby="plus-methods-title">
-          <h2 id="plus-methods-title" className="plus-section-title">
+          <h2 id="plus-methods-title" className={payChannel ? 'sr-only' : 'plus-section-title'}>
             {t('checkout.methods')}
           </h2>
-          <div role="radiogroup" aria-labelledby="plus-methods-title">
-            <div role="radio" aria-checked tabIndex={0} className="plus-method">
-              <span className="plus-plan-dot" aria-hidden />
-              <span className="plus-method-text">
-                <b>{t('checkout.gateway')}</b>
-                <span>{t('checkout.gatewaySub')}</span>
-              </span>
-              <Icon name="card" size={22} strokeWidth={1.8} className="plus-method-icon" />
+          {/* The bank gateway row is the default channel's; a store build pays through its store's own page. */}
+          {payChannel ? null : (
+            <div role="radiogroup" aria-labelledby="plus-methods-title">
+              <div role="radio" aria-checked tabIndex={0} className="plus-method">
+                <span className="plus-plan-dot" aria-hidden />
+                <span className="plus-method-text">
+                  <b>{t('checkout.gateway')}</b>
+                  <span>{t('checkout.gatewaySub')}</span>
+                </span>
+                <Icon name="card" size={22} strokeWidth={1.8} className="plus-method-icon" />
+              </div>
             </div>
-          </div>
+          )}
           <p className="plus-secure">
             <Icon name="lock" size={14} />
             {tc('checkout.secure')}

@@ -15,19 +15,17 @@ import (
 // Ritme Plus (B-N2-04, gating/trial offer B-N2-06), Go only — no Laravel counterpart (deviations.md D-35). /plus/plans is public (the paywall
 // shows prices before login); everything else is auth:api and user-scoped. Localized by Accept-Language.
 //
-// Payment provider: the internal/payments adapter chosen by PAYMENT_PROVIDER (B-N2-05) — the fake TEST gateway by
+// Payment provider: the internal/payments adapter — PAYMENT_PROVIDER, or the provider PAYMENT_CHANNELS gives the
+// checkout's payment channel (a store build of the app) (B-N2-05) — the fake TEST gateway by
 // default outside production, Zarinpal once configured, none in production until then (checkout/verify answer 503
 // payment_unavailable instead of granting Plus for free). The gateway's return/TEST-page routes: routes_payments.go.
 func init() {
 	Register("plus", func(r fiber.Router, d *Deps) {
 		guard := auth.MustGuard(r, d.Config, d.DB, d.Logger).RequireUser
 		locale := i18n.Middleware(i18n.NewRegistry(i18nstore.New(d.DB), d.Cache, d.Logger))
-		var gateway plus.Gateway
-		if gw := payments.New(paymentDeps(d)); gw != nil { // a nil *Gateway must stay a nil interface
-			gateway = gw
-		}
-		svc := plus.NewService(d.DB, d.Config.Plus, gateway, d.Logger).
-			WithStores(payments.NewStoreVerifiers(d.Config.Payment, d.Logger)) // Café Bazaar / Myket in-app billing
+		svc := plus.NewService(d.DB, d.Config.Plus, nil, d.Logger).
+			WithGateways(plus.PaymentSet{Set: payments.NewSet(paymentDeps(d))}). // one gateway per payment channel
+			WithStores(payments.NewStoreVerifiers(d.Config.Payment, d.Logger))   // Café Bazaar / Myket in-app billing
 		h := plus.NewHandlers(svc, clock.Real{}).
 			WithCommercial(teen.NewPolicy(d.DB)) // CB-TEEN-01: no offer, trial or checkout for a teen-mode account
 		writes := writeThrottle(d)

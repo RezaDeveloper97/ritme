@@ -28,6 +28,45 @@ type Gateway interface {
 	Verify(ctx context.Context, req VerifyRequest) (VerifyResult, error)
 }
 
+// Gateways is every configured payment gateway. Checkout picks by the request's payment channel, settlement by the
+// provider id stored on the invoice, so an invoice is always verified by the provider that created it. Both return
+// nil when that gateway is unavailable (the call answers 503).
+type Gateways interface {
+	For(channel string) Gateway
+	Named(name string) Gateway
+}
+
+// PaymentSet adapts the payments adapter's Set (a nil *payments.Gateway must stay a nil interface).
+type PaymentSet struct{ Set *payments.Set }
+
+// For implements Gateways.
+func (p PaymentSet) For(channel string) Gateway {
+	if g := p.Set.For(channel); g != nil {
+		return g
+	}
+	return nil
+}
+
+// Named implements Gateways.
+func (p PaymentSet) Named(name string) Gateway {
+	if g := p.Set.Named(name); g != nil {
+		return g
+	}
+	return nil
+}
+
+// singleGateway is one gateway for every channel (NewService's gateway argument; the tests' FakeGateway).
+type singleGateway struct{ g Gateway }
+
+func (s singleGateway) For(string) Gateway { return s.g }
+
+func (s singleGateway) Named(name string) Gateway {
+	if s.g.Name() != name {
+		return nil
+	}
+	return s.g
+}
+
 // The payment value types are internal/payments' (B-N2-05): any payments.Gateway satisfies Gateway.
 type (
 	// PaymentRequest is one invoice to charge (CallbackURL = PLUS_CALLBACK_URL, the web app's return page).

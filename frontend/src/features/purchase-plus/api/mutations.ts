@@ -17,12 +17,19 @@ import {
 } from '@/entities/plus';
 import { track } from '@/shared/analytics';
 import { type ApiEnvelope, apiClient } from '@/shared/api';
+import { getPaymentChannel } from '@/shared/billing';
 
 /*
  * The Plus purchase actions (B-N2-04 + B-N2-05). The server prices everything:
  * the body never carries an amount. Every write that can change the tier
  * refreshes the whole `plus` cache (status, history, quotes).
  */
+
+/** The build's payment channel as a body field: a store build pays through its store's gateway, the rest send none. */
+function paymentChannelField(): { channel?: string } {
+  const channel = getPaymentChannel();
+  return channel ? { channel } : {};
+}
 
 export interface CheckoutInput {
   planId: number;
@@ -35,6 +42,7 @@ export async function startCheckout({ planId, discountCode }: CheckoutInput): Pr
   const { data } = await apiClient.post<ApiEnvelope<unknown>>('/plus/checkout', {
     plan_id: planId,
     ...(discountCode ? { discount_code: discountCode } : {}),
+    ...paymentChannelField(),
   });
   return checkoutSchema.parse(data.data);
 }
@@ -54,7 +62,10 @@ export function goToGateway(url: string): boolean {
  * checkout). The server prices it; no discount code for packs.
  */
 export async function startPackCheckout(packId: number): Promise<PlusCheckout> {
-  const { data } = await apiClient.post<ApiEnvelope<unknown>>('/plus/credit-packs/checkout', { pack_id: packId });
+  const { data } = await apiClient.post<ApiEnvelope<unknown>>('/plus/credit-packs/checkout', {
+    pack_id: packId,
+    ...paymentChannelField(),
+  });
   return checkoutSchema.parse(data.data);
 }
 

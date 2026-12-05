@@ -132,6 +132,11 @@ services:
       PAYMENT_HTTP_TIMEOUT_SECONDS: ${PAYMENT_HTTP_TIMEOUT_SECONDS:-15}
       ZARINPAL_MERCHANT_ID: ${ZARINPAL_MERCHANT_ID:-}
       ZARINPAL_SANDBOX: ${ZARINPAL_SANDBOX:-false}
+      # Payment channels: a store build of the app pays through its store's provider (bazaar → BazaarPay). Without
+      # BAZAARPAY_DESTINATION a non-production stack uses Bazaar's test merchant.
+      PAYMENT_CHANNELS: ${PAYMENT_CHANNELS:-bazaar:bazaarpay}
+      BAZAARPAY_DESTINATION: ${BAZAARPAY_DESTINATION:-}
+      BAZAARPAY_TOKEN: ${BAZAARPAY_TOKEN:-}
       BAZAAR_PACKAGE_NAME: ${BAZAAR_PACKAGE_NAME:-web.ritme.app}
       BAZAAR_RSA_PUBLIC_KEY: ${BAZAAR_RSA_PUBLIC_KEY:-}
       MYKET_PACKAGE_NAME: ${MYKET_PACKAGE_NAME:-web.ritme.app}

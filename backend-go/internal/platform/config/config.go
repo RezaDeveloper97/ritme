@@ -362,15 +362,17 @@ const (
 
 // Payment provider ids accepted by PAYMENT_PROVIDER (internal/payments implements them).
 const (
-	PaymentProviderNone     = "none"     // no provider: checkout/verify answer 503 payment_unavailable
-	PaymentProviderFake     = "fake"     // local TEST gateway (success/fail page served by Go); never in production
-	PaymentProviderZarinpal = "zarinpal" // Zarinpal v4 REST web gateway
+	PaymentProviderNone      = "none"      // no provider: checkout/verify answer 503 payment_unavailable
+	PaymentProviderFake      = "fake"      // local TEST gateway (success/fail page served by Go); never in production
+	PaymentProviderZarinpal  = "zarinpal"  // Zarinpal v4 REST web gateway
+	PaymentProviderBazaarPay = "bazaarpay" // Café Bazaar's web payment service (the "bazaar" channel)
 )
 
 // Payment holds the payment-gateway adapter settings (B-N2-05). No secret has a default; the merchant id lives only
 // in the server's .env.
 type Payment struct {
-	// Provider is PAYMENT_PROVIDER: none | fake | zarinpal. Unset → fake outside production, none in production.
+	// Provider is PAYMENT_PROVIDER: none | fake | zarinpal | bazaarpay — the gateway of every client that sends no
+	// payment channel. Unset → fake outside production, none in production.
 	// PAYMENT_PROVIDER=fake with APP_ENV=production is refused at start-up.
 	Provider string
 	// CallbackBaseURL (PAYMENT_CALLBACK_BASE_URL, default APP_URL) is the public origin of this API; the gateway sends
@@ -382,6 +384,10 @@ type Payment struct {
 	// Timeout (PAYMENT_HTTP_TIMEOUT_SECONDS, default 15) bounds every server-to-server gateway call.
 	Timeout  time.Duration
 	Zarinpal Zarinpal
+	// Channels is PAYMENT_CHANNELS (comma separated channel:provider, e.g. "bazaar:bazaarpay"): the provider a store
+	// build of the app must pay through. A channel that is not listed uses Provider.
+	Channels  map[string]string
+	BazaarPay BazaarPay
 	// Bazaar / Myket are the Android store in-app billing keys (store builds of android-shell). An empty RSA key
 	// leaves that store off (store verify answers 503 payment_unavailable).
 	Bazaar StoreBilling
@@ -392,6 +398,13 @@ type Payment struct {
 type StoreBilling struct {
 	PackageName  string // *_PACKAGE_NAME: the app package the purchase must name (default web.ritme.app)
 	RSAPublicKey string // *_RSA_PUBLIC_KEY: base64 X.509 key from the store's developer panel (public, not a secret)
+}
+
+// BazaarPay holds BAZAARPAY_* (Café Bazaar's web payment service).
+type BazaarPay struct {
+	Destination string // BAZAARPAY_DESTINATION: the merchant name Bazaar issues by support ticket; empty = Bazaar's test merchant outside production, disabled in production
+	Token       string // BAZAARPAY_TOKEN (secret: server .env only): "Authorization: Token …", needed for refunds
+	BaseURL     string // BAZAARPAY_BASE_URL: override of the API origin (tests)
 }
 
 // Zarinpal holds ZARINPAL_* (empty merchant id = provider disabled, payments answer 503).
@@ -763,6 +776,11 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 				Sandbox:    e.boolean("ZARINPAL_SANDBOX", false),
 				BaseURL:    strings.TrimRight(e.str("ZARINPAL_BASE_URL", ""), "/"),
 			},
+			BazaarPay: BazaarPay{
+				Destination: e.str("BAZAARPAY_DESTINATION", ""),
+				Token:       e.str("BAZAARPAY_TOKEN", ""),
+				BaseURL:     strings.TrimRight(e.str("BAZAARPAY_BASE_URL", ""), "/"),
+			},
 			Bazaar: StoreBilling{
 				PackageName:  e.str("BAZAAR_PACKAGE_NAME", "web.ritme.app"),
 				RSAPublicKey: e.str("BAZAAR_RSA_PUBLIC_KEY", ""),
@@ -877,13 +895,28 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		e.fail("TELEMED_PLUS_DISCOUNT_PERCENT: must be between 0 and 90")
 	}
 	switch cfg.Payment.Provider {
-	case PaymentProviderNone, PaymentProviderZarinpal:
+	case PaymentProviderNone, PaymentProviderZarinpal, PaymentProviderBazaarPay:
 	case PaymentProviderFake:
 		if cfg.App.IsProduction() {
 			e.fail("PAYMENT_PROVIDER=fake is not allowed when APP_ENV=production (it grants Plus without payment)")
 		}
 	default:
-		e.fail("PAYMENT_PROVIDER: %q is not one of none, fake, zarinpal", cfg.Payment.Provider)
+		e.fail("PAYMENT_PROVIDER: %q is not one of none, fake, zarinpal, bazaarpay", cfg.Payment.Provider)
+	}
+	cfg.Payment.Channels = map[string]string{}
+	for _, pair := range e.list("PAYMENT_CHANNELS", nil) {
+		channel, provider, ok := strings.Cut(strings.ToLower(strings.TrimSpace(pair)), ":")
+		channel, provider = strings.TrimSpace(channel), strings.TrimSpace(provider)
+		switch {
+		case !ok || channel == "" || len(channel) > 32 || strings.Trim(channel, "abcdefghijklmnopqrstuvwxyz0123456789_-") != "":
+			e.fail("PAYMENT_CHANNELS: %q is not channel:provider", pair)
+		case provider == PaymentProviderFake && cfg.App.IsProduction():
+			e.fail("PAYMENT_CHANNELS: the fake provider is not allowed when APP_ENV=production")
+		case provider != PaymentProviderNone && provider != PaymentProviderFake && provider != PaymentProviderZarinpal && provider != PaymentProviderBazaarPay:
+			e.fail("PAYMENT_CHANNELS: %q is not one of none, fake, zarinpal, bazaarpay", provider)
+		default:
+			cfg.Payment.Channels[channel] = provider
+		}
 	}
 	if cfg.Payment.Timeout < time.Second {
 		e.fail("PAYMENT_HTTP_TIMEOUT_SECONDS: must be at least 1")
