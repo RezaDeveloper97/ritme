@@ -1,5 +1,5 @@
 {
-  "title": "Services",
+  "title": "Tools & services",
   "subtitle": "Care, programs and city services",
   "notifications": "Notifications",
   "loading": "Loading services",
@@ -75,5 +75,6 @@
   "tools": {
     "title": "Tools",
     "subtitle": "Handy tools for where you are now"
-  }
+  },
+  "plus": "Plus"
 }

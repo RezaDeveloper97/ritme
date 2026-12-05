@@ -1,21 +1,27 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { type MouseEvent, type ReactNode, useState } from 'react';
 
 import { isConditionServiceTile, PROGRAMS_HUB_PATH } from '@/entities/condition';
 import { PELVIC_PATH, PELVIC_SERVICE_TILE } from '@/entities/pelvic';
+import { usePlusFree } from '@/entities/plus';
 import { bookingWhen, type ServiceSection, type ServiceTile, type UpcomingBooking } from '@/entities/service-hub';
 import { useTodoBoard } from '@/entities/todo';
+import { useAiGate } from '@/features/ai-gate';
 import { pilot } from '@/shared/pilot';
 import { Link, type Locale, useRouter } from '@/shared/i18n';
 import { formatNumber, monthName, toParts } from '@/shared/lib/date';
 import { Art3d, type Art3dName, Icon, IconCircle, ListGroup, ListRow, ProgressRing, SectionTitle, StatusPill } from '@/shared/ui';
+import { PlusBadge } from '@/shared/ui/plus-gate';
+import { PlusRequiredSheet, type PlusRequiredFeature } from '@/widgets/plus-required-sheet';
 import './svc.css';
 
 /*
  * The «خدمات» hub sections (B-N7-01, v17_Main). Copy comes from the API (admin catalog) with the bundled strings as
  * fallback. A destination with status `soon` is plain text plus a «به‌زودی» pill — never a link, never a button. A live
- * tile with `badge: beta` is linked and carries an «آزمایشی» pill.
+ * tile with `badge: beta` is linked and carries an «آزمایشی» pill; one with `badge: plus` carries the «پلاس» pill and is
+ * for Ritme Plus members only (user request, 2026-12-05): a free user who taps it gets the Plus offer, not the screen.
  */
 
 /**
@@ -38,6 +44,20 @@ const ART_BY_CODE: Partial<Record<string, Art3dName>> = {
   checkups: 'checkups',
   medication_reminders: 'medication',
   beauty: 'beauty',
+};
+
+/**
+ * «پلاس» tiles whose destination is an AI tool: the entry goes through the AI gate (CLAUDE.md «AI gate»), which
+ * opens «اشتراک لازم است» for a user without a subscription. The keys are the AI feature slots (docs/ai-credits.md).
+ */
+const AI_FEATURE_BY_CODE: Partial<Record<string, string>> = {
+  assistant: 'assistant',
+  labs: 'lab_analysis',
+};
+
+/** The «مخصوص ریتمی پلاس» sheet of a non-AI «پلاس» tile; a code without one opens the Plus paywall instead. */
+const PLUS_SHEET_BY_CODE: Partial<Record<string, PlusRequiredFeature>> = {
+  food_check: 'foodCheck',
 };
 
 function BetaPill() {
@@ -94,17 +114,77 @@ function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
         </span>
         {!live ? <SoonPill /> : null}
         {live && tile.badge === 'beta' ? <BetaPill /> : null}
+        {live && tile.badge === 'plus' ? <PlusPill /> : null}
       </div>
-      <p className="svc-tile-title">
-        {live ? (
-          <Link href={tile.href as string} className="svc-tile-hit" {...pilot(`services.tile:${tile.code}`)}>
-            {title}
-          </Link>
-        ) : (
-          title
-        )}
-      </p>
+      <p className="svc-tile-title">{live ? <TileLink tile={tile}>{title}</TileLink> : title}</p>
     </li>
+  );
+}
+
+function PlusPill() {
+  const t = useTranslations('services');
+  return <PlusBadge label={t('plus')} />;
+}
+
+interface TileLinkProps {
+  tile: ServiceTile;
+  children: ReactNode;
+}
+
+/** The tile's link; a «پلاس» tile stops a free user at the gate instead of opening the screen. */
+function TileLink({ tile, children }: TileLinkProps) {
+  if (tile.badge !== 'plus') return <TileAnchor tile={tile}>{children}</TileAnchor>;
+  const feature = AI_FEATURE_BY_CODE[tile.code];
+  return feature ? (
+    <AiPlusTileLink tile={tile} feature={feature}>
+      {children}
+    </AiPlusTileLink>
+  ) : (
+    <PlusTileLink tile={tile}>{children}</PlusTileLink>
+  );
+}
+
+function TileAnchor({ tile, children, onClick }: TileLinkProps & { onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+  return (
+    <Link href={tile.href as string} className="svc-tile-hit" onClick={onClick} {...pilot(`services.tile:${tile.code}`)}>
+      {children}
+    </Link>
+  );
+}
+
+/** An AI tool: without a running subscription the AI gate sheet opens (fails open while the balance is unknown). */
+function AiPlusTileLink({ tile, feature, children }: TileLinkProps & { feature: string }) {
+  const gate = useAiGate(feature);
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    // Only a missing subscription stops the entry: out of credits, the user may still read past answers / results.
+    if (gate.status === 'no_subscription' && !gate.guard()) e.preventDefault();
+  };
+  return (
+    <TileAnchor tile={tile} onClick={onClick}>
+      {children}
+    </TileAnchor>
+  );
+}
+
+/** Any other Plus tool: a free user gets its «مخصوص ریتمی پلاس» sheet (or the paywall); unknown status lets her in. */
+function PlusTileLink({ tile, children }: TileLinkProps) {
+  const free = usePlusFree();
+  const router = useRouter();
+  const sheet = PLUS_SHEET_BY_CODE[tile.code];
+  const [open, setOpen] = useState(false);
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!free) return;
+    e.preventDefault();
+    if (sheet) setOpen(true);
+    else router.push('/plus');
+  };
+  return (
+    <>
+      <TileAnchor tile={tile} onClick={onClick}>
+        {children}
+      </TileAnchor>
+      {free && sheet ? <PlusRequiredSheet feature={sheet} open={open} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 

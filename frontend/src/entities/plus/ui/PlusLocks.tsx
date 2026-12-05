@@ -15,6 +15,14 @@ export function usePlusLocked(feature: string): boolean {
   return featureLocked(usePlusStatus().data, feature);
 }
 
+/**
+ * Whether the user is on the free tier now — no Plus period and no running trial — for a destination that is
+ * Plus-only as a whole (the «پلاس» tools of «ابزار و خدمات»). False while the status is loading or unknown.
+ */
+export function usePlusFree(): boolean {
+  return usePlusStatus().data?.tier === 'free';
+}
+
 /** Whether the 1-year / all range is locked now — skip the request when true. */
 export function usePlusRangeLocked(range: string): boolean {
   return rangeLocked(usePlusStatus().data, range);
