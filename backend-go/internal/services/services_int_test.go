@@ -151,7 +151,7 @@ func TestHub_SeededCatalog(t *testing.T) {
 	assert.Equal(t, "live", care["status"])
 	assert.Equal(t, float64(0), care["count"])
 	assert.Equal(t, "soon", byCode(d["care"], "insurance")["status"])
-	// goose 00147 + 00153: the health assistant is live and for Plus members, like lab analysis.
+	// goose 00147 + 00154: the health assistant is live and for Plus members, like lab analysis.
 	ast := byCode(d["care"], "assistant")
 	assert.Equal(t, "/assistant", ast["href"])
 	assert.Equal(t, "live", ast["status"])
@@ -206,6 +206,6 @@ func TestHub_PregnancyTools(t *testing.T) {
 	for _, c := range codes(d["tools"]) {
 		assert.Equal(t, "live", byCode(d["tools"], c)["status"], c)
 	}
-	assert.Equal(t, "plus", byCode(d["tools"], "food_check")["badge"], "goose 00153: «این رو بخورم؟» is for Plus members")
+	assert.Equal(t, "plus", byCode(d["tools"], "food_check")["badge"], "goose 00154: «این رو بخورم؟» is for Plus members")
 	assert.Nil(t, byCode(d["tools"], "baby_names")["badge"])
 }

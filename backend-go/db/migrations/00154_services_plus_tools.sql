@@ -1,4 +1,4 @@
--- 00153_services_plus_tools.sql — «ابزار و خدمات» hub: three tools are for Ritme Plus members (user request,
+-- 00154_services_plus_tools.sql — «ابزار و خدمات» hub: three tools are for Ritme Plus members (user request,
 -- 2026-12-05). Data only, no schema.
 --
 -- services_care  assistant  «دستیار سلامت» (was «آزمایشی»)   ┐ meta.badge = "plus": the tile carries the «پلاس»
