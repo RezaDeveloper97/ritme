@@ -218,17 +218,36 @@ func (d AppointmentDue) Key() string { return d.Visit.Format("2006-01-02 15:04")
 // When is the visit seen from the reminder moment: «امروز ساعت 10:30», «فردا ساعت 10:30», «2 روز دیگر ساعت 10:30».
 func (d AppointmentDue) When(locale string) string {
 	clock := d.Visit.Format("15:04")
-	days := civildate.InTehran(d.At).DiffDays(civildate.InTehran(d.Visit))
-	if days < 0 {
-		days = -days
-	}
-	switch days {
+	switch days := d.daysAway(); days {
 	case 0:
 		return translator().Trans("care.push.when_today", map[string]string{"time": clock}, locale)
 	case 1:
 		return translator().Trans("care.push.when_tomorrow", map[string]string{"time": clock}, locale)
+	default:
+		return translator().Trans("care.push.when_days", map[string]string{"time": clock, "days": fmt.Sprint(days)}, locale)
 	}
-	return translator().Trans("care.push.when_days", map[string]string{"time": clock, "days": fmt.Sprint(days)}, locale)
+}
+
+// Day is When without the clock («فردا», «امروز», «3 روز دیگر»): the reminder SMS carries the time in a token of its
+// own, so the gateway template puts them together.
+func (d AppointmentDue) Day(locale string) string {
+	switch days := d.daysAway(); days {
+	case 0:
+		return T("push.day_today", locale)
+	case 1:
+		return T("push.day_tomorrow", locale)
+	default:
+		return translator().Trans("care.push.day_days", map[string]string{"days": fmt.Sprint(days)}, locale)
+	}
+}
+
+// daysAway is how many Tehran calendar days lie between the reminder and the visit.
+func (d AppointmentDue) daysAway() int {
+	days := civildate.InTehran(d.At).DiffDays(civildate.InTehran(d.Visit))
+	if days < 0 {
+		days = -days
+	}
+	return days
 }
 
 // Message is what the appointment reminder says before Render: «یادآور نوبت پزشک» + «title · فردا ساعت 10:30».

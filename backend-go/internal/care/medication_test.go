@@ -291,13 +291,16 @@ func TestAppointmentsDue(t *testing.T) {
 	require.Len(t, due, 2)
 	assert.Equal(t, uint64(5), due[0].A.Row.ID)
 	assert.Equal(t, "2 روز دیگر ساعت 10:25", due[0].When("fa"))
+	assert.Equal(t, "2 روز دیگر", due[0].Day("fa"))
 	assert.Equal(t, uint64(1), due[1].A.Row.ID)
 	assert.Equal(t, "2026-11-12 10:30", due[1].Key())
 	assert.Equal(t, "فردا ساعت 10:30", due[1].When("fa"))
+	assert.Equal(t, "فردا", due[1].Day("fa"))
 
 	due = AppointmentsDue(rows, at("2026-11-11 09:55"), at("2026-11-11 10:01"))
 	require.Len(t, due, 1)
 	assert.Equal(t, "امروز ساعت 11:00", due[0].When("fa"))
+	assert.Equal(t, "امروز", due[0].Day("fa"))
 	assert.Equal(t, "دکتر احمدی · امروز ساعت 11:00", due[0].Message("fa").Body)
 }
 
