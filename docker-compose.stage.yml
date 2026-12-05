@@ -176,7 +176,6 @@ services:
       KAVENEGAR_TEMPLATE_REMINDER_NEUTRAL: ${KAVENEGAR_TEMPLATE_REMINDER_NEUTRAL:-}
       REMINDER_SMS_DAILY_CAP: ${REMINDER_SMS_DAILY_CAP:-8}
       KAVENEGAR_TEMPLATE_COMPANION_INVITE: ${KAVENEGAR_TEMPLATE_COMPANION_INVITE:-companion-invite}
-      KAVENEGAR_TEMPLATE_COMPANION_INVITE_NEUTRAL: ${KAVENEGAR_TEMPLATE_COMPANION_INVITE_NEUTRAL:-} # CB-PRIV-01
       # Record sharing (CB-REC-03): HMAC pepper of the 24h doctor codes — a secret from the server .env only (stage is
       # not APP_ENV=production, so empty falls back to the dev pepper; set one anyway). SHARE_WEB_URL = the web app
       # origin the QR points at (empty = the client prefixes its own origin to qr_path).
