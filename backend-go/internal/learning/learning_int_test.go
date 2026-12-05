@@ -561,3 +561,84 @@ func TestDispatchSMS_Policy(t *testing.T) {
 	assert.Equal(t, 1, sent)
 	assert.Equal(t, []string{"09129990094"}, e.sms.Sent())
 }
+
+// A grant that opens a group texts every course of it, one SMS each, naming the course and the instructor; a recipient
+// with «متن خنثی» on (the default, also for a number without an account) gets the neutral flag.
+func TestDispatchSMS_OnePerCourse(t *testing.T) {
+	e := setup(t)
+	itok := e.instructor(t, "09120000001", "Leila M")
+	c1, _ := e.publishedCourse(t, itok, "Natural birth prep", 1)
+	c2, _ := e.publishedCourse(t, itok, "Breastfeeding basics", 1)
+	r := e.do(t, http.MethodPost, "/api/instructor/v1/groups", itok, map[string]any{"name": "Mehr", "course_ids": []int{c1, c2}})
+	require.Equal(t, 201, r.status, r.raw)
+	gid := idOf(t, r.data()["group"].(map[string]any)["id"])
+	uid, _ := e.user(t, "09121110006")
+	_, err := e.db.Exec(`INSERT INTO notification_preferences (user_id, categories, quiet_hours_enabled, quiet_start, quiet_end, neutral_copy, created_at, updated_at)
+		VALUES (?, '{}', 0, '23:00:00', '08:00:00', 0, NOW(), NOW())`, uid)
+	require.NoError(t, err)
+
+	r = e.do(t, http.MethodPost, "/api/instructor/v1/grants", itok, map[string]any{
+		"phones": []string{"09121110006", "09129990093"}, "scope": "group", "target_id": gid, "duration": "unlimited",
+	})
+	require.Equal(t, 201, r.status, r.raw)
+	assert.Equal(t, 4, e.count(t, "SELECT COUNT(*) FROM learning_sms_outbox WHERE status = 'pending' AND course_id IS NOT NULL"))
+
+	// Re-adding the same numbers while the rows are pending queues nothing more.
+	r = e.do(t, http.MethodPost, "/api/instructor/v1/grants", itok, map[string]any{
+		"phones": []string{"09121110006"}, "scope": "group", "target_id": gid, "duration": "unlimited",
+	})
+	require.Equal(t, 201, r.status, r.raw)
+	assert.Equal(t, 4, e.count(t, "SELECT COUNT(*) FROM learning_sms_outbox"))
+
+	sent, err := e.svc.DispatchSMS(context.Background(), t0)
+	require.NoError(t, err)
+	assert.Equal(t, 4, sent)
+	got := map[string][]learning.UnlockedSMS{}
+	for _, s := range e.sms.Drain() {
+		got[s.Mobile] = append(got[s.Mobile], s.SMS)
+	}
+	require.Len(t, got["09121110006"], 2)
+	require.Len(t, got["09129990093"], 2)
+	titles := []string{}
+	for _, s := range got["09121110006"] {
+		assert.False(t, s.Discreet)
+		assert.Equal(t, "Leila M", s.Instructor)
+		titles = append(titles, s.Title)
+	}
+	assert.ElementsMatch(t, []string{"Natural birth prep", "Breastfeeding basics"}, titles)
+	for _, s := range got["09129990093"] {
+		assert.True(t, s.Discreet, "a number without an account has the default «متن خنثی» on")
+	}
+}
+
+// The per-number cap holds the extra courses back instead of dropping them: they go out once the 24 h window frees up.
+func TestDispatchSMS_PhoneCapDefers(t *testing.T) {
+	e := setup(t)
+	itok := e.instructor(t, "09120000001", "Leila")
+	var ids []int
+	for i := range learning.SMSPerPhonePerDay + 1 {
+		cid, _ := e.publishedCourse(t, itok, fmt.Sprintf("Course %d", i+1), 1)
+		ids = append(ids, cid)
+	}
+	r := e.do(t, http.MethodPost, "/api/instructor/v1/groups", itok, map[string]any{"name": "All", "course_ids": ids})
+	require.Equal(t, 201, r.status, r.raw)
+	gid := idOf(t, r.data()["group"].(map[string]any)["id"])
+	r = e.do(t, http.MethodPost, "/api/instructor/v1/grants", itok, map[string]any{
+		"phones": []string{"09129990092"}, "scope": "group", "target_id": gid, "duration": "unlimited",
+	})
+	require.Equal(t, 201, r.status, r.raw)
+
+	sent, err := e.svc.DispatchSMS(context.Background(), t0)
+	require.NoError(t, err)
+	assert.Equal(t, learning.SMSPerPhonePerDay, sent)
+	assert.Equal(t, 1, e.count(t, "SELECT COUNT(*) FROM learning_sms_outbox WHERE status = 'pending' AND reason = ?", learning.ReasonPhoneCap))
+
+	sent, err = e.svc.DispatchSMS(context.Background(), t0.Add(learning.PhoneCapRetry)) // window still full
+	require.NoError(t, err)
+	assert.Equal(t, 0, sent)
+
+	sent, err = e.svc.DispatchSMS(context.Background(), t0.Add(25*time.Hour))
+	require.NoError(t, err)
+	assert.Equal(t, 1, sent)
+	assert.Equal(t, 0, e.count(t, "SELECT COUNT(*) FROM learning_sms_outbox WHERE status = 'pending'"))
+}

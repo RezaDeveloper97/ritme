@@ -18,7 +18,7 @@ func TestToken(t *testing.T) {
 func TestTemplate(t *testing.T) {
 	cfg := config.ReminderSMS{MedicationTemplate: "med", AppointmentTemplate: "appt", NeutralTemplate: "neutral"}
 	med := SMS{Kind: KindMedication, Name: "قرص آهن", Clock: "08:00"}
-	appt := SMS{Kind: KindAppointment, Name: "دکتر احمدی", Clock: "10:30", When: "فردا ساعت 10:30"}
+	appt := SMS{Kind: KindAppointment, Name: "دکتر احمدی", Clock: "10:30", When: "فردا"}
 
 	tpl, tokens, ok := Template(cfg, med)
 	assert.True(t, ok)
@@ -28,7 +28,7 @@ func TestTemplate(t *testing.T) {
 	tpl, tokens, ok = Template(cfg, appt)
 	assert.True(t, ok)
 	assert.Equal(t, "appt", tpl)
-	assert.Equal(t, map[string]string{"token": "10:30", "token10": "دکتر احمدی", "token20": "فردا ساعت 10:30"}, tokens)
+	assert.Equal(t, map[string]string{"token": "10:30", "token10": "دکتر احمدی", "token20": "فردا"}, tokens)
 
 	// Discreet: the neutral template and nothing but the time.
 	med.Discreet = true

@@ -7848,6 +7848,10 @@ CREATE TABLE IF NOT EXISTS `todo_reminder_sms` (
   CONSTRAINT `todo_reminder_sms_task_id_foreign` FOREIGN KEY (`task_id`) REFERENCES `todo_tasks` (`id`) ON DELETE CASCADE,
   CONSTRAINT `todo_reminder_sms_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- goose 00153 / Laravel 2026_12_05_000153
+ALTER TABLE `learning_sms_outbox`
+  ADD COLUMN IF NOT EXISTS `course_id` bigint(20) unsigned DEFAULT NULL AFTER `grant_id`,
+  ADD CONSTRAINT `learning_sms_outbox_course_id_foreign` FOREIGN KEY IF NOT EXISTS (`course_id`) REFERENCES `learning_courses` (`id`) ON DELETE CASCADE;
 -- goose 00126 (companions.goal widened) and 00132 (share_period_days).
 ALTER TABLE `companions` MODIFY `goal` varchar(64) DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS `share_period_days` tinyint(1) NOT NULL DEFAULT 0 AFTER `action_prefs`;

@@ -260,8 +260,8 @@ type ReminderSMS struct {
 	Provider string
 	// MedicationTemplate (KAVENEGAR_TEMPLATE_MED_REMINDER): tokens token10 = medication name, token = dose time.
 	MedicationTemplate string
-	// AppointmentTemplate (KAVENEGAR_TEMPLATE_APPOINTMENT_REMINDER): token10 = appointment title, token20 = when
-	// («فردا ساعت 10:30»).
+	// AppointmentTemplate (KAVENEGAR_TEMPLATE_APPOINTMENT_REMINDER): token10 = appointment title, token20 = the day
+	// («فردا», «امروز», «3 روز دیگر»), token = the visit time (10:30).
 	AppointmentTemplate string
 	// TodoTemplate (KAVENEGAR_TEMPLATE_TODO_REMINDER): token10 = to-do task title, token = due time.
 	TodoTemplate string
@@ -548,8 +548,13 @@ type Learning struct {
 	// production, none in production. fake with APP_ENV=production is refused at start-up.
 	SMSProvider string
 	// UnlockTemplate (KAVENEGAR_TEMPLATE_COURSE_UNLOCKED, default course-unlocked) is the gateway template of the
-	// «دوره برایت باز شد» SMS; its single token is the number of courses opened.
+	// «دوره … برایت باز شد» SMS, one per course: token10 = course title, token20 = instructor name, token = course id
+	// (for a /fa/learn/{id} link).
 	UnlockTemplate string
+	// UnlockTemplateNeutral (KAVENEGAR_TEMPLATE_COURSE_UNLOCKED_NEUTRAL, default empty) is the wording without the course
+	// title for a recipient with «متن خنثی» on (the default, also for a number without an account); token = course id.
+	// Empty = such recipients get no SMS, never the regular wording.
+	UnlockTemplateNeutral string
 }
 
 // devPepperEnvs are the APP_ENV values in which invite codes may be keyed with the public development pepper (T-M11-08,
@@ -828,8 +833,9 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 			NativePollSeconds: min(max(e.integer("NATIVE_POLL_SECONDS", 1800), 900), 86400),
 		},
 		Learning: Learning{
-			SMSProvider:    strings.ToLower(e.str("LEARNING_SMS_PROVIDER", "")),
-			UnlockTemplate: e.str("KAVENEGAR_TEMPLATE_COURSE_UNLOCKED", "course-unlocked"),
+			SMSProvider:           strings.ToLower(e.str("LEARNING_SMS_PROVIDER", "")),
+			UnlockTemplate:        e.str("KAVENEGAR_TEMPLATE_COURSE_UNLOCKED", "course-unlocked"),
+			UnlockTemplateNeutral: e.str("KAVENEGAR_TEMPLATE_COURSE_UNLOCKED_NEUTRAL", ""),
 		},
 		Telemed: Telemed{
 			HoldTTL:             time.Duration(e.integer("TELEMED_HOLD_MINUTES", 10)) * time.Minute,
