@@ -131,7 +131,7 @@ export const ROUTE_NAMESPACES = {
   plusSuccess: ['aiCredit', 'common', 'credits', 'plus'], // B-N2-07 /plus/success + gateway return /plus/return
   plusManage: ['aiCredit', 'common', 'plus'], // B-N2-07 /plus/manage
   pregnancy: ['care', 'common', 'home', 'loss', 'nav', 'notifications', 'pregnancyV2', 'todo'], // CB-NAV-03b «برای امروز» to-do row (widgets/for-today); CB-NAV-02 header search button; B-N5-10 post-loss care row (entities/loss)
-  pregnancyLog: [...PREGNANCY, 'aiCredit', 'aiGate', 'autopilot', 'logSheet', 'plus', 'pregnancyV2', 'voiceLog'], // B-N3-06: default tab = log sheet v2 (pregnancy preset)
+  pregnancyLog: [...PREGNANCY, 'aiCredit', 'aiGate', 'autopilot', 'logSheet', 'plus', 'voiceLog'], // B-N3-06: default tab = log sheet v2 (pregnancy preset); the v2 day log (pregnancyV2) retired 2026-12-06
   pregnancyWeek: ['common', 'nav', 'pregnancyV2'],
   pregnancyKicks: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/kicks (Log_Kick)
   pregnancyContractions: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/contractions (Log_Contraction)

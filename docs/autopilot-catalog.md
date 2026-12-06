@@ -274,24 +274,12 @@
 | `preg.open:alerts` | action | هشدارهای بارداری | route `/pregnancy` | — | — |
 | `preg.open:calendar` | action | تقویم و ویزیت‌ها | route `/pregnancy` | — | — |
 | `preg.open:next-visit` | action | ویزیت بعدی | route `/pregnancy` | — | — |
-| `preg.open:movement` | action | ثبت حرکت جنین | route `/pregnancy/log?tab=day` | — | — |
 | `preg.delivered` | action | زایمان کردم | route `/pregnancy` | — | — |
 | `preg.setup-edit` | action | ویرایش تاریخ بارداری | route `/pregnancy` | — | — |
 | `preg.setup` | action | شروع تنظیم بارداری | route `/pregnancy` | — | — |
 | `preg.retry` | action | تلاش دوباره | route `/pregnancy` | — | — |
 | `preg.task:*` | bool | — | — | — | — |
 | `preg.week-tab:*` | action | — | — | — | — |
-| `preg.day-picker` | action | انتخاب روز | route `/pregnancy/log?tab=day` | — | — |
-| `preg.day-calendar` | date | تاریخ ثبت | route `/pregnancy/log?tab=day` | yes | — |
-| `preg.mood` | single | حال امروز | route `/pregnancy/log?tab=day` | — | `5` `4` `3` `2` `1` |
-| `preg.symptoms` | multi | علائم امروز | route `/pregnancy/log?tab=day` | — | `nausea` `vomiting` `fatigue` `headache` `back_pain` `breast_pain` `heartburn` `constipation` |
-| `preg.severity:*` | single | — | — | — | — |
-| `preg.water-less` | action | یک لیوان آب کمتر | route `/pregnancy/log?tab=day` | — | — |
-| `preg.water-more` | action | یک لیوان آب بیشتر | route `/pregnancy/log?tab=day` | — | — |
-| `preg.weight` | text | وزن | route `/pregnancy/log?tab=day` | — | — |
-| `preg.spotting` | bool | لکه‌بینی | route `/pregnancy/log?tab=day` | — | — |
-| `preg.note` | text | یادداشت روز | route `/pregnancy/log?tab=day` | — | — |
-| `preg.save` | action | ذخیره‌ی ثبت امروز | route `/pregnancy/log?tab=day` | — | — |
 | `preg.symptom:*` | bool | — | — | — | — |
 | `preg.symptom-severity:*` | single | — | — | — | — |
 | `preg.v1-notes` | text | یادداشت علائم | route `/pregnancy/log?tab=symptoms` | — | — |

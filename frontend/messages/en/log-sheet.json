@@ -210,10 +210,6 @@
         "title": "Bleeding or spotting",
         "note": "In pregnancy, always talk it over with your doctor"
       },
-      "daily": {
-        "title": "Daily pregnancy log",
-        "desc": "Water, mood and symptoms, with pregnancy alerts"
-      },
       "kicksToday": "{count} today",
       "kicksDay": "{count} moves"
     },

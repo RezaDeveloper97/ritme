@@ -39,11 +39,6 @@ export interface ModePresetProps {
   onPanel: (kind: PanelKind) => void;
   /** Opens a category's accordion in «همه موارد» and scrolls to it. */
   onSection: (category: string) => void;
-  /**
-   * Pregnancy: the v2 pregnancy day log (`/pregnancy/log?tab=day`) — water, mood and symptoms through the
-   * pregnancy endpoints, which raise the pregnancy alerts. `null` hides the row.
-   */
-  dailyHref?: string | null;
 }
 
 /**
@@ -51,7 +46,7 @@ export interface ModePresetProps {
  * board's grouped cards under the quick tiles. Every row edits the sheet's draft (or opens a panel /
  * section of it), so the sheet's footer still saves the day in one PUT.
  */
-export function ModePreset({ kind, categories, values, setParam, labels, onPanel, onSection, dailyHref }: ModePresetProps) {
+export function ModePreset({ kind, categories, values, setParam, labels, onPanel, onSection }: ModePresetProps) {
   const t = useTranslations('logSheet.presets');
   const tSheet = useTranslations('logSheet');
   const bleeding = kind === 'pregnancy' ? categories.find((c) => c.code === 'bleeding') : undefined;
@@ -97,16 +92,6 @@ export function ModePreset({ kind, categories, values, setParam, labels, onPanel
           </section>
         );
       })}
-      {kind === 'pregnancy' && dailyHref ? (
-        <Link href={dailyHref} className="mpre-daily">
-          <IconCircle icon="stetho" tone="data" size="sm" />
-          <span className="mpre-row-text">
-            <span className="mpre-row-title">{t('pregnancy.daily.title')}</span>
-            <span className="mpre-row-desc">{t('pregnancy.daily.desc')}</span>
-          </span>
-          <Chevron />
-        </Link>
-      ) : null}
     </div>
   );
 }
@@ -116,7 +101,7 @@ function Chevron() {
   return <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} className="mpre-chev" />;
 }
 
-type RowProps = Omit<ModePresetProps, 'dailyHref'> & { spec: PresetRowSpec };
+type RowProps = ModePresetProps & { spec: PresetRowSpec };
 
 function rowTitle(t: ReturnType<typeof useTranslations<'logSheet.presets'>>, kind: ModePresetKind, code: string) {
   return t(`${kind}.rows.${code}.title` as 'pregnancy.rows.weight.title');
