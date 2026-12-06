@@ -6,7 +6,7 @@
     "log": "ثبت روزانه",
     "logCustomize": "شخصی‌سازی ثبت",
     "profile": "پروفایل",
-    "services": "خدمات",
+    "services": "ابزار و خدمات",
     "analysis": "تحلیل",
     "reminders": "یادآورها",
     "checkups": "چکاپ‌ها",
@@ -1236,7 +1236,8 @@
     "weight_pre": "وزن پیش از بارداری",
     "weight_current": "وزن فعلی",
     "weight_week": "هفته بارداری",
-    "weight_twins": "بارداری دوقلو"
+    "weight_twins": "بارداری دوقلو",
+    "foods_plus": "پیشنهاد ریتمی پلاس برای «این رو بخورم؟»"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

@@ -19,14 +19,14 @@ import { NotificationBell } from '@/widgets/notification-bell';
 
 import {
   BookingCard,
-  CareGrid,
-  CheckupsGrid,
   LearningCard,
   MotherChildCard,
-  PartnerCard,
+  CareGrid,
+  CheckupsGrid,
   ProgramsRow,
   ShopCard,
   SosCard,
+  SUPPLEMENTS_TOOL,
   ToolsGrid,
 } from './sections';
 import './svc.css';
@@ -45,7 +45,6 @@ export function ServicesPage() {
       <SkyLayer />
       <div className="scroll svc-scroll">
         <HubHeader
-          date={t('subtitle')}
           greeting={t('title')}
           actions={
             <NotificationBell className="nb-hbtn is-soft" />
@@ -102,6 +101,11 @@ function hasContent(section: ServiceSection, hub: ServicesHub): boolean {
   }
 }
 
+/** The «همراه» heading over «دعوت همراه» when the catalog has neither care nor checkups to carry it. */
+function partnerOnlySection(title: string): ServiceSection {
+  return { code: 'care', title, subtitle: null, caption: null, href: null, status: 'live', phone: null, categories: [] };
+}
+
 /** «خدمات» sections that an admin module switch hides as a whole. */
 const SECTION_MODULE: Partial<Record<string, AppModule>> = {
   programs: 'programs',
@@ -133,11 +137,21 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
   const locale = useLocale() as Locale;
   const empty = !hub.sections.some((s) => hasContent(s, hub));
   // «دعوت همراه»: for an owner with the companion module on — not a companion account, not a teen (her sharing is
-  // «همراهی مادر»). It goes right before the shop / emergency card, or last when the catalog has neither.
+  // «همراهی مادر»). It is the last tile of «مراقبت سلامت» (2026-12-06), of «چکاپ و یادآورها» when the catalog has no
+  // care section, or a section of its own (before the shop / emergency card) when it has neither.
   const navMode = useNavMode().mode;
   const partner = modules.companion && navMode !== null && navMode !== 'companion' && navMode !== 'teen';
   const ordered = iaOrderedSections(hub.sections);
-  const partnerAt = partner ? ordered.findIndex((s) => s.code === 'shop' || s.code === 'emergency') : -1;
+  const hasCare = ordered.some((s) => s.code === 'care');
+  const hasCheckups = ordered.some((s) => s.code === 'checkups');
+  // «مکمل‌های من» moves from «ابزارها» into «چکاپ و یادآورها» (2026-12-06) whenever that section is shown.
+  const supplements = hasCheckups ? (hub.tools.find((x) => x.code === SUPPLEMENTS_TOOL) ?? null) : null;
+  const tools = supplements ? hub.tools.filter((x) => x.code !== SUPPLEMENTS_TOOL) : hub.tools;
+  const partnerAlone = partner && !hasCare && !hasCheckups;
+  const partnerAt = partnerAlone ? ordered.findIndex((s) => s.code === 'shop' || s.code === 'emergency') : -1;
+  const partnerSection = partnerAlone ? (
+    <CareGrid key="partner" section={partnerOnlySection(t('partner.title'))} tiles={[]} partner />
+  ) : null;
 
   return (
     <>
@@ -145,14 +159,14 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
       {ordered.map((section, i) =>
         i === partnerAt ? (
           <Fragment key={section.code}>
-            <PartnerCard />
+            {partnerSection}
             {renderSection(section)}
           </Fragment>
         ) : (
           renderSection(section)
         ),
       )}
-      {partner && partnerAt === -1 ? <PartnerCard /> : null}
+      {partnerAlone && partnerAt === -1 ? partnerSection : null}
     </>
   );
 
@@ -165,11 +179,22 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
           <BookingCard key={section.code} booking={hub.upcomingBooking} locale={locale} />
         ) : null;
       case 'care':
-        return hub.care.length ? <CareGrid key={section.code} section={section} tiles={hub.care} /> : null;
-      case 'tools':
-        return hub.tools.length ? <ToolsGrid key={section.code} section={section} tiles={hub.tools} /> : null;
+        return hub.care.length || partner ? (
+          <CareGrid key={section.code} section={section} tiles={hub.care} partner={partner} />
+        ) : null;
       case 'checkups':
-        return <CheckupsGrid key={section.code} section={section} remindersOn={modules.reminders} todoOn={modules.todo} />;
+        return (
+          <CheckupsGrid
+            key={section.code}
+            section={section}
+            remindersOn={modules.reminders}
+            todoOn={modules.todo}
+            supplements={supplements}
+            partner={partner && !hasCare}
+          />
+        );
+      case 'tools':
+        return tools.length ? <ToolsGrid key={section.code} section={section} tiles={tools} /> : null;
       case 'programs':
         return hub.programs.length ? (
           <ProgramsRow key={section.code} section={section} tiles={hub.programs} />

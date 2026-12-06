@@ -1888,6 +1888,7 @@ type LearningSmsOutbox struct {
 	SentAt     sql.NullTime
 	CreatedAt  sql.NullTime
 	UpdatedAt  sql.NullTime
+	CourseID   sql.NullInt64
 }
 
 type LearningSmsSuppression struct {

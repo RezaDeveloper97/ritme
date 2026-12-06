@@ -6,7 +6,7 @@
     "log": "Daily log",
     "logCustomize": "Customize the log",
     "profile": "Profile",
-    "services": "Services",
+    "services": "Tools & services",
     "analysis": "Analysis",
     "reminders": "Reminders",
     "checkups": "Checkups",
@@ -1236,7 +1236,8 @@
     "weight_pre": "Pre-pregnancy weight",
     "weight_current": "Current weight",
     "weight_week": "Pregnancy week",
-    "weight_twins": "Twin pregnancy"
+    "weight_twins": "Twin pregnancy",
+    "foods_plus": "Ritme Plus offer for “Can I eat this?”"
   },
   "options": {
     "log_panel_param_bleeding_clots": {

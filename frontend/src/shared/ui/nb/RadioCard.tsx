@@ -64,6 +64,7 @@ export function RadioCardGroup<V extends string>({ options, value, onChange, lab
             className="nb-rcard"
             onClick={() => onChange(option.value)}
             data-pilot-option={option.value}
+            data-tone={option.iconTone}
             onKeyDown={(event) => index >= 0 && roving.onKeyDown(event, index)}
           >
             {option.art ? (

@@ -3,8 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { useRouter } from '@/shared/i18n';
-import { Checkbox, Icon } from '@/shared/ui';
+import { Link, useRouter } from '@/shared/i18n';
 import { isValidMobile, normalizeMobile } from '@/shared/lib/phone';
 import { useOnboardingStore } from '@/entities/user';
 import { authErrorKey, OnbFrame, OTP_LENGTH, SIGNUP_CONSENT_VERSIONS, useSendOtp } from '@/features/auth';
@@ -17,11 +16,10 @@ function displayNational(mobile: string): string {
 }
 
 /**
- * nbl_Onb_Phone: +98 mobile number and the two consents (terms + privacy,
- * processing of self-entered health data). Both consents are required to ask
- * for a code. T-M10-23: the versions of the two texts shown are kept for the
- * verify-otp call, which records them in the consent ledger (a new account is
- * refused without them).
+ * nbl_Onb_Phone: +98 mobile number. No consent checkboxes (user decision 2026-12-06): a line under the field says
+ * that signing in or up means accepting the terms, linked to the public terms page (`/legal?tab=terms`). Asking for
+ * the code is that acceptance, so the consent versions are kept for the verify-otp call, which records them in the
+ * consent ledger (T-M10-23: a new account is refused without them).
  */
 export function SignupPage() {
   const t = useTranslations('auth.phone');
@@ -33,11 +31,9 @@ export function SignupPage() {
 
   // ASCII digits in the local `0…` form, for reliable validation.
   const [phone, setPhoneLocal] = useState('');
-  const [terms, setTerms] = useState(false);
-  const [healthData, setHealthData] = useState(false);
 
   const isValid = isValidMobile(phone);
-  const canSubmit = isValid && terms && healthData && !sendOtp.isPending;
+  const canSubmit = isValid && !sendOtp.isPending;
   const showInvalid = phone.length >= 11 && !isValid;
 
   const handleSubmit = () => {
@@ -54,7 +50,7 @@ export function SignupPage() {
 
   return (
     <OnbFrame
-      progress={{ current: 1, total: 8 }}
+      progress={{ current: 1, total: 9 }}
       onBack={() => router.replace('/splash')}
       title={t('title')}
       subtitle={t('subtitle', { count: OTP_LENGTH })}
@@ -85,21 +81,15 @@ export function SignupPage() {
       </div>
       {showInvalid ? <p className="onb2-error" role="alert">{t('invalid')}</p> : null}
 
-      <section className="nb-card onb2-consent" aria-labelledby="onb2-consent-title">
-        <h2 id="onb2-consent-title" className="onb2-consent-title">
-          <Icon name="shield" size={20} className="onb2-consent-icon" />
-          {t('consentTitle')}
-        </h2>
-        <Checkbox
-          checked={terms}
-          onCheckedChange={setTerms}
-          label={t.rich('terms', {
-            terms: (chunks) => <span className="onb2-em">{chunks}</span>,
-            privacy: (chunks) => <span className="onb2-em">{chunks}</span>,
-          })}
-        />
-        <Checkbox checked={healthData} onCheckedChange={setHealthData} label={t('healthData')} />
-      </section>
+      <p className="onb2-note onb2-legal-note">
+        {t.rich('acceptNote', {
+          terms: (chunks) => (
+            <Link href="/legal?tab=terms" className="onb2-legal-link">
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
 
       {sendOtp.isError ? (
         <p className="onb2-error" role="alert">

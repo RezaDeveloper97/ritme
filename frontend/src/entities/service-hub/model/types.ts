@@ -49,11 +49,14 @@ export interface ServiceTile {
   status: ServiceStatus;
   /** Record tile: the record's document count; otherwise null. */
   count: number | null;
-  /** `beta` = a live tile shown with the «آزمایشی» pill (catalog meta.badge); null otherwise. */
+  /**
+   * Catalog meta.badge on a live tile: `beta` = the «آزمایشی» pill; `plus` = the «پلاس» pill, the destination is for
+   * Ritme Plus members (a free user who taps it gets the Plus offer); null otherwise.
+   */
   badge: ServiceBadge | null;
 }
 
-export type ServiceBadge = 'beta';
+export type ServiceBadge = 'beta' | 'plus';
 
 export type BookingKind = 'video' | 'phone' | 'in_person';
 

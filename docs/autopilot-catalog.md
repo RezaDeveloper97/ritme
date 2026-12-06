@@ -16,7 +16,7 @@
 | `/profile/notifications` | اعلان‌ها | — |
 | `/profile/credits` | مصرف اعتبار | — |
 | `/plus/credits` | خرید اعتبار | — |
-| `/services` | خدمات | — |
+| `/services` | ابزار و خدمات | — |
 | `/analysis` | تحلیل | — |
 | `/reminders` | یادآورها | reminders |
 | `/checkups` | چکاپ‌ها | — |
@@ -489,6 +489,7 @@
 | `names.search` | text | جست‌وجوی اسم | route `/pregnancy/names` | — | — |
 | `names.filter` | single | فیلتر اسم‌ها | route `/pregnancy/names` | — | `all` `girl` `boy` `favorites` |
 | `names.like:*` | bool | — | route `/pregnancy/names` | — | — |
+| `foods.plus` | action | پیشنهاد ریتمی پلاس برای «این رو بخورم؟» | route `/pregnancy/foods` | — | — |
 | `foods.search` | text | جست‌وجوی خوراکی | route `/pregnancy/foods` | — | — |
 | `foods.category` | single | دسته خوراکی | route `/pregnancy/foods` | — | `all` `dairy` `meat_egg` `seafood` `drinks` `fruit_veg` `herbal` `other` |
 | `foods.item:*` | section | — | route `/pregnancy/foods` | — | — |

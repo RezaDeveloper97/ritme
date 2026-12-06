@@ -180,12 +180,18 @@ func (q *Queries) CountLessons(ctx context.Context, courseID uint64) (int64, err
 	return count, err
 }
 
-const countPendingSMSForGrant = `-- name: CountPendingSMSForGrant :one
-SELECT COUNT(*) FROM ` + "`" + `learning_sms_outbox` + "`" + ` WHERE grant_id = ? AND status = 'pending'
+const countPendingSMSForGrantCourse = `-- name: CountPendingSMSForGrantCourse :one
+SELECT COUNT(*) FROM ` + "`" + `learning_sms_outbox` + "`" + `
+WHERE grant_id = ? AND course_id = ? AND status = 'pending'
 `
 
-func (q *Queries) CountPendingSMSForGrant(ctx context.Context, grantID uint64) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countPendingSMSForGrant, grantID)
+type CountPendingSMSForGrantCourseParams struct {
+	GrantID  uint64
+	CourseID sql.NullInt64
+}
+
+func (q *Queries) CountPendingSMSForGrantCourse(ctx context.Context, arg CountPendingSMSForGrantCourseParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countPendingSMSForGrantCourse, arg.GrantID, arg.CourseID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -696,8 +702,8 @@ func (q *Queries) GetProgress(ctx context.Context, arg GetProgressParams) (Learn
 }
 
 const getSMSJob = `-- name: GetSMSJob :one
-SELECT o.id, o.attempts, a.id AS grant_id, a.phone, a.user_id, a.instructor_id, a.status AS grant_status,
-  i.status AS instructor_status,
+SELECT o.id, o.attempts, o.course_id, a.id AS grant_id, a.phone, a.user_id, a.instructor_id, a.status AS grant_status,
+  i.status AS instructor_status, i.display_name AS instructor_name,
   CAST(EXISTS(SELECT 1 FROM ` + "`" + `learning_sms_suppressions` + "`" + ` x WHERE x.phone = a.phone) AS SIGNED) AS suppressed
 FROM ` + "`" + `learning_sms_outbox` + "`" + ` o
 JOIN ` + "`" + `learning_grants` + "`" + ` a ON a.id = o.grant_id
@@ -708,12 +714,14 @@ WHERE o.id = ? LIMIT 1
 type GetSMSJobRow struct {
 	ID               uint64
 	Attempts         uint8
+	CourseID         sql.NullInt64
 	GrantID          uint64
 	Phone            string
 	UserID           sql.NullInt64
 	InstructorID     uint64
 	GrantStatus      string
 	InstructorStatus string
+	InstructorName   string
 	Suppressed       int64
 }
 
@@ -723,12 +731,14 @@ func (q *Queries) GetSMSJob(ctx context.Context, id uint64) (GetSMSJobRow, error
 	err := row.Scan(
 		&i.ID,
 		&i.Attempts,
+		&i.CourseID,
 		&i.GrantID,
 		&i.Phone,
 		&i.UserID,
 		&i.InstructorID,
 		&i.GrantStatus,
 		&i.InstructorStatus,
+		&i.InstructorName,
 		&i.Suppressed,
 	)
 	return i, err
@@ -1083,19 +1093,22 @@ func (q *Queries) InsertLesson(ctx context.Context, arg InsertLessonParams) (int
 }
 
 const insertSMSOutbox = `-- name: InsertSMSOutbox :exec
-INSERT INTO ` + "`" + `learning_sms_outbox` + "`" + ` (grant_id, status, due_at, attempts, created_at, updated_at)
-VALUES (?, 'pending', ?, 0, ?, ?)
+INSERT INTO ` + "`" + `learning_sms_outbox` + "`" + ` (grant_id, course_id, status, due_at, attempts, created_at, updated_at)
+VALUES (?, ?, 'pending', ?, 0, ?, ?)
 `
 
 type InsertSMSOutboxParams struct {
-	GrantID uint64
-	DueAt   time.Time
-	Now     sql.NullTime
+	GrantID  uint64
+	CourseID sql.NullInt64
+	DueAt    time.Time
+	Now      sql.NullTime
 }
 
+// One row per course of the grant (goose 00153): each course gets its own «دوره … برایت باز شد» SMS.
 func (q *Queries) InsertSMSOutbox(ctx context.Context, arg InsertSMSOutboxParams) error {
 	_, err := q.db.ExecContext(ctx, insertSMSOutbox,
 		arg.GrantID,
+		arg.CourseID,
 		arg.DueAt,
 		arg.Now,
 		arg.Now,

@@ -125,13 +125,21 @@ function LegalBody({ tab }: { tab: Tab }) {
   );
 }
 
+interface LegalPageProps {
+  initialTab?: string;
+  /** The route the tabs write `?tab=` on: `/profile/legal` in the app, `/legal` for visitors (signup). */
+  basePath?: string;
+  /** Where the back arrow leads when there is no history. */
+  backTo?: string;
+}
+
 /**
  * Terms & privacy (B-N1-12, `nbl_Me_Legal` / `nbd_Me_Legal`) at
- * `/profile/legal?tab=terms|privacy`: tabs, «خلاصه در ۳ خط» (the `summary`
- * box), a contents list with in-page anchors and the numbered sections — all
- * admin content (`info_sections` groups `terms` / `privacy`).
+ * `/profile/legal?tab=terms|privacy`, and public at `/legal` (the signup note links there): tabs, «خلاصه در ۳ خط»
+ * (the `summary` box), a contents list with in-page anchors and the numbered sections — all admin content
+ * (`info_sections` groups `terms` / `privacy`, public `GET /info-pages/{group}`).
  */
-export function LegalPage({ initialTab }: { initialTab?: string }) {
+export function LegalPage({ initialTab, basePath = '/profile/legal', backTo = '/profile/about' }: LegalPageProps) {
   const t = useTranslations('me.legal');
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialTab === 'terms' ? 'terms' : 'privacy');
@@ -152,7 +160,7 @@ export function LegalPage({ initialTab }: { initialTab?: string }) {
       <div className="scroll lgl-scroll">
         <ScreenHeader
           title={t('title')}
-          onBack={() => router.back('/profile/about')}
+          onBack={() => router.back(backTo)}
           backLabel={t('back')}
           action={<HeaderButton label={t('share')} icon="export" onClick={() => void share()} />}
         />
@@ -165,7 +173,7 @@ export function LegalPage({ initialTab }: { initialTab?: string }) {
           value={tab}
           onChange={(v) => {
             setTab(v);
-            router.replace(`/profile/legal?tab=${v}`);
+            router.replace(`${basePath}?tab=${v}`);
           }}
           className="lgl-tabs"
           pilot={(v) => pilot(`legal.tab:${v}`)}
