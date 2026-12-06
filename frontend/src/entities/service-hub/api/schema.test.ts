@@ -68,4 +68,19 @@ describe('servicesHubSchema', () => {
       ['odd', 'grid', 'neutral', 'soon', null],
     ]);
   });
+
+  it('keeps the beta / plus badge on a live tile only and drops unknown badges', () => {
+    const tile = (code: string, href: string | null, badge: unknown) => ({ code, title: code, icon: 'flask', tone: 'brand', href, badge });
+    const hub = servicesHubSchema.parse({
+      sections: [],
+      care: [tile('labs', '/labs', 'plus'), tile('assistant', '/assistant', 'beta'), tile('soon', null, 'plus'), tile('odd', '/x', 'gold')],
+      programs: [],
+    });
+    expect(hub.care.map((t) => [t.code, t.badge])).toEqual([
+      ['labs', 'plus'],
+      ['assistant', 'beta'],
+      ['soon', null],
+      ['odd', null],
+    ]);
+  });
 });

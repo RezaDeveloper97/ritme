@@ -138,7 +138,7 @@ func (s *Service) CreateGrants(ctx context.Context, ins store.LearningInstructor
 				}
 			}
 			if fresh {
-				if err := s.queueSMS(ctx, q, ins.ID, res.Grant.ID, now); err != nil {
+				if err := s.queueSMS(ctx, q, ins.ID, res.Grant.ID, courses, now); err != nil {
 					return err
 				}
 			}
@@ -206,25 +206,31 @@ func (s *Service) grantOne(ctx context.Context, q *store.Queries, ins store.Lear
 	return grantOutcome{GrantResult: GrantResult{Grant: g, Registered: user.Valid}}, nil
 }
 
-// queueSMS adds the grant's SMS to the outbox (once while one is pending); the dispatcher applies the policy. An
-// instructor whose last-24 h outbox rows (pending + sent) reached SMSPerInstructorPerDay queues nothing more (M2).
-func (s *Service) queueSMS(ctx context.Context, q *store.Queries, instructorID, grantID uint64, now time.Time) error {
-	n, err := q.CountPendingSMSForGrant(ctx, grantID)
-	if err != nil {
-		return fmt.Errorf("learning: pending sms: %w", err)
-	}
-	if n > 0 {
-		return nil
-	}
-	queued, err := q.CountSMSQueuedByInstructor(ctx, store.CountSMSQueuedByInstructorParams{InstructorID: instructorID, Since: nt(now.Add(-24 * time.Hour))})
-	if err != nil {
-		return fmt.Errorf("learning: sms queue cap: %w", err)
-	}
-	if queued >= SMSPerInstructorPerDay {
-		return nil
-	}
-	if err := q.InsertSMSOutbox(ctx, store.InsertSMSOutboxParams{GrantID: grantID, DueAt: nt(now).Time, Now: nt(now)}); err != nil {
-		return fmt.Errorf("learning: queue sms: %w", err)
+// queueSMS adds one outbox row per course the grant opens (once while that course's row is pending); the dispatcher
+// applies the policy. An instructor whose last-24 h outbox rows (pending + sent) reached SMSPerInstructorPerDay queues
+// nothing more (M2).
+func (s *Service) queueSMS(ctx context.Context, q *store.Queries, instructorID, grantID uint64, courses []store.LearningCourse,
+	now time.Time,
+) error {
+	for _, c := range courses {
+		courseID := sql.NullInt64{Int64: int64(c.ID), Valid: true} //nolint:gosec // G115: AUTO_INCREMENT ids fit in int64
+		n, err := q.CountPendingSMSForGrantCourse(ctx, store.CountPendingSMSForGrantCourseParams{GrantID: grantID, CourseID: courseID})
+		if err != nil {
+			return fmt.Errorf("learning: pending sms: %w", err)
+		}
+		if n > 0 {
+			continue
+		}
+		queued, err := q.CountSMSQueuedByInstructor(ctx, store.CountSMSQueuedByInstructorParams{InstructorID: instructorID, Since: nt(now.Add(-24 * time.Hour))})
+		if err != nil {
+			return fmt.Errorf("learning: sms queue cap: %w", err)
+		}
+		if queued >= SMSPerInstructorPerDay {
+			return nil
+		}
+		if err := q.InsertSMSOutbox(ctx, store.InsertSMSOutboxParams{GrantID: grantID, CourseID: courseID, DueAt: nt(now).Time, Now: nt(now)}); err != nil {
+			return fmt.Errorf("learning: queue sms: %w", err)
+		}
 	}
 	return nil
 }

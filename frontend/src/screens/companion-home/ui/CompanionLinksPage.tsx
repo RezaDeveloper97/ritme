@@ -56,7 +56,7 @@ export function CompanionLinksPage() {
       <SkyLayer />
       <ScreenHeader
         title={partnered ? t('links.titleLinked') : t('links.title')}
-        onBack={() => (confirming ? join.backToCode() : router.replace('/companion'))}
+        onBack={() => (confirming ? join.backToCode() : router.back('/companion'))}
         backLabel={t('links.back')}
       />
       <div className="scroll cmh-scroll">

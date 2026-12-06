@@ -21,3 +21,4 @@ export {
 } from './api/store';
 export { StoreBillingSync } from './ui/StoreBillingSync';
 export { useStartPlusTrial } from './api/trial';
+export { usePlusFlowExit } from './model/exit';

@@ -21,7 +21,7 @@ type Querier interface {
 	CountInstructorCourses(ctx context.Context, instructorID uint64) (int64, error)
 	CountInstructorCoursesIn(ctx context.Context, arg CountInstructorCoursesInParams) (int64, error)
 	CountLessons(ctx context.Context, courseID uint64) (int64, error)
-	CountPendingSMSForGrant(ctx context.Context, grantID uint64) (int64, error)
+	CountPendingSMSForGrantCourse(ctx context.Context, arg CountPendingSMSForGrantCourseParams) (int64, error)
 	// Revoke / re-add cooldown (B-N8-01b M3): any grant of this instructor to this phone revoked since `since`.
 	CountRecentlyRevokedForPhone(ctx context.Context, arg CountRecentlyRevokedForPhoneParams) (int64, error)
 	// Enqueue cap (B-N8-01b M2): the instructor's outbox rows of the last 24 h that are pending or sent.
@@ -71,6 +71,7 @@ type Querier interface {
 	InsertGroupCourse(ctx context.Context, arg InsertGroupCourseParams) error
 	InsertInstructor(ctx context.Context, arg InsertInstructorParams) (int64, error)
 	InsertLesson(ctx context.Context, arg InsertLessonParams) (int64, error)
+	// One row per course of the grant (goose 00153): each course gets its own «دوره … برایت باز شد» SMS.
 	InsertSMSOutbox(ctx context.Context, arg InsertSMSOutboxParams) error
 	// A number that answered STOP (M3): never sent the course SMS again.
 	InsertSMSSuppression(ctx context.Context, arg InsertSMSSuppressionParams) error

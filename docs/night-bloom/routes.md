@@ -24,7 +24,7 @@ and their own scroll are **routes**; short decisions and pickers are **sheets**.
 | 4 | `Intro_4` | L+D | R | `/welcome (slide 4)` | restyle | B-N1-05 | widgets/intro-carousel |
 | 5 | `Intro_5` | L+D | R | `/welcome (slide 5)` | restyle | B-N1-05 | widgets/intro-carousel |
 | 6 | `Onb_Conditions` | L+D | R | `/onboarding/conditions` | restyle | B-N2-02 |  |
-| 7 | `Onb_Cycle` | L+D | R | `/onboarding/cycle` | NEW (merges cycle-len, period-len, cycle-duration) | B-N2-02 | old routes redirect |
+| 7 | `Onb_Cycle` | L+D | R | `/onboarding/cycle-len` (period + cycle length) → `/onboarding/cycle` (last period) | NEW (merges cycle-len, period-len, cycle-duration); lengths split to their own screen first | B-N2-02 | period-len / cycle-duration redirect to cycle-len |
 | 8 | `Onb_Gender` | L+D | R | `/onboarding/gender` | NEW | B-N2-02 | male → /onboarding/partner |
 | 9 | `Onb_Goal` | L+D | R | `/onboarding/intention` | restyle | B-N2-02 | 4 goals incl. menopause |
 | 10 | `Onb_Health` | L+D | R | `/onboarding/health` | NEW (merges birthday, height, weight) | B-N2-02 | old routes redirect |

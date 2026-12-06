@@ -15,6 +15,7 @@ export type OnboardingStepKey =
   | 'periodLen'
   | 'cycleDuration'
   | 'cycleLen'
+  | 'lastPeriod'
   | 'conditions';
 
 /** Route mounted by the App Router for each step. */
@@ -28,6 +29,7 @@ const STEP_ROUTES: Record<OnboardingStepKey, string> = {
   periodLen: '/onboarding/period-len',
   cycleDuration: '/onboarding/cycle-duration',
   cycleLen: '/onboarding/cycle-len',
+  lastPeriod: '/onboarding/cycle',
   conditions: '/onboarding/conditions',
 };
 

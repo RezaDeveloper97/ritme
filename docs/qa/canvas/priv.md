@@ -24,7 +24,8 @@ app's tokens (`docs/canvas-build/README.md` §4), not the board hex.
   onboarding medications or insurance). Frontend: `useLockEmergencyCard` + `EmergencyCardView variant="lock"`; the owner
   card is never fetched from the lock path. Covered by an int test, a contract case (`emergency/emergency_lock`,
   Go-recorded) and OpenAPI.
-- **MEDIUM-2:** no silent fallback. A discreet owner's invite SMS goes out only with
+- **MEDIUM-2** (superseded 2026-12-05 by user decision: the invite SMS now has one wording for every owner and no
+  neutral variant; `KAVENEGAR_TEMPLATE_COMPANION_INVITE_NEUTRAL` was removed): no silent fallback. A discreet owner's invite SMS goes out only with
   `KAVENEGAR_TEMPLATE_COMPANION_INVITE_NEUTRAL`; when that is unset, `Gateway.SendInvite` returns `ErrNotSent`, so the
   answer is `sms_sent: false` (the existing not-sent path) and the owner shares the code herself.
   `notifications.SMSTemplate` now returns `(template, ok)`. Both env lines are now passed through in production

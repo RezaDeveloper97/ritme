@@ -381,7 +381,7 @@ function Confirmed({ q, onEdit }: { q: InsuranceQuestionnaire; onEdit: () => voi
           {t('pdf.error')}
         </p>
       ) : null}
-      <SecondaryButton icon="history" onClick={() => router.push('/insurance/status')} {...pilot('ins-quest.status')}>
+      <SecondaryButton icon="history" onClick={() => router.replace('/insurance/status')} {...pilot('ins-quest.status')}>
         {t('done.status')}
       </SecondaryButton>
       <SecondaryButton variant="text" icon="pencil" onClick={onEdit} {...pilot('ins-quest.edit')}>
@@ -419,7 +419,7 @@ function Active({ id }: { id: number }) {
       </>
     );
   }
-  return <Editor key={`${q.id}-${editing}`} q={q} onLeave={() => router.push('/insurance')} onConfirmed={() => setEditing(false)} />;
+  return <Editor key={`${q.id}-${editing}`} q={q} onLeave={() => router.back('/insurance')} onConfirmed={() => setEditing(false)} />;
 }
 
 /**

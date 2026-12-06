@@ -251,17 +251,30 @@ describe('back stack — a sheet closed by following a link', () => {
 });
 
 describe('back stack — the header back arrow', () => {
-  it.each([true, false])('goes back through history when the parent is behind (Navigation API: %s)', (nav) => {
+  it.each([true, false])('goes back through history to the parent behind it (Navigation API: %s)', (nav) => {
     const b = fakeBrowser('/fa/home', nav);
     const stack = createBackStack(b.host);
     b.navigate('/fa/cycle');
     const replace = vi.fn();
 
-    stack.back('/fa/home', replace);
+    stack.back(replace);
     b.flush();
     expect(replace).not.toHaveBeenCalled();
     expect(b.path).toBe('/fa/home');
     expect(b.index).toBe(0); // no forward entry for the system Back to bounce into
+  });
+
+  it.each([true, false])('returns to whatever screen the user came from (Navigation API: %s)', (nav) => {
+    // Today → «افزودن یادآوری» → the appointment form: the arrow goes back to Today, not to the reminders list.
+    const b = fakeBrowser('/fa/home', nav);
+    const stack = createBackStack(b.host);
+    b.navigate('/fa/reminders/appointment/new');
+    const replace = vi.fn();
+
+    stack.back(replace);
+    b.flush();
+    expect(replace).not.toHaveBeenCalled();
+    expect(b.path).toBe('/fa/home');
   });
 
   it.each([true, false])('replaces with the parent after a deep link (Navigation API: %s)', (nav) => {
@@ -269,19 +282,33 @@ describe('back stack — the header back arrow', () => {
     const stack = createBackStack(b.host);
     const replace = vi.fn();
 
-    stack.back('/fa/home', replace);
+    stack.back(replace);
     b.flush();
     expect(replace).toHaveBeenCalledOnce();
   });
 
-  it('replaces when a different screen is behind', () => {
-    const b = fakeBrowser('/fa/services');
-    const stack = createBackStack(b.host);
+  it.each([true, false])('never returns to a step the host rules out (Navigation API: %s)', (nav) => {
+    const b = fakeBrowser('/fa/otp', nav);
+    const stack = createBackStack({ ...b.host, canReturnTo: (p) => p !== '/fa/otp' });
     b.navigate('/fa/cycle');
     const replace = vi.fn();
 
-    stack.back('/fa/home', replace);
+    stack.back(replace);
+    b.flush();
     expect(replace).toHaveBeenCalledOnce();
+    expect(b.path).toBe('/fa/cycle');
+  });
+
+  it('lands on the previous screen itself, not on the URL sheet it was left through', () => {
+    const b = fakeBrowser('/fa/home');
+    const stack = createBackStack({ ...b.host, isOverlayUrl: (url) => url.includes('sheet=') });
+    b.host.history.pushState(null, '', '/fa/home?sheet=reminders-add');
+    b.navigate('/fa/reminders/appointment/new');
+
+    stack.back(vi.fn());
+    b.flush();
+    expect(b.path).toBe('/fa/home');
+    expect(b.index).toBe(0);
   });
 
   it('crosses the screen’s own stale entries', () => {
@@ -293,9 +320,49 @@ describe('back stack — the header back arrow', () => {
     sheet.closeFromUi();
     b.flush(); // stale entry stays on top of /cycle
 
-    stack.back('/fa/home', vi.fn());
+    stack.back(vi.fn());
     b.flush();
     expect(b.path).toBe('/fa/home');
+  });
+});
+
+describe('back stack — leaving a flow', () => {
+  it('walks back to where the flow began, popping its steps', () => {
+    const b = fakeBrowser('/fa/assistant/3');
+    const stack = createBackStack(b.host);
+    b.navigate('/fa/plus');
+    b.navigate('/fa/plus/plans');
+    b.navigate('/fa/plus/success');
+    const replace = vi.fn();
+
+    stack.backTo('/fa/assistant/3', replace);
+    b.flush();
+    expect(replace).not.toHaveBeenCalled();
+    expect(b.path).toBe('/fa/assistant/3');
+    expect(b.index).toBe(0);
+  });
+
+  it('replaces when the origin is not behind (a return from a payment gateway)', () => {
+    const b = fakeBrowser('/fa/plus/return');
+    const stack = createBackStack(b.host);
+    const replace = vi.fn();
+
+    stack.backTo('/fa/assistant/3', replace);
+    expect(replace).toHaveBeenCalledOnce();
+  });
+});
+
+describe('back stack — screen changes', () => {
+  it('reports a push or replace to another screen, not a same-screen write or a Back', () => {
+    const b = fakeBrowser('/fa/assistant/3');
+    const stack = createBackStack(b.host);
+    const seen: [string, string][] = [];
+    stack.onScreenChange((from, to) => seen.push([new URL(from).pathname, new URL(to).pathname]));
+
+    b.host.history.pushState(null, '', '/fa/assistant/3?sheet=x');
+    b.navigate('/fa/plus');
+    b.pressBack();
+    expect(seen).toEqual([['/fa/assistant/3', '/fa/plus']]);
   });
 });
 

@@ -148,6 +148,9 @@
         "when_today": "today at :time",
         "when_tomorrow": "tomorrow at :time",
         "when_days": "in :days days at :time",
+        "day_today": "today",
+        "day_tomorrow": "tomorrow",
+        "day_days": "in :days days",
         "reminder_title": "Your reminder",
         "bbt_title": "Time to log your BBT",
         "bbt_body": "Take your temperature before you get out of bed, then log it."

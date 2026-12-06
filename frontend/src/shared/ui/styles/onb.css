@@ -98,11 +98,16 @@
 
 .onb2-strong { font-weight: 800; color: var(--text-1); }
 
-.onb2-em { font-weight: 800; color: var(--brand); }
-
 .onb2-note { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.9; color: var(--text-2); }
 
 .onb2-note.is-center { text-align: center; }
+
+/* Signup: «ورود یا ثبت‌نام به معنای پذیرفتن قوانین و مقررات…» under the phone field, with an inline link. */
+.onb2-legal-note { margin-top: 4px; font-size: 12px; text-align: center; }
+
+.onb2-legal-link { font-weight: 800; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }
+
+.onb2-legal-link:focus-visible { outline: none; box-shadow: var(--ring); }
 
 .onb2-error { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--danger-deep); }
 
@@ -165,14 +170,6 @@
 
 .onb2-phone-input { flex: 1; min-width: 0; font-size: 21px; letter-spacing: .04em; border-color: var(--brand); }
 
-.onb2-consent { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 10px; }
-
-.onb2-consent-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 800; color: var(--text-1); }
-
-.onb2-consent-icon { color: var(--data-deep); }
-
-.onb2-consent .nb-check-label { font-size: 13px; font-weight: 700; line-height: 1.9; color: var(--text-2); }
-
 .onb2-otp { display: flex; justify-content: center; gap: 12px; margin-top: 4px; }
 
 .onb2-otp-box {
@@ -228,19 +225,22 @@
 
 .onb2-goals .nb-rcard { min-height: 84px; }
 
-.onb2-goals .nb-rcard:has(.nb-tone-period) { --sel: var(--period); }
+/* The tone comes from the card's `data-tone`: the goal cards show 3D art, not a toned icon disc. */
+.onb2-goals .nb-rcard[data-tone="period"] { --sel: var(--period); }
 
-.onb2-goals .nb-rcard:has(.nb-tone-warm) { --sel: var(--warm); }
+.onb2-goals .nb-rcard[data-tone="warm"] { --sel: var(--warm); }
 
-.onb2-goals .nb-rcard:has(.nb-tone-bloom) { --sel: var(--bloom); }
+.onb2-goals .nb-rcard[data-tone="bloom"] { --sel: var(--bloom); }
 
-.onb2-goals .nb-rcard:has(.nb-tone-brand) { --sel: var(--brand); }
+.onb2-goals .nb-rcard[data-tone="brand"] { --sel: var(--brand); }
 
 .onb2-goals .nb-rcard[aria-checked="true"] {
-  border-color: var(--sel); background: color-mix(in srgb, var(--sel) 14%, var(--surface));
+  border-color: var(--sel, var(--brand)); background: color-mix(in srgb, var(--sel, var(--brand)) 14%, var(--surface));
 }
 
-.onb2-goals .nb-rcard[aria-checked="true"] .nb-rcard-dot { border-color: var(--sel); background: var(--sel); }
+.onb2-goals .nb-rcard[aria-checked="true"] .nb-rcard-dot {
+  border-color: var(--sel, var(--brand)); background: var(--sel, var(--brand));
+}
 
 .onb2-cal { padding: 16px 14px 14px; }
 

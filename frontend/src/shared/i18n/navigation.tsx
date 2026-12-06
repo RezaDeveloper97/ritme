@@ -73,15 +73,30 @@ export function useRouter() {
       router.replace(resolve(href, options), { scroll: options?.scroll });
     },
     /**
-     * The on-screen back arrow. Goes back through history when `parent` is the
-     * screen right behind this one — so the system Back afterwards doesn't
-     * return here — and otherwise replaces this screen with `parent` (a deep
-     * link from a notification, another route behind). Never a bare
-     * `history.back()`: the arrow's destination is always known.
+     * The on-screen back arrow, and the × of a route. Returns to the screen
+     * the user came from — whatever it was (Today, a list, a chat) — through
+     * history, so the system Back afterwards doesn't bounce back here. Only
+     * when no screen of the app is behind (a deep link, a notification, a
+     * return from a payment gateway, a sign-in step behind) does it replace
+     * this screen with `fallback`, its parent. Never a bare `history.back()`:
+     * the arrow always has a destination.
      */
-    back: (parent: string, options?: NavigateOptions) => {
-      const href = resolve(parent, options);
-      getBackStack().back(new URL(href, window.location.origin).pathname, () => {
+    back: (fallback: string, options?: NavigateOptions) => {
+      const href = resolve(fallback, options);
+      getBackStack().back(() => {
+        getBackStack().noteNavigation();
+        router.replace(href, { scroll: options?.scroll });
+      });
+    },
+    /**
+     * Leaves a finished flow for `href`: walks history back to it when it is
+     * behind (popping the flow's steps, so the system Back doesn't walk
+     * through them again), otherwise replaces this screen with it. For a
+     * flow's last step — «ادامه» on a success page — not for the arrow.
+     */
+    backTo: (target: string, options?: NavigateOptions) => {
+      const href = resolve(target, options);
+      getBackStack().backTo(new URL(href, window.location.origin).pathname, () => {
         getBackStack().noteNavigation();
         router.replace(href, { scroll: options?.scroll });
       });
