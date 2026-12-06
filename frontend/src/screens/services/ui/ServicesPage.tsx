@@ -45,7 +45,6 @@ export function ServicesPage() {
       <SkyLayer />
       <div className="scroll svc-scroll">
         <HubHeader
-          date={t('subtitle')}
           greeting={t('title')}
           actions={
             <NotificationBell className="nb-hbtn is-soft" />

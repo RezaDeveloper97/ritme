@@ -90,8 +90,8 @@ export function ScreenHeader({
 }
 
 interface HubHeaderProps {
-  /** Small date line above the greeting, already formatted by `shared/lib/date`. */
-  date: ReactNode;
+  /** Small date line above the greeting, already formatted by `shared/lib/date`; left out → no line. */
+  date?: ReactNode;
   greeting: ReactNode;
   /** 44px soft round buttons at the end (notifications, settings). */
   actions?: ReactNode;
@@ -103,7 +103,7 @@ export function HubHeader({ date, greeting, actions, className }: HubHeaderProps
   return (
     <header className={clsx('nb-hub', className)}>
       <div className="nb-hub-text">
-        <p className="nb-hub-date">{date}</p>
+        {date ? <p className="nb-hub-date">{date}</p> : null}
         <h1 className="nb-hub-greeting">{greeting}</h1>
       </div>
       {actions ? <div className="nb-hub-actions">{actions}</div> : null}
