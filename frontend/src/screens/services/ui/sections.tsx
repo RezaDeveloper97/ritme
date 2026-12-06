@@ -7,12 +7,11 @@ import { isConditionServiceTile, PROGRAMS_HUB_PATH } from '@/entities/condition'
 import { PELVIC_PATH, PELVIC_SERVICE_TILE } from '@/entities/pelvic';
 import { usePlusFree } from '@/entities/plus';
 import { bookingWhen, type ServiceSection, type ServiceTile, type UpcomingBooking } from '@/entities/service-hub';
-import { useTodoBoard } from '@/entities/todo';
 import { useAiGate } from '@/features/ai-gate';
 import { pilot } from '@/shared/pilot';
 import { Link, type Locale, useRouter } from '@/shared/i18n';
 import { formatNumber, monthName, toParts } from '@/shared/lib/date';
-import { Art3d, type Art3dName, Icon, IconCircle, ListGroup, ListRow, ProgressRing, SectionTitle, StatusPill } from '@/shared/ui';
+import { Art3d, type Art3dName, Icon, IconCircle, ListGroup, ListRow, SectionTitle, StatusPill } from '@/shared/ui';
 import { PlusBadge } from '@/shared/ui/plus-gate';
 import { PlusRequiredSheet, type PlusRequiredFeature } from '@/widgets/plus-required-sheet';
 import './svc.css';
@@ -102,7 +101,7 @@ export function BookingCard({ booking, locale }: { booking: UpcomingBooking; loc
   );
 }
 
-function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
+function Tile({ tile, className, pilotId }: { tile: ServiceTile; className: string; pilotId?: string }) {
   const title = tile.title ?? tile.code;
   const live = tile.status === 'live' && tile.href;
   const art = ART_BY_CODE[tile.code];
@@ -116,7 +115,15 @@ function Tile({ tile, className }: { tile: ServiceTile; className: string }) {
         {live && tile.badge === 'beta' ? <BetaPill /> : null}
         {live && tile.badge === 'plus' ? <PlusPill /> : null}
       </div>
-      <p className="svc-tile-title">{live ? <TileLink tile={tile}>{title}</TileLink> : title}</p>
+      <p className="svc-tile-title">
+        {live ? (
+          <TileLink tile={tile} pilotId={pilotId}>
+            {title}
+          </TileLink>
+        ) : (
+          title
+        )}
+      </p>
     </li>
   );
 }
@@ -129,11 +136,18 @@ function PlusPill() {
 interface TileLinkProps {
   tile: ServiceTile;
   children: ReactNode;
+  /** Autopilot id; default `services.tile:<code>`. */
+  pilotId?: string;
 }
 
 /** The tile's link; a «پلاس» tile stops a free user at the gate instead of opening the screen. */
-function TileLink({ tile, children }: TileLinkProps) {
-  if (tile.badge !== 'plus') return <TileAnchor tile={tile}>{children}</TileAnchor>;
+function TileLink({ tile, children, pilotId }: TileLinkProps) {
+  if (tile.badge !== 'plus')
+    return (
+      <TileAnchor tile={tile} pilotId={pilotId}>
+        {children}
+      </TileAnchor>
+    );
   const feature = AI_FEATURE_BY_CODE[tile.code];
   return feature ? (
     <AiPlusTileLink tile={tile} feature={feature}>
@@ -144,9 +158,9 @@ function TileLink({ tile, children }: TileLinkProps) {
   );
 }
 
-function TileAnchor({ tile, children, onClick }: TileLinkProps & { onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+function TileAnchor({ tile, children, onClick, pilotId }: TileLinkProps & { onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
   return (
-    <Link href={tile.href as string} className="svc-tile-hit" onClick={onClick} {...pilot(`services.tile:${tile.code}`)}>
+    <Link href={tile.href as string} className="svc-tile-hit" onClick={onClick} {...pilot(pilotId ?? `services.tile:${tile.code}`)}>
       {children}
     </Link>
   );
@@ -188,94 +202,52 @@ function PlusTileLink({ tile, children }: TileLinkProps) {
   );
 }
 
-export function CareGrid({ section, tiles }: { section: ServiceSection; tiles: ServiceTile[] }) {
-  const t = useTranslations('services');
-  return (
-    <section className="svc-sec" aria-labelledby="svc-care">
-      <SectionTitle id="svc-care" title={section.title ?? t('care.title')} />
-      <ul className="svc-grid">
-        {tiles.map((tile) => (
-          <Tile key={tile.code} tile={tile} className="svc-tile" />
-        ))}
-      </ul>
-    </section>
-  );
+/** A tile the hub builds itself (checkups, reminders, to-dos, companion invite) in the catalog tile's shape. */
+function ownTile(code: string, title: string, icon: ServiceTile['icon'], href: string | null): ServiceTile {
+  return { code, title, subtitle: null, icon, tone: 'brand', href, status: href ? 'live' : 'soon', count: null, badge: null };
+}
+
+interface ServicesGridProps {
+  /** «مراقبت سلامت» tiles of the catalog. */
+  care: ServiceTile[];
+  /** The catalog's `checkups` section (its destination), null when the admin hid it. */
+  checkups: ServiceSection | null;
+  remindersOn: boolean;
+  todoOn: boolean;
+  /** «دعوت همراه»: shown for an owner with the companion module on. */
+  partner: boolean;
 }
 
 /**
- * «کارهای من» (user request, 2026-12-04): the to-do list as a wide card of «چکاپ و یادآورها» — today's open tasks
- * and a ring of today's progress, plus the «یادآور پیامکی · پلاس» pill (task reminders by SMS are a Ritme Plus extra).
- * The count is left out while the board loads or fails; the card itself always links to /todo.
+ * The hub's main grid (user request, 2026-12-06): «مراقبت سلامت», «چکاپ و یادآورها», «کارهای من» and «دعوت همراه»
+ * as one run of square tiles, three to a row, with no section headings. The care tiles keep the catalog order; the
+ * checkup card follows the catalog `checkups` section; the reminder cards vanish with the reminders module, «کارهای من»
+ * with the todo module.
  */
-function TodoCard() {
-  const t = useTranslations('services.checkups');
-  const board = useTodoBoard();
-  const todayTasks = board.data?.groups.find((g) => g.key === 'today')?.tasks ?? null;
-  const open = todayTasks ? todayTasks.filter((x) => !x.done).length : null;
-  const share = todayTasks && todayTasks.length ? (todayTasks.length - (open ?? 0)) / todayTasks.length : 0;
-  return (
-    <Link href="/todo" className="svc-todo" {...pilot('services.todo')}>
-      <span className="svc-todo-icon" aria-hidden>
-        <Icon name="todo" size={26} />
-      </span>
-      <span className="svc-todo-text">
-        <span className="svc-todo-title">{t('todo')}</span>
-        <span className="svc-todo-sub">{open === null ? t('todoSub') : t('todoCount', { count: open })}</span>
-        <span className="svc-todo-pill">
-          <Icon name="chat" size={13} />
-          {t('sms')}
-          <StatusPill tone="warm" icon="crown" className="svc-todo-plus">
-            {t('plus')}
-          </StatusPill>
-        </span>
-      </span>
-      {todayTasks && todayTasks.length ? (
-        <span className="svc-todo-ring" aria-hidden>
-          <ProgressRing value={share} size={44} thickness={5} label="" />
-        </span>
-      ) : null}
-      <Icon name="chevronLeft" size={18} className="svc-todo-chev" />
-    </Link>
-  );
-}
-
-/**
- * «چکاپ و یادآورها» (user request, 2026-12-01): three cards — periodic checkups, medication reminders, doctor
- * (visit) reminders — in the same tile style as «مراقبت سلامت». The checkups destination comes from the catalog
- * section; the two reminder cards open the reminders hub on their own tab and vanish when the admin switches the
- * reminders module off. Under them the wide «کارهای من» card (2026-12-04), gone with the todo module.
- */
-export function CheckupsGrid({ section, remindersOn, todoOn }: { section: ServiceSection; remindersOn: boolean; todoOn: boolean }) {
+export function ServicesGrid({ care, checkups, remindersOn, todoOn, partner }: ServicesGridProps) {
   const t = useTranslations('services');
-  const tile = (code: string, title: string, icon: ServiceTile['icon'], href: string | null): ServiceTile => ({
-    code,
-    title,
-    subtitle: null,
-    icon,
-    tone: 'brand',
-    href,
-    status: href ? 'live' : 'soon',
-    count: null,
-    badge: null,
-  });
-  const tiles: ServiceTile[] = [
-    tile('checkups', t('checkups.checkup'), 'stetho', section.href),
+  const own: { tile: ServiceTile; pilotId?: string }[] = [
+    ...(checkups ? [{ tile: ownTile('checkups', t('checkups.checkup'), 'stetho', checkups.href) }] : []),
     ...(remindersOn
       ? [
-          tile('medication_reminders', t('checkups.medication'), 'pill', '/reminders?tab=medications'),
-          tile('doctor_reminders', t('checkups.doctor'), 'doctor', '/reminders?tab=appointments'),
+          { tile: ownTile('medication_reminders', t('checkups.medication'), 'pill', '/reminders?tab=medications') },
+          { tile: ownTile('doctor_reminders', t('checkups.doctor'), 'doctor', '/reminders?tab=appointments') },
         ]
       : []),
+    ...(todoOn ? [{ tile: ownTile('todo', t('checkups.todo'), 'todo', '/todo'), pilotId: 'services.todo' }] : []),
+    ...(partner
+      ? [{ tile: ownTile('companions', t('partner.card'), 'users', '/companions'), pilotId: 'services.open:companions' }]
+      : []),
   ];
+  const tiles = [...care.map((tile) => ({ tile, pilotId: undefined as string | undefined })), ...own];
+  if (!tiles.length) return null;
   return (
-    <section className="svc-sec" aria-labelledby="svc-checkups">
-      <SectionTitle id="svc-checkups" title={t('checkups.heading')} />
+    <section className="svc-sec" aria-label={t('care.title')}>
       <ul className="svc-grid">
         {tiles.map((x) => (
-          <Tile key={x.code} tile={x} className="svc-tile" />
+          <Tile key={x.tile.code} tile={x.tile} pilotId={x.pilotId} className="svc-tile" />
         ))}
       </ul>
-      {todoOn ? <TodoCard /> : null}
     </section>
   );
 }
@@ -444,26 +416,3 @@ export function SosCard({ section }: { section: ServiceSection | null }) {
   );
 }
 
-/**
- * «همراه» → «دعوت همراه» (user request, 2026-12-04): invite a partner or see who is linked (/companions). Not an admin
- * catalog section — the page shows it, before the shop and the emergency card, wherever the companion module is on.
- */
-export function PartnerCard() {
-  const t = useTranslations('services');
-  const router = useRouter();
-  return (
-    <section className="svc-sec" aria-labelledby="svc-partner">
-      <SectionTitle id="svc-partner" title={t('partner.title')} />
-      <ListGroup>
-        <ListRow
-          icon="users"
-          iconTone="brand"
-          title={t('partner.card')}
-          description={t('partner.caption')}
-          onClick={() => router.push('/companions')}
-          pilot={pilot('services.open:companions')}
-        />
-      </ListGroup>
-    </section>
-  );
-}

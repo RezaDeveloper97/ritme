@@ -13928,16 +13928,10 @@
     "docCount": "{count, plural, =1 {# document} other {# documents}}"
    },
    "checkups": {
-    "title": "Routine checkups & medication reminders",
-    "heading": "Checkups & reminders",
     "checkup": "Periodic checkups",
     "medication": "Medication reminders",
     "doctor": "Doctor reminders",
-    "todo": "My tasks",
-    "todoSub": "Tasks and shopping lists, with reminders",
-    "todoCount": "{count, plural, =0 {Nothing for today} one {# task today} other {# tasks today}}",
-    "sms": "SMS reminders",
-    "plus": "Plus"
+    "todo": "My tasks"
    },
    "programs": {
     "title": "Care programs",
@@ -13953,9 +13947,7 @@
     "caption": "Birth prep, breastfeeding, menopause"
    },
    "partner": {
-    "title": "Partner",
-    "card": "Invite your partner",
-    "caption": "Invite your partner or someone close to stay by your side"
+    "card": "Invite your partner"
    },
    "shop": {
     "title": "Shop",

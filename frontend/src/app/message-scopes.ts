@@ -155,8 +155,7 @@ export const ROUTE_NAMESPACES = {
   autopilotLab: ['autopilot', 'autopilotCatalog', 'common', 'logSheet'], // dev-only /dev/autopilot (script runner + agent manifest; logSheet = features/log-day barrel via widgets/autopilot-manifest)
   services: [
     'aiCredit', 'aiGate', 'common', 'conditions', 'home', 'nav', 'notifications', 'plus', 'services',
-    'todo.categories', 'todo.check', 'todo.common', 'todo.editTask', 'todo.list', 'todo.meta', 'todo.openTask',
-  ], // 2026-12-04 «کارهای من» card (entities/todo barrel); «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card; 2026-12-05 «پلاس» tiles: features/ai-gate (aiGate, aiCredit) + widgets/plus-required-sheet (plus)
+  ], // 2026-12-06 «کارهای من» is a plain tile of the main grid (no entities/todo any more); «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card; 2026-12-05 «پلاس» tiles: features/ai-gate (aiGate, aiCredit) + widgets/plus-required-sheet (plus)
   programs: ['common', 'conditions', 'nav'], // CB-COND-02 /programs (nbl_Cond_Hub, services hub, bottom nav)
   pelvic: ['common', 'nav', 'pelvic'], // CB-PELV-02 /programs/pelvic (nbl_Pelvic_Plan, bottom nav) + /kegel below
   pelvicKegel: ['common', 'pelvic'], // CB-PELV-02 /programs/pelvic/kegel (nbl_Pelvic_Kegel, full-screen flow, no nav)
