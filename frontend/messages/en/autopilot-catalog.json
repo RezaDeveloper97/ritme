@@ -408,7 +408,6 @@
     "care_add_appointment": "Add appointment",
     "care_choice_medication": "Medication or supplement",
     "care_choice_appointment": "Doctor visit",
-    "care_choice_consult": "Phone consultation",
     "med_name": "Medication name",
     "med_start": "Start date",
     "med_frequency": "How often",
@@ -435,6 +434,7 @@
     "appt_with": "Doctor name",
     "appt_specialty": "Specialty",
     "appt_topic": "Visit topic",
+    "appt_kind": "Visit type (in person, phone, online)",
     "appt_title": "Short description",
     "appt_date": "Visit date",
     "appt_time": "Visit time",
@@ -1433,6 +1433,11 @@
       "consult": "Consultation",
       "vaccine": "Vaccine",
       "other": "Other"
+    },
+    "appt_kind": {
+      "in_person": "In person",
+      "phone": "Phone",
+      "online": "Online"
     },
     "appt_remind": {
       "1h": "1 hour before",

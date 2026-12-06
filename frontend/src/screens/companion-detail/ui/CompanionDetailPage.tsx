@@ -76,7 +76,9 @@ export function CompanionDetailPage({ id }: { id: number }) {
   const router = useRouter();
   const query = useCompanion(id);
   const companion = query.data;
-  const toList = () => router.push('/companions');
+  const back = () => router.back('/companions');
+  // Removed: back to the list, never to this dead page (CLAUDE.md §4.2).
+  const toList = () => router.backTo('/companions');
   // The query is gated on the localStorage token, so the server always renders the skeleton and the
   // first client pass must match it (no hydration mismatch) — loading is decided only after mount.
   const mounted = useMounted();
@@ -126,7 +128,7 @@ export function CompanionDetailPage({ id }: { id: number }) {
     <div className="view cmp-page">
       <SkyLayer />
       <div className="scroll cmp-scroll">
-        <ScreenHeader title={title} onBack={toList} backLabel={t('back')} />
+        <ScreenHeader title={title} onBack={back} backLabel={t('back')} />
         <div className="cmp-body">{body}</div>
       </div>
     </div>

@@ -183,7 +183,7 @@ function StartForm({
         onSuccess: () => {
           // The loss ends pregnancy mode server-side: every pregnancy surface refetches.
           void queryClient.invalidateQueries();
-          router.push('/loss/care');
+          router.replace('/loss/care');
         },
       },
     );

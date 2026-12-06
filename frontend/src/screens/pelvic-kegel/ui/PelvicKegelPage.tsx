@@ -194,7 +194,7 @@ function Trainer({ level }: { level: PelvicLevel }) {
                   {t('retrySave')}
                 </SecondaryButton>
               ) : null}
-              <PrimaryButton loading={save.isPending} onClick={() => router.push(PELVIC_PATH)} {...pilot('pelvic.kegel-done')}>
+              <PrimaryButton loading={save.isPending} onClick={() => router.back(PELVIC_PATH)} {...pilot('pelvic.kegel-done')}>
                 {save.isPending ? t('saving') : t('backToPlan')}
               </PrimaryButton>
             </div>

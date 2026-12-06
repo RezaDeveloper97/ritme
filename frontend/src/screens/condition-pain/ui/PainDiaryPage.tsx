@@ -139,7 +139,7 @@ function PainForm({ date, saved }: { date: string; saved: PainDay }) {
   const submit = () => {
     setTouched(true);
     if (problem || notEnrolled || overview.isPending || save.isPending) return;
-    save.mutate(toInput(draft), { onSuccess: () => router.push(PROGRAMS_HUB_PATH) });
+    save.mutate(toInput(draft), { onSuccess: () => router.back(PROGRAMS_HUB_PATH) });
   };
 
   const saveError = save.isError

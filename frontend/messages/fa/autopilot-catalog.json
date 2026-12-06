@@ -408,7 +408,6 @@
     "care_add_appointment": "افزودن نوبت",
     "care_choice_medication": "دارو یا مکمل",
     "care_choice_appointment": "نوبت دکتر",
-    "care_choice_consult": "مشاوره‌ی تلفنی",
     "med_name": "نام دارو",
     "med_start": "تاریخ شروع مصرف",
     "med_frequency": "هر چند وقت یک بار",
@@ -435,6 +434,7 @@
     "appt_with": "نام دکتر",
     "appt_specialty": "تخصص",
     "appt_topic": "موضوع نوبت",
+    "appt_kind": "نوع ویزیت (حضوری، تلفنی، آنلاین)",
     "appt_title": "توضیح کوتاه",
     "appt_date": "تاریخ نوبت",
     "appt_time": "ساعت نوبت",
@@ -1433,6 +1433,11 @@
       "consult": "مشاوره",
       "vaccine": "واکسن",
       "other": "سایر"
+    },
+    "appt_kind": {
+      "in_person": "حضوری",
+      "phone": "تلفنی",
+      "online": "آنلاین"
     },
     "appt_remind": {
       "1h": "۱ ساعت قبل",

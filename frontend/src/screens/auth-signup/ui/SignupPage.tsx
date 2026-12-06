@@ -46,7 +46,8 @@ export function SignupPage() {
       onSuccess: () => {
         setPhone(phone);
         setSignupConsents({ ...SIGNUP_CONSENT_VERSIONS });
-        router.push('/otp');
+        // A step, not a place: the code screen takes this one's entry, so Back after sign-in never lands here.
+        router.replace('/otp');
       },
     });
   };

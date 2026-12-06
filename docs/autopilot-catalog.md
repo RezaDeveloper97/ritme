@@ -512,7 +512,6 @@
 | `care.appt:*` | action | — | route `/reminders` | — | — |
 | `care.choice:medication` | action | دارو یا مکمل | sheet `reminders-add` | — | — |
 | `care.choice:appointment` | action | نوبت دکتر | sheet `reminders-add` | — | — |
-| `care.choice:consult` | action | مشاوره‌ی تلفنی | sheet `reminders-add` | — | — |
 | `med.name` | text | نام دارو | route `/reminders/medication/new` | — | — |
 | `med.start` | action | تاریخ شروع مصرف | route `/reminders/medication/new` | — | — |
 | `med.frequency` | action | هر چند وقت یک بار | route `/reminders/medication/new` | — | — |
@@ -543,6 +542,7 @@
 | `med.duration-done` | action | تأیید مدت مصرف | route `/reminders/medication/new` | yes | — |
 | `appt.with` | text | نام دکتر | route `/reminders/appointment/new` | — | — |
 | `appt.specialty` | text | تخصص | route `/reminders/appointment/new` | — | — |
+| `appt.kind` | single | نوع ویزیت (حضوری، تلفنی، آنلاین) | route `/reminders/appointment/new` | — | `in_person` `phone` `online` |
 | `appt.topic` | single | موضوع نوبت | route `/reminders/appointment/new` | — | `ultrasound` `checkup` `lab` `consult` `vaccine` `other` |
 | `appt.title` | text | توضیح کوتاه | route `/reminders/appointment/new` | — | — |
 | `appt.date` | action | تاریخ نوبت | route `/reminders/appointment/new` | — | — |

@@ -112,7 +112,8 @@
       "assistant": "Health assistant"
     },
     "soon": "Soon",
-    "cta": "Let's go"
+    "cta": "Let's go",
+    "continue": "Continue"
   },
   "manage": {
     "title": "My subscription",
