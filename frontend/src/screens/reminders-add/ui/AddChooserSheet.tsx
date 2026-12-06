@@ -10,17 +10,16 @@ import '@/shared/ui/styles/rad.css';
 
 
 interface Choice {
-  key: 'medication' | 'appointment' | 'consult';
+  key: 'medication' | 'appointment';
   href: string;
   icon: IconName;
-  tone: 'brand' | 'amber' | 'teal';
+  tone: 'brand' | 'amber';
 }
 
-/** «مشاوره» opens the same form as a visit, pre-set to a phone consultation. */
+/** One «نوبت پزشک» row: in person, by phone or online is chosen inside the form («نوع ویزیت»). */
 const CHOICES: readonly Choice[] = [
   { key: 'medication', href: '/reminders/medication/new', icon: 'tablet', tone: 'brand' },
-  { key: 'appointment', href: '/reminders/appointment/new?kind=in_person', icon: 'doctor', tone: 'amber' },
-  { key: 'consult', href: '/reminders/appointment/new?kind=phone', icon: 'video', tone: 'teal' },
+  { key: 'appointment', href: '/reminders/appointment/new', icon: 'doctor', tone: 'amber' },
 ];
 
 /**

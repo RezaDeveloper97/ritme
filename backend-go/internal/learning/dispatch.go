@@ -27,12 +27,16 @@ const (
 	ReasonNoCourses   = "no_courses"
 	ReasonInstructor  = "instructor_inactive"
 	ReasonSuppressed  = "suppressed"
+	// ReasonNoNeutral: the recipient has «متن خنثی» on and no neutral template is configured.
+	ReasonNoNeutral = "no_neutral_template"
 )
 
 // Dispatcher settings.
 const (
-	// SMSPerPhonePerDay caps course SMS to one number from all instructors per day.
+	// SMSPerPhonePerDay caps course SMS to one number from all instructors per day; the rest wait (PhoneCapRetry
+	// apart) until the 24 h window frees up, so every course still gets its SMS.
 	SMSPerPhonePerDay = 3
+	PhoneCapRetry     = time.Hour
 	// SMSPerInstructorPerDay caps the SMS one instructor triggers per day.
 	SMSPerInstructorPerDay = 300
 	// SMSMaxAttempts: a provider failure is retried this many times, SMSRetryAfter apart.
@@ -46,7 +50,8 @@ const (
 
 // DispatchSMS sends the due outbox rows once: each row is claimed (lease) so parallel instances never double-send,
 // then the notification policy applies — an account's own settings (category learning off → skipped, quiet hours →
-// deferred to the window's end), the default settings for a number without an account — and the daily caps.
+// deferred to the window's end, «متن خنثی» → the neutral wording), the default settings for a number without an
+// account — and the daily caps. Each row is one course's SMS.
 // It returns how many SMS went out.
 func (s *Service) DispatchSMS(ctx context.Context, now time.Time) (int, error) {
 	now = now.In(civildate.Tehran).Truncate(time.Second)
@@ -132,7 +137,7 @@ func (s *Service) dispatchOne(ctx context.Context, id uint64, now time.Time) (bo
 		return false, fmt.Errorf("learning: sms phone cap: %w", err)
 	}
 	if toPhone >= SMSPerPhonePerDay {
-		return false, s.finish(ctx, id, smsSkipped, ReasonPhoneCap, job.Attempts, now)
+		return false, s.deferSMS(ctx, id, now.Add(PhoneCapRetry), job.Attempts, ReasonPhoneCap, now)
 	}
 	byIns, err := s.q.CountSMSSentByInstructor(ctx, store.CountSMSSentByInstructorParams{InstructorID: job.InstructorID, Since: since})
 	if err != nil {
@@ -149,11 +154,18 @@ func (s *Service) dispatchOne(ctx context.Context, id uint64, now time.Time) (bo
 	if err != nil {
 		return false, fmt.Errorf("learning: sms courses: %w", err)
 	}
-	if len(courses) == 0 {
+	course, ok := smsCourse(courses, job.CourseID)
+	if !ok {
 		return false, s.finish(ctx, id, smsSkipped, ReasonNoCourses, job.Attempts, now)
 	}
 	attempts := job.Attempts + 1
-	if err := s.sms.SendUnlocked(ctx, job.Phone, len(courses)); err != nil {
+	err = s.sms.SendUnlocked(ctx, job.Phone, UnlockedSMS{
+		CourseID: course.ID, Title: course.Title, Instructor: job.InstructorName, Discreet: prefs.NeutralCopy,
+	})
+	if errors.Is(err, ErrSMSDisabled) {
+		return false, s.finish(ctx, id, smsSkipped, ReasonNoNeutral, job.Attempts, now)
+	}
+	if err != nil {
 		s.logger.WarnContext(ctx, "learning: course SMS not delivered",
 			slog.String("mobile", authsms.MaskMobile(job.Phone)), slog.Int("attempt", int(attempts)), slog.String("error", err.Error()))
 		if attempts >= SMSMaxAttempts {
@@ -162,6 +174,23 @@ func (s *Service) dispatchOne(ctx context.Context, id uint64, now time.Time) (bo
 		return false, s.deferSMS(ctx, id, now.Add(SMSRetryAfter), attempts, "provider", now)
 	}
 	return true, s.finish(ctx, id, smsSent, "", attempts, now)
+}
+
+// smsCourse is the course an outbox row texts: its own course while the grant still opens it (published), or — for a
+// row queued before goose 00153, without a course — the grant's first course.
+func smsCourse(courses []store.LearningCourse, courseID sql.NullInt64) (store.LearningCourse, bool) {
+	if len(courses) == 0 {
+		return store.LearningCourse{}, false
+	}
+	if !courseID.Valid {
+		return courses[0], true
+	}
+	for _, c := range courses {
+		if int64(c.ID) == courseID.Int64 { //nolint:gosec // G115: AUTO_INCREMENT ids fit in int64
+			return c, true
+		}
+	}
+	return store.LearningCourse{}, false
 }
 
 // DispatchLoop runs DispatchSMS every DispatchEvery until ctx ends (started with the listener).

@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { formatCredits, useAiCredits } from '@/entities/ai-credit';
+import { usePlusFlowExit } from '@/features/purchase-plus';
 import { useRouter, type Locale } from '@/shared/i18n';
 import { Art3d, PrimaryButton, SecondaryButton, SkyLayer } from '@/shared/ui';
 import '@/shared/ui/styles/plus.css';
@@ -12,6 +13,7 @@ export function CreditPackSuccess({ credits, refId }: { credits: number; refId?:
   const t = useTranslations('credits.success');
   const tp = useTranslations('plus');
   const router = useRouter();
+  const exit = usePlusFlowExit({ close: '/home', finish: '/home' });
   const loc = useLocale() as Locale;
   const balance = useAiCredits();
   const locked = balance.data ? !balance.data.canUse : false;
@@ -32,7 +34,7 @@ export function CreditPackSuccess({ credits, refId }: { credits: number; refId?:
         </div>
       </div>
       <div className="plus-footer">
-        <PrimaryButton onClick={() => router.replace('/home')}>{t('home')}</PrimaryButton>
+        <PrimaryButton onClick={exit.finish}>{exit.hasOrigin ? tp('success.continue') : t('home')}</PrimaryButton>
         <SecondaryButton variant="text" onClick={() => router.replace('/profile/credits')}>
           {t('usage')}
         </SecondaryButton>

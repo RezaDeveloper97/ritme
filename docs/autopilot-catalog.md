@@ -16,7 +16,7 @@
 | `/profile/notifications` | اعلان‌ها | — |
 | `/profile/credits` | مصرف اعتبار | — |
 | `/plus/credits` | خرید اعتبار | — |
-| `/services` | خدمات | — |
+| `/services` | ابزار و خدمات | — |
 | `/analysis` | تحلیل | — |
 | `/reminders` | یادآورها | reminders |
 | `/checkups` | چکاپ‌ها | — |
@@ -491,6 +491,7 @@
 | `names.search` | text | جست‌وجوی اسم | route `/pregnancy/names` | — | — |
 | `names.filter` | single | فیلتر اسم‌ها | route `/pregnancy/names` | — | `all` `girl` `boy` `favorites` |
 | `names.like:*` | bool | — | route `/pregnancy/names` | — | — |
+| `foods.plus` | action | پیشنهاد ریتمی پلاس برای «این رو بخورم؟» | route `/pregnancy/foods` | — | — |
 | `foods.search` | text | جست‌وجوی خوراکی | route `/pregnancy/foods` | — | — |
 | `foods.category` | single | دسته خوراکی | route `/pregnancy/foods` | — | `all` `dairy` `meat_egg` `seafood` `drinks` `fruit_veg` `herbal` `other` |
 | `foods.item:*` | section | — | route `/pregnancy/foods` | — | — |
@@ -514,7 +515,6 @@
 | `care.appt:*` | action | — | route `/reminders` | — | — |
 | `care.choice:medication` | action | دارو یا مکمل | sheet `reminders-add` | — | — |
 | `care.choice:appointment` | action | نوبت دکتر | sheet `reminders-add` | — | — |
-| `care.choice:consult` | action | مشاوره‌ی تلفنی | sheet `reminders-add` | — | — |
 | `med.name` | text | نام دارو | route `/reminders/medication/new` | — | — |
 | `med.start` | action | تاریخ شروع مصرف | route `/reminders/medication/new` | — | — |
 | `med.frequency` | action | هر چند وقت یک بار | route `/reminders/medication/new` | — | — |
@@ -545,6 +545,7 @@
 | `med.duration-done` | action | تأیید مدت مصرف | route `/reminders/medication/new` | yes | — |
 | `appt.with` | text | نام دکتر | route `/reminders/appointment/new` | — | — |
 | `appt.specialty` | text | تخصص | route `/reminders/appointment/new` | — | — |
+| `appt.kind` | single | نوع ویزیت (حضوری، تلفنی، آنلاین) | route `/reminders/appointment/new` | — | `in_person` `phone` `online` |
 | `appt.topic` | single | موضوع نوبت | route `/reminders/appointment/new` | — | `ultrasound` `checkup` `lab` `consult` `vaccine` `other` |
 | `appt.title` | text | توضیح کوتاه | route `/reminders/appointment/new` | — | — |
 | `appt.date` | action | تاریخ نوبت | route `/reminders/appointment/new` | — | — |

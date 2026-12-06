@@ -90,7 +90,7 @@ export const ROUTE_NAMESPACES = {
     'teen.home', 'teen.parent.linked', 'teen.parent.view',
     'todo.categories', 'todo.check', 'todo.common', 'todo.editTask', 'todo.list', 'todo.meta', 'todo.openTask',
   ], // B-N8-03 widgets/learn-home-card; CB-NAV-03 «برای امروز» to-do row (entities/todo barrel); B-N2-08 trial banner + sheet; CB-NAV-02 header search button; CB-MENO-05 menopause home; CB-TEEN-02 teen home; CB-TEEN-03 widgets/linked-teen-card (entities/companion barrel); CB-LOSS-03b care re-entry row (entities/loss)
-  calendar: ['calendar', 'common', 'fertility.chance', 'fertility.home', 'fertility.log.intercourse', 'fertility.log.lh', 'fertility.tiles', 'home.dateRange', 'home.days', 'home.nb.insight', 'home.nb.predictions', 'home.nextPeriod.phaseDesc', 'home.unavailable', 'home.values', 'log', 'logPeriod', 'nav', 'profileEdit', 'vitals'], // fertility, home.*, profileEdit: the TTC chance card + tiles under the grid (TtcTodayChance → widgets/fertility-tiles, widgets/cycle-predictions barrels);  vitals: the selected day's readings (DayVitals → entities/vital ReadingRow)
+  calendar: ['calendar', 'common', 'fertility.chance', 'fertility.home', 'fertility.log.intercourse', 'fertility.log.lh', 'fertility.tiles', 'home.dateRange', 'home.days', 'home.nb.predictions', 'home.nextPeriod.phaseDesc', 'home.unavailable', 'home.values', 'log', 'logPeriod', 'nav', 'profileEdit', 'vitals'], // fertility, home.*, profileEdit: the TTC chance card + tiles under the grid (TtcTodayChance → widgets/fertility-tiles, widgets/cycle-predictions barrels);  vitals: the selected day's readings (DayVitals → entities/vital ReadingRow)
   log: ['aiCredit', 'aiGate', 'autopilot', 'children', 'common', 'logSheet', 'nav', 'plus', 'voiceLog'], // autopilot = features/voice-log runs the script it gets (shared/autopilot); // CB-NAV-03: children = widgets/log-later via screens/log; // B-N3-03: /log renders the log sheet v2 as a page
   logCustomize: ['common', 'logCustomize', 'logSheet'], // B-N3-04 /log/customize (the log sheet's gear; categoryLook comes via features/log-day)
   cycleSymptoms: ['common', 'cycle', 'logPeriod'], // B-N1-08 /cycle/symptoms (screen slice shares the editor)
@@ -121,6 +121,7 @@ export const ROUTE_NAMESPACES = {
   insuranceClaim: ['common', 'insurance', 'record'], // CB-INS-04 /insurance/claims/{id} (record = the document picker + camera upload sheet)
   profileAbout: ['common', 'me'], // B-N1-12 /profile/about
   profileLegal: ['common', 'me'], // B-N1-12 /profile/legal
+  legal: ['common', 'me'], // /legal — the same page for visitors (the signup note links here)
   profileMode: ['common', 'contraception', 'loss', 'me'], // B-N2-03 /profile/mode (copy under me.mode; CB-CONTRA-02 manage row; CB-LOSS-03b care re-entry row)
   plusPaywall: ['aiCredit', 'common', 'nav', 'plus'], // B-N2-07 /plus (teen guard reads widgets/bottom-nav)
   plusPlans: ['common', 'nav', 'plus'], // B-N2-07 /plus/plans
@@ -135,7 +136,7 @@ export const ROUTE_NAMESPACES = {
   pregnancyKicks: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/kicks (Log_Kick)
   pregnancyContractions: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/contractions (Log_Contraction)
   pregnancyNames: ['common', 'pregnancyTools.names'], // goose 00152 /pregnancy/names (tool baby_names)
-  pregnancyFoods: ['common', 'pregnancyTools.foods'], // goose 00152 /pregnancy/foods (tool food_check)
+  pregnancyFoods: ['aiCredit', 'common', 'plus', 'pregnancyTools.foods'], // goose 00152 /pregnancy/foods (tool food_check); plus + aiCredit: widgets/plus-required-sheet (Plus-only tool, 2026-12-05) via the entities/plus barrel
   pregnancyHospitalBag: ['common', 'pregnancyTools.bag'], // goose 00152 /pregnancy/hospital-bag (tool birth_bag)
   pregnancyWeightGain: ['common', 'pregnancyTools.weight'], // goose 00152 /pregnancy/weight-gain (tool weight_gain)
   pregnancyCalendar: ['care', 'common', 'nav', 'pregnancyV2'],
@@ -154,9 +155,8 @@ export const ROUTE_NAMESPACES = {
   uiKit: ['common'], // dev-only /dev/ui-kit showcase (B-N1-03)
   autopilotLab: ['autopilot', 'autopilotCatalog', 'common', 'logSheet'], // dev-only /dev/autopilot (script runner + agent manifest; logSheet = features/log-day barrel via widgets/autopilot-manifest)
   services: [
-    'common', 'conditions', 'home', 'nav', 'notifications', 'services',
-    'todo.categories', 'todo.check', 'todo.common', 'todo.editTask', 'todo.list', 'todo.meta', 'todo.openTask',
-  ], // 2026-12-04 «کارهای من» card (entities/todo barrel); «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card
+    'aiCredit', 'aiGate', 'common', 'conditions', 'home', 'nav', 'notifications', 'plus', 'services',
+  ], // 2026-12-06 «کارهای من» is a plain tile of the main grid (no entities/todo any more); «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card; 2026-12-05 «پلاس» tiles: features/ai-gate (aiGate, aiCredit) + widgets/plus-required-sheet (plus)
   programs: ['common', 'conditions', 'nav'], // CB-COND-02 /programs (nbl_Cond_Hub, services hub, bottom nav)
   pelvic: ['common', 'nav', 'pelvic'], // CB-PELV-02 /programs/pelvic (nbl_Pelvic_Plan, bottom nav) + /kegel below
   pelvicKegel: ['common', 'pelvic'], // CB-PELV-02 /programs/pelvic/kegel (nbl_Pelvic_Kegel, full-screen flow, no nav)
@@ -219,6 +219,7 @@ export const ROUTE_NAMESPACES = {
   onboardingName: ONBOARDING,
   onboardingGender: ONBOARDING,
   onboardingIntention: ONBOARDING,
+  onboardingCycleLength: ONBOARDING,
   onboardingCycle: ONBOARDING,
   onboardingPregnancyBasis: ONBOARDING,
   onboardingMenopause: ONBOARDING,

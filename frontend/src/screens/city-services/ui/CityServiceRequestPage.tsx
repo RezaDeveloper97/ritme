@@ -71,7 +71,7 @@ export function CityServiceRequestPage({
         note: state.note,
       },
       {
-        onSuccess: () => router.push('/profile/bookings'),
+        onSuccess: () => router.replace('/profile/bookings'),
         onError: (e) => setFormError(getApiErrorMessage(e) ?? t('form.saveError')),
       },
     );

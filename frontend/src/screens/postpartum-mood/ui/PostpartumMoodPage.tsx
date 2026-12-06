@@ -207,7 +207,7 @@ function MoodFlow({ questionnaire, t }: { questionnaire: EpdsQuestionnaire; t: T
           {t('mood.previous')}
         </SecondaryButton>
       ) : (
-        <SecondaryButton variant="text" onClick={() => router.push('/postpartum')}>
+        <SecondaryButton variant="text" onClick={() => router.back('/postpartum')}>
           {t('mood.notNow')}
         </SecondaryButton>
       )}
@@ -220,6 +220,7 @@ function ResultScreen({ result, t }: { result: EpdsResult; t: T }) {
   const { check, safety } = result;
   const nextDue = result.checkin?.nextDueOn;
   const openCheck = safety?.actions.find((a) => a.type === 'open_check');
+  const router = useRouter();
   return (
     <div className="pp-form">
       <Card as="section" className="pp-result" aria-labelledby="pp-result-title">
@@ -249,9 +250,10 @@ function ResultScreen({ result, t }: { result: EpdsResult; t: T }) {
         </Card>
       )}
       <p className="pp-result-talk">{t('mood.result.talk')}</p>
-      <Link href="/postpartum" className="nb-btn is-outline is-block">
+      {/* Done: back to wherever the check was opened from (CLAUDE.md §4.2). */}
+      <button type="button" className="nb-btn is-outline is-block" onClick={() => router.back('/postpartum')}>
         {t('mood.result.home')}
-      </Link>
+      </button>
     </div>
   );
 }
