@@ -256,6 +256,8 @@
 | `home.log-card:*` | action | — | route `/home` | — | — |
 | `analysis.card:*` | action | — | route `/analysis` | — | — |
 | `analysis.report` | action | گزارش ماهانه | route `/analysis` | — | — |
+| `analysis.header:bell` | action | اعلان‌ها (بالای صفحه) | route `/analysis` | — | — |
+| `analysis.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/analysis` | — | — |
 | `analysis.range:*` | action | — | route `/analysis` | — | — |
 | `analysis.tab:*` | action | — | route `/analysis` | — | — |
 | `analysis.log` | action | ثبت روزانه (از تحلیل) | — | — | — |
@@ -1054,6 +1056,7 @@
 | `me.open:profile-support-chat` | action | باز کردن «گفت‌وگو با پشتیبانی» | route `/profile` | — | — |
 | `me.open:profile-about` | action | باز کردن «درباره‌ی ریتمی» | route `/profile` | — | — |
 | `me.open:plus` | action | باز کردن «اشتراک ریتمی پلاس» | route `/profile` | — | — |
+| `me.header:bell` | action | اعلان‌ها (بالای صفحه) | route `/profile` | — | — |
 | `me.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/profile` | — | — |
 | `account.avatar` | action | تغییر آواتار | route `/profile/account` | — | — |
 | `avatar.pick` | single | انتخاب آواتار | route `/profile/account` | yes | `classic` `hijab` `bun` `curly` `bob` `ponytail` `pigtails` `headphones` |
@@ -1167,6 +1170,8 @@
 | `services.tile:*` | action | — | route `/services` | — | — |
 | `services.open:companions` | action | باز کردن «دعوت همراه» از خدمات | route `/services` | — | — |
 | `services.todo` | action | کارت «کارهای من» | route `/services` | — | — |
+| `services.header:bell` | action | اعلان‌ها (بالای صفحه) | route `/services` | — | — |
+| `services.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/services` | — | — |
 | `articles.search` | text | جست‌وجو در مقاله‌ها | sheet `articles` | — | — |
 | `articles.more` | action | مقاله‌های بیشتر | sheet `articles` | — | — |
 | `companion.mute` | bool | بی‌صدا کردن پیشنهادها | route `/companion/actions` | — | — |

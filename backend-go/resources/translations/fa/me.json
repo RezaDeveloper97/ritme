@@ -101,10 +101,6 @@
     "sessionsSub": "همین دستگاه",
     "delete": "حذف حساب"
   },
-  "themeToggle": {
-    "toDark": "حالت شب",
-    "toLight": "حالت روز"
-  },
   "language": {
     "title": "زبان و تقویم",
     "back": "بازگشت",

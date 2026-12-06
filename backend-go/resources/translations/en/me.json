@@ -101,10 +101,6 @@
     "sessionsSub": "This device",
     "delete": "Delete account"
   },
-  "themeToggle": {
-    "toDark": "Dark mode",
-    "toLight": "Light mode"
-  },
   "language": {
     "title": "Language & calendar",
     "back": "Back",

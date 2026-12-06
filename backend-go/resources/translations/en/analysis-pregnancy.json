@@ -16,7 +16,6 @@
   },
   "hub": {
     "title": "Analysis",
-    "week": "Week {n}",
     "loading": "Loading your pregnancy analysis",
     "error": {
       "title": "Couldn't load the analysis",

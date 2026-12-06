@@ -95,8 +95,8 @@ export const ROUTE_NAMESPACES = {
   logCustomize: ['common', 'logCustomize', 'logSheet'], // B-N3-04 /log/customize (the log sheet's gear; categoryLook comes via features/log-day)
   cycleSymptoms: ['common', 'cycle', 'logPeriod'], // B-N1-08 /cycle/symptoms (screen slice shares the editor)
   cycleSettings: ['common', 'me', 'profile', 'profileEdit'], // B-N1-09 /cycle/settings (copy lives under me.cycleSettings; profile = the health row labels, profileEdit = their QuickEditSheet)
-  profile: ['account', 'aiCredit', 'common', 'companions', 'me', 'nav', 'plus', 'profile', 'profileEdit', 'teen'], // B-N2-08: entities/plus (Me Plus card) carries the Plus lock copy; B-N4-04 entities/companion (Me row); CB-TEEN-04b entities/teen (teen's parent row)
-  profileAccount: ['account', 'aiCredit', 'common', 'companions', 'me', 'nav', 'plus', 'profile', 'profileEdit', 'teen'], // B-N1-10 /profile/account (+ plus: same Me hub slice; CB-TEEN-04b teen)
+  profile: ['account', 'aiCredit', 'common', 'companions', 'home.header', 'me', 'nav', 'notifications.bell', 'notifications.title', 'plus', 'profile', 'profileEdit', 'teen'], // home.header + notifications.*: the header bell and light/dark pair (widgets/notification-bell); B-N2-08: entities/plus (Me Plus card) carries the Plus lock copy; B-N4-04 entities/companion (Me row); CB-TEEN-04b entities/teen (teen's parent row)
+  profileAccount: ['account', 'aiCredit', 'common', 'companions', 'home.header', 'me', 'nav', 'notifications.bell', 'notifications.title', 'plus', 'profile', 'profileEdit', 'teen'], // B-N1-10 /profile/account (+ plus: same Me hub slice; CB-TEEN-04b teen)
   profileDevices: ['common', 'me'], // B-N10-07 /profile/devices
   profileBackup: ['account', 'common', 'me', 'profile'], // B-N10-07 /profile/backup (export hooks reuse me.privacy.mine copy); profile: T-M12-06 step-up sheet
   profileLanguage: ['common', 'me'], // B-N1-10 /profile/language
@@ -204,7 +204,7 @@ export const ROUTE_NAMESPACES = {
   labDetail: ['common', 'labs'], // B-N6-07 /labs/[id], /labs/[id]/{processing,verify}, /labs/[id]/markers/[mid] (Lab_Result / _Processing / _Verify / _Marker)
   analysis: ['analysis', 'common', 'nav', 'plus'], // B-N3-08 /analysis hub + /analysis/* stubs (one screen slice; PlusGate copy = plus.gate)
   analysisLabs: ['analysis', 'common', 'labs', 'nav', 'plus'], // B-N6-09 /analysis/labs (An_Labs rows: «مرجع: …» = labs.result.reference)
-  analysisHub: ['analysis', 'analysisPostpartum', 'analysisPregnancy', 'babyLog', 'children', 'common', 'cycle', 'home', 'logPeriod', 'nav', 'plus', 'profileEdit'], // B-N3-12 /analysis itself: + the pregnancy hub (screens/analysis-pregnancy); B-N5-07 + the postpartum hub (screens/analysis-postpartum, features/baby-log, entities/child); `home` = the «پیش‌بینی‌ها» card (widgets/cycle-predictions, moved off «امروز»; profileEdit = its cycle-length QuickEditSheet)
+  analysisHub: ['analysis', 'analysisPostpartum', 'analysisPregnancy', 'babyLog', 'children', 'common', 'cycle', 'home', 'logPeriod', 'nav', 'notifications.bell', 'notifications.title', 'plus', 'profileEdit'], // notifications.*: the header bell (widgets/notification-bell); B-N3-12 /analysis itself: + the pregnancy hub (screens/analysis-pregnancy); B-N5-07 + the postpartum hub (screens/analysis-postpartum, features/baby-log, entities/child); `home` = the «پیش‌بینی‌ها» card (widgets/cycle-predictions, moved off «امروز»; profileEdit = its cycle-length QuickEditSheet)
   analysisPregnancyWeight: ['analysisPregnancy', 'common', 'nav', 'plus'], // B-N3-12 /analysis/pregnancy-weight (An_PregWeight; the slice's hub cards carry plus.gate)
   analysisReport: ['analysis', 'common', 'nav'], // B-N3-09 /analysis/{cycle,period,symptoms,body} (no Plus gate; correlations keeps `analysis`)
   teenOnboarding: ['common', 'teen'], // CB-TEEN-02 /teen/onboarding (nbl_Teen_Onb, form — no nav)
