@@ -121,6 +121,7 @@ export const ROUTE_NAMESPACES = {
   insuranceClaim: ['common', 'insurance', 'record'], // CB-INS-04 /insurance/claims/{id} (record = the document picker + camera upload sheet)
   profileAbout: ['common', 'me'], // B-N1-12 /profile/about
   profileLegal: ['common', 'me'], // B-N1-12 /profile/legal
+  legal: ['common', 'me'], // /legal — the same page for visitors (the signup note links here)
   profileMode: ['common', 'contraception', 'loss', 'me'], // B-N2-03 /profile/mode (copy under me.mode; CB-CONTRA-02 manage row; CB-LOSS-03b care re-entry row)
   plusPaywall: ['aiCredit', 'common', 'nav', 'plus'], // B-N2-07 /plus (teen guard reads widgets/bottom-nav)
   plusPlans: ['common', 'nav', 'plus'], // B-N2-07 /plus/plans

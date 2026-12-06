@@ -98,11 +98,16 @@
 
 .onb2-strong { font-weight: 800; color: var(--text-1); }
 
-.onb2-em { font-weight: 800; color: var(--brand); }
-
 .onb2-note { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.9; color: var(--text-2); }
 
 .onb2-note.is-center { text-align: center; }
+
+/* Signup: «ورود یا ثبت‌نام به معنای پذیرفتن قوانین و مقررات…» under the phone field, with an inline link. */
+.onb2-legal-note { margin-top: 4px; font-size: 12px; text-align: center; }
+
+.onb2-legal-link { font-weight: 800; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }
+
+.onb2-legal-link:focus-visible { outline: none; box-shadow: var(--ring); }
 
 .onb2-error { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--danger-deep); }
 
@@ -164,14 +169,6 @@
 .onb2-flag { font-size: 15px; }
 
 .onb2-phone-input { flex: 1; min-width: 0; font-size: 21px; letter-spacing: .04em; border-color: var(--brand); }
-
-.onb2-consent { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 10px; }
-
-.onb2-consent-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 800; color: var(--text-1); }
-
-.onb2-consent-icon { color: var(--data-deep); }
-
-.onb2-consent .nb-check-label { font-size: 13px; font-weight: 700; line-height: 1.9; color: var(--text-2); }
 
 .onb2-otp { display: flex; justify-content: center; gap: 12px; margin-top: 4px; }
 
