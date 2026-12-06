@@ -93,7 +93,7 @@ describe('availability', () => {
   });
 
   it('always draws a route row, and the pregnancy symptoms card is the one row into «علائم روزانه»', () => {
-    const route: PresetRowSpec = { kind: 'route', code: 'daily_symptoms', icon: 'symptom', tone: 'warm', href: PREGNANCY_SYMPTOMS_HREF };
+    const route: PresetRowSpec = { kind: 'route', code: 'daily_symptoms', icon: 'thermo', tone: 'bloom', href: PREGNANCY_SYMPTOMS_HREF };
     expect(rowAvailable([], route)).toBe(true);
     expect(PREGNANCY_CARDS[0].rows).toEqual([route]);
   });

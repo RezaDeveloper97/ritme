@@ -65,7 +65,7 @@ export const PREGNANCY_SYMPTOMS_HREF = '/pregnancy/log?tab=symptoms';
 export const PREGNANCY_CARDS: readonly PresetCardSpec[] = [
   {
     code: 'symptoms',
-    rows: [{ kind: 'route', code: 'daily_symptoms', icon: 'symptom', tone: 'warm', href: PREGNANCY_SYMPTOMS_HREF }],
+    rows: [{ kind: 'route', code: 'daily_symptoms', icon: 'thermo', tone: 'bloom', href: PREGNANCY_SYMPTOMS_HREF }],
   },
   {
     code: 'measure',

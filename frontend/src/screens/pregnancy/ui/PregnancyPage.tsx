@@ -1,5 +1,6 @@
 'use client';
 
+import clsx from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
@@ -127,9 +128,12 @@ function Tile({
   ariaLabel,
   onClick,
   pilotId,
+  className,
 }: {
   /** Autopilot name of the tile. */
   pilotId: string;
+  /** Extra class on the tile (`is-red`: the 3D icon tinted red, see pgn.css). */
+  className?: string;
   /** A tile either links somewhere or (with `onClick`) opens a sheet in place. */
   href?: string;
   onClick?: () => void;
@@ -152,13 +156,13 @@ function Tile({
   );
   if (onClick || !href) {
     return (
-      <button type="button" onClick={onClick} aria-label={ariaLabel} className="pgn-tile" {...pilot(pilotId)}>
+      <button type="button" onClick={onClick} aria-label={ariaLabel} className={clsx('pgn-tile', className)} {...pilot(pilotId)}>
         {inner}
       </button>
     );
   }
   return (
-    <Link href={href} aria-label={ariaLabel} className="pgn-tile" {...pilot(pilotId)}>
+    <Link href={href} aria-label={ariaLabel} className={clsx('pgn-tile', className)} {...pilot(pilotId)}>
       {inner}
     </Link>
   );
@@ -168,11 +172,12 @@ function QuickTiles({ data, t }: { data: PregnancyToday; t: T }) {
   const locale = useLocale() as Locale;
   return (
     <nav className="pgn-tiles" aria-label={t('common.title')}>
+      {/* User request 2026-12-06: «علائم روزانه» is for today, so it gets its own tile — the first one (it was a tab
+          of the weekly checkup) — and takes the place of «مرور هفته‌ها» (the weeks stay one tap away under the smart
+          tip). The weekly checkup's check is red. */}
+      <Tile pilotId="preg.open:symptoms" href="/pregnancy/log?tab=symptoms" icon="thermo" tone="bloom" label={t('today.actions.dailySymptoms')} />
       <Tile pilotId="preg.open:log" href="/pregnancy/log" icon="plus" tone="bloom" label={t('today.actions.logShort')} />
-      {/* User request 2026-12-06: «علائم روزانه» is for today, so it gets its own tile (it was a tab of the weekly
-          checkup) and takes the place of «مرور هفته‌ها» (the weeks stay one tap away under the smart tip). */}
-      <Tile pilotId="preg.open:symptoms" href="/pregnancy/log?tab=symptoms" icon="symptom" tone="warm" label={t('today.actions.dailySymptoms')} />
-      <Tile pilotId="preg.open:weekly" href="/pregnancy/log?tab=weekly" icon="check" tone="data" label={t('today.actions.checkup')} />
+      <Tile pilotId="preg.open:weekly" href="/pregnancy/log?tab=weekly" icon="check" tone="danger" label={t('today.actions.checkup')} className="is-red" />
       <Tile
         pilotId="preg.open:alerts"
         onClick={() => openSheet('notifications')}
