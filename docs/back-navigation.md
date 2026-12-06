@@ -19,7 +19,12 @@ Back #2 returns home, Back #3 on home (nothing behind) leaves the app.
 |---|---|---|---|
 | Inline sheet (`AppSheet` + own `open`) | one, same URL, tagged `__ritmeLayer` (`useBackLayer`) | `popstate` → `onClose`; **no further `back()`** | `open` → false → the hook pops its own entry; that `popstate` is swallowed |
 | URL sheet (`?sheet=`) | one per sheet (`shared/sheet/controller`) | `popstate` → stack shrinks | `closeSheet()` → `history.go(-(1 + inline sheets inside it))` |
-| Screen | Next's own | browser | header arrow `router.back('/parent')`: history when the parent is right behind, else `replace(parent)` |
+| Screen | Next's own | browser | header arrow / route × `router.back('/parent')`: back through history to the **previous screen, whatever it is** (its newest entry without a `?sheet=`); `replace(parent)` only when no app screen is behind or it is a step (`NO_RETURN_PREFIXES`) |
+| Flow (Plus) | Next's own | browser | its × and success CTA return to the screen the flow was entered from (`FLOWS`, `flow-origin`, sessionStorage), popping its steps with `router.backTo(origin)` |
+
+After a form is finished: save → `router.back(parent)`; create → `router.replace(result)`; delete →
+`router.backTo(list)`; a confirmation's «خانه» → `router.replace(...)`. Never `push`, which keeps the finished form
+behind its result (`frontend/CLAUDE.md` §4.2).
 
 - A sheet closed because a link inside it was followed does **not** pop its entry (it would cancel the navigation);
   the entry is left tagged and stepped over by the next Back.
@@ -51,3 +56,8 @@ System navigation). Mark ✅/❌ with the Android version and device.
 | 13 | Form field focused in a full sheet | field and the save bar stay above the keyboard and the nav bar |
 | 14 | Sheet open: drag on the scrim / over-scroll the sheet body | the screen behind doesn't move |
 | 15 | Sign out → Back | no screen of the old session is shown |
+| 16 | Today → «افزودن یادآوری» → «نوبت پزشک» → header back arrow | Today (sheet closed), not the reminders list |
+| 17 | (as 16) save the visit → back arrow on its page | Today — the form is not reopened |
+| 18 | Assistant chat → «اشتراک لازم است» → paywall × | the chat |
+| 19 | Assistant chat → «اشتراک لازم است» → plans → pay at the gateway → «ادامه» | the chat (not Today) |
+| 20 | Checkup detail → edit → delete | the checkups list; Back from it never shows the deleted item |

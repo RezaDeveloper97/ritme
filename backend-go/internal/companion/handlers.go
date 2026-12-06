@@ -15,14 +15,12 @@ import (
 	"github.com/ritme/backend-go/internal/family/invites"
 	"github.com/ritme/backend-go/internal/i18n"
 	"github.com/ritme/backend-go/internal/i18n/lang"
-	"github.com/ritme/backend-go/internal/notifications"
 	"github.com/ritme/backend-go/internal/platform/civildate"
 	"github.com/ritme/backend-go/internal/platform/clock"
 	"github.com/ritme/backend-go/internal/platform/httpx"
 	"github.com/ritme/backend-go/internal/platform/jsonx"
 	"github.com/ritme/backend-go/internal/platform/validation"
 	"github.com/ritme/backend-go/internal/platform/validation/phpval"
-	profilestore "github.com/ritme/backend-go/internal/profile/store"
 )
 
 // Error codes of the controller-style failures.
@@ -57,7 +55,7 @@ const MaxAuditEntries = 200
 type InviteSMS interface {
 	Delivers() bool
 	// SendInvite texts the code; discreet is the owner's «اعلان‌های محرمانه» flag (CB-PRIV-01).
-	SendInvite(ctx context.Context, mobile, code string, discreet bool) error
+	SendInvite(ctx context.Context, mobile, code string) error
 }
 
 // SectionReader builds the access-filtered view of one section of an owner's data (internal/companion/shared). The
@@ -639,13 +637,8 @@ func (h *Handlers) sendInvite(c fiber.Ctx, inv CreatedInvite) bool {
 	if !h.smsAllowed(c, inv) {
 		return false
 	}
-	// CB-PRIV-01: the owner's «اعلان‌های محرمانه» picks the neutral wording; a read error fails safe (neutral).
-	discreet, err := notifications.Discreet(c.Context(), profilestore.New(h.conn), inv.Link.OwnerID)
-	if err != nil {
-		h.logger.WarnContext(c.Context(), "companion invite SMS: notification preferences unreadable, sending neutral",
-			slog.String("error", err.Error()))
-	}
-	if err := h.opt.SMS.SendInvite(c.Context(), inv.Phone, inv.Code, discreet); err != nil {
+	// One wording for every owner: «متن خنثی» does not apply to the invite (it goes to the companion, only a code).
+	if err := h.opt.SMS.SendInvite(c.Context(), inv.Phone, inv.Code); err != nil {
 		h.logger.WarnContext(c.Context(), "companion invite SMS failed",
 			slog.String("mobile", MaskMobile(inv.Phone)), slog.String("error", err.Error()))
 		return false
@@ -654,7 +647,7 @@ func (h *Handlers) sendInvite(c fiber.Ctx, inv CreatedInvite) bool {
 }
 
 // SendInviteCode texts an invite code issued outside /companions (POST /family/members, internal/family/invites) with
-// the same adapter, CB-PRIV-01 wording and per-link / per-recipient / per-owner gates; it reports whether it went out.
+// the same adapter and per-link / per-recipient / per-owner gates; it reports whether it went out.
 func (h *Handlers) SendInviteCode(c fiber.Ctx, ownerID, linkID uint64, phone, code string) bool {
 	return h.sendInvite(c, CreatedInvite{Link: Link{ID: linkID, OwnerID: ownerID}, Code: code, Phone: phone})
 }

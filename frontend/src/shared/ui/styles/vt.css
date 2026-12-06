@@ -116,20 +116,42 @@
 
 .vt-add-btn {
   block-size: var(--h-btn); border-radius: 27px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: 13px; font-weight: 800; text-decoration: none; box-shadow: var(--shadow-cta);
+  font-size: 13px; font-weight: 800; text-decoration: none;
+  /* One calm style for all three: no per-type colours (user request 2026-12-06). */
+  background: var(--surface-glass); color: var(--text-1); border: 1px solid var(--line-strong);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow-float);
 }
-
-.vt-add-btn.is-bp { background: var(--brand-fill); color: var(--on-brand); }
-
-.vt-add-btn.is-hr { background: var(--danger); color: var(--on-danger); }
-
-.vt-add-btn.is-glucose { background: var(--warm); color: var(--on-brand); }
 
 .vt-add-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
 .vt-add-screen .nb-hdr-title { font-size: var(--fs-xl); }
 
 .vt-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+/* AddBP: a scroll wheel per value instead of one-step +/− (three rows visible). */
+.vt-wheel-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 4px 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+}
+
+.vt-wheel-tile.is-invalid { border-color: var(--danger); }
+
+.vt-wheel-box { position: relative; inline-size: 100%; display: flex; justify-content: center; }
+
+/* Compact wheels (three rows): the AddBP tiles and the time sheet's clock. */
+.vt-wheel-box .wheel, .vt-clock .wheel { height: 132px; }
+
+.vt-wheel-box .wpad, .vt-clock .wpad { height: 44px; }
+
+.vt-wheel-box .wheel-band, .vt-clock .wheel-band { top: 44px; }
+
+.vt-wheel-box .wheel-band { inset-inline: 6px; }
+
+.vt-wheel-box .wi { font-family: var(--font-display); font-size: 20px; }
+
+.vt-wheel-box .wi.on { font-size: 26px; }
+
+.vt-wheel-tile .wheel-band { background: color-mix(in srgb, var(--nb-tone) 10%, transparent); border-color: color-mix(in srgb, var(--nb-tone) 30%, transparent); }
 
 .vt-value { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 
@@ -147,6 +169,8 @@
   inline-size: 46px; block-size: 44px; border-radius: 14px; border: 0; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
   background: color-mix(in srgb, var(--nb-tone) 14%, transparent); color: var(--nb-tone-ink);
+  /* Held to repeat: no long-press callout, text selection or double-tap zoom. */
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 
 .vt-value.is-row .vt-step { inline-size: 56px; block-size: 56px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--line); color: var(--text-1); }
@@ -236,7 +260,9 @@
 
 .vt-sheet-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-.vt-clock { direction: ltr; text-align: start; }
+.vt-clock { display: flex; align-items: center; justify-content: center; gap: 12px; position: relative; }
+
+.vt-clock-sep { font-size: var(--fs-xl); font-weight: 800; color: var(--text-3); position: relative; z-index: 1; }
 
 .vt-alert-calls { display: flex; flex-direction: column; gap: 8px; }
 

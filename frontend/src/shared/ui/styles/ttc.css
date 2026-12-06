@@ -312,8 +312,6 @@
 
 .ttc-phase-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
 
-.ttc-an-mode.nb-pill { min-block-size: 32px; padding-inline: 14px; border: 1.5px solid var(--warm); background: transparent; color: var(--warm-deep); font-size: 12px; font-weight: 800; }
-
 .ttc-an-hero {
   display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-radius: var(--r-card); border: 1px solid var(--line);
   background: linear-gradient(135deg, color-mix(in srgb, var(--warm) 18%, transparent), var(--surface) 70%);

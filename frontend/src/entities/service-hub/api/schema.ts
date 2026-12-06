@@ -51,7 +51,7 @@ const tileRaw = z.object({
   tone: z.enum(TONES).catch('neutral' satisfies Tone),
   href,
   count: z.number().int().nonnegative().nullable().optional().catch(null),
-  badge: z.literal('beta').nullable().optional().catch(null),
+  badge: z.enum(['beta', 'plus']).nullable().optional().catch(null),
 });
 
 const bookingRaw = z.object({

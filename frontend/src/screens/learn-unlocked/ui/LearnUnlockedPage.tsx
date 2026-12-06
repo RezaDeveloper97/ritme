@@ -18,7 +18,7 @@ export function LearnUnlockedPage({ grantId }: { grantId: number }) {
   const router = useRouter();
   const q = useUnlockedGrant(grantId);
   const meta = useCourseMeta();
-  const toHub = () => router.push('/learn');
+  const toHub = () => router.back('/learn');
 
   let body;
   if (q.isPending) {

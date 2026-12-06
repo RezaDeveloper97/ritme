@@ -18,9 +18,7 @@ import { localizeHref, useDirection, useRouter, type Locale } from '@/shared/i18
 import { calendarSystem } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
 import { leaveSignedOut } from '@/shared/session';
-import { useThemeStore } from '@/shared/theme';
 import {
-  HeaderButton,
   Icon,
   IconCircle,
   ListGroup,
@@ -36,6 +34,7 @@ import {
 } from '@/shared/ui';
 import { WomanAvatar } from '@/shared/ui/illustrations';
 import { BottomNav, useNavMode } from '@/widgets/bottom-nav';
+import { HeaderActions } from '@/widgets/notification-bell';
 
 import { MeErrorCard } from './MeErrorCard';
 import { localizeDigits, maskMobile, MODE_TONE } from './me-format';
@@ -72,10 +71,6 @@ export function ProfilePage() {
   const rtl = useDirection() === 'rtl';
   const logout = useLogout();
   const { locale, languages } = useSwitchLocale();
-  const theme = useThemeStore((s) => s.theme);
-  const setTheme = useThemeStore((s) => s.setTheme);
-  // The icon waits for mount so the server render can't disagree with the stored theme.
-  const dark = mounted && theme === 'dark';
   const appLock = useAppLock();
 
   const profile = profileQuery.data;
@@ -125,14 +120,14 @@ export function ProfilePage() {
       <div className="scroll me-scroll">
         <header className="me-hdr">
           <h1 className="me-title">{t('title')}</h1>
-          {/* One tap flips light/dark — there is no appearance screen. */}
-          <HeaderButton
-            label={dark ? t('themeToggle.toLight') : t('themeToggle.toDark')}
-            icon={dark ? 'sun' : 'moon'}
-            variant="soft"
-            onClick={() => setTheme(dark ? 'light' : 'dark')}
-            pilot={pilot('me.header:theme')}
-          />
+          {/* Notifications and a one-tap light/dark flip — there is no appearance screen. */}
+          <div className="me-hdr-actions">
+            <HeaderActions
+              className="nb-hbtn is-soft"
+              pilotBell={pilot('me.header:bell')}
+              pilotTheme={pilot('me.header:theme')}
+            />
+          </div>
         </header>
 
         {loading ? (

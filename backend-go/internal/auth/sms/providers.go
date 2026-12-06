@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/ritme/backend-go/internal/platform/config"
 )
@@ -90,6 +91,24 @@ func (p *KavenegarProvider) Lookup(ctx context.Context, mobile, template string,
 		return fmt.Errorf("kavenegar: rejected (return.status=%s)", clip(data.Return.Status))
 	}
 	return nil
+}
+
+// LookupToken fits s into a verify/lookup token that allows at most `spaces` spaces (token, token2, token3: 0;
+// token10: 4; token20: 8): whitespace is collapsed and the words past the limit are dropped, the result is cut at 60
+// runes; an empty result becomes "-" (the gateway refuses an empty token).
+func LookupToken(s string, spaces int) string {
+	words := strings.Fields(s)
+	if len(words) > spaces+1 {
+		words = words[:spaces+1]
+	}
+	out := strings.Join(words, " ")
+	if r := []rune(out); len(r) > 60 {
+		out = string(r[:60])
+	}
+	if out == "" {
+		return "-"
+	}
+	return out
 }
 
 // IRProvider is Providers\SmsIrProvider::sendOtp: POST {base}/send/verify with
