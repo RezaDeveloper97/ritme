@@ -228,19 +228,22 @@
 
 .onb2-goals .nb-rcard { min-height: 84px; }
 
-.onb2-goals .nb-rcard:has(.nb-tone-period) { --sel: var(--period); }
+/* The tone comes from the card's `data-tone`: the goal cards show 3D art, not a toned icon disc. */
+.onb2-goals .nb-rcard[data-tone="period"] { --sel: var(--period); }
 
-.onb2-goals .nb-rcard:has(.nb-tone-warm) { --sel: var(--warm); }
+.onb2-goals .nb-rcard[data-tone="warm"] { --sel: var(--warm); }
 
-.onb2-goals .nb-rcard:has(.nb-tone-bloom) { --sel: var(--bloom); }
+.onb2-goals .nb-rcard[data-tone="bloom"] { --sel: var(--bloom); }
 
-.onb2-goals .nb-rcard:has(.nb-tone-brand) { --sel: var(--brand); }
+.onb2-goals .nb-rcard[data-tone="brand"] { --sel: var(--brand); }
 
 .onb2-goals .nb-rcard[aria-checked="true"] {
-  border-color: var(--sel); background: color-mix(in srgb, var(--sel) 14%, var(--surface));
+  border-color: var(--sel, var(--brand)); background: color-mix(in srgb, var(--sel, var(--brand)) 14%, var(--surface));
 }
 
-.onb2-goals .nb-rcard[aria-checked="true"] .nb-rcard-dot { border-color: var(--sel); background: var(--sel); }
+.onb2-goals .nb-rcard[aria-checked="true"] .nb-rcard-dot {
+  border-color: var(--sel, var(--brand)); background: var(--sel, var(--brand));
+}
 
 .onb2-cal { padding: 16px 14px 14px; }
 

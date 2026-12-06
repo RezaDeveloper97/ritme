@@ -47,15 +47,18 @@ for (const theme of ['light', 'dark'] as const) {
         await expectNoRawKeys(page, 'onboarding/intention');
         await page.getByRole('radio').first().click(); // پیگیری چرخه
         await next(page);
-        await page.waitForURL(/\/onboarding\/cycle/);
+        await page.waitForURL(/\/onboarding\/cycle-len/);
+        await expectNoRawKeys(page, 'onboarding/cycle-len');
+        await next(page); // the default lengths
+        await page.waitForURL(/\/onboarding\/cycle$/);
         await expectNoRawKeys(page, 'onboarding/cycle');
         await page.getByRole('checkbox').click(); // «دقیق یادم نیست»: the period is logged through the sheet below
         await next(page);
-        await page.waitForURL(/\/onboarding\/conditions/);
-        await expectNoRawKeys(page, 'onboarding/conditions');
-        await next(page);
         await page.waitForURL(/\/onboarding\/health/);
         await expectNoRawKeys(page, 'onboarding/health');
+        await next(page);
+        await page.waitForURL(/\/onboarding\/conditions/);
+        await expectNoRawKeys(page, 'onboarding/conditions');
         await next(page);
         await page.waitForURL(/\/onboarding\/setting-up/);
         await page.getByRole('button', { name: 'ورود به ریتمی' }).click();

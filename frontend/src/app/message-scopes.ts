@@ -219,6 +219,7 @@ export const ROUTE_NAMESPACES = {
   onboardingName: ONBOARDING,
   onboardingGender: ONBOARDING,
   onboardingIntention: ONBOARDING,
+  onboardingCycleLength: ONBOARDING,
   onboardingCycle: ONBOARDING,
   onboardingPregnancyBasis: ONBOARDING,
   onboardingMenopause: ONBOARDING,

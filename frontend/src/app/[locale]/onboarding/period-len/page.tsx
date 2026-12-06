@@ -2,8 +2,8 @@ import { redirect } from 'next/navigation';
 
 interface Props { params: Promise<{ locale: string }> }
 
-/** Legacy step, merged into `/onboarding/cycle` by onboarding v2 (B-N2-02); kept so old links and resume markers land. */
+/** Legacy step, merged into the lengths screen `/onboarding/cycle-len`; kept so old links and resume markers land. */
 export default async function PeriodLenRoute({ params }: Props) {
   const { locale } = await params;
-  redirect(`/${locale}/onboarding/cycle`);
+  redirect(`/${locale}/onboarding/cycle-len`);
 }
