@@ -132,7 +132,7 @@ function Tile({
 }: {
   /** Autopilot name of the tile. */
   pilotId: string;
-  /** Extra class on the tile (`is-red`: the 3D icon tinted red, see pgn.css). */
+  /** Extra class on the tile (`is-green`: the 3D icon tinted green, see pgn.css). */
   className?: string;
   /** A tile either links somewhere or (with `onClick`) opens a sheet in place. */
   href?: string;
@@ -174,10 +174,11 @@ function QuickTiles({ data, t }: { data: PregnancyToday; t: T }) {
     <nav className="pgn-tiles" aria-label={t('common.title')}>
       {/* User request 2026-12-06: «علائم روزانه» is for today, so it gets its own tile — the first one (it was a tab
           of the weekly checkup) — and takes the place of «مرور هفته‌ها» (the weeks stay one tap away under the smart
-          tip). The weekly checkup's check is red. */}
+          tip). The weekly checkup's check is green («done», the success hue): red read as an alarm next to the alerts
+          bell and is reserved for the period / danger (user choice 2026-12-06). */}
       <Tile pilotId="preg.open:symptoms" href="/pregnancy/log?tab=symptoms" icon="thermo" tone="bloom" label={t('today.actions.dailySymptoms')} />
       <Tile pilotId="preg.open:log" href="/pregnancy/log" icon="plus" tone="bloom" label={t('today.actions.logShort')} />
-      <Tile pilotId="preg.open:weekly" href="/pregnancy/log?tab=weekly" icon="check" tone="danger" label={t('today.actions.checkup')} className="is-red" />
+      <Tile pilotId="preg.open:weekly" href="/pregnancy/log?tab=weekly" icon="check" tone="success" label={t('today.actions.checkup')} className="is-green" />
       <Tile
         pilotId="preg.open:alerts"
         onClick={() => openSheet('notifications')}
