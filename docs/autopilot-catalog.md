@@ -1034,13 +1034,8 @@
 | `me.open:profile-credits` | action | باز کردن «اعتبار هوش مصنوعی» | route `/profile` | — | — |
 | `me.open:companion-links` | action | باز کردن «کد همدم» | route `/profile` | — | — |
 | `me.open:profile-mode` | action | باز کردن «مرحله‌ی زندگی» | route `/profile` | — | — |
-| `me.open:companions` | action | باز کردن «همدم‌ها و خانواده» | route `/profile` | — | — |
+| `me.open:companions` | action | باز کردن «دعوت همراه» | route `/profile` | — | — |
 | `me.open:children` | action | باز کردن «فرزندان» | route `/profile` | — | — |
-| `me.open:todo` | action | باز کردن «کارهای من» | route `/profile` | — | — |
-| `me.open:learn` | action | باز کردن «دوره‌های من» | route `/profile` | — | — |
-| `me.open:learn-downloads` | action | باز کردن «دانلودها» | route `/profile` | — | — |
-| `me.open:profile-bookings` | action | باز کردن «رزروها» | route `/profile` | — | — |
-| `me.open:profile-orders` | action | باز کردن «سفارش‌ها» | route `/profile` | — | — |
 | `me.open:services` | action | باز کردن «خدمات» | route `/profile` | — | — |
 | `me.open:vitals` | action | باز کردن «علائم حیاتی» | route `/profile` | — | — |
 | `me.open:record` | action | باز کردن «پرونده‌ی سلامت» | route `/profile` | — | — |
