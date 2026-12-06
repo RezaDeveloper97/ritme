@@ -1255,16 +1255,17 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
           </SkeletonGroup>
         ) : (
           <div className="ch-feed">
-            {/* TTC: «پیشنهاد امروز» right after «توصیه‌های امروز» (user request, 2026-12-04). */}
-            {isTtc && <TodayChallengeCard />}
+            {/* «پیشنهاد امروز» opens the feed in both homes — right under the phase card (cycle) / «توصیه‌های امروز»
+                (TTC) — followed by the companion invite (user requests, 2026-12-04 and 2026-12-06). */}
+            <TodayChallengeCard />
+            {/* companion-v2: «همراهت را به ریتمی دعوت کن» — only with no companion yet, dismissible per session. */}
+            {!teen && <CompanionInviteBanner />}
             {/* Admin-managed promo slot — renders nothing until a banner is active */}
             {postpartum && <PostpartumNotice />}
             {/* CB-LOSS-03b: a quiet, dismissible way back into /loss/care for 60 days after a loss. */}
             {!teen && <LossCareReturn variant="home" />}
             {/* CB-TEEN-03: a parent's read-only teen cards (nothing for everyone else). */}
             {!teen && modules.teen && <LinkedTeenCards />}
-            {/* companion-v2: «همراهت را به ریتمی دعوت کن» — only with no companion yet, dismissible per session. */}
-            {!teen && <CompanionInviteBanner />}
             {!teen && <BannerSlideshow position="home_top" />}
             {/* B-N10-02: sponsored slots, targeted by mode only; never teen (the slot also refuses loss/health paths). */}
             {!teen && <AdSlot slot="ad_slider" mode={lifeMode} />}
@@ -1286,7 +1287,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             />
             {!teen && <BannerSlideshow position="home_middle" />}
             {!teen && <HomeLabCards />}
-            {!isTtc && <TodayChallengeCard />}
             {modules.home_articles && <Articles t={t} locale={loc} />}
             {!teen && <AdSlot slot="ad_square" mode={lifeMode} />}
             {!teen && <BannerSlideshow position="home_bottom" />}
