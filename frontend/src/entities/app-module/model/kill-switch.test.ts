@@ -11,6 +11,7 @@ const ENTRY_POINTS: Record<string, string[]> = {
   menopause: ['/menopause/hot-flash'],
   teen: ['/teen/parent'],
   postpartum: ['/postpartum/mood'],
+  loss: ['/loss', '/loss/care', '/loss/next', '/profile/mode/loss'],
   children: ['/children/2'],
   contraception: ['/contraception'],
   programs: ['/programs/pain'],

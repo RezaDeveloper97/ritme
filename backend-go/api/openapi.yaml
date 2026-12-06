@@ -10856,7 +10856,7 @@ paths:
     get:
       tags: [Modules]
       summary: Which app modules are switched on
-      description: "Admin module switches (companion, ttc, ivf, menopause, teen, postpartum, children, contraception, programs, mother_child, learning, my_courses, shop, insurance, record, devices, doctors, todo, reminders, home_articles). false = hide the module from onboarding and the app; its API routes answer 403 with error_code module_disabled. Public, cacheable 60 s."
+      description: "Admin module switches (companion, ttc, ivf, menopause, teen, postpartum, loss, children, contraception, programs, mother_child, learning, my_courses, shop, insurance, record, devices, doctors, todo, reminders, home_articles). false = hide the module from onboarding and the app; its API routes answer 403 with error_code module_disabled. Public, cacheable 60 s."
       operationId: getModules
       security: []
       responses:
@@ -10871,7 +10871,7 @@ paths:
                   success: {type: boolean}
                   data:
                     type: object
-                    required: [companion, ttc, ivf, menopause, teen, postpartum, children, contraception, programs, mother_child, learning, my_courses, shop, insurance, record, devices, doctors, todo, reminders, home_articles]
+                    required: [companion, ttc, ivf, menopause, teen, postpartum, loss, children, contraception, programs, mother_child, learning, my_courses, shop, insurance, record, devices, doctors, todo, reminders, home_articles]
                     properties:
                       companion: {type: boolean}
                       ttc: {type: boolean}
@@ -10879,6 +10879,7 @@ paths:
                       menopause: {type: boolean}
                       teen: {type: boolean}
                       postpartum: {type: boolean}
+                      loss: {type: boolean}
                       children: {type: boolean}
                       contraception: {type: boolean}
                       programs: {type: boolean}

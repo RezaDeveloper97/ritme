@@ -53,9 +53,9 @@
 | `/postpartum/recovery` | بهبودی بعد از زایمان | postpartum |
 | `/children/new` | افزودن بچه | children |
 | `/children/feeding` | شیردهی و خواب بچه | children |
-| `/loss` | از دست دادن بارداری | — |
-| `/loss/care` | مراقبت بعد از سقط | — |
-| `/loss/next` | قدم بعدی بعد از سقط | — |
+| `/loss` | از دست دادن بارداری | loss |
+| `/loss/care` | مراقبت بعد از سقط | loss |
+| `/loss/next` | قدم بعدی بعد از سقط | loss |
 | `/teen/onboarding` | شروع نوجوان | teen |
 | `/teen/parent` | همراهی مادر | teen |
 | `/pregnancy/names` | انتخاب اسم نوزاد | — |

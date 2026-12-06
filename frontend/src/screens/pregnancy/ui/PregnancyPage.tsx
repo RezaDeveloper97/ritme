@@ -328,11 +328,13 @@ export function PregnancyPage() {
   const t = useTranslations('pregnancyV2');
   // «زایمان کردم» leads into postpartum: no card while the admin switched that module off.
   const postpartumOn = useModuleEnabled('postpartum');
+  // The loss path is an admin module too: switched off, no GET /loss and no «مراقبت از خودت» row.
+  const lossOn = useModuleEnabled('loss');
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const query = usePregnancyToday();
   // B-N5-10 (canvas QA CB-LOSS-03): right after a loss, no «راه‌اندازی حالت بارداری» CTA here.
-  const lossState = useLossState();
+  const lossState = useLossState(lossOn);
   const recentLoss = isLossCareOpen(lossState.data?.loss, toApiDate(todayDate()));
 
   if (!mounted || query.isLoading || (!query.data && lossState.isLoading)) return <Loading t={t} />;

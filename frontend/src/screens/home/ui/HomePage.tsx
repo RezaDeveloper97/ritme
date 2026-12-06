@@ -1263,7 +1263,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             {/* Admin-managed promo slot — renders nothing until a banner is active */}
             {postpartum && <PostpartumNotice />}
             {/* CB-LOSS-03b: a quiet, dismissible way back into /loss/care for 60 days after a loss. */}
-            {!teen && <LossCareReturn variant="home" />}
+            {!teen && modules.loss && <LossCareReturn variant="home" />}
             {/* CB-TEEN-03: a parent's read-only teen cards (nothing for everyone else). */}
             {!teen && modules.teen && <LinkedTeenCards />}
             {!teen && <BannerSlideshow position="home_top" />}
