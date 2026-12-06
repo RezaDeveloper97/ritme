@@ -13929,6 +13929,7 @@
    },
    "checkups": {
     "checkup": "Periodic checkups",
+    "heading": "Checkups & reminders",
     "medication": "Medication reminders",
     "doctor": "Doctor reminders",
     "todo": "My tasks"
@@ -13947,6 +13948,7 @@
     "caption": "Birth prep, breastfeeding, menopause"
    },
    "partner": {
+    "title": "Partner",
     "card": "Invite your partner"
    },
    "shop": {

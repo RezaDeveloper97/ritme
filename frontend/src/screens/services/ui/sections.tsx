@@ -207,42 +207,74 @@ function ownTile(code: string, title: string, icon: ServiceTile['icon'], href: s
   return { code, title, subtitle: null, icon, tone: 'brand', href, status: href ? 'live' : 'soon', count: null, badge: null };
 }
 
-interface ServicesGridProps {
+/** The «ابزارها» tool that lives in «چکاپ و یادآورها» instead (user request, 2026-12-06). */
+export const SUPPLEMENTS_TOOL = 'supplements';
+
+interface CareGridProps {
+  section: ServiceSection;
   /** «مراقبت سلامت» tiles of the catalog. */
-  care: ServiceTile[];
-  /** The catalog's `checkups` section (its destination), null when the admin hid it. */
-  checkups: ServiceSection | null;
+  tiles: ServiceTile[];
+  /** «دعوت همراه» as the last tile: an owner with the companion module on. */
+  partner: boolean;
+}
+
+/** «مراقبت سلامت»: the catalog's care tiles, then «دعوت همراه» (user request, 2026-12-06), three to a row. */
+export function CareGrid({ section, tiles, partner }: CareGridProps) {
+  const t = useTranslations('services');
+  const all: { tile: ServiceTile; pilotId?: string }[] = [
+    ...tiles.map((tile) => ({ tile })),
+    ...(partner ? [partnerTile(t('partner.card'))] : []),
+  ];
+  if (!all.length) return null;
+  return (
+    <section className="svc-sec" aria-labelledby="svc-care">
+      <SectionTitle id="svc-care" title={section.title ?? t('care.title')} />
+      <ul className="svc-grid">
+        {all.map((x) => (
+          <Tile key={x.tile.code} tile={x.tile} pilotId={x.pilotId} className="svc-tile" />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** «دعوت همراه» (/companions): invite a partner or see who is linked. Not an admin catalog tile. */
+function partnerTile(title: string): { tile: ServiceTile; pilotId: string } {
+  return { tile: ownTile('companions', title, 'users', '/companions'), pilotId: 'services.open:companions' };
+}
+
+interface CheckupsGridProps {
+  section: ServiceSection;
   remindersOn: boolean;
   todoOn: boolean;
-  /** «دعوت همراه»: shown for an owner with the companion module on. */
+  /** The catalog's «مکمل‌های من» tool tile, when the user's life mode has it. */
+  supplements: ServiceTile | null;
+  /** «دعوت همراه» here only when the catalog has no «مراقبت سلامت» section to carry it. */
   partner: boolean;
 }
 
 /**
- * The hub's main grid (user request, 2026-12-06): «مراقبت سلامت», «چکاپ و یادآورها», «کارهای من» and «دعوت همراه»
- * as one run of square tiles, three to a row, with no section headings. The care tiles keep the catalog order; the
- * checkup card follows the catalog `checkups` section; the reminder cards vanish with the reminders module, «کارهای من»
- * with the todo module.
+ * «چکاپ و یادآورها» (user request, 2026-12-01 / 12-06): periodic checkups, medication reminders, «مکمل‌های من»,
+ * doctor (visit) reminders and «کارهای من», as square tiles three to a row. The checkups destination comes from the
+ * catalog section; the reminder cards vanish with the reminders module, «کارهای من» with the todo module.
  */
-export function ServicesGrid({ care, checkups, remindersOn, todoOn, partner }: ServicesGridProps) {
+export function CheckupsGrid({ section, remindersOn, todoOn, supplements, partner }: CheckupsGridProps) {
   const t = useTranslations('services');
-  const own: { tile: ServiceTile; pilotId?: string }[] = [
-    ...(checkups ? [{ tile: ownTile('checkups', t('checkups.checkup'), 'stetho', checkups.href) }] : []),
+  const tiles: { tile: ServiceTile; pilotId?: string }[] = [
+    { tile: ownTile('checkups', t('checkups.checkup'), 'stetho', section.href) },
     ...(remindersOn
-      ? [
-          { tile: ownTile('medication_reminders', t('checkups.medication'), 'pill', '/reminders?tab=medications') },
-          { tile: ownTile('doctor_reminders', t('checkups.doctor'), 'doctor', '/reminders?tab=appointments') },
-        ]
+      ? [{ tile: ownTile('medication_reminders', t('checkups.medication'), 'pill', '/reminders?tab=medications') }]
+      : []),
+    ...(supplements ? [{ tile: supplements }] : []),
+    ...(remindersOn
+      ? [{ tile: ownTile('doctor_reminders', t('checkups.doctor'), 'doctor', '/reminders?tab=appointments') }]
       : []),
     ...(todoOn ? [{ tile: ownTile('todo', t('checkups.todo'), 'todo', '/todo'), pilotId: 'services.todo' }] : []),
-    ...(partner
-      ? [{ tile: ownTile('companions', t('partner.card'), 'users', '/companions'), pilotId: 'services.open:companions' }]
-      : []),
+    ...(partner ? [partnerTile(t('partner.card'))] : []),
   ];
-  const tiles = [...care.map((tile) => ({ tile, pilotId: undefined as string | undefined })), ...own];
-  if (!tiles.length) return null;
   return (
-    <section className="svc-sec" aria-label={t('care.title')}>
+    <section className="svc-sec" aria-labelledby="svc-checkups">
+      <SectionTitle id="svc-checkups" title={t('checkups.heading')} />
       <ul className="svc-grid">
         {tiles.map((x) => (
           <Tile key={x.tile.code} tile={x.tile} pilotId={x.pilotId} className="svc-tile" />
