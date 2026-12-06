@@ -29,12 +29,10 @@ function CycleForm({ ctx }: { ctx: StepContext }) {
 
   const submit = () => {
     if (!canContinue || save.isPending) return;
-    // «دقیق یادم نیست» sends no date: the engine starts from the lengths once a period is logged.
-    if (unsure || !lastPeriod) {
-      ctx.next();
-      return;
-    }
-    save.mutate({ step: 'cycle', body: { last_period_start: toApiDate(lastPeriod) } }, { onSuccess: () => ctx.next() });
+    // A date is logged as the user's own period (start + period length). «دقیق یادم نیست» sends null: no period,
+    // and the one an earlier answer saved is removed.
+    const lastPeriodStart = unsure || !lastPeriod ? null : toApiDate(lastPeriod);
+    save.mutate({ step: 'cycle', body: { last_period_start: lastPeriodStart } }, { onSuccess: () => ctx.next() });
   };
 
   return (

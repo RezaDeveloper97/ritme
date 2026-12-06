@@ -267,47 +267,7 @@ func (s *Service) Store(ctx context.Context, userID uint64, start civildate.Date
 	var res *Result
 	var st started
 	err := s.txStart(ctx, userID, &st, func(q *store.Queries, pq *profilestore.Queries) error {
-		period, err := optional(q.GetPeriodByStart(ctx, store.GetPeriodByStartParams{UserID: userID, PeriodStartDate: start}))
-		if err != nil {
-			return err
-		}
-		overlap, err := overlapsExisting(ctx, q, userID, start, orStart(end, start), idOf(period))
-		if err != nil {
-			return err
-		}
-		if overlap {
-			return &Refusal{Status: 422, Code: "period_overlap", Kind: refuseRangeOverlap}
-		}
-
-		apply := func(r store.CycleHistory) store.CycleHistory {
-			r.PeriodStartDate = start
-			r.PeriodEndDate, r.BleedingLength = rangeEnd(start, end)
-			r.IsConfirmed, r.IsEstimated = true, false
-			r.Source = string(enums.DataSourceUserLogged)
-			return r
-		}
-		var id uint64
-		if period != nil {
-			if _, err := saveDirty(ctx, q, *period, apply(*period), now); err != nil {
-				return err
-			}
-			id = period.ID
-			st.ok = !isReal(*period)
-		} else {
-			row := apply(store.CycleHistory{UserID: userID, CreatedAt: dbTime(now), UpdatedAt: dbTime(now)})
-			if id, err = insert(ctx, q, row); err != nil {
-				return err
-			}
-			st.ok = true
-		}
-		st.periodID = id
-		if err := q.DeleteEstimatesExcept(ctx, store.DeleteEstimatesExceptParams{UserID: userID, ID: id}); err != nil {
-			return fmt.Errorf("periods: delete estimates: %w", err)
-		}
-		if err := CloseStaleOpen(ctx, q, userID, id, start, now); err != nil { // BE03-1
-			return err
-		}
-		row, err := s.reconcile(ctx, q, pq, userID, id, now)
+		row, err := storeRange(ctx, q, pq, userID, start, end, now, &st)
 		if err != nil {
 			return err
 		}
@@ -321,6 +281,55 @@ func (s *Service) Store(ctx context.Context, userID uint64, start civildate.Date
 		s.fire(ctx, userID, &st)
 	}
 	return res, err
+}
+
+// storeRange is Store's write on q (the caller's transaction, after LockUser): a confirmed user_logged row for
+// start..end (end nil = open) on the same-day row or a new one, the estimates dropped, an older open period closed
+// (BE03-1), then reconcile. st records a real start. Shared with DeclareOnboarding.
+func storeRange(ctx context.Context, q *store.Queries, pq *profilestore.Queries, userID uint64, start civildate.Date,
+	end *civildate.Date, now time.Time, st *started,
+) (store.CycleHistory, error) {
+	period, err := optional(q.GetPeriodByStart(ctx, store.GetPeriodByStartParams{UserID: userID, PeriodStartDate: start}))
+	if err != nil {
+		return store.CycleHistory{}, err
+	}
+	overlap, err := overlapsExisting(ctx, q, userID, start, orStart(end, start), idOf(period))
+	if err != nil {
+		return store.CycleHistory{}, err
+	}
+	if overlap {
+		return store.CycleHistory{}, &Refusal{Status: 422, Code: "period_overlap", Kind: refuseRangeOverlap}
+	}
+
+	apply := func(r store.CycleHistory) store.CycleHistory {
+		r.PeriodStartDate = start
+		r.PeriodEndDate, r.BleedingLength = rangeEnd(start, end)
+		r.IsConfirmed, r.IsEstimated = true, false
+		r.Source = string(enums.DataSourceUserLogged)
+		return r
+	}
+	var id uint64
+	if period != nil {
+		if _, err := saveDirty(ctx, q, *period, apply(*period), now); err != nil {
+			return store.CycleHistory{}, err
+		}
+		id = period.ID
+		st.ok = !isReal(*period)
+	} else {
+		row := apply(store.CycleHistory{UserID: userID, CreatedAt: dbTime(now), UpdatedAt: dbTime(now)})
+		if id, err = insert(ctx, q, row); err != nil {
+			return store.CycleHistory{}, err
+		}
+		st.ok = true
+	}
+	st.periodID = id
+	if err := q.DeleteEstimatesExcept(ctx, store.DeleteEstimatesExceptParams{UserID: userID, ID: id}); err != nil {
+		return store.CycleHistory{}, fmt.Errorf("periods: delete estimates: %w", err)
+	}
+	if err := CloseStaleOpen(ctx, q, userID, id, start, now); err != nil { // BE03-1
+		return store.CycleHistory{}, err
+	}
+	return reconcile(ctx, q, pq, userID, id, now)
 }
 
 // Update is PUT /cycle/period/{id}.
@@ -354,7 +363,7 @@ func (s *Service) Update(ctx context.Context, userID, id uint64, start civildate
 		if err := CloseStaleOpen(ctx, q, userID, record.ID, start, now); err != nil { // BE03-1
 			return err
 		}
-		row, err := s.reconcile(ctx, q, pq, userID, record.ID, now)
+		row, err := reconcile(ctx, q, pq, userID, record.ID, now)
 		if err != nil {
 			return err
 		}
@@ -386,7 +395,7 @@ func (s *Service) Destroy(ctx context.Context, userID, id uint64, now time.Time)
 
 // reconcile is the tail of store() / update(): RecomputeCycleLengths, Reanchor, then
 // `$period->refresh()` and the quality flags of the re-anchored lengths.
-func (s *Service) reconcile(ctx context.Context, q *store.Queries, pq *profilestore.Queries, userID, id uint64, now time.Time) (store.CycleHistory, error) {
+func reconcile(ctx context.Context, q *store.Queries, pq *profilestore.Queries, userID, id uint64, now time.Time) (store.CycleHistory, error) {
 	if err := RecomputeCycleLengths(ctx, q, userID, now); err != nil {
 		return store.CycleHistory{}, err
 	}
