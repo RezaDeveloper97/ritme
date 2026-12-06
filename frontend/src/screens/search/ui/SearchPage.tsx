@@ -183,7 +183,7 @@ export function SearchPage() {
             autoFocus
             autoComplete="off"
           />
-          <button type="button" className="srch-cancel" onClick={() => router.push('/home')}>
+          <button type="button" className="srch-cancel" onClick={() => router.back('/home')}>
             {t('cancel')}
           </button>
         </div>

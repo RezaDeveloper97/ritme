@@ -141,7 +141,7 @@ export function DonePage({
       <PrimaryButton onClick={onNew} loading={newBusy} {...pilot('city-join.new')}>
         {t('newApp')}
       </PrimaryButton>
-      <SecondaryButton onClick={() => router.push(homeHref)} {...pilot('city-join.home')}>{t('toHome')}</SecondaryButton>
+      <SecondaryButton onClick={() => router.replace(homeHref)} {...pilot('city-join.home')}>{t('toHome')}</SecondaryButton>
     </div>
   );
 }

@@ -9,13 +9,14 @@ describe('onboarding v2 flow', () => {
   it('walks the women path through each goal branch', () => {
     expect(nextStep('name', {})).toBe('gender');
     expect(nextStep('gender', { gender: 'female' })).toBe('goal');
-    expect(nextStep('goal', { goal: 'cycle' })).toBe('cycle');
-    expect(nextStep('goal', { goal: 'ttc' })).toBe('cycle');
+    expect(nextStep('goal', { goal: 'cycle' })).toBe('cycleLength');
+    expect(nextStep('goal', { goal: 'ttc' })).toBe('cycleLength');
+    expect(nextStep('cycleLength', {})).toBe('cycle');
     expect(nextStep('goal', { goal: 'pregnancy' })).toBe('pregnancy');
     expect(nextStep('goal', { goal: 'menopause' })).toBe('menopause');
-    for (const branch of ['cycle', 'pregnancy', 'menopause'] as const) expect(nextStep(branch, {})).toBe('conditions');
-    expect(nextStep('conditions', {})).toBe('health');
-    expect(nextStep('health', {})).toBe('ready');
+    for (const branch of ['cycle', 'pregnancy', 'menopause'] as const) expect(nextStep(branch, {})).toBe('health');
+    expect(nextStep('health', {})).toBe('conditions');
+    expect(nextStep('conditions', {})).toBe('ready');
   });
 
   it('routes «ترجیح می‌دهم نگویم» like a woman (full experience)', () => {
@@ -39,10 +40,13 @@ describe('onboarding v2 flow', () => {
 
   it('backs out to known routes, branch-aware', () => {
     expect(previousRoute('name', null)).toBe('/signup');
-    expect(previousRoute('conditions', 'pregnancy')).toBe(FLOW_ROUTES.pregnancy);
-    expect(previousRoute('conditions', 'menopause')).toBe(FLOW_ROUTES.menopause);
-    expect(previousRoute('conditions', null)).toBe(FLOW_ROUTES.cycle);
-    expect(previousRoute('health', 'ttc')).toBe(FLOW_ROUTES.conditions);
+    expect(previousRoute('cycleLength', 'cycle')).toBe(FLOW_ROUTES.goal);
+    expect(previousRoute('cycle', 'ttc')).toBe(FLOW_ROUTES.cycleLength);
+    expect(previousRoute('health', 'pregnancy')).toBe(FLOW_ROUTES.pregnancy);
+    expect(previousRoute('health', 'menopause')).toBe(FLOW_ROUTES.menopause);
+    expect(previousRoute('health', null)).toBe(FLOW_ROUTES.cycle);
+    expect(previousRoute('conditions', 'ttc')).toBe(FLOW_ROUTES.health);
+    expect(previousRoute('ready', 'cycle')).toBe(FLOW_ROUTES.conditions);
   });
 
   it('lands each goal on its home', () => {
@@ -64,10 +68,13 @@ describe('onboarding v2 flow', () => {
     expect(onboardingRoute(RESUME_KEYS.goal as never)).toBe(FLOW_ROUTES.goal);
     expect(onboardingRoute(RESUME_KEYS.pregnancy as never)).toBe(FLOW_ROUTES.pregnancy);
     expect(onboardingRoute(RESUME_KEYS.conditions as never)).toBe(FLOW_ROUTES.conditions);
+    expect(onboardingRoute(RESUME_KEYS.cycleLength as never)).toBe(FLOW_ROUTES.cycleLength);
+    expect(onboardingRoute(RESUME_KEYS.cycle as never)).toBe(FLOW_ROUTES.cycle);
   });
 
   it('reads the step from a locale-prefixed path', () => {
     expect(flowStepFromPath('/fa/onboarding/cycle')).toBe('cycle');
+    expect(flowStepFromPath('/fa/onboarding/cycle-len')).toBe('cycleLength');
     expect(flowStepFromPath('/en/onboarding/intention')).toBe('goal');
     expect(flowStepFromPath('/fa/onboarding/setting-up')).toBe('ready');
     expect(flowStepFromPath('/fa/onboarding/weight')).toBeNull();

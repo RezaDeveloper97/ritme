@@ -9,7 +9,6 @@
 .mpre-card > * + * { border-block-start: 1px solid var(--line); }
 
 .mpre-row,
-.mpre-daily,
 .mpre-alert {
   width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0;
   background: none; border: 0; color: var(--text-1); font-family: inherit; text-align: start; text-decoration: none; cursor: pointer;
@@ -52,10 +51,7 @@
 .mpre-alert-icon,
 .mpre-alert-plus { flex: none; color: var(--period); }
 
-.mpre-daily { padding: 10px 14px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); }
-
 .mpre-row:focus-visible,
-.mpre-daily:focus-visible,
 .mpre-alert:focus-visible,
 .mpre-more:focus-visible {
   outline: none; box-shadow: var(--ring); border-radius: 14px;

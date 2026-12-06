@@ -331,8 +331,9 @@ VALUES (sqlc.arg(user_id), sqlc.arg(type), sqlc.arg(title), sqlc.arg(body), sqlc
   sqlc.arg(now), sqlc.arg(now));
 
 -- name: InsertSMSOutbox :exec
-INSERT INTO `learning_sms_outbox` (grant_id, status, due_at, attempts, created_at, updated_at)
-VALUES (sqlc.arg(grant_id), 'pending', sqlc.arg(due_at), 0, sqlc.arg(now), sqlc.arg(now));
+-- One row per course of the grant (goose 00153): each course gets its own «دوره … برایت باز شد» SMS.
+INSERT INTO `learning_sms_outbox` (grant_id, course_id, status, due_at, attempts, created_at, updated_at)
+VALUES (sqlc.arg(grant_id), sqlc.arg(course_id), 'pending', sqlc.arg(due_at), 0, sqlc.arg(now), sqlc.arg(now));
 
 -- name: ListDueSMS :many
 -- Fair pick (B-N8-01b M2): round-robin over instructors (each one's oldest row first), so one instructor's backlog
@@ -354,8 +355,8 @@ WHERE id = sqlc.arg(id) AND status = 'pending' AND due_at <= sqlc.arg(due_before
   AND (lease_until IS NULL OR lease_until < sqlc.arg(lease_before));
 
 -- name: GetSMSJob :one
-SELECT o.id, o.attempts, a.id AS grant_id, a.phone, a.user_id, a.instructor_id, a.status AS grant_status,
-  i.status AS instructor_status,
+SELECT o.id, o.attempts, o.course_id, a.id AS grant_id, a.phone, a.user_id, a.instructor_id, a.status AS grant_status,
+  i.status AS instructor_status, i.display_name AS instructor_name,
   CAST(EXISTS(SELECT 1 FROM `learning_sms_suppressions` x WHERE x.phone = a.phone) AS SIGNED) AS suppressed
 FROM `learning_sms_outbox` o
 JOIN `learning_grants` a ON a.id = o.grant_id
@@ -395,5 +396,6 @@ WHERE a.instructor_id = sqlc.arg(instructor_id) AND o.status IN ('pending', 'sen
 INSERT IGNORE INTO `learning_sms_suppressions` (phone, source, created_at, updated_at)
 VALUES (sqlc.arg(phone), sqlc.arg(source), sqlc.arg(now), sqlc.arg(now));
 
--- name: CountPendingSMSForGrant :one
-SELECT COUNT(*) FROM `learning_sms_outbox` WHERE grant_id = sqlc.arg(grant_id) AND status = 'pending';
+-- name: CountPendingSMSForGrantCourse :one
+SELECT COUNT(*) FROM `learning_sms_outbox`
+WHERE grant_id = sqlc.arg(grant_id) AND course_id = sqlc.arg(course_id) AND status = 'pending';

@@ -75,7 +75,7 @@ function Wizard({ app }: { app: JoinApplication }) {
     }
   };
   // The step form saves what was typed when it unmounts, so leaving is just a navigation.
-  const saveExit = () => router.push(BUSINESS_HOME);
+  const saveExit = () => router.back(BUSINESS_HOME);
 
   return (
     <div className="wbj-page">

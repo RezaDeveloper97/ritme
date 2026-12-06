@@ -257,6 +257,8 @@ func TestHub_BetaBadgeOnlyOnLiveTile(t *testing.T) {
 		item("assistant", "Assistant", `{"icon":"sparkle","href":"/assistant","badge":"beta"}`),
 		item("soonbeta", "Soon", `{"badge":"beta"}`),
 		item("other", "Other", `{"href":"/x","badge":"<b>"}`),
+		item("labs", "Labs", `{"href":"/labs","badge":"plus"}`),
+		item("soonplus", "Soon", `{"badge":"plus"}`),
 	}}
 	care := hub(t, NewService(cat, &fakeDocs{}, modeOf(enums.LifeModeCycle), nil))["care"].([]any)
 	a := care[0].(map[string]any)
@@ -264,4 +266,6 @@ func TestHub_BetaBadgeOnlyOnLiveTile(t *testing.T) {
 	assert.Equal(t, BadgeBeta, a["badge"])
 	assert.Nil(t, care[1].(map[string]any)["badge"], "a soon tile keeps its soon pill")
 	assert.Nil(t, care[2].(map[string]any)["badge"], "unknown badges are dropped")
+	assert.Equal(t, BadgePlus, care[3].(map[string]any)["badge"])
+	assert.Nil(t, care[4].(map[string]any)["badge"], "a soon tile keeps its soon pill")
 }

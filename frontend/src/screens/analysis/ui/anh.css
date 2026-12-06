@@ -4,9 +4,13 @@
 
 /* One header for both tabs: the title on the start side, the monthly report on the end side. */
 .anh-top {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   min-block-size: 44px; padding: 12px var(--gutter-form) 0;
 }
+
+/* The end side: the monthly report (when the mode has one), notifications and the light/dark flip. On a narrow
+   screen with a long title it drops to its own row, still on the end side. */
+.anh-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 
 /* «الگوها و روندها»: the backward-looking half of the hub, under the forward-looking predictions. */
 .anh-trends { display: flex; flex-direction: column; gap: 12px; margin-block-start: 4px; }

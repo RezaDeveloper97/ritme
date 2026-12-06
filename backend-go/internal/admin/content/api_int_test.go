@@ -188,6 +188,7 @@ func TestArticlesCRUDAndSanitizedBody(t *testing.T) {
 	})
 	require.Equal(t, 201, r.Status, r.Body)
 	a = r.Obj("article")
+	companionID := id(t, a)
 	assert.Equal(t, "companion", a["audience"])
 	assert.Equal(t, []any{"luteal", "pregnancy"}, a["companion_phases"])
 	assert.Nil(t, a["cycle_phases"], "a companion article carries partner phases only")
@@ -203,8 +204,10 @@ func TestArticlesCRUDAndSanitizedBody(t *testing.T) {
 
 	r = c.JSON(fiber.MethodDelete, "/articles/"+aid, nil)
 	require.Equal(t, 200, r.Status)
-	assert.Equal(t, 0, e.Int(`SELECT COUNT(*) FROM articles`))
+	assert.Equal(t, 1, e.Int(`SELECT COUNT(*) FROM articles`), "the companion article is still there")
 	assert.Equal(t, 404, c.JSON(fiber.MethodDelete, "/articles/"+aid, nil).Status)
+	require.Equal(t, 200, c.JSON(fiber.MethodDelete, "/articles/"+companionID, nil).Status)
+	assert.Equal(t, 0, e.Int(`SELECT COUNT(*) FROM articles`))
 }
 
 func TestArticleCoverUpload(t *testing.T) {

@@ -97,12 +97,12 @@ export function BookSlotFlow({
       void slotsQ.refetch(); // the seat may be gone — show the fresh grid
     };
     if (rescheduleId !== null) {
-      resched.mutate({ id: rescheduleId, slotId }, { onSuccess: (b) => router.push(`/city-services/booked/${b.id}`), onError: fail });
+      resched.mutate({ id: rescheduleId, slotId }, { onSuccess: (b) => router.replace(`/city-services/booked/${b.id}`), onError: fail });
       return;
     }
     create.mutate(
       { listingId: listing.id, serviceId: effectiveService, slotId, childId: child?.id ?? null, note, ...(needsName ? { contactName: contactName.trim() } : {}) },
-      { onSuccess: (b) => router.push(`/city-services/booked/${b.id}`), onError: fail },
+      { onSuccess: (b) => router.replace(`/city-services/booked/${b.id}`), onError: fail },
     );
   };
 

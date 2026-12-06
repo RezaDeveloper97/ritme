@@ -6,7 +6,7 @@
     "log": "ثبت روزانه",
     "logCustomize": "شخصی‌سازی ثبت",
     "profile": "پروفایل",
-    "services": "خدمات",
+    "services": "ابزار و خدمات",
     "analysis": "تحلیل",
     "reminders": "یادآورها",
     "checkups": "چکاپ‌ها",
@@ -219,6 +219,8 @@
     "home_period_ended": "پریودم تموم شد",
     "home_period_still_going": "هنوز ادامه داره",
     "analysis_report": "گزارش ماهانه",
+    "analysis_header_bell": "اعلان‌ها (بالای صفحه)",
+    "analysis_header_theme": "تغییر حالت روز / شب (بالای صفحه)",
     "analysis_log": "ثبت روزانه (از تحلیل)",
     "analysis_month_prev": "گزارش ماه قبل",
     "analysis_month_next": "گزارش ماه بعد",
@@ -228,25 +230,14 @@
     "analysis_labs_open": "باز کردن آزمایش‌ها",
     "preg_open_log": "ثبت امروز بارداری",
     "preg_open_weekly": "چکاپ هفتگی",
-    "preg_open_weeks": "هفته‌های بارداری",
+    "preg_open_symptoms": "علائم روزانه",
     "preg_open_alerts": "هشدارهای بارداری",
     "preg_open_calendar": "تقویم و ویزیت‌ها",
     "preg_open_next_visit": "ویزیت بعدی",
-    "preg_open_movement": "ثبت حرکت جنین",
     "preg_delivered": "زایمان کردم",
     "preg_setup_edit": "ویرایش تاریخ بارداری",
     "preg_setup": "شروع تنظیم بارداری",
     "preg_retry": "تلاش دوباره",
-    "preg_day_picker": "انتخاب روز",
-    "preg_day_calendar": "تاریخ ثبت",
-    "preg_mood": "حال امروز",
-    "preg_symptoms": "علائم امروز",
-    "preg_water_less": "یک لیوان آب کمتر",
-    "preg_water_more": "یک لیوان آب بیشتر",
-    "preg_weight": "وزن",
-    "preg_spotting": "لکه‌بینی",
-    "preg_note": "یادداشت روز",
-    "preg_save": "ذخیره‌ی ثبت امروز",
     "preg_v1_notes": "یادداشت علائم",
     "preg_v1_save": "ذخیره‌ی علائم",
     "preg_weekly_weight": "وزن هفتگی",
@@ -408,7 +399,6 @@
     "care_add_appointment": "افزودن نوبت",
     "care_choice_medication": "دارو یا مکمل",
     "care_choice_appointment": "نوبت دکتر",
-    "care_choice_consult": "مشاوره‌ی تلفنی",
     "med_name": "نام دارو",
     "med_start": "تاریخ شروع مصرف",
     "med_frequency": "هر چند وقت یک بار",
@@ -435,6 +425,7 @@
     "appt_with": "نام دکتر",
     "appt_specialty": "تخصص",
     "appt_topic": "موضوع نوبت",
+    "appt_kind": "نوع ویزیت (حضوری، تلفنی، آنلاین)",
     "appt_title": "توضیح کوتاه",
     "appt_date": "تاریخ نوبت",
     "appt_time": "ساعت نوبت",
@@ -886,6 +877,7 @@
     "me_open_profile_support_chat": "باز کردن «گفت‌وگو با پشتیبانی»",
     "me_open_profile_about": "باز کردن «درباره‌ی ریتمی»",
     "me_open_plus": "باز کردن «اشتراک ریتمی پلاس»",
+    "me_header_bell": "اعلان‌ها (بالای صفحه)",
     "me_header_theme": "تغییر حالت روز / شب (بالای صفحه)",
     "account_edit_name": "ویرایش نام",
     "account_edit_birthday": "ویرایش تاریخ تولد",
@@ -1203,6 +1195,8 @@
     "tdadd_sms": "یادآور پیامکی کار",
     "todo_sms_promo": "باز کردن ریتمی پلاس از کارها",
     "services_todo": "کارت «کارهای من»",
+    "services_header_bell": "اعلان‌ها (بالای صفحه)",
+    "services_header_theme": "تغییر حالت روز / شب (بالای صفحه)",
     "companion_open_companion_learn": "رفتن به همهٔ نوشته‌های یادگیری",
     "companion_learn_more": "نوشته‌های بیشتر",
     "companion_learn_retry": "تلاش دوباره برای بارگذاری نوشته‌ها",
@@ -1237,7 +1231,8 @@
     "weight_pre": "وزن پیش از بارداری",
     "weight_current": "وزن فعلی",
     "weight_week": "هفته بارداری",
-    "weight_twins": "بارداری دوقلو"
+    "weight_twins": "بارداری دوقلو",
+    "foods_plus": "پیشنهاد ریتمی پلاس برای «این رو بخورم؟»"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1279,23 +1274,6 @@
       "bloating": "نفخ",
       "breast_sensitivity": "حساسیت سینه",
       "spotting": "لکه‌بینی"
-    },
-    "preg_mood": {
-      "5": "عالی",
-      "4": "خوب",
-      "3": "معمولی",
-      "2": "بد",
-      "1": "خیلی بد"
-    },
-    "preg_symptoms": {
-      "nausea": "تهوع",
-      "vomiting": "استفراغ",
-      "fatigue": "خستگی",
-      "headache": "سردرد",
-      "back_pain": "کمردرد",
-      "breast_pain": "درد سینه",
-      "heartburn": "سوزش معده",
-      "constipation": "یبوست"
     },
     "preg_weekly_swelling_where": {
       "feet": "پا",
@@ -1434,6 +1412,11 @@
       "consult": "مشاوره",
       "vaccine": "واکسن",
       "other": "سایر"
+    },
+    "appt_kind": {
+      "in_person": "حضوری",
+      "phone": "تلفنی",
+      "online": "آنلاین"
     },
     "appt_remind": {
       "1h": "۱ ساعت قبل",

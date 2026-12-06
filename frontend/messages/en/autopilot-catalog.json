@@ -6,7 +6,7 @@
     "log": "Daily log",
     "logCustomize": "Customize the log",
     "profile": "Profile",
-    "services": "Services",
+    "services": "Tools & services",
     "analysis": "Analysis",
     "reminders": "Reminders",
     "checkups": "Checkups",
@@ -219,6 +219,8 @@
     "home_period_ended": "My period ended",
     "home_period_still_going": "Still going",
     "analysis_report": "Monthly report",
+    "analysis_header_bell": "Notifications (header)",
+    "analysis_header_theme": "Light / dark toggle (header)",
     "analysis_log": "Log a day (from analysis)",
     "analysis_month_prev": "Previous month report",
     "analysis_month_next": "Next month report",
@@ -228,25 +230,14 @@
     "analysis_labs_open": "Open labs",
     "preg_open_log": "Log pregnancy today",
     "preg_open_weekly": "Weekly checkup",
-    "preg_open_weeks": "Pregnancy weeks",
+    "preg_open_symptoms": "Daily symptoms",
     "preg_open_alerts": "Pregnancy alerts",
     "preg_open_calendar": "Calendar and visits",
     "preg_open_next_visit": "Next visit",
-    "preg_open_movement": "Log fetal movement",
     "preg_delivered": "I gave birth",
     "preg_setup_edit": "Edit pregnancy dating",
     "preg_setup": "Set up pregnancy",
     "preg_retry": "Retry",
-    "preg_day_picker": "Pick a day",
-    "preg_day_calendar": "Log date",
-    "preg_mood": "Mood today",
-    "preg_symptoms": "Symptoms today",
-    "preg_water_less": "One glass less",
-    "preg_water_more": "One glass more",
-    "preg_weight": "Weight",
-    "preg_spotting": "Spotting",
-    "preg_note": "Day note",
-    "preg_save": "Save today's log",
     "preg_v1_notes": "Symptom notes",
     "preg_v1_save": "Save symptoms",
     "preg_weekly_weight": "Weekly weight",
@@ -408,7 +399,6 @@
     "care_add_appointment": "Add appointment",
     "care_choice_medication": "Medication or supplement",
     "care_choice_appointment": "Doctor visit",
-    "care_choice_consult": "Phone consultation",
     "med_name": "Medication name",
     "med_start": "Start date",
     "med_frequency": "How often",
@@ -435,6 +425,7 @@
     "appt_with": "Doctor name",
     "appt_specialty": "Specialty",
     "appt_topic": "Visit topic",
+    "appt_kind": "Visit type (in person, phone, online)",
     "appt_title": "Short description",
     "appt_date": "Visit date",
     "appt_time": "Visit time",
@@ -886,6 +877,7 @@
     "me_open_profile_support_chat": "Open “Chat with support”",
     "me_open_profile_about": "Open “About Ritme”",
     "me_open_plus": "Open “Ritme Plus”",
+    "me_header_bell": "Notifications (header)",
     "me_header_theme": "Light / dark toggle (header)",
     "account_edit_name": "Edit name",
     "account_edit_birthday": "Edit birthday",
@@ -1203,6 +1195,8 @@
     "tdadd_sms": "Task SMS reminder",
     "todo_sms_promo": "Open Ritme Plus from tasks",
     "services_todo": "“My tasks” card",
+    "services_header_bell": "Notifications (header)",
+    "services_header_theme": "Light / dark toggle (header)",
     "companion_open_companion_learn": "Open all learn articles",
     "companion_learn_more": "More articles",
     "companion_learn_retry": "Retry loading articles",
@@ -1237,7 +1231,8 @@
     "weight_pre": "Pre-pregnancy weight",
     "weight_current": "Current weight",
     "weight_week": "Pregnancy week",
-    "weight_twins": "Twin pregnancy"
+    "weight_twins": "Twin pregnancy",
+    "foods_plus": "Ritme Plus offer for “Can I eat this?”"
   },
   "options": {
     "log_panel_param_bleeding_clots": {
@@ -1279,23 +1274,6 @@
       "bloating": "Bloating",
       "breast_sensitivity": "Breast sensitivity",
       "spotting": "Spotting"
-    },
-    "preg_mood": {
-      "5": "Great",
-      "4": "Good",
-      "3": "Okay",
-      "2": "Bad",
-      "1": "Very bad"
-    },
-    "preg_symptoms": {
-      "nausea": "Nausea",
-      "vomiting": "Vomiting",
-      "fatigue": "Fatigue",
-      "headache": "Headache",
-      "back_pain": "Back pain",
-      "breast_pain": "Breast pain",
-      "heartburn": "Heartburn",
-      "constipation": "Constipation"
     },
     "preg_weekly_swelling_where": {
       "feet": "Feet",
@@ -1434,6 +1412,11 @@
       "consult": "Consultation",
       "vaccine": "Vaccine",
       "other": "Other"
+    },
+    "appt_kind": {
+      "in_person": "In person",
+      "phone": "Phone",
+      "online": "Online"
     },
     "appt_remind": {
       "1h": "1 hour before",
