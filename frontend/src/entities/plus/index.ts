@@ -46,7 +46,14 @@ export {
   PLUS_SMS_REMINDERS,
   rangeLocked,
 } from './lib/gates';
-export { PlusDetailLock, PlusRangePaywall, usePlusDetailLocked, usePlusLocked, usePlusRangeLocked } from './ui/PlusLocks';
+export {
+  PlusDetailLock,
+  PlusRangePaywall,
+  usePlusDetailLocked,
+  usePlusFree,
+  usePlusLocked,
+  usePlusRangeLocked,
+} from './ui/PlusLocks';
 export { PlusCrown } from './ui/PlusCrown';
 export type {
   PlusCatalog,

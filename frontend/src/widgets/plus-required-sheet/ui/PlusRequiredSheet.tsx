@@ -11,8 +11,8 @@ import { AppSheet } from '@/shared/sheet';
 import { Card, Icon, PrimaryButton, Skeleton, SkeletonGroup, StatusPill } from '@/shared/ui';
 import '@/shared/ui/styles/plus.css';
 
-/** The Plus-only actions that open this sheet; each has its own title + lead under `plus.requiredSheet`. */
-export type PlusRequiredFeature = 'companion';
+/** The Plus-only actions that open this sheet; each has its own title, lead and trial line under `plus.requiredSheet`. */
+export type PlusRequiredFeature = 'companion' | 'foodCheck';
 
 type T = ReturnType<typeof useTranslations<'plus'>>;
 
@@ -100,7 +100,7 @@ export function PlusRequiredSheet({ feature, open, onClose }: PlusRequiredSheetP
               {t('requiredSheet.trialPill')}
             </StatusPill>
           </div>
-          <p className="plus-tsheet-note">{t('requiredSheet.trialBody', { days })}</p>
+          <p className="plus-tsheet-note">{t(`requiredSheet.${feature}.trialBody`, { days })}</p>
         </Card>
         {failed ? (
           <p className="plus-notice" role="alert">

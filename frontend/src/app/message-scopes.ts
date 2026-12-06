@@ -135,7 +135,7 @@ export const ROUTE_NAMESPACES = {
   pregnancyKicks: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/kicks (Log_Kick)
   pregnancyContractions: ['common', 'pregnancyTools'], // B-N5-08 /pregnancy/contractions (Log_Contraction)
   pregnancyNames: ['common', 'pregnancyTools.names'], // goose 00152 /pregnancy/names (tool baby_names)
-  pregnancyFoods: ['common', 'pregnancyTools.foods'], // goose 00152 /pregnancy/foods (tool food_check)
+  pregnancyFoods: ['aiCredit', 'common', 'plus', 'pregnancyTools.foods'], // goose 00152 /pregnancy/foods (tool food_check); plus + aiCredit: widgets/plus-required-sheet (Plus-only tool, 2026-12-05) via the entities/plus barrel
   pregnancyHospitalBag: ['common', 'pregnancyTools.bag'], // goose 00152 /pregnancy/hospital-bag (tool birth_bag)
   pregnancyWeightGain: ['common', 'pregnancyTools.weight'], // goose 00152 /pregnancy/weight-gain (tool weight_gain)
   pregnancyCalendar: ['care', 'common', 'nav', 'pregnancyV2'],
@@ -154,9 +154,8 @@ export const ROUTE_NAMESPACES = {
   uiKit: ['common'], // dev-only /dev/ui-kit showcase (B-N1-03)
   autopilotLab: ['autopilot', 'autopilotCatalog', 'common', 'logSheet'], // dev-only /dev/autopilot (script runner + agent manifest; logSheet = features/log-day barrel via widgets/autopilot-manifest)
   services: [
-    'common', 'conditions', 'home', 'nav', 'notifications', 'services',
-    'todo.categories', 'todo.check', 'todo.common', 'todo.editTask', 'todo.list', 'todo.meta', 'todo.openTask',
-  ], // 2026-12-04 «کارهای من» card (entities/todo barrel); «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card
+    'aiCredit', 'aiGate', 'common', 'conditions', 'home', 'nav', 'notifications', 'plus', 'services',
+  ], // 2026-12-06 «کارهای من» is a plain tile of the main grid (no entities/todo any more); «خدمات» tab (B-N1-04, hub B-N7-01); CB-COND-07b: entities/condition barrel ships the nudge card; 2026-12-05 «پلاس» tiles: features/ai-gate (aiGate, aiCredit) + widgets/plus-required-sheet (plus)
   programs: ['common', 'conditions', 'nav'], // CB-COND-02 /programs (nbl_Cond_Hub, services hub, bottom nav)
   pelvic: ['common', 'nav', 'pelvic'], // CB-PELV-02 /programs/pelvic (nbl_Pelvic_Plan, bottom nav) + /kegel below
   pelvicKegel: ['common', 'pelvic'], // CB-PELV-02 /programs/pelvic/kegel (nbl_Pelvic_Kegel, full-screen flow, no nav)

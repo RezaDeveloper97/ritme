@@ -29577,7 +29577,7 @@ components:
         tone: {type: string, enum: [brand, data, warm, period, bloom, success, danger, neutral]}
         href: {type: [string, "null"]}
         status: {type: string, enum: [live, soon]}
-        badge: {type: [string, "null"], enum: [beta, null], description: "meta.badge on a live tile: beta = «آزمایشی»; null otherwise"}
+        badge: {type: [string, "null"], enum: [beta, plus, null], description: "meta.badge on a live tile: beta = «آزمایشی», plus = «پلاس» (for Ritme Plus members only); null otherwise"}
         count: {type: [integer, "null"], description: "Care tiles only: the health record's document count on the record tile, else null"}
     TodoBoard:
       type: object

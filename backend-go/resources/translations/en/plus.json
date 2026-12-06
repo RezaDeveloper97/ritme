@@ -245,16 +245,21 @@
   "requiredSheet": {
     "companion": {
       "title": "Ritme Companion is part of Ritme Plus",
-      "lead": "Inviting a companion isn't included in the free plan; it opens with a Ritme Plus subscription."
+      "lead": "Inviting a companion isn't included in the free plan; it opens with a Ritme Plus subscription.",
+      "trialBody": "Try every Plus feature for {days} days without paying; you can create your invite code right away."
     },
     "trialTitle": "{days} days of Ritme Plus, free",
     "trialPill": "Free",
-    "trialBody": "Try every Plus feature for {days} days without paying; you can create your invite code right away.",
     "trialCta": "Start {days} free days",
     "savings": "Save {percent}%",
     "perMonth": "About {amount} thousand toman a month",
     "buy": "Get the {plan} plan",
     "allPlans": "See all plans",
-    "see": "See Ritme Plus"
+    "see": "See Ritme Plus",
+    "foodCheck": {
+      "title": "“Can I eat this?” is part of Ritme Plus",
+      "lead": "The pregnancy food-safety guide isn't included in the free plan; it opens with a Ritme Plus subscription.",
+      "trialBody": "Try every Plus feature for {days} days without paying; you can look up foods right away."
+    }
   }
 }

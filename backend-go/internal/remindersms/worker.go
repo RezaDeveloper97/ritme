@@ -219,7 +219,7 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) (int, error) {
 		list = append(list, due{
 			userID: d.A.Row.UserID, reminderID: d.A.Row.ID, key: d.Key(), at: d.At,
 			category: notifications.Appointments,
-			sms:      SMS{Kind: KindAppointment, Name: d.A.Row.Title, Clock: d.Visit.Format("15:04"), When: d.When(locale)},
+			sms:      SMS{Kind: KindAppointment, Name: d.A.Row.Title, Clock: d.Visit.Format("15:04"), When: d.Day(locale)},
 		})
 	}
 	tasks, err := w.todoDue(ctx, users, from, to, zone)

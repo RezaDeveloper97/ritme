@@ -19,12 +19,10 @@ import { NotificationBell } from '@/widgets/notification-bell';
 
 import {
   BookingCard,
-  CareGrid,
-  CheckupsGrid,
   LearningCard,
   MotherChildCard,
-  PartnerCard,
   ProgramsRow,
+  ServicesGrid,
   ShopCard,
   SosCard,
   ToolsGrid,
@@ -45,7 +43,6 @@ export function ServicesPage() {
       <SkyLayer />
       <div className="scroll svc-scroll">
         <HubHeader
-          date={t('subtitle')}
           greeting={t('title')}
           actions={
             <NotificationBell className="nb-hbtn is-soft" />
@@ -133,30 +130,44 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
   const locale = useLocale() as Locale;
   const empty = !hub.sections.some((s) => hasContent(s, hub));
   // «دعوت همراه»: for an owner with the companion module on — not a companion account, not a teen (her sharing is
-  // «همراهی مادر»). It goes right before the shop / emergency card, or last when the catalog has neither.
+  // «همراهی مادر»). Since 2026-12-06 it is a tile of the main grid, with care, checkups and «کارهای من».
   const navMode = useNavMode().mode;
   const partner = modules.companion && navMode !== null && navMode !== 'companion' && navMode !== 'teen';
   const ordered = iaOrderedSections(hub.sections);
-  const partnerAt = partner ? ordered.findIndex((s) => s.code === 'shop' || s.code === 'emergency') : -1;
+  // The main grid stands where the first of «مراقبت سلامت» / «چکاپ و یادآورها» stands in the catalog order.
+  const gridAt = ordered.findIndex((s) => s.code === 'care' || s.code === 'checkups');
+  const checkups = ordered.find((s) => s.code === 'checkups') ?? null;
+  const grid = (
+    <ServicesGrid
+      key="grid"
+      care={ordered.some((s) => s.code === 'care') ? hub.care : []}
+      checkups={checkups}
+      remindersOn={modules.reminders}
+      todoOn={modules.todo}
+      partner={partner}
+    />
+  );
+  // No care / checkups section: the grid (then «دعوت همراه» alone) goes before the shop / emergency card, or last.
+  const fallbackAt = gridAt === -1 && partner ? ordered.findIndex((s) => s.code === 'shop' || s.code === 'emergency') : -1;
 
   return (
     <>
       {/* CB-NAV-03: shop last (own frame), emergency card at the very end — whatever the catalog order. */}
       {ordered.map((section, i) =>
-        i === partnerAt ? (
+        i === fallbackAt ? (
           <Fragment key={section.code}>
-            <PartnerCard />
-            {renderSection(section)}
+            {grid}
+            {renderSection(section, i)}
           </Fragment>
         ) : (
-          renderSection(section)
+          renderSection(section, i)
         ),
       )}
-      {partner && partnerAt === -1 ? <PartnerCard /> : null}
+      {gridAt === -1 && partner && fallbackAt === -1 ? grid : null}
     </>
   );
 
-  function renderSection(section: ServiceSection) {
+  function renderSection(section: ServiceSection, i: number) {
     switch (section.code) {
       case 'search':
         return null; // the search bar was removed from «خدمات» (user request, 2026-12-01)
@@ -165,11 +176,10 @@ function HubSections({ hub: raw }: { hub: ServicesHub }) {
           <BookingCard key={section.code} booking={hub.upcomingBooking} locale={locale} />
         ) : null;
       case 'care':
-        return hub.care.length ? <CareGrid key={section.code} section={section} tiles={hub.care} /> : null;
+      case 'checkups':
+        return i === gridAt ? <Fragment key={section.code}>{grid}</Fragment> : null;
       case 'tools':
         return hub.tools.length ? <ToolsGrid key={section.code} section={section} tiles={hub.tools} /> : null;
-      case 'checkups':
-        return <CheckupsGrid key={section.code} section={section} remindersOn={modules.reminders} todoOn={modules.todo} />;
       case 'programs':
         return hub.programs.length ? (
           <ProgramsRow key={section.code} section={section} tiles={hub.programs} />

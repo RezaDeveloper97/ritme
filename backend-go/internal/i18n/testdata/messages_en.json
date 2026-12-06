@@ -1294,7 +1294,7 @@
     "log": "Daily log",
     "logCustomize": "Customize the log",
     "profile": "Profile",
-    "services": "Services",
+    "services": "Tools & services",
     "analysis": "Analysis",
     "reminders": "Reminders",
     "checkups": "Checkups",
@@ -2153,6 +2153,7 @@
     "me_open_companion_links": "Open “Companion code”",
     "me_open_profile_mode": "Open “Life stage”",
     "me_open_companions": "Open “Companions and family”",
+    "services_open_companions": "Open “Invite your partner” from Services",
     "me_open_children": "Open “Children”",
     "me_open_todo": "Open “My to-dos”",
     "me_open_learn": "Open “My courses”",
@@ -2523,7 +2524,8 @@
     "weight_pre": "Pre-pregnancy weight",
     "weight_current": "Current weight",
     "weight_week": "Pregnancy week",
-    "weight_twins": "Twin pregnancy"
+    "weight_twins": "Twin pregnancy",
+    "foods_plus": "Ritme Plus offer for “Can I eat this?”"
    },
    "options": {
     "log_panel_param_bleeding_clots": {
@@ -7221,14 +7223,16 @@
     },
     "log": {
      "title": "Today's log",
-     "streak": "{n} days in a row",
+     "streak": "{n} days logged in a row",
      "period": "Log period",
      "periodHint": "On the calendar",
-     "symptoms": "Symptoms",
+     "symptoms": "Log symptoms",
      "mood": "Mood",
      "empty": "Not logged yet",
      "logged": "Logged",
-     "add": "Log {name}"
+     "add": "Log {name}",
+     "partner": "Add a partner",
+     "partnerHint": "Invite your partner"
     },
     "predictions": {
      "title": "Predictions",
@@ -10153,6 +10157,7 @@
     "modeSwitching": "Switching…",
     "confirmToCycle": "Turn pregnancy mode off and go back to cycle mode?",
     "companions": "Companions & family",
+    "partner": "Partner",
     "children": "Children",
     "courses": "My courses",
     "downloads": "Downloads",
@@ -10176,7 +10181,7 @@
     "cycleSettingsSub": "Cycle, period length and reminders",
     "analysis": "Analysis & reports",
     "analysisSub": "Cycle, symptoms, mood and body",
-    "services": "Services",
+    "services": "Tools & services",
     "servicesSub": "Doctors, shop, insurance and care programs",
     "healthRecord": "My health record",
     "healthRecordSub": "Basics, medicines, vitals and tests",
@@ -10636,7 +10641,7 @@
    },
    "insurance": {
     "title": "Insurance",
-    "back": "Services",
+    "back": "Tools & services",
     "loading": "Loading insurance information",
     "error": "Couldn't load the insurance information.",
     "retry": "Try again",
@@ -11836,17 +11841,22 @@
    "requiredSheet": {
     "companion": {
      "title": "Ritme Companion is part of Ritme Plus",
-     "lead": "Inviting a companion isn't included in the free plan; it opens with a Ritme Plus subscription."
+     "lead": "Inviting a companion isn't included in the free plan; it opens with a Ritme Plus subscription.",
+     "trialBody": "Try every Plus feature for {days} days without paying; you can create your invite code right away."
     },
     "trialTitle": "{days} days of Ritme Plus, free",
     "trialPill": "Free",
-    "trialBody": "Try every Plus feature for {days} days without paying; you can create your invite code right away.",
     "trialCta": "Start {days} free days",
     "savings": "Save {percent}%",
     "perMonth": "About {amount} thousand toman a month",
     "buy": "Get the {plan} plan",
     "allPlans": "See all plans",
-    "see": "See Ritme Plus"
+    "see": "See Ritme Plus",
+    "foodCheck": {
+     "title": "“Can I eat this?” is part of Ritme Plus",
+     "lead": "The pregnancy food-safety guide isn't included in the free plan; it opens with a Ritme Plus subscription.",
+     "trialBody": "Try every Plus feature for {days} days without paying; you can look up foods right away."
+    }
    }
   },
   "postpartum": {
@@ -12454,7 +12464,10 @@
      "limit": "In moderation",
      "avoid": "Best avoided"
     },
-    "disclaimer": "This list is general guidance and doesn't replace your doctor's or midwife's advice. If you have allergies, gestational diabetes or another condition, check with your doctor."
+    "disclaimer": "This list is general guidance and doesn't replace your doctor's or midwife's advice. If you have allergies, gestational diabetes or another condition, check with your doctor.",
+    "plusTitle": "This tool is part of Ritme Plus",
+    "plusBody": "The pregnancy food-safety guide opens with Ritme Plus.",
+    "plusCta": "See Ritme Plus"
    },
    "bag": {
     "title": "Hospital bag",
@@ -13882,8 +13895,7 @@
    }
   },
   "services": {
-   "title": "Services",
-   "subtitle": "Care, programs and city services",
+   "title": "Tools & services",
    "notifications": "Notifications",
    "loading": "Loading services",
    "loadError": "Services didn't load. Check your connection and try again.",
@@ -13916,16 +13928,10 @@
     "docCount": "{count, plural, =1 {# document} other {# documents}}"
    },
    "checkups": {
-    "title": "Routine checkups & medication reminders",
-    "heading": "Checkups & reminders",
     "checkup": "Periodic checkups",
     "medication": "Medication reminders",
     "doctor": "Doctor reminders",
-    "todo": "My tasks",
-    "todoSub": "Tasks and shopping lists, with reminders",
-    "todoCount": "{count, plural, =0 {Nothing for today} one {# task today} other {# tasks today}}",
-    "sms": "SMS reminders",
-    "plus": "Plus"
+    "todo": "My tasks"
    },
    "programs": {
     "title": "Care programs",
@@ -13940,6 +13946,9 @@
     "card": "Online courses and classes",
     "caption": "Birth prep, breastfeeding, menopause"
    },
+   "partner": {
+    "card": "Invite your partner"
+   },
    "shop": {
     "title": "Shop",
     "tag": "Shopping",
@@ -13953,7 +13962,8 @@
    "tools": {
     "title": "Tools",
     "subtitle": "Handy tools for where you are now"
-   }
+   },
+   "plus": "Plus"
   },
   "shop": {
    "title": "Shop",
@@ -14612,7 +14622,7 @@
     "allDoneTitle": "All tasks done",
     "freshTitle": "No tasks yet",
     "freshBody": "Write down your tasks and shopping here; near your period Ritme also reminds you to buy pads.",
-    "newHint": "Tap “New task” to add your first one."
+    "newHint": "Use “Add a task…” above to write your first one."
    },
    "check": {
     "mark": "Mark done: {title}",
@@ -14680,7 +14690,8 @@
     "needsRemind": "Turn on the reminder with a date and time first",
     "lockedHint": "With Ritme Plus, important tasks are also texted to you",
     "plus": "Plus"
-   }
+   },
+   "newTaskRow": "Add a task…"
   },
   "vitals": {
    "common": {
