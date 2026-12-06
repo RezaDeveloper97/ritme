@@ -655,7 +655,8 @@
 | `vtadd.time-now` | action | همین حالا | — | yes | — |
 | `vtadd.time-done` | action | تأیید زمان | — | yes | — |
 | `vtadd.date` | date | روز اندازه‌گیری | — | yes | — |
-| `vtadd.clock` | time | ساعت اندازه‌گیری | — | yes | — |
+| `vtadd.time-hour` | integer | ساعت اندازه‌گیری | — | yes | — |
+| `vtadd.time-minute` | integer | دقیقه‌ی اندازه‌گیری | — | yes | — |
 | `vtadd.save` | action | ذخیره‌ی اندازه‌گیری | — | — | — |
 | `vtr.add` | action | ثبت اندازه‌گیری جدید | — | — | — |
 | `vtr.share` | action | ارسال گزارش برای دکتر | — | — | — |
