@@ -153,7 +153,7 @@ export function LabVerifyPage({ id }: { id: number }) {
   const submit = () => {
     setVerifyError(null);
     if (data.source === 'manual') {
-      router.push(`/labs/${id}`);
+      router.replace(`/labs/${id}`);
       return;
     }
     verify.mutate(undefined, {

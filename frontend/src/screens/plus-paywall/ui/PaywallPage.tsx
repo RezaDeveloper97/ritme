@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { PlusCrown, usePlusPlans, usePlusStatus } from '@/entities/plus';
-import { useRestorePlus, useStartPlusTrial } from '@/features/purchase-plus';
+import { usePlusFlowExit, useRestorePlus, useStartPlusTrial } from '@/features/purchase-plus';
 import { pilot } from '@/shared/pilot';
 import { useRouter, type Locale } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
@@ -40,6 +40,7 @@ export function PaywallPage() {
   const plans = usePlusPlans();
   const restore = useRestorePlus();
   const trial = useStartPlusTrial(plans.data);
+  const exit = usePlusFlowExit({ close: '/profile', finish: '/home' });
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function PaywallPage() {
     setNotice(null);
     restore.mutate(undefined, {
       onSuccess: (r) => {
-        if (r.status.isPlus) router.push('/plus/manage');
+        if (r.status.isPlus) router.replace('/plus/manage');
         else setNotice(r.restored > 0 ? t('paywall.restored') : t('paywall.nothingToRestore'));
       },
       onError: () => setNotice(t('paywall.restoreFailed')),
@@ -64,7 +65,7 @@ export function PaywallPage() {
   const onTrial = () => {
     setNotice(null);
     trial.start({
-      onSuccess: () => router.push('/plus/success?trial=1'),
+      onSuccess: () => router.replace('/plus/success?trial=1'),
       onError: () => setNotice(t('paywall.trialFailed')),
     });
   };
@@ -76,7 +77,7 @@ export function PaywallPage() {
       <SkyLayer />
       <div className="scroll plus-scroll">
         <div className="plus-topbar">
-          <HeaderButton label={t('close')} icon="x" onClick={() => router.push('/profile')} />
+          <HeaderButton label={t('close')} icon="x" onClick={exit.close} />
           <button type="button" className="plus-link" onClick={onRestore} disabled={restore.isPending} aria-busy={restore.isPending || undefined}>
             {t('paywall.restore')}
           </button>

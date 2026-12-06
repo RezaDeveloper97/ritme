@@ -95,7 +95,7 @@ export function DirectoryMapPage() {
     <div className="dmp-top">
       <div className="dmp-search-row">
         {onMap ? (
-          <button type="button" className="dmp-icon-btn" aria-label={t('back')} onClick={() => router.push('/city-services')}>
+          <button type="button" className="dmp-icon-btn" aria-label={t('back')} onClick={() => router.back('/city-services')}>
             <Icon name={rtl ? 'arrowR' : 'arrowL'} size={20} />
           </button>
         ) : null}

@@ -7270,13 +7270,6 @@
       "age45": "From around 45, changes in cycle length are common, so treat predictions as approximate."
      }
     },
-    "insight": {
-     "pmsTomorrow": "PMS likely from tomorrow",
-     "pmsIn": "PMS likely in {n} days",
-     "pmsNow": "Likely PMS days",
-     "basis": "Based on your last {n} cycles · see analysis",
-     "basisBasic": "Based on your past cycles · see analysis"
-    },
     "limits": {
      "pregnancyPrompt": {
       "title": "Switch to pregnancy mode",
@@ -13929,6 +13922,7 @@
    },
    "checkups": {
     "checkup": "Periodic checkups",
+    "heading": "Checkups & reminders",
     "medication": "Medication reminders",
     "doctor": "Doctor reminders",
     "todo": "My tasks"
@@ -13947,6 +13941,7 @@
     "caption": "Birth prep, breastfeeding, menopause"
    },
    "partner": {
+    "title": "Partner",
     "card": "Invite your partner"
    },
    "shop": {

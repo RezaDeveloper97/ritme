@@ -91,7 +91,7 @@ export function BleedingChartPage() {
   } else if (!enrolled) {
     body = <JoinCard />;
   } else {
-    body = <ChartForm key={day.date} day={day} onSaved={() => router.push(PROGRAMS_HUB_PATH)} />;
+    body = <ChartForm key={day.date} day={day} onSaved={() => router.back(PROGRAMS_HUB_PATH)} />;
   }
 
   return (
