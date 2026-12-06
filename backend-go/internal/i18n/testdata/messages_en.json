@@ -1251,9 +1251,7 @@
     "title": "Your mobile number",
     "subtitle": "We'll text you a {count, number}-digit code. Your number is never shown to anyone.",
     "label": "Mobile number",
-    "consentTitle": "Your body, your data",
-    "terms": "I accept Ritme's <terms>terms</terms> and <privacy>privacy policy</privacy>.",
-    "healthData": "I agree that Ritme processes the health data I enter myself to provide its services.",
+    "acceptNote": "Signing in or signing up means you accept Ritme’s <terms>terms and conditions</terms>.",
     "submit": "Get code",
     "sending": "Sending code…",
     "invalid": "This mobile number isn't valid"
@@ -1696,7 +1694,6 @@
     "care_add_appointment": "Add appointment",
     "care_choice_medication": "Medication or supplement",
     "care_choice_appointment": "Doctor visit",
-    "care_choice_consult": "Phone consultation",
     "med_name": "Medication name",
     "med_start": "Start date",
     "med_frequency": "How often",
@@ -1723,6 +1720,7 @@
     "appt_with": "Doctor name",
     "appt_specialty": "Specialty",
     "appt_topic": "Visit topic",
+    "appt_kind": "Visit type (in person, phone, online)",
     "appt_title": "Short description",
     "appt_date": "Visit date",
     "appt_time": "Visit time",
@@ -2723,6 +2721,11 @@
      "vaccine": "Vaccine",
      "other": "Other"
     },
+    "appt_kind": {
+     "in_person": "In person",
+     "phone": "Phone",
+     "online": "Online"
+    },
     "appt_remind": {
      "1h": "1 hour before",
      "3h": "3 hours before",
@@ -3625,11 +3628,7 @@
     },
     "appointment": {
      "title": "Doctor's appointment",
-     "description": "In-person visit, ultrasound or lab test"
-    },
-    "consult": {
-     "title": "Medical consultation",
-     "description": "Phone call or online consultation"
+     "description": "In person, by phone or online — visits, scans, lab tests"
     },
     "disclaimer": "Reminders only help you stay organised — they don't replace your doctor's instructions."
    },
@@ -3726,7 +3725,13 @@
    "appointmentForm": {
     "title": "Add doctor's appointment",
     "editTitle": "Edit appointment",
-    "subtitle": "Doctor's appointment or consultation",
+    "subtitle": "In person, by phone or online",
+    "kind": "Visit type",
+    "kinds": {
+     "in_person": "In person",
+     "phone": "Phone",
+     "online": "Online"
+    },
     "with": "With whom?",
     "withPlaceholder": "Doctor or counsellor name",
     "specialty": "Specialty",
@@ -11322,14 +11327,17 @@
       "menopause": "Perimenopause and beyond: symptoms, check-ups and a report for your doctor"
      }
     },
-    "cycle": {
-     "title": "When did your last period start?",
-     "unsure": "I don't remember exactly",
+    "cycleLength": {
+     "title": "How long are your period and cycle?",
      "periodLabel": "Period length",
      "periodDesc": "How many days do you usually bleed?",
      "cycleLabel": "Cycle length",
      "cycleDesc": "From the start of one period to the next",
      "note": "Not sure? Keep the defaults; Ritme refines them after a few cycles."
+    },
+    "cycle": {
+     "title": "When did your last period start?",
+     "unsure": "I don't remember exactly"
     },
     "pregnancy": {
      "title": "Congratulations! How should we date your pregnancy?",
@@ -11701,7 +11709,8 @@
      "assistant": "Health assistant"
     },
     "soon": "Soon",
-    "cta": "Let's go"
+    "cta": "Let's go",
+    "continue": "Continue"
    },
    "manage": {
     "title": "My subscription",
