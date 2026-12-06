@@ -33,7 +33,7 @@ export const FAMILY_SHEETS: readonly CatalogSheet[] = [
 export const FAMILY_TARGETS: readonly CatalogTarget[] = [
   { id: 'preg.open:log', value: 'action', titleKey: 'targets.preg_open_log', surface: { route: '/pregnancy' } },
   { id: 'preg.open:weekly', value: 'action', titleKey: 'targets.preg_open_weekly', surface: { route: '/pregnancy' } },
-  { id: 'preg.open:weeks', value: 'action', titleKey: 'targets.preg_open_weeks', surface: { route: '/pregnancy' } },
+  { id: 'preg.open:symptoms', value: 'action', titleKey: 'targets.preg_open_symptoms', surface: { route: '/pregnancy' } },
   { id: 'preg.open:alerts', value: 'action', titleKey: 'targets.preg_open_alerts', surface: { route: '/pregnancy' } },
   { id: 'preg.open:calendar', value: 'action', titleKey: 'targets.preg_open_calendar', surface: { route: '/pregnancy' } },
   { id: 'preg.open:next-visit', value: 'action', titleKey: 'targets.preg_open_next_visit', surface: { route: '/pregnancy' } },

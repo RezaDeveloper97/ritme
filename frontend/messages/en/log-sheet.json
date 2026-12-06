@@ -187,14 +187,9 @@
         "measure": "Measurements"
       },
       "rows": {
-        "digestive": {
-          "title": "Digestion"
-        },
-        "body": {
-          "title": "Body"
-        },
-        "urogenital": {
-          "title": "Urinary & vaginal"
+        "daily_symptoms": {
+          "title": "Daily symptoms",
+          "desc": "Nausea, tiredness, aches and warning signs"
         },
         "weight": {
           "title": "Weight",

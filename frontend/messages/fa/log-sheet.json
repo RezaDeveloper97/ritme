@@ -187,14 +187,9 @@
         "measure": "اندازه‌گیری"
       },
       "rows": {
-        "digestive": {
-          "title": "گوارش"
-        },
-        "body": {
-          "title": "بدن"
-        },
-        "urogenital": {
-          "title": "ادراری و تناسلی"
+        "daily_symptoms": {
+          "title": "علائم روزانه",
+          "desc": "تهوع، خستگی، دردها و نشانه‌های هشدار"
         },
         "weight": {
           "title": "وزن",

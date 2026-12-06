@@ -9,6 +9,7 @@ import {
   modePresetOf,
   POSTPARTUM_CARDS,
   PREGNANCY_CARDS,
+  PREGNANCY_SYMPTOMS_HREF,
   presetCards,
   rowAcceptsNo,
   rowAvailable,
@@ -89,6 +90,12 @@ describe('availability', () => {
     expect(rowAvailable(categories, meds)).toBe(false);
     expect(rowAvailable(categories, feeding)).toBe(true);
     expect(rowAvailable(categories, { ...feeding, param: 'diapers' })).toBe(false);
+  });
+
+  it('always draws a route row, and the pregnancy symptoms card is the one row into «علائم روزانه»', () => {
+    const route: PresetRowSpec = { kind: 'route', code: 'daily_symptoms', icon: 'symptom', tone: 'warm', href: PREGNANCY_SYMPTOMS_HREF };
+    expect(rowAvailable([], route)).toBe(true);
+    expect(PREGNANCY_CARDS[0].rows).toEqual([route]);
   });
 });
 

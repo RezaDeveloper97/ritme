@@ -169,8 +169,10 @@ function QuickTiles({ data, t }: { data: PregnancyToday; t: T }) {
   return (
     <nav className="pgn-tiles" aria-label={t('common.title')}>
       <Tile pilotId="preg.open:log" href="/pregnancy/log" icon="plus" tone="bloom" label={t('today.actions.logShort')} />
+      {/* User request 2026-12-06: «علائم روزانه» is for today, so it gets its own tile (it was a tab of the weekly
+          checkup) and takes the place of «مرور هفته‌ها» (the weeks stay one tap away under the smart tip). */}
+      <Tile pilotId="preg.open:symptoms" href="/pregnancy/log?tab=symptoms" icon="symptom" tone="warm" label={t('today.actions.dailySymptoms')} />
       <Tile pilotId="preg.open:weekly" href="/pregnancy/log?tab=weekly" icon="check" tone="data" label={t('today.actions.checkup')} />
-      <Tile pilotId="preg.open:weeks" href={`/pregnancy/weeks/${data.progress.week}`} icon="calendar" tone="brand" label={t('today.actions.weeks')} />
       <Tile
         pilotId="preg.open:alerts"
         onClick={() => openSheet('notifications')}
@@ -381,12 +383,13 @@ export function PregnancyPage() {
     <Shell header={<Header t={t} />}>
       <RingHero data={data} t={t} />
       <QuickTiles data={data} t={t} />
+      {/* User request 2026-12-06: the smart tip leads, then «مراقبت‌های این هفته», then the day's reminders. */}
+      <SmartTipCard week={data.tip} weekNumber={data.progress.week} t={t} />
+      <PregnancyCareChecklist week={data.progress.week} tasks={data.tasks} />
       {/* The «ویزیت بعدی» card below already shows this appointment. */}
       {/* CB-NAV-03b: «برای امروز» = reminders + to-do row, like the other homes. */}
       <ForToday reminders={<TodayRemindersCard hideAppointmentId={data.nextVisit?.appointmentId ?? null} />} />
       {data.nextVisit && <NextVisitCard visit={data.nextVisit} t={t} />}
-      <SmartTipCard week={data.tip} weekNumber={data.progress.week} t={t} />
-      <PregnancyCareChecklist week={data.progress.week} tasks={data.tasks} />
       {postpartumOn && data.progress.week >= DELIVERED_FROM_WEEK && <DeliveredCard t={t} />}
     </Shell>
   );

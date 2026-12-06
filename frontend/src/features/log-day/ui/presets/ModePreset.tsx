@@ -131,6 +131,7 @@ function PresetRow(props: RowProps) {
   const { spec } = props;
   if (spec.kind === 'items') return <ItemsRow {...props} spec={spec} />;
   if (spec.kind === 'link') return <LinkRow {...props} spec={spec} />;
+  if (spec.kind === 'route') return <RouteRow {...props} spec={spec} />;
   return <ActionRow {...props} spec={spec} />;
 }
 
@@ -268,6 +269,17 @@ function ItemsRow({ kind, spec, categories, values, setParam, onSection }: RowPr
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** A row that opens another screen of the app (pregnancy: «علائم روزانه»). */
+function RouteRow({ kind, spec }: RowProps & { spec: Extract<PresetRowSpec, { kind: 'route' }> }) {
+  const t = useTranslations('logSheet.presets');
+  return (
+    <Link href={spec.href} className="mpre-row" {...pilot(`log.preset-row:${spec.code}`)}>
+      <RowHead icon={spec.icon} tone={spec.tone} title={rowTitle(t, kind, spec.code)} desc={rowDesc(t, kind, spec.code)} active={false} />
+      <Chevron />
+    </Link>
   );
 }
 

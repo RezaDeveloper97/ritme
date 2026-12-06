@@ -270,7 +270,7 @@
 | `log.panel-param:*` | single | — | sheet `log` | — | — |
 | `preg.open:log` | action | ثبت امروز بارداری | route `/pregnancy` | — | — |
 | `preg.open:weekly` | action | چکاپ هفتگی | route `/pregnancy` | — | — |
-| `preg.open:weeks` | action | هفته‌های بارداری | route `/pregnancy` | — | — |
+| `preg.open:symptoms` | action | علائم روزانه | route `/pregnancy` | — | — |
 | `preg.open:alerts` | action | هشدارهای بارداری | route `/pregnancy` | — | — |
 | `preg.open:calendar` | action | تقویم و ویزیت‌ها | route `/pregnancy` | — | — |
 | `preg.open:next-visit` | action | ویزیت بعدی | route `/pregnancy` | — | — |
