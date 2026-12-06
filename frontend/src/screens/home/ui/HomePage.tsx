@@ -93,7 +93,6 @@ import { HeaderActions } from '@/widgets/notification-bell';
 import { CheckupsCard } from '@/widgets/checkups-card';
 import {
   needsPeriodData,
-  PmsInsightCard,
   usePredictionSlots,
 } from '@/widgets/cycle-predictions';
 import { CompanionInviteBanner } from '@/widgets/companion-invite-banner';
@@ -694,8 +693,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
     fertilitySuppressed,
     limits,
     overview,
-    pmsSlot,
-    toPrediction,
   } = usePredictionSlots();
   // A suppressed user gets the plain cycle home: no TTC ovulation ring.
   const isTtc = ttcProfile && !limits.hideFertility;
@@ -1290,9 +1287,6 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
             {!teen && <BannerSlideshow position="home_middle" />}
             {!teen && <HomeLabCards />}
             {!isTtc && <TodayChallengeCard />}
-            {!noPeriodData && !loadFailed && !teen && (
-              <PmsInsightCard pms={toPrediction(pmsSlot)} basedOnCycles={overview?.cycleLength.basedOnCycles ?? null} />
-            )}
             {modules.home_articles && <Articles t={t} locale={loc} />}
             {!teen && <AdSlot slot="ad_square" mode={lifeMode} />}
             {!teen && <BannerSlideshow position="home_bottom" />}
