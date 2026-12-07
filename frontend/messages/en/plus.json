@@ -12,26 +12,79 @@
   "paywall": {
     "title": "Ritme Plus",
     "lead": "Know your body more deeply: full analysis, a health assistant and doctor reports.",
-    "tableLabel": "Free vs Plus",
-    "benefitsTitle": "Benefits and features",
-    "feature": "Feature",
-    "free": "Free",
-    "plus": "Plus",
-    "included": "Included",
-    "excluded": "Not included",
-    "features": {
-      "analysis": "Deep analysis: cycle, symptom patterns and mood by phase",
-      "longRange": "One-year and all-time analysis and charts",
-      "prediction": "Why your ovulation date, with BBT and LH",
-      "ai": "AI credits: health assistant, voice logging, lab and document analysis",
-      "pdf": "Doctor report as a PDF and a share link",
-      "visit": "Discount on online doctor visits",
-      "companion": "Invite your partner to Ritme Companion",
-      "sms": "SMS reminders for medications, doctor visits and tasks",
-      "tracking": "Period and symptom logging, cycle predictions",
-      "shortRange": "Cycle analysis up to 6 months",
-      "reminders": "Medication reminders and in-app notifications",
+    "benefitsTitle": "What you get with Plus",
+    "benefits": {
+      "analysis": {
+        "title": "Deep cycle analysis",
+        "sub": "Symptom patterns and mood by phase",
+        "body": "See which symptoms and moods repeat in which phase of your cycle and what goes together, so you know your body better."
+      },
+      "longRange": {
+        "title": "One-year and all-time analysis",
+        "sub": "Charts beyond 6 months",
+        "body": "The free version shows up to the last 6 months; with Plus you see a whole year and your full history side by side."
+      },
+      "prediction": {
+        "title": "Why your ovulation date",
+        "sub": "With BBT and LH tests",
+        "body": "See where your ovulation day comes from: your BBT coverline, confirmation by temperature and an explanation of your LH tests."
+      },
+      "ai": {
+        "title": "AI credits",
+        "sub": "Health assistant, voice logging, lab and document analysis",
+        "body": "Every plan carries credits; the amount is on its card. Each use of the health assistant, voice logging or lab and document analysis spends some of them."
+      },
+      "pdf": {
+        "title": "Report for your doctor",
+        "sub": "PDF and a share link",
+        "body": "Get a PDF summary of your cycle and symptoms, or make a link your doctor can open for 7 days."
+      },
+      "visit": {
+        "title": "Online visit discount",
+        "sub": "On every doctor visit",
+        "body": "When you book an online doctor visit, the Plus discount is applied to the visit fee."
+      },
+      "companion": {
+        "title": "Ritme Companion",
+        "sub": "Invite your partner",
+        "body": "Invite your partner to see only what you choose to share. They don't need a subscription to accept."
+      },
+      "sms": {
+        "title": "SMS reminders",
+        "sub": "Medications, doctor visits and tasks",
+        "body": "Your medication, appointment and to-do reminders also arrive by SMS, on top of the app notification."
+      }
+    },
+    "freeTitle": "Also in the free version",
+    "freeItems": {
+      "tracking": "Period and symptom logging",
+      "prediction": "Cycle predictions",
+      "shortRange": "Analysis up to 6 months",
+      "reminders": "Medication reminders and notifications",
       "todo": "To-do list"
+    },
+    "faqTitle": "Common questions",
+    "faq": {
+      "credits": {
+        "q": "What are credits and when do they run out?",
+        "a": "Credits are spent on AI features. A plan's credits end with that plan and don't carry over. Extra credits you buy separately never expire, and the plan's credits are always spent first."
+      },
+      "ends": {
+        "q": "What happens when my subscription ends?",
+        "a": "Your data stays, and logging, cycle predictions and reminders keep working. Only the Plus features lock until you subscribe again."
+      },
+      "stack": {
+        "q": "What if I buy again while subscribed?",
+        "a": "The new plan starts when the current one ends, so no days are lost. During the free trial it starts right away."
+      },
+      "devices": {
+        "q": "On how many devices can I use it?",
+        "a": "Your subscription is tied to your account: sign in with the same number on any device and Plus is on."
+      },
+      "companion": {
+        "q": "Does my partner need to subscribe?",
+        "a": "No. Only sending the invite needs Plus; your partner accepts without a subscription and sees what you share."
+      }
     },
     "manage": "Manage subscription",
     "active": "Ritme Plus is active for you",
@@ -48,7 +101,6 @@
     "save": "Save {percent}%",
     "perks": {
       "trial": "{days} days free on your first subscription",
-      "reminder": "A reminder 2 days before every renewal",
       "devices": "Your subscription works on all your devices"
     },
     "cta": "Continue · {plan}",

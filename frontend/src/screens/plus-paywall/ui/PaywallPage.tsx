@@ -25,44 +25,12 @@ import { useNavMode } from '@/widgets/bottom-nav';
 import '@/shared/ui/styles/plus.css';
 
 import { PlanCards } from './PlanCards';
-
-type FeatureKey =
-  | 'analysis'
-  | 'longRange'
-  | 'prediction'
-  | 'ai'
-  | 'pdf'
-  | 'visit'
-  | 'companion'
-  | 'sms'
-  | 'tracking'
-  | 'shortRange'
-  | 'reminders'
-  | 'todo';
-
-/**
- * Free vs Plus rows (marketing copy; prices come from the API). Mirrors the backend entitlements
- * (`backend-go/internal/plus/entitlements.go`) plus the AI credits a running subscription carries
- * (`docs/ai-credits.md`); the free rows are what never sits behind Plus (logging, reminders, ranges up to 6 months).
- */
-const FEATURES: readonly { key: FeatureKey; free: boolean }[] = [
-  { key: 'analysis', free: false },
-  { key: 'longRange', free: false },
-  { key: 'prediction', free: false },
-  { key: 'ai', free: false },
-  { key: 'pdf', free: false },
-  { key: 'visit', free: false },
-  { key: 'companion', free: false },
-  { key: 'sms', free: false },
-  { key: 'tracking', free: true },
-  { key: 'shortRange', free: true },
-  { key: 'reminders', free: true },
-  { key: 'todo', free: true },
-];
+import { PlusBenefits, PlusFaq } from './PlusDetails';
 
 /**
  * «ریتمی پلاس» (`/plus`, B-N2-07, `nbl_Prem_Paywall` + `nbl_Prem_Plans`): one page that opens on the plan
- * cards (from `GET /plus/plans`, preselected by `?plan=`), then the free-vs-plus table of benefits, with
+ * cards (from `GET /plus/plans`, preselected by `?plan=`), then what Plus adds (expandable rows), what stays free
+ * and the FAQ, with
  * «ادامه · <plan>» to checkout and the first-subscription trial line. `/plus/plans` redirects here. Teen mode
  * never sees an upsell (QUESTIONS #70) — it is sent back to «من».
  */
@@ -139,7 +107,6 @@ export function PaywallPage() {
         <PlanCards plans={plans} value={selected?.id ?? null} onChange={setChosen} />
         <ul className="plus-perks">
           {canTrial && channel === 'web' ? <Perk text={t('plans.perks.trial', { days: formatNumber(trialDays, loc) })} /> : null}
-          <Perk text={t('plans.perks.reminder')} />
           <Perk text={t('plans.perks.devices')} />
         </ul>
       </>
@@ -174,39 +141,9 @@ export function PaywallPage() {
           {planBody}
         </section>
 
-        <section className="plus-section" aria-labelledby="plus-benefits-title">
-          <h2 id="plus-benefits-title" className="plus-section-title">
-            {t('paywall.benefitsTitle')}
-          </h2>
-          <table className="nb-card plus-compare" aria-label={t('paywall.tableLabel')}>
-            <thead>
-              <tr>
-                <th scope="col" className="plus-compare-feature">
-                  <span className="sr-only">{t('paywall.feature')}</span>
-                </th>
-                <th scope="col">{t('paywall.free')}</th>
-                <th scope="col" className="is-plus">
-                  {t('paywall.plus')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {FEATURES.map((f) => (
-                <tr key={f.key}>
-                  <th scope="row" className="plus-compare-feature">
-                    {t(`paywall.features.${f.key}`)}
-                  </th>
-                  <td>
-                    <Mark on={f.free} label={f.free ? t('paywall.included') : t('paywall.excluded')} />
-                  </td>
-                  <td className="is-plus">
-                    <Mark on label={t('paywall.included')} plus />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <PlusBenefits />
+
+        <PlusFaq />
       </div>
 
       <div className="plus-footer">
@@ -239,10 +176,3 @@ function Perk({ text }: { text: string }) {
   );
 }
 
-function Mark({ on, label, plus }: { on: boolean; label: string; plus?: boolean }) {
-  return (
-    <span className={plus ? 'plus-mark is-plus' : 'plus-mark'} role="img" aria-label={label}>
-      <Icon name={on ? 'check' : 'x'} size={on ? 17 : 16} strokeWidth={on ? 2.6 : 2.2} />
-    </span>
-  );
-}

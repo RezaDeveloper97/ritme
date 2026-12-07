@@ -458,14 +458,42 @@
 
 .plus-plan-credits { display: inline-block; margin-block-start: 4px; padding: 2px 8px; border-radius: 999px; background: var(--warm-soft); font-size: var(--fs-xs); font-weight: 800; color: var(--warm-deep); }
 
-.plus-section { display: flex; flex-direction: column; gap: 12px; }
+.plus-section { display: flex; flex-direction: column; gap: 12px; margin-block-start: 10px; }
 
 .plus-section > .plus-section-title { margin: 0; font-size: var(--fs-lg); }
 
 .plus-section > .plus-lead { margin-block-start: -6px; font-size: var(--fs-md); text-align: start; }
 
-.plus-section > .nb-card.plus-compare { inline-size: 100%; }
+/* Benefits and FAQ: one card of accordion rows (same grouping as /profile/support). */
+.plus-acc-list {
+  display: flex; flex-direction: column; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface);
+}
+
+.plus-acc.nb-acc { padding: 2px 0; border: 0; border-radius: 0; background: transparent; }
+
+.plus-acc.nb-acc + .plus-acc.nb-acc { border-top: 1px solid var(--line); }
+
+.plus-acc .nb-acc-btn { min-height: 60px; }
+
+.plus-acc-body { margin: 0; font-size: var(--fs-md); line-height: 1.9; font-weight: 500; color: var(--text-2); text-align: start; }
+
+.plus-free { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--r-card); background: var(--surface-3); }
+
+.plus-free-title { margin: 0; font-size: var(--fs-md); font-weight: 800; color: var(--text-2); text-align: start; }
+
+.plus-free-list { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+
+.plus-free-item {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); font-size: var(--fs-sm); font-weight: 700; color: var(--text-1);
+}
+
+.plus-free-item > svg { flex-shrink: 0; color: var(--success); }
 
 .plus-hero.is-compact { gap: 6px; }
 
 .plus-hero.is-compact .plus-crown { inline-size: 64px; block-size: 64px; }
+
+/* A benefit's description lines up under its title, not under the icon (34px circle + 10px gap). */
+.plus-acc:has(.nb-icircle) .nb-acc-panel { padding-inline-start: 44px; }

@@ -1118,6 +1118,8 @@
 | `plus.open:plus-manage` | action | مدیریت اشتراک | route `/plus` | — | — |
 | `plus.open:plus-plans` | action | دیدن پلن‌ها | route `/plus/manage` | — | — |
 | `plus.plan` | single | پلن اشتراک | route `/plus` | — | — |
+| `plus.benefit:*` | section | — | route `/plus` | — | — |
+| `plus.faq:*` | section | — | route `/plus` | — | — |
 | `plus.open:plus` | action | دیدن ریتمی پلاس | route `/plus/manage` | — | — |
 | `plus.open:profile-credits` | action | اعتبار هوش مصنوعی | route `/plus/manage` | — | — |
 | `plus.history` | action | سابقه‌ی پرداخت‌ها | route `/plus/manage` | — | — |

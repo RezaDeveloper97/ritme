@@ -130,6 +130,8 @@ export const ACCOUNT_TARGETS: readonly CatalogTarget[] = [
   { id: 'plus.open:plus-manage', value: 'action', titleKey: 'targets.plus_open_plus_manage', surface: { route: '/plus' } },
   { id: 'plus.open:plus-plans', value: 'action', titleKey: 'targets.plus_open_plus_plans', surface: { route: '/plus/manage' } },
   { id: 'plus.plan', value: 'single', titleKey: 'targets.plus_plan', surface: { route: '/plus' } },
+  { id: 'plus.benefit:*', value: 'section', surface: { route: '/plus' } },
+  { id: 'plus.faq:*', value: 'section', surface: { route: '/plus' } },
   { id: 'plus.open:plus', value: 'action', titleKey: 'targets.plus_open_plus', surface: { route: '/plus/manage' } },
   { id: 'plus.open:profile-credits', value: 'action', titleKey: 'targets.plus_open_profile_credits', surface: { route: '/plus/manage' } },
   { id: 'plus.history', value: 'action', titleKey: 'targets.plus_history', surface: { route: '/plus/manage' } },
