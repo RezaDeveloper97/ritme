@@ -13,6 +13,9 @@ describe('app modules', () => {
     expect(moduleOfRoute('/menopause/score')).toBe('menopause');
     expect(moduleOfRoute('/teen/parent')).toBe('teen');
     expect(moduleOfRoute('/postpartum/mood')).toBe('postpartum');
+    expect(moduleOfRoute('/loss/care')).toBe('loss');
+    expect(moduleOfRoute('/profile/mode/loss')).toBe('loss');
+    expect(moduleOfRoute('/lossy')).toBeNull();
     expect(moduleOfRoute('/children/feeding')).toBe('children');
     expect(moduleOfRoute('/contraception/setup/')).toBe('contraception');
     expect(moduleOfRoute('/programs/pelvic/kegel')).toBe('programs');

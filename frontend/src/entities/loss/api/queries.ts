@@ -30,12 +30,15 @@ export async function fetchLossState(): Promise<LossState> {
   return lossStateSchema.parse(data.data);
 }
 
-/** GET /loss — the latest loss with its follow-up, moods and note flag (`loss` null when none). */
-export function useLossState() {
+/**
+ * GET /loss — the latest loss with its follow-up, moods and note flag (`loss` null when none).
+ * `enabled: false` skips the read (the admin's `loss` module switch is off: the API would answer 403).
+ */
+export function useLossState(enabled = true) {
   return useQuery({
     queryKey: lossKeys.state(),
     queryFn: fetchLossState,
-    enabled: isAuthenticated(),
+    enabled: enabled && isAuthenticated(),
     staleTime: 30_000,
     retry: 1,
   });

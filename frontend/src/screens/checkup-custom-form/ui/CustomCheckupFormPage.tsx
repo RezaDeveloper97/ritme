@@ -321,7 +321,7 @@ function CustomForm({ detail }: { detail?: CheckupDetail }) {
                 type="button"
                 className="btn btn-primary flex-1"
                 disabled={remove.isPending}
-                onClick={() => remove.mutate(detail.id, { onSuccess: back })}
+                onClick={() => remove.mutate(detail.id, { onSuccess: () => router.backTo(LIST_HREF) })}
               >
                 {remove.isPending ? tc('deleting') : tc('delete')}
               </button>

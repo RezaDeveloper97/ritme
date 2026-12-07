@@ -275,6 +275,12 @@ before they run.
   computed by the engine (styled as predicted), which reverses the August 2026 "paint it as logged" decision.
 - **Alternative:** keep the row as `is_estimated = 1`, `source = onboarding_estimate`, no end, no length.
 - **Owner:** user · **Status:** accepted (user, 2026-10-21) · **Blocks:** T-M9-24, T-M9-27, T-M9-45
+- **Revised (user, 2026-12-06) for the onboarding cycle step:** the date the user declares there is her own data, so
+  it is written as a logged period — a confirmed `user_logged` row start..start+period_duration−1 (open while that end
+  is after today), the same row the period button writes (`periods.DeclareOnboarding`). The calendar shows it as
+  logged, not as an assumed range. `onboarding_last_period_start` is cleared by that step. «دقیق یادم نیست» sends
+  `last_period_start: null`: no period, and while onboarding is not complete the row an earlier answer wrote is
+  removed. `POST /profile` keeps the declared-anchor behaviour above.
 
 ### I-02 — Bleeding-log → period bridge (revises D-55)
 - **Recommended:** periods created from `flow` logs are actual data: `source = bleeding_log`, `is_confirmed = 1`

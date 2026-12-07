@@ -260,8 +260,8 @@
       "empty": "Not logged yet",
       "logged": "Logged",
       "add": "Log {name}",
-      "partner": "Add a partner",
-      "partnerHint": "Invite your partner"
+      "assistant": "Health assistant",
+      "assistantHint": "Ask anything"
     },
     "predictions": {
       "title": "Predictions",
@@ -298,13 +298,6 @@
         "postpartum": "After giving birth, cycles take a while to come back. Predictions start once you've logged two periods.",
         "age45": "From around 45, changes in cycle length are common, so treat predictions as approximate."
       }
-    },
-    "insight": {
-      "pmsTomorrow": "PMS likely from tomorrow",
-      "pmsIn": "PMS likely in {n} days",
-      "pmsNow": "Likely PMS days",
-      "basis": "Based on your last {n} cycles · see analysis",
-      "basisBasic": "Based on your past cycles · see analysis"
     },
     "limits": {
       "pregnancyPrompt": {

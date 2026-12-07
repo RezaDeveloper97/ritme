@@ -12,6 +12,7 @@ import { pilot } from '@/shared/pilot';
 import { useMounted } from '@/shared/lib/use-mounted';
 import { EmptyState, Icon, PrimaryButton, SegmentedTabs, Skeleton, SkeletonGroup, SkyLayer } from '@/shared/ui';
 import { BottomNav, useNavMode } from '@/widgets/bottom-nav';
+import { HeaderActions } from '@/widgets/notification-bell';
 
 import { hubVariant, readsHubSummary } from '../model/hub';
 import type { AnalysisTab } from '../model/tab';
@@ -127,12 +128,19 @@ export function AnalysisPage({
       <div className="scroll an-scroll">
         <header className="anh-top">
           <h1 className="an-title">{t('title')}</h1>
-          {hasReport ? (
-            <Link href={report.href} className="an-report" {...pilot('analysis.report')}>
-              <Icon name="note" size={15} strokeWidth={1.8} />
-              {t('report', { month: report.month })}
-            </Link>
-          ) : null}
+          <div className="anh-actions">
+            {hasReport ? (
+              <Link href={report.href} className="an-report" {...pilot('analysis.report')}>
+                <Icon name="note" size={15} strokeWidth={1.8} />
+                {t('report', { month: report.month })}
+              </Link>
+            ) : null}
+            <HeaderActions
+              className="nb-hbtn is-soft"
+              pilotBell={pilot('analysis.header:bell')}
+              pilotTheme={pilot('analysis.header:theme')}
+            />
+          </div>
         </header>
         {historyPanel ? (
           <SegmentedTabs

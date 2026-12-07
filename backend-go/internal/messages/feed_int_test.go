@@ -218,7 +218,8 @@ func TestFeedInt_SlotsShownEligibleAndSelected(t *testing.T) {
 	assert.Equal(t, "private, no-store", hdr.Get("Cache-Control"))
 	data := body["data"].(map[string]any)
 	assert.Positive(t, data["rules_rev"])
-	assert.Equal(t, map[string]any{"open": float64(0), "urgent": float64(0)}, data["alerts"])
+	assert.Equal(t, map[string]any{"open": float64(0), "urgent": float64(0), "unread": float64(0), "unread_urgent": float64(0)},
+		data["alerts"], "the bell counts unread alerts too (6c05cbc2)")
 	assert.Len(t, data["slots"].(map[string]any), len(feed.DefaultSlots))
 	u := slotItems(body, "urgent_modal")
 	require.Len(t, u, 1)

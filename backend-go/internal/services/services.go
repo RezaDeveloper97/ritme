@@ -65,8 +65,15 @@ const (
 	StatusSoon = "soon"
 )
 
-// BadgeBeta marks a live tile or card as «آزمایشی» (meta.badge). Any other badge value reads as none.
-const BadgeBeta = "beta"
+// Badges of a live tile or card (meta.badge). Any other badge value reads as none.
+//
+//	beta  «آزمایشی»
+//	plus  «پلاس»: the destination is for Ritme Plus members (a running subscription or trial). The hub only marks it;
+//	      the destination enforces it (AI tools behind the AI gate, the rest behind the client's Plus lock).
+const (
+	BadgeBeta = "beta"
+	BadgePlus = "plus"
+)
 
 // CounterRecordDocuments is the care-tile counter that shows the health record's document count.
 const CounterRecordDocuments = "record_documents"
@@ -220,9 +227,9 @@ func status(h any) string {
 	return StatusSoon
 }
 
-// badge is the tile's badge ("beta") — only on a live tile: a «به‌زودی» tile keeps its soon pill.
+// badge is the tile's badge ("beta" | "plus") — only on a live tile: a «به‌زودی» tile keeps its soon pill.
 func badge(s string, h any) any {
-	if s == BadgeBeta && h != nil {
+	if (s == BadgeBeta || s == BadgePlus) && h != nil {
 		return s
 	}
 	return nil

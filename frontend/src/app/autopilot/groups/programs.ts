@@ -205,7 +205,7 @@ export const PROGRAMS_TARGETS: readonly CatalogTarget[] = [
   { id: 'ivf.tww-next:*', value: 'action', surface: { route: '/ivf/tww' }, module: 'ivf' },
   { id: 'mode.life', value: 'single', titleKey: 'targets.mode_life', surface: { route: '/profile/mode' }, options: [{ value: 'cycle', titleKey: 'options.mode_life.cycle' }, { value: 'ttc', titleKey: 'options.mode_life.ttc' }, { value: 'pregnancy', titleKey: 'options.mode_life.pregnancy' }, { value: 'postpartum', titleKey: 'options.mode_life.postpartum' }, { value: 'menopause', titleKey: 'options.mode_life.menopause' }, { value: 'teen', titleKey: 'options.mode_life.teen' }] },
   { id: 'mode.ivf-iui', value: 'bool', titleKey: 'targets.mode_ivf_iui', surface: { route: '/profile/mode' } },
-  { id: 'mode.loss-open', value: 'action', titleKey: 'targets.mode_loss_open', surface: { route: '/profile/mode' } },
+  { id: 'mode.loss-open', value: 'action', titleKey: 'targets.mode_loss_open', surface: { route: '/profile/mode' }, module: 'loss' },
   { id: 'mode.contraception', value: 'bool', titleKey: 'targets.mode_contraception', surface: { route: '/profile/mode' } },
   { id: 'mode.contraception-manage', value: 'action', titleKey: 'targets.mode_contraception_manage', surface: { route: '/profile/mode' } },
   { id: 'mode.confirm-go', value: 'action', titleKey: 'targets.mode_confirm_go' },

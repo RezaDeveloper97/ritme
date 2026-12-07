@@ -4083,6 +4083,10 @@
         "title": "Postpartum",
         "hint": "Postpartum mode, recovery, mood (EPDS) and the entry from pregnancy."
       },
+      "loss": {
+        "title": "Pregnancy loss & self-care",
+        "hint": "The «pregnancy ended» path on the mode screen, «take care of yourself» (follow-ups, mood, note, next step) and its option after a negative IVF result."
+      },
       "children": {
         "title": "Children",
         "hint": "Child profiles, growth, vaccines, milestones and the feeding / sleep / diaper log."

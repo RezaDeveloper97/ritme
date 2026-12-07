@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
-import { APPOINTMENT_TOPICS, REMIND_BEFORE, type Appointment } from '@/entities/care-reminder';
+import { APPOINTMENT_KINDS, APPOINTMENT_TOPICS, REMIND_BEFORE, type Appointment } from '@/entities/care-reminder';
 import {
   isCompanionForbidden,
   parseForUserId,
@@ -79,8 +79,9 @@ function companionReturn(from: string | null): '/companion' | '/companion/calend
  * Add / edit a doctor's appointment («وقت پزشک», `v13_AddAppointment`): who,
  * specialty, topic, short description, date + time (locale calendar), place,
  * remind-before and the prep list (one line = one checklist item). One form for
- * every visit — no in-person / phone / online tabs; a new visit is saved as
- * `in_person` (or `?kind=`), an edit keeps the stored kind. No add-to-calendar
+ * every visit: «نوع ویزیت» (حضوری / تلفنی / آنلاین) is a choice inside it, not a
+ * separate entry — the add chooser has one «نوبت پزشک» row. A new visit starts
+ * as `in_person` (or `?kind=`); an edit starts from the stored kind. No add-to-calendar
  * switch here: the detail page has the explicit «افزودن به تقویم» action.
  *
  * «ثبت برای چه کسی؟» (B-N4-06, Hamdam_RecordFor): a companion with edit on an
@@ -284,11 +285,13 @@ function AppointmentForm({
         setSavedFor({ name: recordFor.chosen?.name ?? null });
         return;
       }
-      if (!returnTo) return router.push(detailHref);
+      // A new visit: the form gives way to its page (Back from there returns where the form was opened from);
+      // an edit: back to the page it was opened from (CLAUDE.md §4.2).
+      if (!returnTo) return existing ? router.back(detailHref) : router.replace(detailHref);
       // The calendar and Today show this visit (booked care-plan state, next visit).
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.calendarAll() });
       void queryClient.invalidateQueries({ queryKey: pregnancyKeys.v2.today() });
-      router.replace(returnTo);
+      router.backTo(returnTo);
     };
     if (existing) {
       update.mutate(
@@ -318,7 +321,7 @@ function AppointmentForm({
             <RecordedFor
               section="appointments"
               name={savedFor.name}
-              onDone={() => router.push(backHref)}
+              onDone={() => router.back(backHref)}
               doneLabel={companionBack ? tr('backToCompanion') : tr('back')}
             />
           </div>
@@ -357,6 +360,24 @@ function AppointmentForm({
 
           {/* ── Card 1: who and what ── */}
           <section className="cfm-card">
+            <div className="cfm-group is-loose">
+              <span className="cfm-label" id="apf-kind">{t('kind')}</span>
+              <div className="cfm-chips" role="radiogroup" aria-labelledby="apf-kind" {...pilot('appt.kind', 'choice')}>
+                {APPOINTMENT_KINDS.map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.kind === kind}
+                    className="cfm-chip"
+                    {...pilotOption(kind)}
+                    onClick={() => set('kind', kind)}
+                  >
+                    {t(`kinds.${kind}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
             <label className="cfm-group">
               <span className="cfm-label">{t('with')}</span>
               <span className="cfm-field">

@@ -26,24 +26,21 @@ func (b *lockedBuffer) Write(p []byte) (int, error) {
 }
 
 // inviteSMS returns the discreet attribute of every fake invite SMS logged so far, then clears the log.
-func (b *lockedBuffer) inviteSMS(t *testing.T) []bool {
+func (b *lockedBuffer) inviteSMS(t *testing.T) int {
 	t.Helper()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	var out []bool
+	n := 0
 	sc := bufio.NewScanner(bytes.NewReader(b.buf.Bytes()))
 	for sc.Scan() {
 		var rec map[string]any
 		require.NoError(t, json.Unmarshal(sc.Bytes(), &rec))
-		if rec["msg"] != "Companion invite SMS (fake provider, not sent)" {
-			continue
+		if rec["msg"] == "Companion invite SMS (fake provider, not sent)" {
+			n++
 		}
-		d, ok := rec["discreet"].(bool)
-		require.True(t, ok, "the fake logs the discreet flag")
-		out = append(out, d)
 	}
 	b.buf.Reset()
-	return out
+	return n
 }
 
 // CB-PRIV-01 (D-73): the app-lock screen reads GET /health-record/emergency-card/lock — no data at all while the
@@ -98,10 +95,9 @@ func TestEmergencyCardLock_MinimalAndOnlyWhenEnabled(t *testing.T) {
 	assert.Equal(t, map[string]any{"enabled": false}, e.do(fiber.MethodGet, p+"/lock", nina, nil).data())
 }
 
-// CB-PRIV-01: the companion invite SMS (the only user-triggered SMS that is not the login OTP) follows the owner's
-// «اعلان‌های محرمانه» — the B-N1-11 neutral_copy preference — with no second flag: discreet by default, plain once
-// she switches it off on either screen, discreet again when she switches it back on.
-func TestDiscreetNotifications_InviteSMSFollowsNeutralCopy(t *testing.T) {
+// The companion invite SMS has one wording: «اعلان‌های محرمانه» (neutral_copy) does not hold it back or change it — it
+// goes out with the owner's flag on (the default) and off alike.
+func TestDiscreetNotifications_InviteSMSIgnoresNeutralCopy(t *testing.T) {
 	logs := &lockedBuffer{}
 	e := newCompanionEnvWithLogger(t, slog.New(slog.NewJSONHandler(logs, nil)))
 	sara := e.user("Sara", "09120007001")
@@ -123,15 +119,15 @@ func TestDiscreetNotifications_InviteSMSFollowsNeutralCopy(t *testing.T) {
 	}
 
 	invite("09120007002")
-	assert.Equal(t, []bool{true}, logs.inviteSMS(t), "no preferences row: neutral copy is the default")
+	assert.Equal(t, 1, logs.inviteSMS(t), "no preferences row (neutral copy on by default): sent")
 
 	setNeutral(false)
 	invite("09120007003")
-	assert.Equal(t, []bool{false}, logs.inviteSMS(t))
+	assert.Equal(t, 1, logs.inviteSMS(t))
 
 	setNeutral(true)
 	invite("09120007004")
-	assert.Equal(t, []bool{true}, logs.inviteSMS(t))
+	assert.Equal(t, 1, logs.inviteSMS(t))
 
 	assert.Equal(t, 1, e.count(`SELECT COUNT(*) FROM notification_preferences WHERE user_id = ? AND neutral_copy = 1`, e.ids["Sara"]),
 		"one stored flag, no discreet_notifications column")

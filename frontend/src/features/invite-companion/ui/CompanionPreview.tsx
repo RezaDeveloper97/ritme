@@ -22,10 +22,20 @@ function previewPhase(main: string | null | undefined): PreviewPhase {
  * «همراهت این را می‌بیند» (companion-v2 `preview`): a read-only mini card of
  * what the companion's panel shows — her OWN current phase in probabilistic
  * words and the next-period estimate (only while the cycle section is shared),
- * one line per other section she opened with its level — then «آنچه او
- * نمی‌بیند»: the sections left on «نبیند». Nothing leaves the device here.
+ * one line per «تقویم همراه» switch she left on (only with the cycle section
+ * shared, as on the server), one line per other section she opened with its
+ * level — then «آنچه او نمی‌بیند»: the sections left on «نبیند». Nothing
+ * leaves the device here.
  */
-export function CompanionPreview({ grants }: { grants: CompanionGrants }) {
+export function CompanionPreview({
+  grants,
+  periodDays = false,
+  fertileDays = false,
+}: {
+  grants: CompanionGrants;
+  periodDays?: boolean;
+  fertileDays?: boolean;
+}) {
   const t = useTranslations('companions.flow.preview');
   const tc = useTranslations('companions');
   const locale = useLocale() as Locale;
@@ -60,6 +70,18 @@ export function CompanionPreview({ grants }: { grants: CompanionGrants }) {
             <b className="cmp2-mini-value">{t(`phase.${phase}`)}</b>
             <span className="cmp2-mini-note">{estimate}</span>
           </div>
+        ) : null}
+        {cycleShared && periodDays ? (
+          <p className="cmp2-mini-tip">
+            <Icon name="calendar" size={16} className="cmp2-mini-tip-icon" />
+            <span>{t('calendarPeriod')}</span>
+          </p>
+        ) : null}
+        {cycleShared && fertileDays ? (
+          <p className="cmp2-mini-tip">
+            <Icon name="calendar" size={16} className="cmp2-mini-tip-icon" />
+            <span>{t('calendarFertile')}</span>
+          </p>
         ) : null}
         {others.map(({ section, level }) => (
           <p key={section} className="cmp2-mini-tip">

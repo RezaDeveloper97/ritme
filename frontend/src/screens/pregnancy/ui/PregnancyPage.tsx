@@ -1,5 +1,6 @@
 'use client';
 
+import clsx from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
@@ -127,9 +128,12 @@ function Tile({
   ariaLabel,
   onClick,
   pilotId,
+  className,
 }: {
   /** Autopilot name of the tile. */
   pilotId: string;
+  /** Extra class on the tile (`is-green`: the 3D icon tinted green, see pgn.css). */
+  className?: string;
   /** A tile either links somewhere or (with `onClick`) opens a sheet in place. */
   href?: string;
   onClick?: () => void;
@@ -152,13 +156,13 @@ function Tile({
   );
   if (onClick || !href) {
     return (
-      <button type="button" onClick={onClick} aria-label={ariaLabel} className="pgn-tile" {...pilot(pilotId)}>
+      <button type="button" onClick={onClick} aria-label={ariaLabel} className={clsx('pgn-tile', className)} {...pilot(pilotId)}>
         {inner}
       </button>
     );
   }
   return (
-    <Link href={href} aria-label={ariaLabel} className="pgn-tile" {...pilot(pilotId)}>
+    <Link href={href} aria-label={ariaLabel} className={clsx('pgn-tile', className)} {...pilot(pilotId)}>
       {inner}
     </Link>
   );
@@ -168,9 +172,13 @@ function QuickTiles({ data, t }: { data: PregnancyToday; t: T }) {
   const locale = useLocale() as Locale;
   return (
     <nav className="pgn-tiles" aria-label={t('common.title')}>
+      {/* User request 2026-12-06: «علائم روزانه» is for today, so it gets its own tile — the first one (it was a tab
+          of the weekly checkup) — and takes the place of «مرور هفته‌ها» (the weeks stay one tap away under the smart
+          tip). The weekly checkup's check is green («done», the success hue): red read as an alarm next to the alerts
+          bell and is reserved for the period / danger (user choice 2026-12-06). */}
+      <Tile pilotId="preg.open:symptoms" href="/pregnancy/log?tab=symptoms" icon="thermo" tone="bloom" label={t('today.actions.dailySymptoms')} />
       <Tile pilotId="preg.open:log" href="/pregnancy/log" icon="plus" tone="bloom" label={t('today.actions.logShort')} />
-      <Tile pilotId="preg.open:weekly" href="/pregnancy/log?tab=weekly" icon="check" tone="data" label={t('today.actions.checkup')} />
-      <Tile pilotId="preg.open:weeks" href={`/pregnancy/weeks/${data.progress.week}`} icon="calendar" tone="brand" label={t('today.actions.weeks')} />
+      <Tile pilotId="preg.open:weekly" href="/pregnancy/log?tab=weekly" icon="check" tone="success" label={t('today.actions.checkup')} className="is-green" />
       <Tile
         pilotId="preg.open:alerts"
         onClick={() => openSheet('notifications')}
@@ -320,11 +328,13 @@ export function PregnancyPage() {
   const t = useTranslations('pregnancyV2');
   // «زایمان کردم» leads into postpartum: no card while the admin switched that module off.
   const postpartumOn = useModuleEnabled('postpartum');
+  // The loss path is an admin module too: switched off, no GET /loss and no «مراقبت از خودت» row.
+  const lossOn = useModuleEnabled('loss');
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const query = usePregnancyToday();
   // B-N5-10 (canvas QA CB-LOSS-03): right after a loss, no «راه‌اندازی حالت بارداری» CTA here.
-  const lossState = useLossState();
+  const lossState = useLossState(lossOn);
   const recentLoss = isLossCareOpen(lossState.data?.loss, toApiDate(todayDate()));
 
   if (!mounted || query.isLoading || (!query.data && lossState.isLoading)) return <Loading t={t} />;
@@ -381,12 +391,13 @@ export function PregnancyPage() {
     <Shell header={<Header t={t} />}>
       <RingHero data={data} t={t} />
       <QuickTiles data={data} t={t} />
+      {/* User request 2026-12-06: the smart tip leads, then «مراقبت‌های این هفته», then the day's reminders. */}
+      <SmartTipCard week={data.tip} weekNumber={data.progress.week} t={t} />
+      <PregnancyCareChecklist week={data.progress.week} tasks={data.tasks} />
       {/* The «ویزیت بعدی» card below already shows this appointment. */}
       {/* CB-NAV-03b: «برای امروز» = reminders + to-do row, like the other homes. */}
       <ForToday reminders={<TodayRemindersCard hideAppointmentId={data.nextVisit?.appointmentId ?? null} />} />
       {data.nextVisit && <NextVisitCard visit={data.nextVisit} t={t} />}
-      <SmartTipCard week={data.tip} weekNumber={data.progress.week} t={t} />
-      <PregnancyCareChecklist week={data.progress.week} tasks={data.tasks} />
       {postpartumOn && data.progress.week >= DELIVERED_FROM_WEEK && <DeliveredCard t={t} />}
     </Shell>
   );

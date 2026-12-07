@@ -149,14 +149,14 @@ function RecoveryFormView({ saved, overview }: { saved: PostpartumRecovery; over
     setTried(true);
     if (missing || save.isPending) return;
     if (!dirty) {
-      router.push('/postpartum');
+      router.back('/postpartum');
       return;
     }
     save.mutate(changes, {
       onSuccess: (r) => {
         void queryClient.invalidateQueries({ queryKey: logKeys.day(r.date) });
         if (r.alerts.length) setAlerts(r.alerts);
-        else router.push('/postpartum');
+        else router.back('/postpartum');
       },
     });
   };
@@ -183,7 +183,7 @@ function RecoveryFormView({ saved, overview }: { saved: PostpartumRecovery; over
             ) : undefined
           }
           actions={
-            <SecondaryButton onClick={() => router.push('/postpartum')}>{t('goHome')}</SecondaryButton>
+            <SecondaryButton onClick={() => router.back('/postpartum')}>{t('goHome')}</SecondaryButton>
           }
         >
           {a.body}

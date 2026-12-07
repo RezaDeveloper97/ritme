@@ -27,7 +27,8 @@ export interface ItemRow {
 /**
  * A row of a preset card. `items` expands in place into severity rows; `panel` opens a detail panel
  * (bleeding, pain + body map, measurements); `section` opens that category's accordion in «همه موارد»;
- * `link` is a tile fed by another feature (feeding, diapers…) — it navigates, or shows «به‌زودی».
+ * `link` is a tile fed by another feature (feeding, diapers…) — it navigates, or shows «به‌زودی»;
+ * `route` always navigates to a fixed screen of the app (not a taxonomy slot, so it is always drawn).
  */
 export type PresetRowSpec =
   | { kind: 'items'; code: string; icon: IconName; tone: Tone; rows: readonly ItemRow[]; section?: string }
@@ -43,7 +44,8 @@ export type PresetRowSpec =
       links?: ReadonlyArray<{ key: string; href: string }>;
     }
   | { kind: 'section'; code: string; icon: IconName; tone: Tone; category: string }
-  | { kind: 'link'; code: string; icon: IconName; tone: Tone; category: string; param: string };
+  | { kind: 'link'; code: string; icon: IconName; tone: Tone; category: string; param: string }
+  | { kind: 'route'; code: string; icon: IconName; tone: Tone; href: string };
 
 export interface PresetCardSpec {
   code: string;
@@ -52,45 +54,18 @@ export interface PresetCardSpec {
 
 const row = (category: string, param: string, item: string): ItemRow => ({ category, param, item });
 
-/** nbl_Log_Sheet_Preg: «علائم بارداری» (گوارش · بدن · ادراری و تناسلی) and «اندازه‌گیری». */
+/** The pregnancy symptom log («علائم روزانه», v1 `/pregnancy/symptoms`: its saves raise the pregnancy alerts). */
+export const PREGNANCY_SYMPTOMS_HREF = '/pregnancy/log?tab=symptoms';
+
+/**
+ * nbl_Log_Sheet_Preg: «علائم بارداری» and «اندازه‌گیری». The symptoms card used to repeat the symptom log as three
+ * groups (گوارش · بدن · ادراری و تناسلی) beside «علائم روزانه»; since 2026-12-06 (user request) it is one row that
+ * opens «علائم روزانه». Those taxonomy slots (digestive, pain, urogenital) stay under «همه موارد».
+ */
 export const PREGNANCY_CARDS: readonly PresetCardSpec[] = [
   {
     code: 'symptoms',
-    rows: [
-      {
-        kind: 'items',
-        code: 'digestive',
-        icon: 'gut',
-        tone: 'warm',
-        rows: [
-          row('symptoms', 'digestive', 'nausea'),
-          row('symptoms', 'digestive', 'heartburn'),
-          row('symptoms', 'digestive', 'constipation'),
-          row('symptoms', 'digestive', 'bloating'),
-        ],
-      },
-      {
-        kind: 'items',
-        code: 'body',
-        icon: 'symptom',
-        tone: 'bloom',
-        rows: [
-          row('pain', 'location', 'back'),
-          row('pain', 'location', 'pelvis'),
-          row('symptoms', 'general', 'leg_cramps'),
-          row('symptoms', 'general', 'swelling'),
-        ],
-      },
-      {
-        kind: 'items',
-        code: 'urogenital',
-        icon: 'urine',
-        tone: 'brand',
-        rows: [row('urogenital', 'symptoms', 'frequent_urination'), row('urogenital', 'symptoms', 'urination_burning')],
-        // «ترشحات» has its own category (consistency, amount…): the group ends with a link to it.
-        section: 'discharge',
-      },
-    ],
+    rows: [{ kind: 'route', code: 'daily_symptoms', icon: 'thermo', tone: 'bloom', href: PREGNANCY_SYMPTOMS_HREF }],
   },
   {
     code: 'measure',
@@ -168,6 +143,8 @@ export function rowAvailable(categories: readonly LogCategory[], spec: PresetRow
       return categories.some((c) => c.code === spec.category);
     case 'link':
       return !!categories.find((c) => c.code === spec.category)?.params.some((p) => p.code === spec.param && p.type === 'link');
+    case 'route':
+      return true;
   }
 }
 

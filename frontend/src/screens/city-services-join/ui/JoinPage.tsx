@@ -44,7 +44,7 @@ function Wizard({ app }: { app: JoinApplication }) {
       void qc.invalidateQueries({ queryKey: joinKeys.all });
     }
   };
-  const back = () => (step === 1 ? router.push('/city-services') : go((step - 1) as JoinStep));
+  const back = () => (step === 1 ? router.back('/city-services') : go((step - 1) as JoinStep));
 
   return (
     <div className="view cjn-view">

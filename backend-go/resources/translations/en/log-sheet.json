@@ -187,14 +187,9 @@
         "measure": "Measurements"
       },
       "rows": {
-        "digestive": {
-          "title": "Digestion"
-        },
-        "body": {
-          "title": "Body"
-        },
-        "urogenital": {
-          "title": "Urinary & vaginal"
+        "daily_symptoms": {
+          "title": "Daily symptoms",
+          "desc": "Nausea, tiredness, aches and warning signs"
         },
         "weight": {
           "title": "Weight",
@@ -214,10 +209,6 @@
       "bleeding": {
         "title": "Bleeding or spotting",
         "note": "In pregnancy, always talk it over with your doctor"
-      },
-      "daily": {
-        "title": "Daily pregnancy log",
-        "desc": "Water, mood and symptoms, with pregnancy alerts"
       },
       "kicksToday": "{count} today",
       "kicksDay": "{count} moves"

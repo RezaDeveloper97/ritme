@@ -133,7 +133,7 @@
     "actions": {
       "log": "Log today's symptoms",
       "checkup": "Weekly check-up",
-      "weeks": "Browse weeks",
+      "dailySymptoms": "Daily symptoms",
       "alerts": "Alerts",
       "logShort": "Log symptoms"
     },

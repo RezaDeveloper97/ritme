@@ -381,8 +381,8 @@ function OrderBody({ order, placed }: { order: ShopOrder; placed: boolean }) {
         ) : null}
         {placed ? (
           <>
-            <PrimaryButton onClick={() => router.push('/profile/orders')} {...pilot('shop-order.my-orders')}>{t('order.myOrders')}</PrimaryButton>
-            <SecondaryButton variant="text" onClick={() => router.push('/shop')} {...pilot('shop-order.shop')}>
+            <PrimaryButton onClick={() => router.replace('/profile/orders')} {...pilot('shop-order.my-orders')}>{t('order.myOrders')}</PrimaryButton>
+            <SecondaryButton variant="text" onClick={() => router.replace('/shop')} {...pilot('shop-order.shop')}>
               {t('order.continueShopping')}
             </SecondaryButton>
           </>

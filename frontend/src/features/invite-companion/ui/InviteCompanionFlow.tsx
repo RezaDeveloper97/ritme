@@ -31,7 +31,7 @@ import { AccessEditor } from './AccessEditor';
 import { ChildrenPicker } from './ChildrenPicker';
 import { CompanionPreview } from './CompanionPreview';
 import { InviteCodeBox } from './InviteCodeBox';
-import { ActionPicker, GoalPicker } from './PreferenceFields';
+import { ActionPicker, ForecastSwitches, GoalPicker } from './PreferenceFields';
 import '@/shared/ui/styles/cmp.css';
 
 interface InviteCompanionFlowProps {
@@ -254,6 +254,9 @@ function ChildrenStep({ draft, setDraft, onNext }: StepProps) {
 function ScopeStep({ draft, setDraft, onNext }: StepProps) {
   const t = useTranslations('companions.flow.access');
   const tf = useTranslations('companions.flow');
+  const tc = useTranslations('companions');
+  // «تقویم همراه» needs the cycle section shared too (the server ignores the switches without it).
+  const calendarNeedsCycle = (draft.periodDays || draft.fertileDays) && draft.grants.cycle === 'none';
   return (
     <>
       <div className="cmp-body">
@@ -263,6 +266,15 @@ function ScopeStep({ draft, setDraft, onNext }: StepProps) {
           <Icon name="shield" size={16} className="cmp2-privacy-icon" />
           <span>{t('hidden')}</span>
         </p>
+        <h3 className="cmp2-label">{tc('periodDays.label')}</h3>
+        <p className="cmp-lead">{t('calendarLead')}</p>
+        <ForecastSwitches
+          periodDays={draft.periodDays}
+          fertileDays={draft.fertileDays}
+          onPeriodDays={(periodDays) => setDraft((d) => ({ ...d, periodDays }))}
+          onFertileDays={(fertileDays) => setDraft((d) => ({ ...d, fertileDays }))}
+        />
+        {calendarNeedsCycle ? <p className="cmp-lead">{tc('periodDays.needsCycle')}</p> : null}
         <div className="cmp2-aside is-quiet">
           <p className="cmp2-aside-text">{t('note')}</p>
         </div>
@@ -449,7 +461,7 @@ function PreviewStep({ draft, onDone }: { draft: InviteDraft; onDone: () => void
     <>
       <div className="cmp-body">
         <StepIntro title={t('title')} lead={t('lead')} center />
-        <CompanionPreview grants={draft.grants} />
+        <CompanionPreview grants={draft.grants} periodDays={draft.periodDays} fertileDays={draft.fertileDays} />
       </div>
       <div className="cmp-footer">
         <PrimaryButton onClick={onDone} {...pilot('invite.done')}>{t('done')}</PrimaryButton>

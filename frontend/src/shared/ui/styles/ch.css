@@ -77,8 +77,11 @@
 .nb-card.ch-log-tile {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   min-height: 128px; padding: 16px 8px 12px;
+  position: relative;
   color: var(--text-1); text-decoration: none; font-family: inherit; text-align: center; cursor: pointer;
 }
+
+.ch-log-tile .plus-badge.ch-log-plus { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }
 
 .nb-card.ch-log-tile:focus-visible { outline: none; box-shadow: var(--ring); }
 
@@ -159,19 +162,4 @@
 .ch-rec-name { display: block; font-size: 13.5px; font-weight: 800; color: var(--text-1); }
 
 .ch-rec-desc { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.8; color: var(--text-2); }
-
-.nb-card.ch-insight,
-.ch-insight {
-  display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 44px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
-  color: var(--text-1); text-decoration: none;
-}
-
-.ch-insight:focus-visible { outline: none; box-shadow: var(--ring); }
-
-.ch-insight-body { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: start; }
-
-.ch-insight-title { font-size: 14px; font-weight: 800; }
-
-.ch-insight-sub { font-size: 12px; font-weight: 600; color: var(--text-2); }
 
