@@ -91,14 +91,17 @@
         "menopause": "Perimenopause and beyond: symptoms, check-ups and a report for your doctor"
       }
     },
-    "cycle": {
-      "title": "When did your last period start?",
-      "unsure": "I don't remember exactly",
+    "cycleLength": {
+      "title": "How long are your period and cycle?",
       "periodLabel": "Period length",
       "periodDesc": "How many days do you usually bleed?",
       "cycleLabel": "Cycle length",
       "cycleDesc": "From the start of one period to the next",
       "note": "Not sure? Keep the defaults; Ritme refines them after a few cycles."
+    },
+    "cycle": {
+      "title": "When did your last period start?",
+      "unsure": "I don't remember exactly"
     },
     "pregnancy": {
       "title": "Congratulations! How should we date your pregnancy?",

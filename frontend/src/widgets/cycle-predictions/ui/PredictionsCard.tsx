@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import type { CycleRegularity, OvulationSource } from '@/entities/cycle';
 import { Link, type Locale } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
-import { Card, Icon, IconCircle, StatusPill, type IconName, type Tone } from '@/shared/ui';
+import { Card, StatusPill, type IconName, type Tone } from '@/shared/ui';
 
 import type { LimitNote } from '../model/limits';
 import '@/shared/ui/styles/ch.css';
@@ -155,34 +155,5 @@ export function PredictionsCard({
       <p className="ch-alert-text ch-pred-disclaimer">{t('disclaimer')}</p>
       {footer}
     </Card>
-  );
-}
-
-/**
- * The insight row under the challenges (nbl_Cycle_Home «PMS احتمالاً از فردا»):
- * shown while the PMS window is at most a week away or running. Its «در تحلیل ببین»
- * opens the analysis hub (B-N3-08).
- */
-export function PmsInsightCard({ pms, basedOnCycles }: { pms: PredictionSlot | null; basedOnCycles: number | null }) {
-  const t = useTranslations('home.nb.insight');
-  const loc = useLocale() as Locale;
-  if (!pms || pms.startIn > 7 || pms.endIn < 0) return null;
-  const title =
-    pms.startIn <= 0
-      ? t('pmsNow')
-      : pms.startIn === 1
-        ? t('pmsTomorrow')
-        : t('pmsIn', { n: formatNumber(pms.startIn, loc) });
-  return (
-    <Link href="/analysis" className="ch-insight">
-      <IconCircle icon="sparkle" tone="brand" />
-      <span className="ch-insight-body">
-        <b className="ch-insight-title">{title}</b>
-        <span className="ch-insight-sub">
-          {basedOnCycles ? t('basis', { n: formatNumber(basedOnCycles, loc) }) : t('basisBasic')}
-        </span>
-      </span>
-      <Icon name="chevronLeft" size={18} strokeWidth={2} className="ch-chev" />
-    </Link>
   );
 }

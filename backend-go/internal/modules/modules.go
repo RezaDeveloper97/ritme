@@ -29,6 +29,7 @@ const (
 	Menopause     = "menopause"     // یائسگی
 	Teen          = "teen"          // نوجوان
 	Postpartum    = "postpartum"    // پس از زایمان
+	Loss          = "loss"          // اتمام بارداری و «مراقبت از خودت» (/loss, /loss/care, /loss/next; user request 2026-12-06)
 	Children      = "children"      // کودک (children + baby log)
 	Contraception = "contraception" // روش پیشگیری
 	Programs      = "programs"      // برنامه‌های مراقبتی (pain / PMDD / bleeding / pelvic floor)
@@ -53,7 +54,7 @@ const (
 
 // Keys lists every module in display order.
 var Keys = []string{
-	Companion, TTC, IVF, Menopause, Teen, Postpartum, Children, Contraception,
+	Companion, TTC, IVF, Menopause, Teen, Postpartum, Loss, Children, Contraception,
 	Programs, MotherChild, Learning, MyCourses, Shop, Insurance, Record, Devices,
 	Doctors, Todo, Reminders, HomeArticles, Services, Vitals, Backup, Support,
 }
@@ -169,6 +170,7 @@ var routePrefixes = []struct{ prefix, module string }{
 	{"/api/v1/menopause", Menopause},
 	{"/api/v1/teen", Teen},
 	{"/api/v1/postpartum", Postpartum},
+	{"/api/v1/loss", Loss},
 	{"/api/v1/children", Children},
 	{"/api/v1/contraception", Contraception},
 	{"/api/v1/conditions", Programs},

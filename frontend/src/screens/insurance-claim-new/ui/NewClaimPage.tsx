@@ -92,7 +92,7 @@ function Form({ memberOptions, ibanLast4, defaultMemberId }: { memberOptions: { 
   const submit = () => {
     setTouched(true);
     if (problems.length > 0) return;
-    create.mutate(draftToPayload(draft), { onSuccess: (claim) => router.push(`/insurance/claims/${claim.id}`) });
+    create.mutate(draftToPayload(draft), { onSuccess: (claim) => router.replace(`/insurance/claims/${claim.id}`) });
   };
 
   const kindOf = (kind: string): TimelineItemKind => (kind in KIND_LOOK ? (kind as TimelineItemKind) : 'other');

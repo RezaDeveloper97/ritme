@@ -18,9 +18,7 @@ import { localizeHref, useDirection, useRouter, type Locale } from '@/shared/i18
 import { calendarSystem } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
 import { leaveSignedOut } from '@/shared/session';
-import { useThemeStore } from '@/shared/theme';
 import {
-  HeaderButton,
   Icon,
   IconCircle,
   ListGroup,
@@ -36,6 +34,7 @@ import {
 } from '@/shared/ui';
 import { WomanAvatar } from '@/shared/ui/illustrations';
 import { BottomNav, useNavMode } from '@/widgets/bottom-nav';
+import { HeaderActions } from '@/widgets/notification-bell';
 
 import { MeErrorCard } from './MeErrorCard';
 import { localizeDigits, maskMobile, MODE_TONE } from './me-format';
@@ -53,8 +52,6 @@ const FAMILY_SOON: readonly SoonRow[] = [
   { key: 'children', icon: 'user', tone: 'bloom' }, // B-N5
 ];
 // «سفارش‌ها» (B-N10) is live since CB-SHOP-08 — its row is rendered directly below.
-const TASK_ROWS: readonly SoonRow[] = [];
-
 /**
  * «من» hub (B-N1-10, `nbl_Me_Hub` / `nbd_Me_Hub`): profile header (masked
  * phone, mode, Plus status) and the grouped sections. Rows whose screens ship
@@ -74,10 +71,6 @@ export function ProfilePage() {
   const rtl = useDirection() === 'rtl';
   const logout = useLogout();
   const { locale, languages } = useSwitchLocale();
-  const theme = useThemeStore((s) => s.theme);
-  const setTheme = useThemeStore((s) => s.setTheme);
-  // The icon waits for mount so the server render can't disagree with the stored theme.
-  const dark = mounted && theme === 'dark';
   const appLock = useAppLock();
 
   const profile = profileQuery.data;
@@ -85,7 +78,7 @@ export function ProfilePage() {
   // Life-stage mode (B-N2-03) — menopause/teen/postpartum exist only there; falls back to /messages/mode.
   const navState = useNavMode();
   const navMode = navState.mode ?? 'cycle';
-  // B-N4-04: «همدم‌ها و خانواده» → /companions; the row lists who is there («علی · مادر»).
+  // B-N4-04: «دعوت همراه» → /companions; the row lists who is there («علی · مادر»).
   // CB-TEEN-04b: a teen's row opens /teen/parent, so it names her parent link — never a partner link
   // from before teen mode (dormant while she is a teen); the partner list waits until the mode is known.
   const teen = navMode === 'teen';
@@ -127,14 +120,14 @@ export function ProfilePage() {
       <div className="scroll me-scroll">
         <header className="me-hdr">
           <h1 className="me-title">{t('title')}</h1>
-          {/* One tap flips light/dark — there is no appearance screen. */}
-          <HeaderButton
-            label={dark ? t('themeToggle.toLight') : t('themeToggle.toDark')}
-            icon={dark ? 'sun' : 'moon'}
-            variant="soft"
-            onClick={() => setTheme(dark ? 'light' : 'dark')}
-            pilot={pilot('me.header:theme')}
-          />
+          {/* Notifications and a one-tap light/dark flip — there is no appearance screen. */}
+          <div className="me-hdr-actions">
+            <HeaderActions
+              className="nb-hbtn is-soft"
+              pilotBell={pilot('me.header:bell')}
+              pilotTheme={pilot('me.header:theme')}
+            />
+          </div>
         </header>
 
         {loading ? (
@@ -234,8 +227,8 @@ export function ProfilePage() {
               <ListRow
                 icon="users"
                 iconTone="brand"
-                // Cycle and TTC call it «همراه» (user request, 2026-12-04); the other modes keep «همدم‌ها و خانواده».
-                title={navMode === 'cycle' || navMode === 'ttc' ? t('rows.partner') : t('rows.companions')}
+                // Every owner mode calls it «دعوت همراه» (user request, 2026-12-06); a teen's row keeps its own title.
+                title={teen ? t('rows.companions') : t('rows.partner')}
                 description={companionNames || undefined}
                 // CB-TEEN-03: a teen shares with a parent only — her family row is «همراهی مادر».
                 onClick={() => router.push(teen ? '/teen/parent' : '/companions')}
@@ -262,37 +255,8 @@ export function ProfilePage() {
           </ListGroup>
         </section>
 
-        {/* CB-TEEN-04b: «کارها و خریدها» (orders, bookings…) is a commercial surface — not for teens. */}
-        {teen ? null : (
-          <section className="me-sec" aria-labelledby="me-g-tasks">
-            <SectionTitle id="me-g-tasks" title={t('groups.tasks')} />
-            <ListGroup>
-              {/* B-N6-08: «کارهای من» → /todo. */}
-              {modules.todo ? (
-                <ListRow icon="todo" iconTone="brand" title={t('rows.todo')} onClick={() => router.push('/todo')} pilot={pilot('me.open:todo')} />
-              ) : null}
-              {/* B-N8-03: «دوره‌های من» → /learn. */}
-              {modules.learning && modules.my_courses ? (
-                <ListRow icon="gradCap" iconTone="bloom" title={t('rows.courses')} onClick={() => router.push('/learn')} pilot={pilot('me.open:learn')} />
-              ) : null}
-              {/* B-N8-04: «دانلودها» → /learn/downloads (offline lessons). */}
-              {modules.learning ? (
-                <ListRow icon="download" iconTone="data" title={t('rows.downloads')} onClick={() => router.push('/learn/downloads')} pilot={pilot('me.open:learn-downloads')} />
-              ) : null}
-              {/* B-N10-05: «رزروها» → /profile/bookings (my city-service requests; CB-DIR-09 supersedes later). */}
-              {modules.mother_child ? (
-                <ListRow icon="calendar" iconTone="data" title={t('rows.bookings')} onClick={() => router.push('/profile/bookings')} pilot={pilot('me.open:profile-bookings')} />
-              ) : null}
-              {/* CB-SHOP-08: «سفارش‌ها» → /profile/orders (internal COD shop; supersedes the B-N10-03 partner row). */}
-              {modules.shop ? (
-                <ListRow icon="box" iconTone="brand" title={t('rows.orders')} onClick={() => router.push('/profile/orders')} pilot={pilot('me.open:profile-orders')} />
-              ) : null}
-              {TASK_ROWS.map((row) => (
-                <ListRow key={row.key} icon={row.icon} iconTone={row.tone} title={t(`rows.${row.key}`)} trailing={soon} />
-              ))}
-            </ListGroup>
-          </section>
-        )}
+        {/* «کارها و خریدها» left the Me hub (user request, 2026-12-06): todo lives on «خدمات», courses and
+            downloads on «یادگیری», bookings on city services, orders after checkout. */}
 
         {/* Admin switches can empty this group; then the title goes too. */}
         {dataRows ? (

@@ -550,7 +550,6 @@
       "tip": "Take your temperature in the morning before getting up, after at least 3 hours of unbroken sleep; fever, alcohol and poor sleep shift the result."
     },
     "ui": {
-      "modeChip": "Trying to conceive",
       "trying": {
         "title": "{n, plural, one {# cycle trying} other {# cycles trying}}",
         "unit": "cycles",

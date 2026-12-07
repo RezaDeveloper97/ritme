@@ -231,10 +231,10 @@ interface ForecastSwitchesProps {
 }
 
 /**
- * «تقویم همراه» — her two separate consents (both off by default): «روزهای احتمالی پریود» (the days her period is
- * likely to fall on) and «روزهای احتمالی تخمک‌گذاری» (her likely fertile window and ovulation day), shown in his
- * calendar and on his today page. Predicted days only, never her logged history or cycle numbers; he also needs the
- * cycle section shared.
+ * «تقویم همراه» — her two separate consents: «روزهای احتمالی پریود» (the days her period is likely to fall on) and
+ * «روزهای احتمالی تخمک‌گذاری» (her likely fertile window and ovulation day), shown in his calendar and on his today
+ * page. Predicted days only, never her logged history or cycle numbers; he also needs the cycle section shared. The
+ * server keeps both off until set; the invite wizard pre-ticks them on its scope step, the detail screen edits them.
  */
 export function ForecastSwitches({ periodDays, fertileDays, onPeriodDays, onFertileDays, disabled }: ForecastSwitchesProps) {
   return (

@@ -140,7 +140,7 @@ export function OtpPage() {
 
   return (
     <OnbFrame
-      progress={{ current: 2, total: 8 }}
+      progress={{ current: 2, total: 9 }}
       onBack={() => router.replace('/signup')}
       title={t('title')}
       subtitle={t.rich('subtitle', {

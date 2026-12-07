@@ -150,7 +150,10 @@
       "limit": "In moderation",
       "avoid": "Best avoided"
     },
-    "disclaimer": "This list is general guidance and doesn't replace your doctor's or midwife's advice. If you have allergies, gestational diabetes or another condition, check with your doctor."
+    "disclaimer": "This list is general guidance and doesn't replace your doctor's or midwife's advice. If you have allergies, gestational diabetes or another condition, check with your doctor.",
+    "plusTitle": "This tool is part of Ritme Plus",
+    "plusBody": "The pregnancy food-safety guide opens with Ritme Plus.",
+    "plusCta": "See Ritme Plus"
   },
   "bag": {
     "title": "Hospital bag",

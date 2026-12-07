@@ -2,8 +2,8 @@
  * Onboarding v2 (B-N2-02, nbl_Onb_*): the order of the screens and where each
  * one leads. Pure so the branching is unit-tested (`flow.test.ts`).
  *
- * Phone → OTP → Name → Gender → (woman) Goal → Cycle | Preg | Meno →
- * Conditions → Health → Ready. A man goes Gender → Partner (companion code,
+ * Phone → OTP → Name → Gender → (woman) Goal → (Cycle length → Last period) | Preg | Meno →
+ * Health → Conditions → Ready. A man goes Gender → Partner (companion code,
  * B-N4-05) → Linked → companion panel, or «بعداً» → Ready → companion panel.
  */
 
@@ -17,6 +17,7 @@ export type FlowStep =
   | 'name'
   | 'gender'
   | 'goal'
+  | 'cycleLength'
   | 'cycle'
   | 'pregnancy'
   | 'menopause'
@@ -30,6 +31,7 @@ export const FLOW_ROUTES: Record<FlowStep, string> = {
   name: '/onboarding/name',
   gender: '/onboarding/gender',
   goal: '/onboarding/intention',
+  cycleLength: '/onboarding/cycle-len',
   cycle: '/onboarding/cycle',
   pregnancy: '/onboarding/pregnancy-basis',
   menopause: '/onboarding/menopause',
@@ -40,25 +42,33 @@ export const FLOW_ROUTES: Record<FlowStep, string> = {
 };
 
 /** Segments of the header progress bar, phone + OTP included. */
-export const PROGRESS_TOTAL = 8;
+export const PROGRESS_TOTAL = 9;
 
-/** Filled segments per screen (phone 1, OTP 2, … health 8). */
+/** Filled segments per screen (phone 1, OTP 2, … conditions 9). Pregnancy / menopause skip the lengths segment. */
 export const PROGRESS: Record<'phone' | 'otp' | Exclude<FlowStep, 'ready'>, number> = {
   phone: 1,
   otp: 2,
   name: 3,
   gender: 4,
   goal: 5,
-  cycle: 6,
-  pregnancy: 6,
-  menopause: 6,
+  cycleLength: 6,
+  cycle: 7,
+  pregnancy: 7,
+  menopause: 7,
   partner: 5,
-  conditions: 7,
   health: 8,
+  conditions: 9,
 };
 
-/** The goal's own branch screen. */
+/** The goal's own branch: its first screen (cycle / ttc start with the lengths). */
 function branchStep(goal: OnboardingGoal): FlowStep {
+  if (goal === 'pregnancy') return 'pregnancy';
+  if (goal === 'menopause') return 'menopause';
+  return 'cycleLength';
+}
+
+/** The goal's last branch screen (the one before Health). */
+function branchLastStep(goal: OnboardingGoal): FlowStep {
   if (goal === 'pregnancy') return 'pregnancy';
   if (goal === 'menopause') return 'menopause';
   return 'cycle';
@@ -79,12 +89,14 @@ export function nextStep(
       return ctx.gender === 'male' ? 'partner' : 'goal';
     case 'goal':
       return branchStep(ctx.goal ?? 'cycle');
+    case 'cycleLength':
+      return 'cycle';
     case 'cycle':
     case 'pregnancy':
     case 'menopause':
-      return 'conditions';
-    case 'conditions':
       return 'health';
+    case 'health':
+      return 'conditions';
     default:
       return 'ready';
   }
@@ -104,16 +116,18 @@ export function previousRoute(step: FlowStep, goal: OnboardingGoal | null, compa
       return companion ? FLOW_ROUTES.gender : FLOW_ROUTES.name;
     case 'partner':
       return FLOW_ROUTES.gender;
-    case 'cycle':
+    case 'cycleLength':
     case 'pregnancy':
     case 'menopause':
       return FLOW_ROUTES.goal;
-    case 'conditions':
-      return FLOW_ROUTES[branchStep(goal ?? 'cycle')];
+    case 'cycle':
+      return FLOW_ROUTES.cycleLength;
     case 'health':
-      return FLOW_ROUTES.conditions;
-    default:
+      return FLOW_ROUTES[branchLastStep(goal ?? 'cycle')];
+    case 'conditions':
       return FLOW_ROUTES.health;
+    default:
+      return FLOW_ROUTES.conditions;
   }
 }
 
@@ -122,14 +136,15 @@ export function previousRoute(step: FlowStep, goal: OnboardingGoal | null, compa
  * screen) only understand the legacy step keys of `entities/user` (owned by
  * another task), so each new screen is stored as the legacy key whose route
  * leads back to it — directly or through the redirect of a merged route
- * (`cycleLen` → /onboarding/cycle, `birthday` → /onboarding/health). Gender,
+ * (`birthday` → /onboarding/health). Gender,
  * Meno and Partner have no legacy twin: they resume one screen earlier.
  */
 export const RESUME_KEYS: Record<Exclude<FlowStep, 'ready'>, string> = {
   name: 'name',
   gender: 'name',
   goal: 'intention',
-  cycle: 'cycleLen',
+  cycleLength: 'cycleLen',
+  cycle: 'lastPeriod',
   pregnancy: 'pregnancyBasis',
   menopause: 'intention',
   conditions: 'conditions',

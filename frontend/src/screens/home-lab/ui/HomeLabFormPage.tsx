@@ -68,7 +68,7 @@ export function HomeLabFormPage({ serviceId }: { serviceId: number | null }) {
         consentImport: state.consentImport,
       },
       {
-        onSuccess: (r) => router.push(`/services/home-lab/${r.id}`),
+        onSuccess: (r) => router.replace(`/services/home-lab/${r.id}`),
         onError: (e) => setFormError(getApiErrorMessage(e) ?? t('form.saveError')),
       },
     );

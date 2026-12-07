@@ -42,7 +42,7 @@
     "modeSwitching": "Switching…",
     "confirmToCycle": "Turn pregnancy mode off and go back to cycle mode?",
     "companions": "Companions & family",
-    "partner": "Partner",
+    "partner": "Invite a partner",
     "children": "Children",
     "courses": "My courses",
     "downloads": "Downloads",
@@ -66,7 +66,7 @@
     "cycleSettingsSub": "Cycle, period length and reminders",
     "analysis": "Analysis & reports",
     "analysisSub": "Cycle, symptoms, mood and body",
-    "services": "Services",
+    "services": "Tools & services",
     "servicesSub": "Doctors, shop, insurance and care programs",
     "healthRecord": "My health record",
     "healthRecordSub": "Basics, medicines, vitals and tests",
@@ -100,10 +100,6 @@
     "sessions": "Signed-in devices",
     "sessionsSub": "This device",
     "delete": "Delete account"
-  },
-  "themeToggle": {
-    "toDark": "Dark mode",
-    "toLight": "Light mode"
   },
   "language": {
     "title": "Language & calendar",
@@ -526,7 +522,7 @@
   },
   "insurance": {
     "title": "Insurance",
-    "back": "Services",
+    "back": "Tools & services",
     "loading": "Loading insurance information",
     "error": "Couldn't load the insurance information.",
     "retry": "Try again",

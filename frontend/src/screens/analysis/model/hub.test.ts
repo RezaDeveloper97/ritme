@@ -9,6 +9,7 @@ import {
   hasNoData,
   hubVariant,
   isNudge,
+  readsHubSummary,
   shelveCards,
   signedDecimal,
   tracksCard,
@@ -115,5 +116,13 @@ describe('analysis hub model', () => {
     expect(signedDecimal(-0.63)).toEqual({ sign: '−', abs: '0.6' });
     expect(signedDecimal(1)).toEqual({ sign: '+', abs: '1' });
     expect(signedDecimal(0.02)).toEqual({ sign: '', abs: '0' });
+  });
+});
+
+describe('readsHubSummary', () => {
+  it('is true only for the modes this hub serves', () => {
+    expect(['cycle', 'teen', 'menopause'].every(readsHubSummary)).toBe(true);
+    expect(['ttc', 'pregnancy', 'postpartum'].some(readsHubSummary)).toBe(false);
+    expect(readsHubSummary(null)).toBe(false);
   });
 });

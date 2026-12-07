@@ -110,6 +110,8 @@ describe('draftToInput', () => {
       goals: [],
       signals: { pain: false, mood: false, energy: false, sleep: false },
       actionPrefs: [],
+      periodDays: true,
+      fertileDays: true,
     });
     const picked = {
       ...draft,
@@ -121,7 +123,15 @@ describe('draftToInput', () => {
       goals: ['support', 'cycle'],
       signals: { pain: false, mood: true, energy: false, sleep: false },
       actionPrefs: ['time', 'food'],
+      periodDays: true,
+      fertileDays: true,
     });
+  });
+
+  it('starts «تقویم همراه» on and sends the switches she turned off', () => {
+    expect(initialDraft()).toMatchObject({ periodDays: true, fertileDays: true });
+    expect(draftToInput({ ...draft, periodDays: false })?.preferences).toMatchObject({ periodDays: false, fertileDays: true });
+    expect(draftToInput({ ...draft, fertileDays: false })?.preferences).toMatchObject({ periodDays: true, fertileDays: false });
   });
 
   it('makes a spouse and shares the picked children only then', () => {

@@ -8,7 +8,7 @@
         "points": [],
         "coverline": null,
         "fertile_window": {
-          "from_day": 13,
+          "from_day": 10,
           "to_day": 15
         },
         "shift_day": null,

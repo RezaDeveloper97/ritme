@@ -136,7 +136,7 @@ func TestRoutine_SignupOnboardingPeriodPrediction(t *testing.T) {
 	assert.Equal(t, fiber.StatusUnauthorized, r.Status)
 	assert.Equal(t, "unauthenticated", r.Body["error_code"])
 
-	// --- Onboarding: regular 28 / 5, last period 2026-08-26 (declared, not a log) ---
+	// --- Onboarding: regular 28 / 5, last period 2026-08-26 (declared = a logged period, user decision 2026-12-06) ---
 	r = e.Do(fiber.MethodPut, "/api/v1/onboarding/steps/cycle", map[string]any{"last_period_start": "2026-09-24"}, tok)
 	assert.Equal(t, fiber.StatusUnprocessableEntity, r.Status, "a last period after today: %s", r.Raw)
 	onboard(t, e, tok, map[string]any{"last_period_start": "2026-08-26", "period_duration": 5, "cycle_duration": 28}, "")
@@ -144,17 +144,18 @@ func TestRoutine_SignupOnboardingPeriodPrediction(t *testing.T) {
 	assert.Equal(t, true, r.Data()["profile_completed"])
 
 	// Today = declared start + 28 = the predicted start: day 29, period_expected, not late (§2.22). Ovulation is
-	// next − 14 (§2.17 calendar), the end is assumed from the declared length (§2.11), all onboarding-based (§2.30).
+	// next − 14 (§2.17 calendar). The declared period is the user's own logged period 08-26..08-30 (start + declared
+	// length − 1, confirmed), so the prediction runs from a real period, not from the onboarding anchor.
 	r0 := getToday(e, tok, t0, "")
 	expect(t, "after onboarding", cycleView(t, r0), map[string]any{
 		"date": "2026-09-23", "cycle_day": 29, "main_phase": "period_expected", "subphase": "period_expected",
 		"fertility_level": "unknown", "days_late": 0, "days_to_period": 0,
-		"anchors.current_period_start": "2026-08-26", "anchors.current_period_start_source": "onboarding_declared",
-		"anchors.current_period_end": "2026-08-30", "anchors.current_period_end_source": "assumed_from_effective_duration",
-		"anchors.current_period_end_is_confirmed": false,
+		"anchors.current_period_start": "2026-08-26", "anchors.current_period_start_source": "user_logged",
+		"anchors.current_period_end": "2026-08-30", "anchors.current_period_end_source": "user_logged",
+		"anchors.current_period_end_is_confirmed": true,
 		"anchors.predicted_next_period_start":     "2026-09-23", "anchors.estimated_ovulation_date": "2026-09-09",
 		"metrics.effective_cycle_length": 28, "metrics.effective_period_length": 5,
-		"resolution_source": "onboarding_based", "data_quality": "partial",
+		"resolution_source": "prediction", "data_quality": "partial",
 	})
 	// E-04: while today ≥ the predicted start with no new start, future_cycles[1] starts tomorrow.
 	fc := strs(nil)

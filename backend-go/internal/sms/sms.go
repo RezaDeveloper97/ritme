@@ -6,8 +6,8 @@
 //   - none: nothing is sent; Delivers() is false and the owner shares the code herself.
 //   - fake: logs a masked number and sends nothing (default outside production; refused in production).
 //   - gateway: Kavenegar verify/lookup with KAVENEGAR_TEMPLATE_COMPANION_INVITE, the code as its token. No SMS.ir
-//     fallback: SMS.ir has a single (login) template id, so it would deliver the wrong text. With the owner's
-//     discreet flag on, KAVENEGAR_TEMPLATE_COMPANION_INVITE_NEUTRAL; not sent at all when that is unset (CB-PRIV-01).
+//     fallback: SMS.ir has a single (login) template id, so it would deliver the wrong text. There is one wording for
+//     every owner: «متن خنثی» does not apply to the invite (it goes to the companion, and only carries a code).
 //
 // Nothing here ever logs the code or a full phone number.
 package sms
@@ -21,7 +21,6 @@ import (
 	"time"
 
 	authsms "github.com/ritme/backend-go/internal/auth/sms"
-	"github.com/ritme/backend-go/internal/notifications"
 	"github.com/ritme/backend-go/internal/platform/config"
 )
 
@@ -31,9 +30,8 @@ type InviteSender interface {
 	Name() string
 	// Delivers reports whether SendInvite actually sends something (false for none).
 	Delivers() bool
-	// SendInvite sends the code; a nil error means the provider accepted it. discreet is the inviting owner's
-	// «اعلان‌های محرمانه» flag (notifications.Discreet, CB-PRIV-01): the neutral template is used when it is on.
-	SendInvite(ctx context.Context, mobile, code string, discreet bool) error
+	// SendInvite sends the code; a nil error means the provider accepted it.
+	SendInvite(ctx context.Context, mobile, code string) error
 }
 
 // ErrNotSent is returned by the none provider.
@@ -59,7 +57,7 @@ func New(cfg *config.Config, client *http.Client, logger *slog.Logger) (InviteSe
 		}
 		return &Gateway{
 			provider: authsms.NewKavenegar(cfg.SMS.Kavenegar, client, logger),
-			template: cfg.Companion.InviteTemplate, neutral: cfg.Companion.InviteTemplateNeutral,
+			template: cfg.Companion.InviteTemplate,
 		}, nil
 	default:
 		return nil, fmt.Errorf("sms: unknown invite provider %q", provider)
@@ -76,19 +74,13 @@ func (None) Name() string { return config.CompanionSMSNone }
 func (None) Delivers() bool { return false }
 
 // SendInvite implements InviteSender.
-func (None) SendInvite(context.Context, string, string, bool) error { return ErrNotSent }
+func (None) SendInvite(context.Context, string, string) error { return ErrNotSent }
 
 // Fake logs that an invite would have gone out (masked number, no code) and remembers the last numbers it was
 // asked to reach, for tests.
 type Fake struct {
 	logger *slog.Logger
-	sent   chan Invite
-}
-
-// Invite is one SendInvite call the fake recorded (never the code).
-type Invite struct {
-	Mobile   string
-	Discreet bool
+	sent   chan string
 }
 
 // NewFake returns the fake provider.
@@ -96,7 +88,7 @@ func NewFake(logger *slog.Logger) *Fake {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Fake{logger: logger, sent: make(chan Invite, 64)}
+	return &Fake{logger: logger, sent: make(chan string, 64)}
 }
 
 // Name implements InviteSender.
@@ -106,19 +98,18 @@ func (*Fake) Name() string { return config.CompanionSMSFake }
 func (*Fake) Delivers() bool { return true }
 
 // SendInvite implements InviteSender.
-func (f *Fake) SendInvite(ctx context.Context, mobile, _ string, discreet bool) error {
-	f.logger.InfoContext(ctx, "Companion invite SMS (fake provider, not sent)",
-		slog.String("mobile", authsms.MaskMobile(mobile)), slog.Bool("discreet", discreet))
+func (f *Fake) SendInvite(ctx context.Context, mobile, _ string) error {
+	f.logger.InfoContext(ctx, "Companion invite SMS (fake provider, not sent)", slog.String("mobile", authsms.MaskMobile(mobile)))
 	select {
-	case f.sent <- Invite{Mobile: mobile, Discreet: discreet}:
+	case f.sent <- mobile:
 	default:
 	}
 	return nil
 }
 
-// Invites drains the invites the fake was asked to send (tests).
-func (f *Fake) Invites() []Invite {
-	var out []Invite
+// Sent drains the numbers the fake was asked to reach (tests).
+func (f *Fake) Sent() []string {
+	var out []string
 	for {
 		select {
 		case m := <-f.sent:
@@ -129,20 +120,10 @@ func (f *Fake) Invites() []Invite {
 	}
 }
 
-// Sent drains the numbers the fake was asked to reach (tests).
-func (f *Fake) Sent() []string {
-	var out []string
-	for _, inv := range f.Invites() {
-		out = append(out, inv.Mobile)
-	}
-	return out
-}
-
-// Gateway sends through Kavenegar with the invite template, or its neutral variant for a discreet owner.
+// Gateway sends through Kavenegar with the invite template.
 type Gateway struct {
 	provider authsms.Provider
 	template string
-	neutral  string // "" = no neutral variant registered at the gateway
 }
 
 // Name implements InviteSender.
@@ -152,12 +133,6 @@ func (*Gateway) Name() string { return config.CompanionSMSGateway }
 func (*Gateway) Delivers() bool { return true }
 
 // SendInvite implements InviteSender.
-// A discreet owner's invite needs the neutral template: without one nothing is sent (ErrNotSent — no silent fallback
-// to the regular wording), so the owner shares the code herself.
-func (g *Gateway) SendInvite(ctx context.Context, mobile, code string, discreet bool) error {
-	template, ok := notifications.SMSTemplate(discreet, g.template, g.neutral)
-	if !ok {
-		return ErrNotSent
-	}
-	return g.provider.SendOTP(ctx, mobile, code, template)
+func (g *Gateway) SendInvite(ctx context.Context, mobile, code string) error {
+	return g.provider.SendOTP(ctx, mobile, code, g.template)
 }

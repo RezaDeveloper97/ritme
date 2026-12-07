@@ -39,7 +39,7 @@ export { barShares, lowestIndex, shareOfMax, stripCells, type StripCell, type St
 
 export { analysisKeys } from './api/keys';
 export { analysisRangeSchema, analysisSummarySchema, correlationSchema, phraseSchema, sectionSchema } from './api/schema';
-export { fetchAnalysisSummary, useAnalysisSummary } from './api/queries';
+export { fetchAnalysisSummary, useAnalysisSummary, usePrefetchAnalysisSummary } from './api/queries';
 
 // B-N3-09 — detail reports (cycle, period, symptoms, correlations, body).
 export {

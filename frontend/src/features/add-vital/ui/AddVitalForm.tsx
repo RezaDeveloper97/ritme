@@ -57,6 +57,7 @@ import {
 import { MeasuredAtField, type MeasuredAt } from './MeasuredAtField';
 import { UrgentAlertSheet } from './UrgentAlertSheet';
 import { ValueInput } from './ValueInput';
+import { WheelTile } from './WheelTile';
 import '@/shared/ui/styles/vt.css';
 
 type T = ReturnType<typeof useTranslations<'vitals'>>;
@@ -232,22 +233,18 @@ function BpForm({ latest, header, tail, common, footer, submit }: SubFormProps) 
   const input: ReadingInput | null =
     sys !== null && dia !== null ? { type: 'bp', systolic: sys, diastolic: dia, pulse, arm, position, ...common.input } : null;
   const tile = (key: 'systolic' | 'diastolic' | 'pulse', value: number | null, set: (v: number | null) => void, lim: { min: number; max: number }, unit: string, tone: 'brand' | 'bloom') => (
-    <ValueInput
+    <WheelTile
       label={t(`add.${key}`)}
       value={value}
       onChange={set}
-      step={1}
       min={lim.min}
       max={lim.max}
       unit={unit}
       tone={tone}
       locale={locale}
-      increaseLabel={t('add.increase', { label: t(`add.${key}`) })}
-      decreaseLabel={t('add.decrease', { label: t(`add.${key}`) })}
+      optional={key === 'pulse'}
       pilotId={`vtadd.${key}`}
       invalid={!!err(errors, key)}
-      errorId={`vt-err-${key}`}
-      startAt={key === 'pulse' ? 70 : undefined}
     />
   );
   return (

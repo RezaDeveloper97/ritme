@@ -114,3 +114,6 @@ button.me-plus { font-family: inherit; color: inherit; text-align: start; cursor
 button.me-plus:focus-visible { outline: none; box-shadow: var(--ring); }
 
 .me-credits { margin-block-start: 8px; background: color-mix(in srgb, var(--warm) 12%, transparent); border-color: color-mix(in srgb, var(--warm) 45%, transparent); }
+
+/* The header's end side: notifications + the light/dark flip (widgets/notification-bell). */
+.me-hdr-actions { display: flex; gap: 8px; flex-shrink: 0; }

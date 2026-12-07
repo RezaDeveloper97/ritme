@@ -226,12 +226,35 @@ a **history entry** (`shared/back-stack`, doc header of `stack.ts`):
 
 Consequences for new code:
 
-- **The on-screen back arrow** is `router.back('/parent')` from `@/shared/i18n`,
-  never `router.push('/parent')`: it walks history when the parent is right
-  behind (so the system Back afterwards doesn't bounce here) and replaces the
-  screen with the parent otherwise — a deep link from a notification still has
-  a visible way home, and the system Back still leaves the app from there.
+- **The on-screen back arrow — and a route's ×, «انصراف», «بعداً»** — is
+  `router.back('/parent')` from `@/shared/i18n`, never `router.push('/parent')`.
+  It returns to **the screen the user came from**, whatever it is (Today → add
+  reminder → appointment form → arrow = Today, not the reminders list), so the
+  arrow and the system Back always agree. `'/parent'` is only the fallback when
+  no screen of the app is behind (a deep link, a notification, a payment-gateway
+  return) or the one behind is a step (`NO_RETURN_PREFIXES` in
+  `shared/config/back-nav.ts`: sign-in, onboarding, payment return): then the
+  screen is replaced with the parent, and the system Back still leaves the app.
   Next's own `router.back()` is not exposed: its destination isn't known.
+- **Leaving a finished form/flow** follows one table — the form must never stay
+  in history behind its result:
+
+  | After… | Call | Why |
+  | --- | --- | --- |
+  | a save/«تمام» that returns to where the form was opened | `router.back('/parent')` | pops the form |
+  | a create that shows the new thing (detail, receipt, confirmation) | `router.replace('/thing/:id')` | the result takes the form's place; Back from it goes where the form was opened |
+  | a delete/cancel of the page's own item | `router.backTo('/list')` | walks back to the list (never to the dead page) or replaces |
+  | the last step of a flow («ادامه» on a success page) | `router.backTo(origin)` | pops every step of the flow |
+  | «خانه»/«سفارش‌های من» on a confirmation page | `router.replace(...)` | the confirmation isn't kept behind |
+
+  `router.push` after a save is a bug: Back would reopen the finished form.
+- **Flows entered from anywhere** (`FLOWS` in `shared/config/back-nav.ts` —
+  today the Plus funnel: paywall → plans → checkout → gateway → success, credit
+  packs) remember the screen they were entered from (`shared/back-stack/flow-origin`,
+  sessionStorage, survives the bank gateway). Their × and success CTA use the
+  flow's exit (`usePlusFlowExit` in `features/purchase-plus`) and return there —
+  «اشتراک لازم است» in the assistant chat → pay → «ادامه» = the chat, not Today.
+  A new funnel of that kind adds its prefix to `FLOWS` and an exit hook like it.
 - **Unsaved input must survive a Back.** Back closes a sheet like × does, so a
   form either keeps its draft outside the component (the log sheet:
   `features/log-day/model/drafts.ts`, memory only, wiped at session end) or
@@ -942,9 +965,13 @@ Hard rules:
   transparent. This shipped to production once already.
 - ❌ Calling the date library or `Date` formatting directly outside
   `shared/lib/date`; showing Gregorian dates to users.
-- ❌ `router.push('/parent')` for a back arrow, a bare `history.back()`, or a
-  `popstate` / hardware-back listener of your own — the arrow is
-  `router.back('/parent')`, overlays use `useBackLayer` / `AppSheet` (§4.2).
+- ❌ `router.push('/parent')` for a back arrow or a route's × / cancel, a bare
+  `history.back()`, or a `popstate` / hardware-back listener of your own — the
+  arrow is `router.back('/parent')`, overlays use `useBackLayer` / `AppSheet` (§4.2).
+- ❌ `router.push(...)` after a save, create, delete or payment — the finished
+  form stays in history and Back reopens it; use the §4.2 table (`back` /
+  `replace` / `backTo`). A flow's exit returns to where the flow was entered from,
+  never to a fixed `/home` or `/profile`.
 - ❌ Putting server data into Zustand/`useState` instead of TanStack Query.
 - ❌ Logging or transmitting health data anywhere it isn't strictly required.
 - ❌ Handling a 402 / 403 of an AI endpoint by hand (`plusDenialOf`, a bespoke paywall / quota card), or showing token counts — every AI surface uses `useAiGate` / `<AiGate>` (§11.5); call `handleError` in every catch and `refresh` after success.

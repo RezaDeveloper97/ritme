@@ -303,7 +303,6 @@ export function AnalysisPregnancyHub() {
   const t = useTranslations('analysisPregnancy.hub');
   const router = useRouter();
   const mounted = useMounted();
-  const { num } = useFmt();
   const query = usePregnancyAnalysis();
   const r = query.data;
 
@@ -360,9 +359,6 @@ export function AnalysisPregnancyHub() {
 
   return (
     <div className="an-hub">
-      <header className="apg-head">
-        {r ? <span className="apg-week">{t('week', { n: num(r.pregnancy.week) })}</span> : null}
-      </header>
       {body}
     </div>
   );

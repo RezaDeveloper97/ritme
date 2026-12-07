@@ -46,7 +46,7 @@ function gregYearMonth(date: Date): { year: number; month: number } {
 /**
  * The «پیش‌بینی‌ها» dates — next period, PMS, fertile window, ovulation — and the cycle-length
  * summary, from the same cached queries the home reads (`/cycle/today`, `/home/cycle-overview`,
- * this and next month). Shared by the home (ring, chance card, PMS insight) and the
+ * this and next month). Shared by the home (ring, chance card) and the
  * predictions card on `/analysis`, so both always show the same dates.
  */
 export function usePredictionSlots() {

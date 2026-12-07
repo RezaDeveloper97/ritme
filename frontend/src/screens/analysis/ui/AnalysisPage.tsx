@@ -1,7 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { DEFAULT_RANGE, usePrefetchAnalysisSummary } from '@/entities/analysis';
+import { readLifeModeHint } from '@/entities/user';
 
 import { Link, useRouter, type Locale } from '@/shared/i18n';
 import { calendarSystem, monthName, todayParts } from '@/shared/lib/date';
@@ -9,8 +12,9 @@ import { pilot } from '@/shared/pilot';
 import { useMounted } from '@/shared/lib/use-mounted';
 import { EmptyState, Icon, PrimaryButton, SegmentedTabs, Skeleton, SkeletonGroup, SkyLayer } from '@/shared/ui';
 import { BottomNav, useNavMode } from '@/widgets/bottom-nav';
+import { HeaderActions } from '@/widgets/notification-bell';
 
-import { hubVariant } from '../model/hub';
+import { hubVariant, readsHubSummary } from '../model/hub';
 import type { AnalysisTab } from '../model/tab';
 import { AnalysisHub } from './AnalysisHub';
 import '@/shared/ui/styles/an.css';
@@ -75,6 +79,10 @@ export function AnalysisPage({
   const variant = hubVariant(mode);
   const report = useReportLink();
   // The monthly report is the cycle report: the modes with a hub of their own have none.
+  // While the life-stage read is still out, start the hub's summary read beside it when this device last saw a
+  // mode that lands on the hub — otherwise the two requests run one after the other (life-stage, then summary).
+  const hint = useMemo(() => (mounted ? readLifeModeHint() : null), [mounted]);
+  usePrefetchAnalysisSummary(DEFAULT_RANGE, pending && tab === 'analysis' && readsHubSummary(hint));
   const hasReport = mounted && !pending && mode !== 'ttc' && mode !== 'postpartum' && variant !== 'pregnancy';
 
   let content;
@@ -120,12 +128,19 @@ export function AnalysisPage({
       <div className="scroll an-scroll">
         <header className="anh-top">
           <h1 className="an-title">{t('title')}</h1>
-          {hasReport ? (
-            <Link href={report.href} className="an-report" {...pilot('analysis.report')}>
-              <Icon name="note" size={15} strokeWidth={1.8} />
-              {t('report', { month: report.month })}
-            </Link>
-          ) : null}
+          <div className="anh-actions">
+            {hasReport ? (
+              <Link href={report.href} className="an-report" {...pilot('analysis.report')}>
+                <Icon name="note" size={15} strokeWidth={1.8} />
+                {t('report', { month: report.month })}
+              </Link>
+            ) : null}
+            <HeaderActions
+              className="nb-hbtn is-soft"
+              pilotBell={pilot('analysis.header:bell')}
+              pilotTheme={pilot('analysis.header:theme')}
+            />
+          </div>
         </header>
         {historyPanel ? (
           <SegmentedTabs

@@ -10858,7 +10858,7 @@ paths:
     get:
       tags: [Modules]
       summary: Which app modules are switched on
-      description: "Admin module switches (companion, ttc, ivf, menopause, teen, postpartum, children, contraception, programs, mother_child, learning, my_courses, shop, insurance, record, devices, doctors, todo, reminders, home_articles). false = hide the module from onboarding and the app; its API routes answer 403 with error_code module_disabled. Public, cacheable 60 s."
+      description: "Admin module switches (companion, ttc, ivf, menopause, teen, postpartum, loss, children, contraception, programs, mother_child, learning, my_courses, shop, insurance, record, devices, doctors, todo, reminders, home_articles). false = hide the module from onboarding and the app; its API routes answer 403 with error_code module_disabled. Public, cacheable 60 s."
       operationId: getModules
       security: []
       responses:
@@ -10873,7 +10873,7 @@ paths:
                   success: {type: boolean}
                   data:
                     type: object
-                    required: [companion, ttc, ivf, menopause, teen, postpartum, children, contraception, programs, mother_child, learning, my_courses, shop, insurance, record, devices, doctors, todo, reminders, home_articles]
+                    required: [companion, ttc, ivf, menopause, teen, postpartum, loss, children, contraception, programs, mother_child, learning, my_courses, shop, insurance, record, devices, doctors, todo, reminders, home_articles]
                     properties:
                       companion: {type: boolean}
                       ttc: {type: boolean}
@@ -10881,6 +10881,7 @@ paths:
                       menopause: {type: boolean}
                       teen: {type: boolean}
                       postpartum: {type: boolean}
+                      loss: {type: boolean}
                       children: {type: boolean}
                       contraception: {type: boolean}
                       programs: {type: boolean}
@@ -14322,8 +14323,12 @@ paths:
         Idempotent: every step replaces its own answers, so repeating a request gives the same state. Bodies:
         `name` {name}; `gender` {gender}; `goal` {goal} (sets the life mode and keeps `user_goal` /
         `pregnancy_intention` in step: only ttc is TTC); `cycle` {last_period_start?, period_duration?,
-        cycle_duration?} and `health` {birthday?, height?, weight?} write the profile like `POST /profile`
-        (null / absent = keep; «دقیق یادم نیست» = no last_period_start); `menopause` {stage, last_period?, surgical?,
+        cycle_duration?}: the lengths write the profile like `POST /profile` (null / absent = keep); a sent
+        `last_period_start` is logged as the user's own period (cycle_histories, confirmed `user_logged`,
+        start..start+period_duration−1, open while that end is after today; user decision 2026-12-06), and
+        `last_period_start: null` («دقیق یادم نیست») logs none: while onboarding is not complete, the period an
+        earlier answer logged is removed. Outside pregnancy mode only; absent = keep. `health` {birthday?, height?,
+        weight?} writes the profile like `POST /profile` (null / absent = keep); `menopause` {stage, last_period?, surgical?,
         hrt?}; `conditions` {chronic_illnesses?, gyn_conditions?, medications?} (lists stored deduplicated in
         screen order; null / absent = skipped, [] = «هیچ‌کدام»). The first step stamps `started_at` (a user who
         already finished the legacy onboarding is stamped completed too). Responds with the full state.
@@ -29575,7 +29580,7 @@ components:
         tone: {type: string, enum: [brand, data, warm, period, bloom, success, danger, neutral]}
         href: {type: [string, "null"]}
         status: {type: string, enum: [live, soon]}
-        badge: {type: [string, "null"], enum: [beta, null], description: "meta.badge on a live tile: beta = «آزمایشی»; null otherwise"}
+        badge: {type: [string, "null"], enum: [beta, plus, null], description: "meta.badge on a live tile: beta = «آزمایشی», plus = «پلاس» (for Ritme Plus members only); null otherwise"}
         count: {type: [integer, "null"], description: "Care tiles only: the health record's document count on the record tile, else null"}
     TodoBoard:
       type: object

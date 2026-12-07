@@ -80,7 +80,7 @@ export function RecordDocumentPage({ id }: { id: number }) {
     setPollRound((r) => r + 1);
     void query.refetch();
   };
-  const toTimeline = () => router.push('/record/timeline');
+  const toTimeline = () => router.back('/record/timeline');
   const extract = useExtractRecordDocument(id);
   const gate = useAiGate('doc_extract');
   const [extractError, setExtractError] = useState<ExtractErrorKind | null>(null);

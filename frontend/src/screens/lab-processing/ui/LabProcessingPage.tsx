@@ -49,7 +49,8 @@ export function LabProcessingPage({ id }: { id: number }) {
     }
   }, [data, id, refresh, router]);
 
-  const leave = () => router.push('/labs');
+  // To the list, popping upload/verify on the way where they are behind (CLAUDE.md §4.2).
+  const leave = () => router.backTo('/labs');
 
   if (!valid || getApiErrorStatus(status.error) === 404) {
     return (

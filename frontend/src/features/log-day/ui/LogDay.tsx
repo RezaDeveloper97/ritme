@@ -47,12 +47,6 @@ import '@/shared/ui/styles/lday.css';
  */
 export const LOG_CUSTOMIZE_HREF: string | null = '/log/customize';
 
-/**
- * The v2 pregnancy day log (T-M7-12, pregnancy endpoints + pregnancy alerts) linked from the pregnancy
- * preset (B-N3-06): `/pregnancy/log` itself now opens this sheet, the day log moved to `?tab=day`.
- */
-export const PREGNANCY_DAY_LOG_HREF = '/pregnancy/log?tab=day';
-
 /** Where a logged post-menopause bleeding leads (CB-MENO-09, nbl_Meno_Alert). */
 const MENOPAUSE_ALERT_HREF = '/menopause/alert';
 
@@ -85,8 +79,6 @@ export interface LogDayProps {
   dateStrip?: boolean;
   /** After a successful save (the sheet closes itself). */
   onSaved?: () => void;
-  /** Pregnancy preset: the «ثبت روزانه بارداری» row (`null` hides it — the day log links back itself). */
-  pregnancyDayHref?: string | null;
   /**
    * CB-NAV-03 (nbd_Nav_Plus): rows the host adds under the manual tab's quick tiles (CB-NAV-03b, above the full list) — the + sheet's «برای بعد» and
    * «ثبت برای <child>» (widgets/log-later, composed by screens/log; a feature can't import a widget).
@@ -127,7 +119,6 @@ export function LogDay({
   preset = true,
   pageHeader,
   dateStrip = true,
-  pregnancyDayHref = PREGNANCY_DAY_LOG_HREF,
   extra,
   focus,
 }: LogDayProps) {
@@ -306,7 +297,6 @@ export function LogDay({
             labels={c.labels}
             onPanel={openPanel}
             onSection={openSection}
-            dailyHref={pregnancyDayHref}
           />
         ) : null}
         {/* CB-NAV-03b (nbd_Nav_Plus): «برای بعد» sits right under the quick tiles / preset, above the full list. */}

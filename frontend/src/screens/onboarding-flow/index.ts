@@ -3,6 +3,7 @@
 export { NameStep } from './ui/NameStep';
 export { GenderStep } from './ui/GenderStep';
 export { GoalStep } from './ui/GoalStep';
+export { CycleLengthStep } from './ui/CycleLengthStep';
 export { CycleStep } from './ui/CycleStep';
 export { PregnancyStep } from './ui/PregnancyStep';
 export { MenopauseStep } from './ui/MenopauseStep';
