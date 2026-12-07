@@ -260,8 +260,8 @@
       "empty": "Not logged yet",
       "logged": "Logged",
       "add": "Log {name}",
-      "partner": "Add a partner",
-      "partnerHint": "Invite your partner"
+      "assistant": "Health assistant",
+      "assistantHint": "Ask anything"
     },
     "predictions": {
       "title": "Predictions",

@@ -1032,7 +1032,7 @@ function CycleHome({ lifeMode }: { lifeMode: LifeMode | null }) {
   const logBlock = (
     <>
       {/* «ثبت امروز» + streak (nbl_Cycle_Home), right under the cycle ring: three cards — «ثبت پریود»
-          (→ calendar editor), «علائم», «حال و روحیه» (user request, 2026-11-22; «دسترسی سریع» removed).
+          (→ calendar editor), «علائم», «دستیار سلامت» + Plus badge (user request, 2026-12-07; was «ثبت همراه»).
           The TTC home shows it too, under the notices (user request, 2026-12-04). */}
       {!noPeriodData && !loadFailed && <TodayLogCard streakDays={overview?.streakDays ?? null} onEditPeriod={() => {
         setDateEditorPreselect(true);

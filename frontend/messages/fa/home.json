@@ -260,8 +260,8 @@
       "empty": "هنوز ثبت نشده",
       "logged": "ثبت شده",
       "add": "ثبت {name}",
-      "partner": "ثبت همراه",
-      "partnerHint": "دعوت از همراه"
+      "assistant": "دستیار سلامت",
+      "assistantHint": "پرسش و پاسخ هوشمند"
     },
     "predictions": {
       "title": "پیش‌بینی‌ها",
