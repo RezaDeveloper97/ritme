@@ -170,7 +170,7 @@
     "not_enough_data": "Log {needed} more cycles to see your patterns.",
     "no_data": "Nothing to analyse yet. Start with a daily log.",
     "keep_logging": "Keep logging daily; after a few weeks of data your symptom patterns will show here.",
-    "not_enough_days": "Your patterns will be ready in about {days} days. No need to log every day; if you know your past period dates, add them to see your patterns sooner."
+    "not_enough_days": "Your patterns will be ready in about {days} days."
    },
    "correlations": {
     "sleep_mood": {

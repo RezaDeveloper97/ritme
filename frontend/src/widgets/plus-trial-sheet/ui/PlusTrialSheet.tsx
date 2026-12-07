@@ -177,7 +177,7 @@ function OfferBody({ sheet, offer, since, t, loc }: { sheet: TrialSheetData; off
       <PrimaryButton onClick={() => router.push(`/plus/checkout?plan=${plan.id}`)}>
         {half ? t('trialSheet.ctaHalf') : t('trialSheet.ctaPercent', { percent })}
       </PrimaryButton>
-      <Link href="/plus" className="plus-tsheet-compare">{t('trialSheet.compare')}</Link>
+      <Link href="/plus?buy=1" className="plus-tsheet-compare">{t('trialSheet.compare')}</Link>
 
       <FreeNote t={t} />
       <p className="plus-tsheet-foot">{t('trialSheet.keepData', { days: daysText })}</p>

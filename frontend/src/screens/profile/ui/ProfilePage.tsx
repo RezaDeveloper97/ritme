@@ -6,7 +6,7 @@ import { useAppModules } from '@/entities/app-module';
 import { companionName, useCompanions } from '@/entities/companion';
 import { useUserMode } from '@/entities/message';
 import { formatCredits, useAiCredits } from '@/entities/ai-credit';
-import { usePlusStatus } from '@/entities/plus';
+import { membershipOf, usePlusStatus } from '@/entities/plus';
 import { primaryParentLink, useTeenToday } from '@/entities/teen';
 import { useUserAvatar, useUserProfile } from '@/entities/user';
 import { useAppLock } from '@/features/app-lock';
@@ -68,6 +68,8 @@ export function ProfilePage() {
   const { data: credits } = useAiCredits();
   const tc = useTranslations('aiCredit');
   const isPlus = plusStatus ? plusStatus.isPlus : Boolean(userMode?.isPremium);
+  // «اعتبار هوشمند» only means something with a running subscription or trial (user request 2026-12-07).
+  const member = plusStatus ? membershipOf(plusStatus).kind !== 'none' : false;
   const rtl = useDirection() === 'rtl';
   const logout = useLogout();
   const { locale, languages } = useSwitchLocale();
@@ -160,14 +162,14 @@ export function ProfilePage() {
           </div>
         )}
 
-        {/* Plus status → /plus (paywall) or /plus/manage (B-N2-07).
+        {/* Plus status → /plus: the paywall, or the member's subscription + credits (B-N2-07, 2026-12-07).
             Teen mode never shows a Plus upsell (B-N2-03, gaps.md #3). */}
         {/* B-N4-05: a companion account has no cycle features to upsell either. */}
         {teen || navMode === 'companion' ? null : (
           <button
             type="button"
             className="me-plus"
-            onClick={() => router.push(isPlus ? '/plus/manage' : '/plus')}
+            onClick={() => router.push('/plus')}
             {...pilot('me.open:plus')}
           >
             <IconCircle icon="sparkle" tone="brand" size="md" />
@@ -179,20 +181,17 @@ export function ProfilePage() {
           </button>
         )}
 
-        {/* AI credits at a glance → /profile/credits; hidden wherever the Plus card is. */}
-        {teen || navMode === 'companion' ? null : (
-          <button type="button" className="me-plus me-credits" onClick={() => router.push('/profile/credits')} {...pilot('me.open:profile-credits')}>
+        {/* AI credits at a glance → /plus (one page with the subscription); only for a member — without a
+            subscription there is nothing to spend, and the Plus card above already sells it. */}
+        {teen || navMode === 'companion' || !member ? null : (
+          <button type="button" className="me-plus me-credits" onClick={() => router.push('/plus')} {...pilot('me.open:credits')}>
             <Art3d name="credits" size={40} />
             <span className="nb-row-text">
               <span className="nb-row-title">{tc('card.title')}</span>
               <span className="nb-row-desc">
-                {!credits
-                  ? tc('card.action')
-                  : !credits.canUse
-                    ? credits.extra.locked && credits.extra.remaining > 0
-                      ? tc('card.locked', { count: formatCredits(credits.extra.remaining, loc) })
-                      : tc('card.noSubscription')
-                    : tc('card.left', { count: formatCredits(credits.spendable, loc) })}
+                {credits?.canUse
+                  ? tc('card.left', { count: formatCredits(credits.spendable, loc) })
+                  : tc('card.action')}
               </span>
             </span>
             <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} className="nb-row-chev" />

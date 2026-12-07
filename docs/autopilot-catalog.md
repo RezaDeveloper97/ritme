@@ -14,7 +14,6 @@
 | `/log/customize` | شخصی‌سازی ثبت | — |
 | `/profile` | پروفایل | — |
 | `/profile/notifications` | اعلان‌ها | — |
-| `/profile/credits` | مصرف اعتبار | — |
 | `/plus/credits` | خرید اعتبار | — |
 | `/services` | ابزار و خدمات | — |
 | `/analysis` | تحلیل | — |
@@ -115,7 +114,6 @@
 | `/profile/support` | پشتیبانی | — |
 | `/profile/legal` | قوانین و حریم خصوصی | — |
 | `/plus` | ریتمی پلاس | — |
-| `/plus/manage` | مدیریت اشتراک | — |
 | `/assistant/history` | سابقه‌ی دستیار | — |
 | `/assistant/profile` | داده‌های دستیار | — |
 | `/learn/downloads` | دانلودها | learning |
@@ -260,7 +258,6 @@
 | `analysis.range:*` | action | — | route `/analysis` | — | — |
 | `analysis.tab:*` | action | — | route `/analysis` | — | — |
 | `analysis.log` | action | ثبت روزانه (از تحلیل) | — | — | — |
-| `analysis.history-add` | action | ثبت پریودهای قبلی (از تحلیل) | route `/analysis` | — | — |
 | `analysis.month-prev` | action | گزارش ماه قبل | — | — | — |
 | `analysis.month-next` | action | گزارش ماه بعد | — | — | — |
 | `analysis.symptom-pick` | multi | انتخاب علائم نمودار | route `/analysis/symptoms` | — | — |
@@ -1023,7 +1020,7 @@
 | `pms.doctor` | action | رزرو نوبت پزشک | route `/programs/pmdd/screen` | — | — |
 | `pms.restart` | action | شروع دوباره تست | route `/programs/pmdd/screen` | — | — |
 | `me.open:profile-account` | action | باز کردن «حساب من» | route `/profile` | — | — |
-| `me.open:profile-credits` | action | باز کردن «اعتبار هوش مصنوعی» | route `/profile` | — | — |
+| `me.open:credits` | action | باز کردن «اعتبار هوشمند» | route `/profile` | — | — |
 | `me.open:companion-links` | action | باز کردن «کد همدم» | route `/profile` | — | — |
 | `me.open:profile-mode` | action | باز کردن «مرحله‌ی زندگی» | route `/profile` | — | — |
 | `me.open:companions` | action | باز کردن «دعوت همراه» | route `/profile` | — | — |
@@ -1045,6 +1042,7 @@
 | `me.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/profile` | — | — |
 | `account.avatar` | action | تغییر آواتار | route `/profile/account` | — | — |
 | `avatar.pick` | single | انتخاب آواتار | route `/profile/account` | yes | `classic` `hijab` `bun` `curly` `bob` `ponytail` `pigtails` `headphones` |
+| `account.open:plus` | action | باز کردن «ریتمی پلاس» | route `/profile/account` | — | — |
 | `account.edit:name` | action | ویرایش نام | route `/profile/account` | — | — |
 | `account.edit:birthday` | action | ویرایش تاریخ تولد | route `/profile/account` | — | — |
 | `quick.name` | text | نام | — | yes | — |
@@ -1115,18 +1113,15 @@
 | `report.message` | text | متن پیام به پشتیبانی | route `/profile/support` | — | — |
 | `report.send` | action | ارسال پیام به پشتیبانی | route `/profile/support` | — | — |
 | `support.new-message` | action | ارسال پیام دیگر | route `/profile/support` | — | — |
-| `plus.open:plus-manage` | action | مدیریت اشتراک | route `/plus` | — | — |
-| `plus.open:plus-plans` | action | دیدن پلن‌ها | route `/plus/manage` | — | — |
+| `plus.open:plus-plans` | action | دیدن پلن‌ها | route `/plus` | — | — |
 | `plus.plan` | single | پلن اشتراک | route `/plus` | — | — |
 | `plus.benefit:*` | section | — | route `/plus` | — | — |
 | `plus.faq:*` | section | — | route `/plus` | — | — |
-| `plus.open:plus` | action | دیدن ریتمی پلاس | route `/plus/manage` | — | — |
-| `plus.open:profile-credits` | action | اعتبار هوش مصنوعی | route `/plus/manage` | — | — |
-| `plus.history` | action | سابقه‌ی پرداخت‌ها | route `/plus/manage` | — | — |
+| `plus.history` | action | سابقه‌ی پرداخت‌ها | route `/plus` | — | — |
 | `credits.pack` | single | بسته‌ی اعتبار | route `/plus/credits` | — | — |
 | `credits.open:plus` | action | دیدن اشتراک | route `/plus/credits` | — | — |
-| `credits.open:plus-credits` | action | خرید اعتبار | route `/profile/credits` | — | — |
-| `credits.more` | action | نمایش بیشتر مصرف‌ها | route `/profile/credits` | — | — |
+| `credits.open:plus-credits` | action | خرید اعتبار | route `/plus` | — | — |
+| `credits.more` | action | نمایش بیشتر مصرف‌ها | route `/plus` | — | — |
 | `assistant.dept:*` | action | — | route `/assistant` | — | — |
 | `assistant.open:assistant-profile` | action | داده‌هایی که دستیار می‌داند | route `/assistant` | — | — |
 | `assistant.open:assistant` | action | بازگشت به دستیار | route `/assistant/history` | — | — |

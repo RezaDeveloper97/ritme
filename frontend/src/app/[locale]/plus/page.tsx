@@ -1,7 +1,7 @@
 import { setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
-import { PaywallPage } from '@/screens/plus-paywall';
+import { PlusPage } from '@/screens/plus-home';
 
 import { RouteMessages } from '../../RouteMessages';
 import '@/shared/ui/styles/plus.css';
@@ -11,8 +11,8 @@ interface Props {
 }
 
 /**
- * `/plus` — ریتمی پلاس: plan choice first, then the free-vs-plus benefits (B-N2-07, nbl_Prem_Paywall +
- * nbl_Prem_Plans). Reads ?plan= via useSearchParams.
+ * `/plus` — ریتمی پلاس (B-N2-07): plans + benefits without a subscription; a member's subscription +
+ * «اعتبار هوشمند» on one page (2026-12-07). Reads ?plan= / ?buy= via useSearchParams.
  */
 export default async function PlusRoute({ params }: Props) {
   const { locale } = await params;
@@ -21,7 +21,7 @@ export default async function PlusRoute({ params }: Props) {
   return (
     <RouteMessages route="plusPaywall">
       <Suspense>
-        <PaywallPage />
+        <PlusPage />
       </Suspense>
     </RouteMessages>
   );

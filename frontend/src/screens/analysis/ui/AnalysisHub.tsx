@@ -8,24 +8,23 @@ import { DEFAULT_RANGE, HUB_RANGES, useAnalysisSummary, type AnalysisSummary, ty
 import { isRangeDenial, PlusRangePaywall, usePlusRangeLocked } from '@/entities/plus';
 import { pilot } from '@/shared/pilot';
 import { useMounted } from '@/shared/lib/use-mounted';
-import { openSheet } from '@/shared/sheet';
 import { plusDenialOf } from '@/shared/ui/plus-gate';
 import {
   EmptyState,
   Icon,
   InfoNote,
-  PrimaryButton,
   SecondaryButton,
   SegmentedTabs,
   Skeleton,
   SkeletonGroup,
 } from '@/shared/ui';
 
-import { asksForCycles, hasNoData, isNudge, shelveCards, visibleCards, type HubCard, type HubVariant } from '../model/hub';
+import { asksForCycles, cardState, hasFinding, layoutCards, visibleCards, type HubCard, type HubVariant } from '../model/hub';
 import {
   CycleCard,
   LockedShelf,
   MoodPhaseCard,
+  PendingNote,
   PendingShelf,
   RecentCyclesCard,
   SleepMoodCard,
@@ -49,21 +48,23 @@ function HubSkeleton({ label }: { label: string }) {
 
 function renderCard(card: HubCard, summary: AnalysisSummary, variant: HubVariant) {
   const s = summary.sections;
+  // Shown inside a card while it has no result: what is still missing.
+  const note = <PendingNote card={card} summary={summary} variant={variant} />;
   switch (card) {
     case 'cycle':
-      return <CycleCard key={card} section={s.cycle} />;
+      return <CycleCard key={card} section={s.cycle} note={note} />;
     case 'recentCycles':
-      return <RecentCyclesCard key={card} section={s.recentCycles} hideFertility={variant !== 'cycle'} />;
+      return <RecentCyclesCard key={card} section={s.recentCycles} hideFertility={variant !== 'cycle'} note={note} />;
     case 'symptoms':
       return <SymptomsCard key={card} section={s.symptoms} cycleNudge={asksForCycles(variant)} />;
     case 'moodByPhase':
-      return <MoodPhaseCard key={card} section={s.moodByPhase} />;
+      return <MoodPhaseCard key={card} section={s.moodByPhase} note={note} />;
     case 'sleepMood':
-      return <SleepMoodCard key={card} section={s.sleepMood} />;
+      return <SleepMoodCard key={card} section={s.sleepMood} note={note} />;
     case 'weight':
-      return <WeightCard key={card} section={s.weight} />;
+      return <WeightCard key={card} section={s.weight} note={note} />;
     case 'vitals':
-      return <VitalsCard key={card} section={s.vitals} />;
+      return <VitalsCard key={card} section={s.vitals} note={note} />;
     case 'labs':
       return null;
   }
@@ -71,9 +72,9 @@ function renderCard(card: HubCard, summary: AnalysisSummary, variant: HubVariant
 
 /**
  * The analysis hub for cycle / teen / menopause, under the page's title and tabs: the forecast, then
- * «الگوها و روندها» — one row with the range, the top finding, the analyses that have a result as full cards
- * (each links to its detail screen, B-N3-09/10), and two short shelves for the rest: what more logging would
- * open, and what Plus would. No empty or paywall card ever takes a full card's room.
+ * «الگوها و روندها» — one row with the range, the top finding (only a real one), then every analysis the user has as
+ * a card (each links to its detail screen, B-N3-09/10): its result, or one line saying what is still missing, so the
+ * same analyses are always listed. The Plus analyses a free user lacks are one shelf with one unlock button.
  */
 export function AnalysisHub({ variant, predictions }: { variant: HubVariant; predictions?: ReactNode }) {
   const t = useTranslations('analysis.hub');
@@ -86,15 +87,14 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
   const paywalled = rangeIsLocked || isRangeDenial(denial);
   const summary = query.data;
 
-  const shelves = useMemo(
-    () => (summary ? shelveCards(visibleCards(summary, variant), summary) : { ready: [], pending: [], locked: [] }),
+  const layout = useMemo(
+    () => (summary ? layoutCards(visibleCards(summary, variant), summary) : { cards: [], pending: [], locked: [] }),
     [summary, variant],
   );
-  const noData = summary ? hasNoData(summary) : false;
-  // The checklist replaces the top finding only when that finding is the nudge and there is a list to show.
-  const checklist = summary ? isNudge(summary) && shelves.pending.length > 0 : false;
   const updating = query.isPlaceholderData && query.isFetching;
-  const corrShown = shelves.ready.includes('moodByPhase') || shelves.ready.includes('sleepMood');
+  const corrShown = summary
+    ? (['moodByPhase', 'sleepMood'] as const).some((c) => layout.cards.includes(c) && cardState(c, summary) === 'ready')
+    : false;
 
   let body;
   if (mounted && paywalled) {
@@ -117,17 +117,7 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
   } else {
     body = (
       <div className={clsx('an-content', updating && 'is-updating')} aria-busy={updating || undefined}>
-        {checklist ? (
-          // Nothing to report yet: what each analysis still needs, in its own unit, instead of one
-          // «N more days» sentence that reads as «log every day for N days».
-          <PendingShelf
-            cards={shelves.pending}
-            summary={summary}
-            variant={variant}
-            checklist
-            onLog={noData ? () => openSheet('log') : undefined}
-          />
-        ) : (
+        {hasFinding(summary) ? (
           <section className="anh-insight" aria-labelledby="an-finding-title">
             <span className="anh-insight-badge" aria-hidden>
               <Icon name="sparkle" size={18} />
@@ -139,26 +129,11 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
               <p className="anh-insight-text">{summary.topFinding.text}</p>
             </div>
           </section>
-        )}
+        ) : null}
 
-        {noData && !checklist ? (
-          <EmptyState
-            icon="chart"
-            title={t('empty.title')}
-            body={t('empty.body')}
-            action={
-              <PrimaryButton icon="plus" block={false} onClick={() => openSheet('log')} {...pilot('analysis.log')}>
-                {t('empty.cta')}
-              </PrimaryButton>
-            }
-          />
-        ) : (
-          <>
-            {shelves.ready.map((card) => renderCard(card, summary, variant))}
-            {checklist ? null : <PendingShelf cards={shelves.pending} summary={summary} variant={variant} />}
-          </>
-        )}
-        <LockedShelf cards={shelves.locked} />
+        {layout.cards.map((card) => renderCard(card, summary, variant))}
+        <PendingShelf cards={layout.pending} summary={summary} variant={variant} />
+        <LockedShelf cards={layout.locked} />
         {corrShown ? <InfoNote>{tCorr('not_causal')}</InfoNote> : null}
       </div>
     );

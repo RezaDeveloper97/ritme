@@ -40,7 +40,7 @@ export function PackCheckout({ packId }: { packId: number }) {
     setPayError(null);
     checkout.mutate(packId, {
       onSuccess: (result) => {
-        if (!result.payment) router.replace('/profile/credits');
+        if (!result.payment) router.replace('/plus');
         else if (!goToGateway(result.payment.redirectUrl)) setPayError(t('checkout.payFailed'));
       },
       onError: (error) => setPayError(getApiErrorStatus(error) === 503 ? t('checkout.unavailable') : t('checkout.payFailed')),

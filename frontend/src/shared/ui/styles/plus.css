@@ -497,3 +497,5 @@
 
 /* A benefit's description lines up under its title, not under the icon (34px circle + 10px gap). */
 .plus-acc:has(.nb-icircle) .nb-acc-panel { padding-inline-start: 44px; }
+
+.plus-loading { padding-top: 56px; }

@@ -100,23 +100,6 @@
 
 .anh-row-go { flex-shrink: 0; color: var(--text-3); }
 
-/* The checklist: the same shelf heading the hub while nothing has a result yet. */
-.nb-card.anh-shelf.is-checklist { border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); }
-
-.anh-shelf-actions {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
-  margin-block-start: 6px; padding-block-start: 12px; border-block-start: 1px solid var(--line);
-}
-
-.anh-shelf-link {
-  display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding-inline: 4px; border-radius: 12px;
-  font-size: var(--fs-sm); font-weight: 800; color: var(--brand); text-decoration: none;
-}
-
-.anh-shelf-link:hover { text-decoration: underline; }
-
-.anh-shelf-link:focus-visible { outline: none; box-shadow: var(--ring); }
-
 /* The Plus shelf: an amber edge and one unlock button for every row in it. */
 .nb-card.anh-shelf.is-plus { border-color: color-mix(in srgb, var(--warm) 45%, var(--line)); }
 
