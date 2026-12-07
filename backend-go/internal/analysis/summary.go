@@ -192,6 +192,9 @@ type Summary struct {
 	Finding      TopFinding
 	recent       []*jsonx.OrderedMap
 	entitled     bool
+	// nextPeriodIn: days until the running cycle completes at the next period start (daysForCycles of one cycle,
+	// at least 1); nil without a confirmed start. The hub's checklist says «پریود بعدی حدود N روز دیگر».
+	nextPeriodIn *int
 }
 
 // recentCycles are the last hubStripCycles cycles, newest first, as day layouts (the current cycle at
@@ -234,6 +237,11 @@ func BuildSummary(in *Input) Summary {
 		s.Correlations = &r
 	}
 	s.Finding = BuildTopFinding(in, s.Cycle, s.Symptoms, s.Correlations)
+	if s.Cycle.Current != nil {
+		cycleLen, _ := in.typical()
+		n := daysForCycles(1, cycleLen, s.Cycle.CurrentDay)
+		s.nextPeriodIn = &n
+	}
 	return s
 }
 
@@ -253,6 +261,8 @@ func (s Summary) cycleCard() Section {
 		"variation_days", ptrOrNil(r.Variation),
 		"variation_max", r.VariationLimit,
 		"based_on_cycles", r.BasedOn,
+		"min_cycles", P.CycleLengthMinCycles,
+		"next_period_in", ptrOrNil(s.nextPeriodIn),
 		"bars", bars,
 	))
 }

@@ -10,6 +10,16 @@ entries:
     deviation: D-175
     reason: top finding scored strength × recency; days nudge with strength / score / evidence_date / days_needed
 
+  # Hub checklist: the cycle card names its minimum and the days to the next period start (not in Laravel).
+  - case: "summary*"
+    where: data.sections.cycle.data.min_cycles
+    deviation: D-175
+    reason: hub checklist — the cycle-length minimum (2 cycles)
+  - case: "summary*"
+    where: data.sections.cycle.data.next_period_in
+    deviation: D-175
+    reason: hub checklist — days until the running cycle completes (null without a confirmed start)
+
   # Weight: MA7, Δ7 and Δ30 only with 3 weigh-ins in the last 14 days (the fixture persona has 1).
   - case: "*"
     where: data.sections.weight.data.**

@@ -220,6 +220,7 @@
     "home_period_still_going": "هنوز ادامه داره",
     "analysis_report": "گزارش ماهانه",
     "analysis_log": "ثبت روزانه (از تحلیل)",
+    "analysis_history_add": "ثبت پریودهای قبلی (از تحلیل)",
     "analysis_month_prev": "گزارش ماه قبل",
     "analysis_month_next": "گزارش ماه بعد",
     "analysis_symptom_pick": "انتخاب علائم نمودار",

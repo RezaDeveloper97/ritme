@@ -88,7 +88,7 @@ func (r TTCReport) ttcDaysNeeded(cr CycleReport) int {
 		}
 	}
 	cycleLen, _ := r.in.typical()
-	consider(daysForCycles(P.CycleLengthMinCycles-cr.BasedOn, cycleLen))
+	consider(daysForCycles(P.CycleLengthMinCycles-cr.BasedOn, cycleLen, cr.CurrentDay))
 	if c := r.current(); c != nil {
 		consider(P.BBTMinTemps - len(c.BBT.Points))
 	}

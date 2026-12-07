@@ -11,16 +11,16 @@
       {
         "key": "findings.not_enough_days",
         "params": {
-          "days": 22
+          "days": 9
         },
-        "text": "برای دیدن الگوها ۲۲ روز دیگر ثبت کن."
+        "text": "حدود ۹ روز دیگر الگوهایت آماده می‌شود. لازم نیست هر روز ثبت کنی؛ اگر تاریخ پریودهای قبلی‌ات را می‌دانی، ثبتشان کن تا زودتر ببینی."
       }
     ],
-    "text": "برای دیدن الگوها ۲۲ روز دیگر ثبت کن.",
+    "text": "حدود ۹ روز دیگر الگوهایت آماده می‌شود. لازم نیست هر روز ثبت کنی؛ اگر تاریخ پریودهای قبلی‌ات را می‌دانی، ثبتشان کن تا زودتر ببینی.",
     "strength": null,
     "score": null,
     "evidence_date": null,
-    "days_needed": 22
+    "days_needed": 9
   },
   "sections": {
     "cycle": {
@@ -35,6 +35,8 @@
         "variation_days": null,
         "variation_max": 9,
         "based_on_cycles": 2,
+        "min_cycles": 2,
+        "next_period_in": 9,
         "bars": [
           {
             "start": "2026-07-29",

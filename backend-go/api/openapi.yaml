@@ -218,7 +218,9 @@ paths:
         by phase 0.4 (Plus), regular 0.3) — as localized `parts` (`key` under the `analysis` namespace + `params`,
         `text` rendered; a correlation adds the «co-occurrence, not cause» line), with `strength`, `score` and
         `evidence_date`. Without a finding: `not_enough_data` «log N more days» (`days_needed` = the nearest unmet
-        minimum; a cycle minimum × the effective cycle length) or `keep_logging`. Minimums: analysis.Params (§4.1) —
+        minimum; a cycle minimum in days, the running cycle counting only its remaining days) or `keep_logging`.
+        `sections.cycle.data` carries `min_cycles` (the cycle-length minimum, 2) and `next_period_in` (days until the
+        running cycle completes at the next period start, ≥ 1; null without a confirmed start) for the hub checklist. Minimums: analysis.Params (§4.1) —
         weight 3 logs in 14 days, BP / sugar 2 readings on 2 days (mean, min–max, class distribution), mood by phase
         ≥ 10 days per phase (% of days per mood). Every section is `{plus, locked, ready, data}`: a Plus section
         (`mood_by_phase`, `sleep_mood`, `labs` — entitlement `plus.deep_analysis`) is `locked: true, data: null` for a

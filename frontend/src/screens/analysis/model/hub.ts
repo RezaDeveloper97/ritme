@@ -77,8 +77,43 @@ export function cardState(card: HubCard, summary: AnalysisSummary): CardState {
  */
 export function shelveCards(cards: readonly HubCard[], summary: AnalysisSummary): Record<CardState, HubCard[]> {
   const shelves: Record<CardState, HubCard[]> = { ready: [], pending: [], locked: [] };
-  for (const card of cards) shelves[cardState(card, summary)].push(card);
+  for (const card of cards) {
+    const state = cardState(card, summary);
+    // A «what is missing» row for weight or vitals only for someone who logs them: for everyone else it is
+    // a chore the hub would be inventing.
+    if (state === 'pending' && !tracksCard(card, summary)) continue;
+    shelves[state].push(card);
+  }
   return shelves;
+}
+
+/** Whether the user logs what a card reads: weight and vitals need one entry in the range; the rest always count. */
+export function tracksCard(card: HubCard, summary: AnalysisSummary): boolean {
+  const s = summary.sections;
+  if (card === 'weight') {
+    const w = s.weight.data;
+    return (w?.logsInWindow ?? 0) > 0 || (w?.points ?? []).some((p) => p.value != null);
+  }
+  if (card === 'vitals') {
+    const v = s.vitals.data;
+    return Boolean(v?.bloodPressure || v?.bloodSugar || v?.heartRate);
+  }
+  return true;
+}
+
+/**
+ * The top finding is only the «not enough data yet» nudge: the hub then shows its checklist (what each analysis
+ * still needs, in its own unit — periods, logged days, weigh-ins) in place of one «N more days» sentence.
+ */
+export function isNudge(summary: AnalysisSummary): boolean {
+  const { kind } = summary.topFinding;
+  return kind === 'not_enough_data' || kind === 'no_data';
+}
+
+/** Periods still missing for the cycle-length minimum (0 once met or without cycle data). */
+export function cyclesMissing(summary: AnalysisSummary): number {
+  const c = summary.sections.cycle.data;
+  return c ? Math.max(0, c.minCycles - c.basedOnCycles) : 0;
 }
 
 /** «−۰٫۶» style signed delta, one decimal (U+2212 minus, as the artboards print it). */
