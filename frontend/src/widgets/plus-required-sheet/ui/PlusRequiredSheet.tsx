@@ -41,7 +41,7 @@ function PlanOffer({ plan, t, loc }: { plan: PlusPlan; t: T; loc: Locale }) {
       <PrimaryButton onClick={() => router.push(`/plus/checkout?plan=${plan.id}`)}>
         {t('requiredSheet.buy', { plan: plan.title })}
       </PrimaryButton>
-      <Link href="/plus/plans" className="plus-tsheet-compare">
+      <Link href="/plus" className="plus-tsheet-compare">
         {t('requiredSheet.allPlans')}
       </Link>
     </>
@@ -110,7 +110,7 @@ export function PlusRequiredSheet({ feature, open, onClose }: PlusRequiredSheetP
         <PrimaryButton loading={trial.isPending} onClick={onTrial}>
           {t('requiredSheet.trialCta', { days })}
         </PrimaryButton>
-        <Link href="/plus/plans" className="plus-tsheet-compare">
+        <Link href="/plus" className="plus-tsheet-compare">
           {t('requiredSheet.allPlans')}
         </Link>
       </>

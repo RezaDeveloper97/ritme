@@ -204,7 +204,7 @@ function ManageBody({ status }: { status: PlusStatus }) {
             iconOutlined
             title={t('manage.buy')}
             description={t('manage.buySub')}
-            onClick={() => router.push('/plus/plans')} pilot={pilot('plus.open:plus-plans')}
+            onClick={() => router.push('/plus')} pilot={pilot('plus.open:plus-plans')}
           />
         ) : null}
         {sub ? (

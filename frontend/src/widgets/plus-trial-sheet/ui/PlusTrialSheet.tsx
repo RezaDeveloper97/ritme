@@ -255,7 +255,7 @@ export function PlusTrialSheet({ open, onClose }: { open: boolean; onClose: () =
           icon="crown"
           title={t('trialSheet.endedTitle')}
           body={t('trialSheet.endedBody')}
-          action={<PrimaryButton onClick={() => router.push('/plus/plans')}>{t('trialSheet.endedCta')}</PrimaryButton>}
+          action={<PrimaryButton onClick={() => router.push('/plus')}>{t('trialSheet.endedCta')}</PrimaryButton>}
         />
         <FreeNote t={t} />
       </div>
