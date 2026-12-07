@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 import {
   AssistantAvatar,
@@ -13,19 +13,17 @@ import {
 import { useServicesHubHref } from '@/entities/app-module';
 import { CreditMeter, useAiCredits } from '@/entities/ai-credit';
 import { pilot } from '@/shared/pilot';
-import { Link, useRouter, type Locale } from '@/shared/i18n';
-import { formatNumber } from '@/shared/lib/date';
-import { Icon, ScreenHeader, SectionTitle, SkyLayer, UrgentCard } from '@/shared/ui';
+import { Link, useRouter } from '@/shared/i18n';
+import { Icon, ScreenHeader, SectionTitle, SkyLayer } from '@/shared/ui';
 import { BottomNav } from '@/widgets/bottom-nav';
 import '@/shared/ui/styles/as.css';
 
 /**
  * `/assistant` — «دستیار سلامت», one simple step: pick who to talk to (a named character per department, goose
- * 00147), and the chat opens with her greeting. Below: recent conversations, credits, what she knows, and 115.
+ * 00147), and the chat opens with her greeting. Below: recent conversations, credits, what she knows, and the «not a doctor / call 115» note.
  */
 export function AssistantHubPage() {
   const t = useTranslations('assistant');
-  const locale = useLocale() as Locale;
   const router = useRouter();
   // «من» while an admin switched the services hub off.
   const servicesHref = useServicesHubHref();
@@ -85,7 +83,6 @@ export function AssistantHubPage() {
           <Icon name="chevronRight" size={16} className="as-flip" />
         </Link>
 
-        <UrgentCard variant="note" title={t('hub.urgent')} hotlines={[{ label: t('emergency.line'), number: h.emergency.phone, display: formatNumber(h.emergency.phone, locale) }]} hotlinesLabel={t('emergency.line')} />
         <Disclaimer />
       </div>
     );

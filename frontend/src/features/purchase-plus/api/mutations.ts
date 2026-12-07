@@ -6,12 +6,10 @@ import { aiCreditKeys } from '@/entities/ai-credit';
 import {
   checkoutSchema,
   plusKeys,
-  restoreSchema,
   statusSchema,
   verificationSchema,
   type GatewayReturn,
   type PlusCheckout,
-  type PlusRestore,
   type PlusStatus,
   type PlusVerification,
 } from '@/entities/plus';
@@ -139,21 +137,4 @@ export function useCancelPlus() {
 /** POST /plus/trial/start — the one free trial. */
 export function useStartTrial() {
   return useStatusWrite('/plus/trial/start');
-}
-
-/** POST /plus/restore — re-checks pending checkouts with the gateway. */
-export function useRestorePlus() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (): Promise<PlusRestore> => {
-      const { data } = await apiClient.post<ApiEnvelope<unknown>>('/plus/restore');
-      return restoreSchema.parse(data.data);
-    },
-    onSuccess: (result) => {
-      queryClient.setQueryData(plusKeys.status(), result.status);
-      void queryClient.invalidateQueries({ queryKey: plusKeys.all });
-      // The subscription changed, so did the AI credit balance the gate reads (FE20-5).
-      void queryClient.invalidateQueries({ queryKey: aiCreditKeys.all });
-    },
-  });
 }
