@@ -241,6 +241,10 @@
      "regular": "Regular",
      "irregular": "Irregular",
      "notReady": "At least 2 complete cycles are needed to show your median cycle length.",
+     "pending": "Ready after {n} more periods.",
+     "pendingNext": "Ready after {n} more periods; your next period is about {next} days away.",
+     "pendingOne": "Ready after your next period.",
+     "pendingOneNext": "Ready after your next period, about {next} days away.",
      "monthAbbrLength": "3",
      "chart": "Length of the last {count} cycles, oldest first: {list} days",
      "unit": "days",
@@ -248,6 +252,7 @@
      "statPeriod": "Period length · median"
     },
     "period": {
+     "notReady": "Log your first period and your cycles will show here.",
      "title": "Periods & cycle history",
      "row": "{month} cycle: {length} days, period {period} days",
      "rowCurrent": "Current cycle from {month}: day {day} of about {length}, period {period} days",
@@ -268,7 +273,7 @@
       "mid_day": "{symptom} is logged most around <b>cycle day {start}</b>."
      },
      "count": "{n} days",
-     "notReady": "Log {n} more cycles to see a pattern.",
+     "notReady": "Log symptoms whenever you have them; a pattern shows after {n} more cycles.",
      "notReadyNoCycle": "Keep logging symptoms and their pattern will show here.",
      "none": "No symptoms logged in this range yet."
     },
@@ -284,7 +289,7 @@
      "pct": "{n}%",
      "chart": "Share of good-mood days per phase: {list}",
      "notReady": "Log your mood for a few weeks to fill this chart.",
-     "notReadyDays": "Log your mood {n} more days to see this chart.",
+     "notReadyDays": "Log your mood on {n} more days; they don’t need to be in a row.",
      "topMood": "{phase}: mostly “{mood}” ({pct}% of days)",
      "locked": "See how your mood differs across your period, fertile window and luteal phase."
     },
@@ -296,6 +301,7 @@
      },
      "pct": "{n}% of days",
      "notReady": "At least {n} days with both sleep and mood logged are needed.",
+     "pending": "{have} of {n} days with sleep and mood logged; they don’t need to be in a row.",
      "locked": "See how short nights affect your mood the next day."
     },
     "weight": {
@@ -665,7 +671,6 @@
      "tip": "Take your temperature in the morning before getting up, after at least 3 hours of unbroken sleep; fever, alcohol and poor sleep shift the result."
     },
     "ui": {
-     "modeChip": "Trying to conceive",
      "trying": {
       "title": "{n, plural, one {# cycle trying} other {# cycles trying}}",
       "unit": "cycles",
@@ -897,7 +902,6 @@
    },
    "hub": {
     "title": "Analysis",
-    "week": "Week {n}",
     "loading": "Loading your pregnancy analysis",
     "error": {
      "title": "Couldn't load the analysis",
@@ -1310,7 +1314,6 @@
     "menopauseLog": "Menopause symptom log",
     "children": "Children",
     "plusCredits": "Buy credits",
-    "profileCredits": "Credit usage",
     "profileNotifications": "Notifications",
     "cycle_settings": "Cycle settings",
     "cycle_symptoms": "Symptom patterns",
@@ -1387,8 +1390,6 @@
     "profile_support": "Support",
     "profile_legal": "Legal",
     "plus": "Ritme Plus",
-    "plus_plans": "Plans",
-    "plus_manage": "Manage subscription",
     "assistant_history": "Assistant history",
     "assistant_profile": "Assistant data",
     "learn_downloads": "Downloads",
@@ -1505,6 +1506,8 @@
     "home_period_ended": "My period ended",
     "home_period_still_going": "Still going",
     "analysis_report": "Monthly report",
+    "analysis_header_bell": "Notifications (header)",
+    "analysis_header_theme": "Light / dark toggle (header)",
     "analysis_log": "Log a day (from analysis)",
     "analysis_month_prev": "Previous month report",
     "analysis_month_next": "Next month report",
@@ -1514,25 +1517,14 @@
     "analysis_labs_open": "Open labs",
     "preg_open_log": "Log pregnancy today",
     "preg_open_weekly": "Weekly checkup",
-    "preg_open_weeks": "Pregnancy weeks",
+    "preg_open_symptoms": "Daily symptoms",
     "preg_open_alerts": "Pregnancy alerts",
     "preg_open_calendar": "Calendar and visits",
     "preg_open_next_visit": "Next visit",
-    "preg_open_movement": "Log fetal movement",
     "preg_delivered": "I gave birth",
     "preg_setup_edit": "Edit pregnancy dating",
     "preg_setup": "Set up pregnancy",
     "preg_retry": "Retry",
-    "preg_day_picker": "Pick a day",
-    "preg_day_calendar": "Log date",
-    "preg_mood": "Mood today",
-    "preg_symptoms": "Symptoms today",
-    "preg_water_less": "One glass less",
-    "preg_water_more": "One glass more",
-    "preg_weight": "Weight",
-    "preg_spotting": "Spotting",
-    "preg_note": "Day note",
-    "preg_save": "Save today's log",
     "preg_v1_notes": "Symptom notes",
     "preg_v1_save": "Save symptoms",
     "preg_weekly_weight": "Weekly weight",
@@ -1820,7 +1812,8 @@
     "vtadd_time_now": "Now",
     "vtadd_time_done": "Confirm time",
     "vtadd_date": "Measurement day",
-    "vtadd_clock": "Measurement clock",
+    "vtadd_time_hour": "Measurement hour",
+    "vtadd_time_minute": "Measurement minute",
     "vtadd_save": "Save reading",
     "vtr_add": "Add a reading",
     "vtr_share": "Send report to doctor",
@@ -2147,17 +2140,12 @@
     "mode_contraception_manage": "Manage contraception",
     "mode_confirm_go": "Confirm mode change",
     "me_open_profile_account": "Open “My account”",
-    "me_open_profile_credits": "Open “AI credits”",
+    "me_open_credits": "Open “Smart credits”",
     "me_open_companion_links": "Open “Companion code”",
     "me_open_profile_mode": "Open “Life stage”",
-    "me_open_companions": "Open “Companions and family”",
+    "me_open_companions": "Open “Invite a partner”",
     "services_open_companions": "Open “Invite your partner” from Services",
     "me_open_children": "Open “Children”",
-    "me_open_todo": "Open “My to-dos”",
-    "me_open_learn": "Open “My courses”",
-    "me_open_learn_downloads": "Open “Downloads”",
-    "me_open_profile_bookings": "Open “Bookings”",
-    "me_open_profile_orders": "Open “Orders”",
     "me_open_services": "Open “Services”",
     "me_open_vitals": "Open “Vitals”",
     "me_open_record": "Open “Health record”",
@@ -2171,7 +2159,9 @@
     "me_open_profile_support_chat": "Open “Chat with support”",
     "me_open_profile_about": "Open “About Ritme”",
     "me_open_plus": "Open “Ritme Plus”",
+    "me_header_bell": "Notifications (header)",
     "me_header_theme": "Light / dark toggle (header)",
+    "account_open_plus": "Open “Ritme Plus”",
     "account_edit_name": "Edit name",
     "account_edit_birthday": "Edit birthday",
     "quick_name": "Name",
@@ -2229,11 +2219,8 @@
     "report_message": "Message to support",
     "report_send": "Send message to support",
     "support_new_message": "Send another message",
-    "plus_open_plus_manage": "Manage subscription",
     "plus_open_plus_plans": "See plans",
     "plus_plan": "Subscription plan",
-    "plus_open_plus": "See Ritme Plus",
-    "plus_open_profile_credits": "AI credits",
     "plus_history": "Payment history",
     "credits_pack": "Credit pack",
     "credits_open_plus": "See subscription",
@@ -2488,6 +2475,8 @@
     "tdadd_sms": "Task SMS reminder",
     "todo_sms_promo": "Open Ritme Plus from tasks",
     "services_todo": "“My tasks” card",
+    "services_header_bell": "Notifications (header)",
+    "services_header_theme": "Light / dark toggle (header)",
     "companion_open_companion_learn": "Open all learn articles",
     "companion_learn_more": "More articles",
     "companion_learn_retry": "Retry loading articles",
@@ -2565,23 +2554,6 @@
      "bloating": "Bloating",
      "breast_sensitivity": "Breast sensitivity",
      "spotting": "Spotting"
-    },
-    "preg_mood": {
-     "5": "Great",
-     "4": "Good",
-     "3": "Okay",
-     "2": "Bad",
-     "1": "Very bad"
-    },
-    "preg_symptoms": {
-     "nausea": "Nausea",
-     "vomiting": "Vomiting",
-     "fatigue": "Fatigue",
-     "headache": "Headache",
-     "back_pain": "Back pain",
-     "breast_pain": "Breast pain",
-     "heartburn": "Heartburn",
-     "constipation": "Constipation"
     },
     "preg_weekly_swelling_where": {
      "feet": "Feet",
@@ -5568,7 +5540,8 @@
      "title": "Which sections can your companion access?",
      "lead": "Pick one for each section: hidden, view only, or view and edit. You can change it any time.",
      "hidden": "A section left on «hidden» is never shown to your companion.",
-     "note": "With «view and edit» on medications or appointments, your companion can choose to log for themselves or for you."
+     "note": "With «view and edit» on medications or appointments, your companion can choose to log for themselves or for you.",
+     "calendarLead": "They only see predicted upcoming days in their calendar. Turn it off here if you prefer; you can change it later on the companion page."
     },
     "actions": {
      "title": "What kind of support feels best to you?",
@@ -5622,7 +5595,9 @@
      "noEstimate": "No estimate of the next period is shown.",
      "hiddenTitle": "What they don't see:",
      "hiddenSections": "{sections}.",
-     "done": "Got it"
+     "done": "Got it",
+     "calendarPeriod": "Sees your likely period days in their calendar",
+     "calendarFertile": "Sees your likely fertile days in their calendar"
     }
    },
    "code": {
@@ -7236,8 +7211,8 @@
      "empty": "Not logged yet",
      "logged": "Logged",
      "add": "Log {name}",
-     "partner": "Add a partner",
-     "partnerHint": "Invite your partner"
+     "assistant": "Health assistant",
+     "assistantHint": "Ask anything"
     },
     "predictions": {
      "title": "Predictions",
@@ -9307,14 +9282,9 @@
       "measure": "Measurements"
      },
      "rows": {
-      "digestive": {
-       "title": "Digestion"
-      },
-      "body": {
-       "title": "Body"
-      },
-      "urogenital": {
-       "title": "Urinary & vaginal"
+      "daily_symptoms": {
+       "title": "Daily symptoms",
+       "desc": "Nausea, tiredness, aches and warning signs"
       },
       "weight": {
        "title": "Weight",
@@ -9340,10 +9310,6 @@
      "bleeding": {
       "title": "Bleeding or spotting",
       "note": "In pregnancy, always talk it over with your doctor"
-     },
-     "daily": {
-      "title": "Daily pregnancy log",
-      "desc": "Water, mood and symptoms, with pregnancy alerts"
      },
      "kicksToday": "{count} today",
      "kicksDay": "{count} moves"
@@ -10155,7 +10121,7 @@
     "modeSwitching": "Switching…",
     "confirmToCycle": "Turn pregnancy mode off and go back to cycle mode?",
     "companions": "Companions & family",
-    "partner": "Partner",
+    "partner": "Invite a partner",
     "children": "Children",
     "courses": "My courses",
     "downloads": "Downloads",
@@ -10213,10 +10179,6 @@
     "sessions": "Signed-in devices",
     "sessionsSub": "This device",
     "delete": "Delete account"
-   },
-   "themeToggle": {
-    "toDark": "Dark mode",
-    "toLight": "Light mode"
    },
    "language": {
     "title": "Language & calendar",
@@ -11607,33 +11569,33 @@
    },
    "steps": "Step {current} of {total}",
    "paywall": {
-    "restore": "Restore purchase",
-    "restored": "Your purchase was restored.",
-    "nothingToRestore": "No pending purchase to restore.",
-    "restoreFailed": "Couldn't restore. Try again.",
     "title": "Ritme Plus",
     "lead": "Know your body more deeply: full analysis, a health assistant and doctor reports.",
     "tableLabel": "Free vs Plus",
+    "benefitsTitle": "Benefits and features",
     "feature": "Feature",
     "free": "Free",
     "plus": "Plus",
     "included": "Included",
     "excluded": "Not included",
     "features": {
-     "analysis": "Deep cycle and symptom-pattern analysis",
-     "prediction": "Sharper predictions with BBT and LH",
-     "pdf": "PDF report for your doctor",
-     "tracking": "Period tracking and reminders",
-     "todo": "To-do list",
+     "analysis": "Deep analysis: cycle, symptom patterns and mood by phase",
+     "longRange": "One-year and all-time analysis and charts",
+     "prediction": "Why your ovulation date, with BBT and LH",
+     "ai": "AI credits: health assistant, voice logging, lab and document analysis",
+     "pdf": "Doctor report as a PDF and a share link",
+     "visit": "Discount on online doctor visits",
+     "companion": "Invite your partner to Ritme Companion",
      "sms": "SMS reminders for medications, doctor visits and tasks",
-     "credits": "Monthly credits for the assistant and smart analysis"
+     "tracking": "Period and symptom logging, cycle predictions",
+     "shortRange": "Cycle analysis up to 6 months",
+     "reminders": "Medication reminders and in-app notifications",
+     "todo": "To-do list"
     },
-    "cta": "Choose a plan",
     "manage": "Manage subscription",
     "active": "Ritme Plus is active for you",
     "trial": "{days} days free on your first subscription",
-    "trialFailed": "Couldn't start the free trial. Try again.",
-    "creditsLabel": "Credits per plan"
+    "trialFailed": "Couldn't start the free trial. Try again."
    },
    "plans": {
     "title": "Choose your plan",
@@ -11676,13 +11638,11 @@
     "methods": "Payment method",
     "gateway": "Bank gateway",
     "gatewaySub": "All Shetab member cards",
-    "secure": "Secure payment · auto-renew can be turned off",
     "pay": "Pay and activate",
     "payFailed": "Couldn't reach the payment gateway. Try again.",
     "unavailable": "Payments aren't available right now. Try again a little later.",
     "duration": "Duration",
     "storeSub": "Paid through your store account",
-    "storeSecure": "Secure payment · through the store",
     "storeFailed": "The purchase didn't go through. Try again.",
     "store": {
      "bazaar": "Cafe Bazaar",
@@ -12673,7 +12633,7 @@
     "actions": {
      "log": "Log today's symptoms",
      "checkup": "Weekly check-up",
-     "weeks": "Browse weeks",
+     "dailySymptoms": "Daily symptoms",
      "alerts": "Alerts",
      "logShort": "Log symptoms"
     },
