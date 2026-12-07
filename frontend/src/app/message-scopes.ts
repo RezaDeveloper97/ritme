@@ -124,7 +124,6 @@ export const ROUTE_NAMESPACES = {
   legal: ['common', 'me'], // /legal — the same page for visitors (the signup note links here)
   profileMode: ['common', 'contraception', 'loss', 'me'], // B-N2-03 /profile/mode (copy under me.mode; CB-CONTRA-02 manage row; CB-LOSS-03b care re-entry row)
   plusPaywall: ['aiCredit', 'common', 'credits', 'nav', 'plus'], // B-N2-07 /plus: paywall, or the member's subscription + credits (screens/plus-home; teen guard reads widgets/bottom-nav)
-  plusPlans: ['common', 'nav', 'plus'], // B-N2-07 /plus/plans
   plusCheckout: ['aiCredit', 'common', 'credits', 'nav', 'plus'], // + packs: ?pack= checkout (screens/plus-checkout PackCheckout) and its success (credits)
   plusCredits: ['aiCredit', 'common', 'credits', 'nav', 'plus'], // /plus/credits «خرید اعتبار» (screens/credits-buy) // B-N2-07 /plus/checkout
   plusSuccess: ['aiCredit', 'common', 'credits', 'plus'], // B-N2-07 /plus/success + gateway return /plus/return

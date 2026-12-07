@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { membershipOf, usePlusStatus } from '@/entities/plus';
@@ -15,9 +16,10 @@ import '@/shared/ui/styles/plus.css';
 
 /**
  * `/plus` — one page for Plus and «اعتبار هوشمند» (user request 2026-12-07). A running subscription or trial sees
- * its membership (days left, credits left, usage, subscription actions); anyone else sees only the paywall, so a
- * free user is never shown a credits page that looks like hers. Teen mode never sees an upsell (QUESTIONS #70) and
- * is sent back to «من».
+ * its membership (days left, credits left, usage, subscription actions); anyone else sees only the plans and
+ * benefits, so a free user is never shown a credits page that looks like hers. A member who asked to buy
+ * (`?plan=<id>` from checkout's «تغییر», `?buy=1` from «خرید اشتراک» during the trial) gets the plans too.
+ * Teen mode never sees an upsell (QUESTIONS #70) and is sent back to «من».
  */
 export function PlusPage() {
   const t = useTranslations('plus');
@@ -25,6 +27,8 @@ export function PlusPage() {
   const mounted = useMounted();
   const navMode = useNavMode().mode;
   const status = usePlusStatus();
+  const params = useSearchParams();
+  const wantsPlans = params.has('plan') || params.has('buy');
 
   useEffect(() => {
     if (navMode === 'teen') router.replace('/profile');
@@ -70,7 +74,7 @@ export function PlusPage() {
     );
   }
 
-  if (status.data && membershipOf(status.data).kind !== 'none') return <MemberView status={status.data} />;
-  // Signed out (no status query) or no running period: the paywall.
+  if (status.data && membershipOf(status.data).kind !== 'none' && !wantsPlans) return <MemberView status={status.data} />;
+  // Signed out (no status query), no running period, or a member choosing a plan.
   return <PaywallView status={status.data} />;
 }

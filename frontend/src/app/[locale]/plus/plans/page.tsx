@@ -1,25 +1,17 @@
-import { setRequestLocale } from 'next-intl/server';
-import { Suspense } from 'react';
-
-import { PlansPage } from '@/screens/plus-plans';
-
-import { RouteMessages } from '../../../RouteMessages';
-import '@/shared/ui/styles/plus.css';
+import { redirect } from 'next/navigation';
 
 interface Props {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ plan?: string | string[] }>;
 }
 
-/** `/plus/plans` — plan choice (B-N2-07, nbl_Prem_Plans). Reads ?plan= via useSearchParams. */
-export default async function PlusPlansRoute({ params }: Props) {
+/**
+ * `/plus/plans` — the plan choice now opens `/plus` itself (plans first, then the benefits); kept as a redirect
+ * so an old link, notification or app build still lands there with its `?plan=`.
+ */
+export default async function PlusPlansRoute({ params, searchParams }: Props) {
   const { locale } = await params;
-  setRequestLocale(locale);
-  // useSearchParams bails out of prerendering unless it sits under a suspense boundary.
-  return (
-    <RouteMessages route="plusPlans">
-      <Suspense>
-        <PlansPage />
-      </Suspense>
-    </RouteMessages>
-  );
+  const { plan } = await searchParams;
+  const id = Array.isArray(plan) ? plan[0] : plan;
+  redirect(id && /^\d+$/.test(id) ? `/${locale}/plus?plan=${id}` : `/${locale}/plus`);
 }

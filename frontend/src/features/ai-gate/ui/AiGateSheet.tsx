@@ -91,7 +91,7 @@ function GateBody({ denial, onClose }: { denial: AiGateDenial; onClose: () => vo
       </p>
       {renews ? <p className="aigate-kept">{t('credits.renews', { date: renews })}</p> : null}
       <PrimaryButton onClick={() => go(CREDITS_BUY_ROUTE)}>{t('credits.cta')}</PrimaryButton>
-      <SecondaryButton variant="text" onClick={() => go('/plus/plans')}>
+      <SecondaryButton variant="text" onClick={() => go('/plus')}>
         {t('credits.plans')}
       </SecondaryButton>
     </div>

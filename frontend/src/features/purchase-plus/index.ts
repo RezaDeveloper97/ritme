@@ -6,7 +6,6 @@ export {
   useCreditPackCheckout,
   useCancelPlus,
   useCheckout,
-  useRestorePlus,
   useStartTrial,
   useVerifyPayment,
   type CheckoutInput,

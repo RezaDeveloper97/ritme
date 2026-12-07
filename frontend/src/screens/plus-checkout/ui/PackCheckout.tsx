@@ -129,10 +129,6 @@ export function PackCheckout({ packId }: { packId: number }) {
               </div>
             </div>
           )}
-          <p className="plus-secure">
-            <Icon name="lock" size={14} />
-            {tc('checkout.secure')}
-          </p>
         </section>
       </div>
     );

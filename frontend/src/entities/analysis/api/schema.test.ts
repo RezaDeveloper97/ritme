@@ -24,6 +24,8 @@ describe.skipIf(!existsSync(GOLDEN_DIR))('analysisSummarySchema', () => {
     expect(s.topFinding).toMatchObject({ kind: 'correlation', strength: 0.7, score: 0.7, evidenceDate: '2026-09-23', daysNeeded: null });
     expect(s.topFinding.parts.map((p) => p.key)).toEqual(['correlations.sleep_mood.more', 'correlations.not_causal']);
     expect(s.sections.cycle.data?.medianCycle).toBe(29);
+    // The checklist's cycle row: the minimum and the days to the next period start.
+    expect(s.sections.cycle.data).toMatchObject({ minCycles: 2, nextPeriodIn: expect.any(Number) });
     expect(s.sections.cycle.data?.bars[0]).toEqual({ start: '2026-04-13', length: 38, inFigoRange: true });
     expect(s.sections.recentCycles.data?.[0].isCurrent).toBe(true);
     expect(s.sections.symptoms.data?.highlight?.relation).toBe('before_period');

@@ -114,7 +114,6 @@
 | `/profile/support` | پشتیبانی | — |
 | `/profile/legal` | قوانین و حریم خصوصی | — |
 | `/plus` | ریتمی پلاس | — |
-| `/plus/plans` | پلن‌های اشتراک | — |
 | `/assistant/history` | سابقه‌ی دستیار | — |
 | `/assistant/profile` | داده‌های دستیار | — |
 | `/learn/downloads` | دانلودها | learning |
@@ -1115,7 +1114,7 @@
 | `report.send` | action | ارسال پیام به پشتیبانی | route `/profile/support` | — | — |
 | `support.new-message` | action | ارسال پیام دیگر | route `/profile/support` | — | — |
 | `plus.open:plus-plans` | action | دیدن پلن‌ها | route `/plus` | — | — |
-| `plus.plan` | single | پلن اشتراک | route `/plus/plans` | — | — |
+| `plus.plan` | single | پلن اشتراک | route `/plus` | — | — |
 | `plus.history` | action | سابقه‌ی پرداخت‌ها | route `/plus` | — | — |
 | `credits.pack` | single | بسته‌ی اعتبار | route `/plus/credits` | — | — |
 | `credits.open:plus` | action | دیدن اشتراک | route `/plus/credits` | — | — |

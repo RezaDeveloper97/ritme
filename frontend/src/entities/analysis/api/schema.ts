@@ -103,6 +103,9 @@ const hubCycleSchema: Parser<HubCycle> = z
     variation_days: nullableNum,
     variation_max: num,
     based_on_cycles: num,
+    // Older backends send neither: 2 is the §4.1 cycle-length minimum.
+    min_cycles: num.catch(2),
+    next_period_in: z.number().nullable().optional().catch(null),
     bars: z.array(z.object({ start: z.string(), length: num, in_figo_range: z.boolean() })),
   })
   .transform((c) => ({
@@ -113,6 +116,8 @@ const hubCycleSchema: Parser<HubCycle> = z
     variationDays: c.variation_days,
     variationMax: c.variation_max,
     basedOnCycles: c.based_on_cycles,
+    minCycles: c.min_cycles,
+    nextPeriodIn: c.next_period_in ?? null,
     bars: c.bars.map((b) => ({ start: b.start, length: b.length, inFigoRange: b.in_figo_range })),
   }));
 
