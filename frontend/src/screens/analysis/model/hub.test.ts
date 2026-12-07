@@ -5,11 +5,14 @@ import type { AnalysisSection, AnalysisSummary } from '@/entities/analysis';
 import {
   asksForCycles,
   cardState,
+  cyclesMissing,
   hasNoData,
   hubVariant,
+  isNudge,
   readsHubSummary,
   shelveCards,
   signedDecimal,
+  tracksCard,
   visibleCards,
 } from './hub';
 
@@ -60,7 +63,8 @@ describe('analysis hub model', () => {
     const empty = summary();
     expect(shelveCards(visibleCards(empty, 'cycle'), empty)).toEqual({
       ready: [],
-      pending: ['cycle', 'symptoms', 'weight', 'vitals'],
+      // Weight and vitals were never logged: no «log your weight» chore in the list.
+      pending: ['cycle', 'symptoms'],
       locked: ['moodByPhase', 'sleepMood', 'labs'],
     });
     const some = summary({
@@ -71,11 +75,33 @@ describe('analysis hub model', () => {
     });
     expect(shelveCards(visibleCards(some, 'cycle'), some)).toEqual({
       ready: ['cycle', 'symptoms', 'weight'],
-      pending: ['vitals', 'labs'],
+      pending: ['labs'],
       locked: ['moodByPhase', 'sleepMood'],
     });
     // A section the server calls ready but sent empty is still nothing to draw.
     expect(cardState('weight', summary({ weight: open({ current: null, points: [] } as never) }))).toBe('pending');
+  });
+
+  it('lists weight and vitals as pending only for someone who logs them', () => {
+    const weighed = summary({ weight: open({ current: null, logsInWindow: 1, points: [] } as never, false) });
+    expect(tracksCard('weight', weighed)).toBe(true);
+    expect(shelveCards(visibleCards(weighed, 'cycle'), weighed).pending).toEqual(['cycle', 'symptoms', 'weight']);
+    const pressure = summary({ vitals: open({ bloodPressure: { ready: false }, bloodSugar: null, heartRate: null } as never, false) });
+    expect(tracksCard('vitals', pressure)).toBe(true);
+    expect(tracksCard('vitals', summary())).toBe(false);
+    expect(tracksCard('cycle', summary())).toBe(true);
+  });
+
+  it('turns the days nudge into the checklist and counts the missing periods', () => {
+    expect(isNudge(summary())).toBe(true);
+    const finding = summary();
+    finding.topFinding = { ...finding.topFinding, kind: 'cycle_regular', daysNeeded: null, strength: 0.3, score: 0.3 };
+    expect(isNudge(finding)).toBe(false);
+
+    expect(cyclesMissing(summary())).toBe(0);
+    expect(cyclesMissing(summary({ cycle: open({ basedOnCycles: 0, minCycles: 2 } as never, false) }))).toBe(2);
+    expect(cyclesMissing(summary({ cycle: open({ basedOnCycles: 1, minCycles: 2 } as never, false) }))).toBe(1);
+    expect(cyclesMissing(summary({ cycle: open({ basedOnCycles: 4, minCycles: 2 } as never, true) }))).toBe(0);
   });
 
   it('shows the empty hub only when the days nudge has nothing behind it (§4.1)', () => {

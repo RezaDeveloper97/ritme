@@ -221,6 +221,7 @@
     "analysis_header_bell": "Notifications (header)",
     "analysis_header_theme": "Light / dark toggle (header)",
     "analysis_log": "Log a day (from analysis)",
+    "analysis_history_add": "Add past periods (from analysis)",
     "analysis_month_prev": "Previous month report",
     "analysis_month_next": "Next month report",
     "analysis_symptom_pick": "Chart symptoms",

@@ -86,6 +86,10 @@ export interface HubCycle {
   variationDays: number | null;
   variationMax: number;
   basedOnCycles: number;
+  /** The cycle-length minimum (§4.1: 2 counted cycles). */
+  minCycles: number;
+  /** Days until the running cycle ends at the next period start (≥ 1); null without a confirmed start. */
+  nextPeriodIn: number | null;
   /** Oldest → newest (the order the bars read). */
   bars: HubCycleBar[];
 }

@@ -108,6 +108,7 @@ export const CYCLE_TARGETS: readonly CatalogTarget[] = [
   { id: 'analysis.range:*', value: 'action', surface: { route: '/analysis' } },
   { id: 'analysis.tab:*', value: 'action', surface: { route: '/analysis' } },
   { id: 'analysis.log', value: 'action', titleKey: 'targets.analysis_log' },
+  { id: 'analysis.history-add', value: 'action', titleKey: 'targets.analysis_history_add', surface: { route: '/analysis' } },
   { id: 'analysis.month-prev', value: 'action', titleKey: 'targets.analysis_month_prev' },
   { id: 'analysis.month-next', value: 'action', titleKey: 'targets.analysis_month_next' },
   { id: 'analysis.symptom-pick', value: 'multi', titleKey: 'targets.analysis_symptom_pick', surface: { route: '/analysis/symptoms' } },
