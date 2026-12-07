@@ -163,18 +163,3 @@
 
 .ch-rec-desc { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.8; color: var(--text-2); }
 
-.nb-card.ch-insight,
-.ch-insight {
-  display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 44px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
-  color: var(--text-1); text-decoration: none;
-}
-
-.ch-insight:focus-visible { outline: none; box-shadow: var(--ring); }
-
-.ch-insight-body { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: start; }
-
-.ch-insight-title { font-size: 14px; font-weight: 800; }
-
-.ch-insight-sub { font-size: 12px; font-weight: 600; color: var(--text-2); }
-

@@ -7,6 +7,7 @@ import { useMessageFeed } from '@/entities/message';
 import { useNotifications } from '@/entities/notification';
 import type { Locale } from '@/shared/i18n';
 import { useMounted } from '@/shared/lib/use-mounted';
+import type { PilotAttrs } from '@/shared/pilot';
 import { openSheet } from '@/shared/sheet';
 import { Icon } from '@/shared/ui';
 import '@/shared/ui/styles/home.css';
@@ -20,7 +21,7 @@ const localizeNum = (n: number, loc: Locale) => (loc === 'fa' ? String(n).replac
  * yet, notifications not read); an unread urgent alert tints it red.
  * `className` is the host header's button style (`home-hdr-btn` or `nb-hbtn is-soft`).
  */
-export function NotificationBell({ className }: { className: string }) {
+export function NotificationBell({ className, pilot }: { className: string; pilot?: PilotAttrs }) {
   const t = useTranslations('notifications');
   const loc = useLocale() as Locale;
   const mounted = useMounted();
@@ -42,6 +43,7 @@ export function NotificationBell({ className }: { className: string }) {
       className={clsx(className, 'relative', isUrgent && 'text-[var(--danger)]')}
       onClick={() => openSheet('notifications')}
       aria-label={label}
+      {...pilot}
     >
       <Icon name="bell" size={20} strokeWidth={1.8} />
       {count > 0 ? (

@@ -31,6 +31,13 @@ export interface InviteDraft {
   grants: CompanionGrants;
   /** Coarse signals: not asked in the wizard (edited on the companion's detail screen) — all off (CLAUDE.md §11). */
   signals: CompanionSignalScope;
+  /**
+   * «تقویم همراه» — shown on the scope step and pre-ticked (product decision 2026-12-06): her likely period days and
+   * likely fertile days in his calendar / today page. Two visible switches she can turn off before the code exists;
+   * they only take effect while the cycle section is shared. An existing link keeps the server default (off).
+   */
+  periodDays: boolean;
+  fertileDays: boolean;
   /** Preferred support kinds, in the order she picked them. */
   actionPrefs: CompanionAction[];
   name: string;
@@ -58,6 +65,8 @@ export function initialDraft(): InviteDraft {
     spouse: false,
     grants: inviteGrants(),
     signals: emptySignals(),
+    periodDays: true,
+    fertileDays: true,
     actionPrefs: [],
     name: '',
     phone: '',
@@ -221,6 +230,8 @@ export function draftToInput(draft: InviteDraft): CreateCompanionInput | null {
       goals: storedGoals(draft.goals),
       signals: { ...draft.signals },
       actionPrefs: [...draft.actionPrefs],
+      periodDays: draft.periodDays,
+      fertileDays: draft.fertileDays,
     },
   };
 }

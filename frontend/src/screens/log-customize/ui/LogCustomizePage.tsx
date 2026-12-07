@@ -16,7 +16,7 @@ export function LogCustomizePage() {
     <div className="view lcz-page">
       <SkyLayer />
       <div className="scroll lcz-scroll">
-        <CustomizeLog lookOf={categoryLook} onExit={() => router.push('/log')} />
+        <CustomizeLog lookOf={categoryLook} onExit={() => router.back('/log')} />
       </div>
     </div>
   );

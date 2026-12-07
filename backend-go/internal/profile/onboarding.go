@@ -95,6 +95,22 @@ type OnboardingHandlers struct {
 	svc   *Service
 	clock clock.Clock
 	mods  ModuleSwitches // nil = every module on
+	// declare writes the declared last period as a logged period (nil = the declared anchor of I-01 only).
+	declare DeclaredPeriodWriter
+}
+
+// DeclaredPeriodWriter writes the last period declared on the onboarding cycle step as the user's own logged period
+// on tx (the step's transaction, under the per-user lock): internal/cycle/periods.DeclareOnboarding, injected because
+// that package imports this one. start null = «دقیق یادم نیست»; previous is the date an earlier answer wrote (null
+// once onboarding is complete); periodLen ≤ 0 = the default length.
+type DeclaredPeriodWriter func(ctx context.Context, tx *sql.Tx, userID uint64, start, previous civildate.NullDate,
+	periodLen int, now time.Time) error
+
+// WithDeclaredPeriods makes the cycle step write the declared last period as a logged period (user decision
+// 2026-12-06).
+func (h *OnboardingHandlers) WithDeclaredPeriods(w DeclaredPeriodWriter) *OnboardingHandlers {
+	h.declare = w
+	return h
 }
 
 // ModuleSwitches is the slice of the admin module kill-switches (internal/modules) onboarding and the mode switcher
@@ -531,8 +547,9 @@ func profileInput(body phpval.Map, keys ...string) phpval.Map {
 //	name        {name}                                               → users.name
 //	gender      {gender: female|male}
 //	goal        {goal: cycle|ttc|pregnancy|menopause}                → life mode (+ user_goal / intention in step)
-//	cycle       {last_period_start?, period_duration?, cycle_duration?} → user_profiles (null/absent = keep;
-//	            «دقیق یادم نیست» = no last_period_start)
+//	cycle       {last_period_start?, period_duration?, cycle_duration?} → user_profiles (lengths: null/absent = keep);
+//	            a date = a logged period start..start+period_duration−1 (cycle_histories, user decision 2026-12-06);
+//	            last_period_start null = «دقیق یادم نیست» (no period; the one an earlier answer wrote is removed)
 //	menopause   {stage, last_period?, surgical?, hrt?}
 //	conditions  {chronic_illnesses?, gyn_conditions?, medications?}   ([] = «هیچ‌کدام», null/absent = skipped)
 //	health      {birthday?, height?, weight?}                        → user_profiles (null/absent = keep)
@@ -602,10 +619,8 @@ func (h *OnboardingHandlers) applyStep(ctx context.Context, t *Service, u *auth.
 			return err
 		}
 	case StepCycle:
-		if in := profileInput(body, "last_period_start", "period_duration", "cycle_duration"); in.Len() > 0 {
-			if _, err := t.Save(ctx, u, in, now); err != nil {
-				return err
-			}
+		if err := h.saveCycleStep(ctx, t, u, st, l, body, now); err != nil {
+			return err
 		}
 	case StepMenopause:
 		stage, _ := pickString(body, "stage")
@@ -629,6 +644,49 @@ func (h *OnboardingHandlers) applyStep(ctx context.Context, t *Service, u *auth.
 		}
 	}
 	return saveLife(ctx, t.Q, l, now)
+}
+
+// saveCycleStep writes the cycle step: the lengths through Service.Save, and a present last_period_start through the
+// declared-period writer as a logged period (null = «دقیق یادم نیست»: no period, and the one an earlier answer wrote
+// is removed while onboarding is not complete). Without a writer, or in pregnancy mode (no period tracking), the date
+// goes through Save as before (null/absent = keep).
+func (h *OnboardingHandlers) saveCycleStep(ctx context.Context, t *Service, u *auth.User, st lifeState,
+	l store.UserLifeProfile, body phpval.Map, now time.Time,
+) error {
+	raw, hasDate := phpval.Get(body, "last_period_start")
+	if h.declare == nil || !hasDate || st.pregnancy || t.tx == nil {
+		if in := profileInput(body, "last_period_start", "period_duration", "cycle_duration"); in.Len() > 0 {
+			if _, err := t.Save(ctx, u, in, now); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	// The lengths first; the period writer re-anchors the profile row, so it must exist.
+	if in := profileInput(body, "period_duration", "cycle_duration"); in.Len() > 0 || st.profile == nil {
+		if _, err := t.Save(ctx, u, in, now); err != nil {
+			return err
+		}
+	}
+	prof, err := t.Q.GetProfileByUserID(ctx, u.ID)
+	if err != nil {
+		return dbErr("load profile", err)
+	}
+	var start civildate.NullDate
+	if s, ok := raw.(string); ok {
+		if d, err := civildate.ParseLenient(s, now, civildate.Tehran); err == nil {
+			start = civildate.NullDate{Date: civildate.InTehran(d), Valid: true}
+		}
+	}
+	var previous civildate.NullDate
+	if !l.OnboardingCompletedAt.Valid {
+		previous = prof.LastPeriodStart
+	}
+	periodLen := 0
+	if prof.PeriodDuration.Valid {
+		periodLen = int(prof.PeriodDuration.Int16)
+	}
+	return h.declare(ctx, t.tx, u.ID, start, previous, periodLen, now)
 }
 
 // Complete is POST /onboarding/complete («ورود به ریتمی»). Needs a name and a gender, and for a woman the goal;

@@ -6,18 +6,24 @@ import { useState } from 'react';
 import type { Locale } from '@/shared/i18n';
 import { formatDayMonth, formatNumber, fromApiDate, partsToDate, toApiDate, toParts, type DateParts } from '@/shared/lib/date';
 import { AppSheet } from '@/shared/sheet';
-import { CalendarPicker, Icon, PrimaryButton, SecondaryButton } from '@/shared/ui';
+import { CalendarPicker, Icon, PrimaryButton, SecondaryButton, WheelPicker } from '@/shared/ui';
 import { pilot } from '@/shared/pilot';
 
 import { tehranNow, validateMeasuredAt } from '../model/validate';
 import '@/shared/ui/styles/vt.css';
+import '@/shared/ui/styles/wheel.css';
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const MINUTES = Array.from({ length: 60 }, (_, i) => i);
+const pad = (n: number) => String(n).padStart(2, '0');
 
 export type MeasuredAt = { date: string; time: string } | null;
 
 /**
  * «زمان · امروز · ۸:۱۰» row of the add forms. `null` = now (the server stamps
  * it); a tap opens a half sheet with the locale calendar (Jalali in fa) and a
- * clock field. Future times are refused here and by the server.
+ * an hour : minute wheel pair (the medication reminder's picker). Future times are
+ * refused here and by the server.
  */
 export function MeasuredAtField({
   value,
@@ -68,7 +74,9 @@ function TimeSheet({
   const t = useTranslations('vitals');
   const locale = useLocale() as Locale;
   const [parts, setParts] = useState<DateParts>(() => toParts(fromApiDate(initial.date), locale));
-  const [time, setTime] = useState(initial.time);
+  const [hour, setHour] = useState(() => Number(initial.time.slice(0, 2)) || 0);
+  const [minute, setMinute] = useState(() => Number(initial.time.slice(3, 5)) || 0);
+  const time = `${pad(hour)}:${pad(minute)}`;
   const date = toApiDate(partsToDate(parts, locale));
   const err = validateMeasuredAt({ date, time }, Date.now()).measured_at;
   const errText = err ? t(`add.errors.${err.key}` as 'add.errors.future') : null;
@@ -82,7 +90,7 @@ function TimeSheet({
         <div className="vt-sheet-foot">
           <SecondaryButton onClick={() => onPick(null)} {...pilot('vtadd.time-now')}>{t('add.timeSheet.now')}</SecondaryButton>
           <PrimaryButton
-            disabled={!!err || !/^\d{2}:\d{2}$/.test(time)}
+            disabled={!!err}
             onClick={() => onPick({ date, time })}
             {...pilot('vtadd.time-done')}
           >
@@ -94,15 +102,30 @@ function TimeSheet({
       <div className="vt-sheet">
         <p className="vt-field-title">{t('add.timeSheet.date')}</p>
         <CalendarPicker value={parts} onSelect={setParts} pilot={pilot('vtadd.date', 'calendar')} />
-        <label className="fld-label">
-          <span className="fld-label-t">{t('add.timeSheet.clock')}</span>
-          <input className="field fld-input vt-clock" type="time"
-            dir="ltr"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            {...pilot('vtadd.clock', 'text')}
+        <p className="vt-field-title">{t('add.timeSheet.clock')}</p>
+        {/* Clock digits read left-to-right in every locale. */}
+        <div className="vt-clock" dir="ltr">
+          <div className="wheel-band" />
+          <WheelPicker
+            id="vt-time-hour"
+            pilot={pilot('vtadd.time-hour', 'wheel')}
+            pilotValues={HOURS.map(String)}
+            items={HOURS.map((h) => formatNumber(pad(h), locale))}
+            selectedIndex={hour}
+            onChange={setHour}
           />
-        </label>
+          <span className="vt-clock-sep" aria-hidden>
+            :
+          </span>
+          <WheelPicker
+            id="vt-time-minute"
+            pilot={pilot('vtadd.time-minute', 'wheel')}
+            pilotValues={MINUTES.map(String)}
+            items={MINUTES.map((m) => formatNumber(pad(m), locale))}
+            selectedIndex={minute}
+            onChange={setMinute}
+          />
+        </div>
         {errText ? (
           <p className="vt-error" role="alert">
             {errText}

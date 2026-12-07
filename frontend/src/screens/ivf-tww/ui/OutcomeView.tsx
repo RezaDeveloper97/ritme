@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
+import { useModuleEnabled } from '@/entities/app-module';
 import type { IvfNextStep, IvfOutcome } from '@/entities/ivf';
 import { useRouter } from '@/shared/i18n';
 import { pilot } from '@/shared/pilot';
@@ -23,7 +24,9 @@ export function OutcomeView({ outcome }: { outcome: IvfOutcome }) {
   const router = useRouter();
   const ids = useId();
   const { result } = outcome;
-  const steps = followUps(result, outcome.nextSteps);
+  // The `loss` follow-up goes with the admin's loss module switch.
+  const lossOn = useModuleEnabled('loss');
+  const steps = followUps(result, outcome.nextSteps).filter((s) => s !== 'loss' || lossOn);
   const go = (step: IvfNextStep) => router.push(FOLLOW_UP_HREF[step]);
 
   return (

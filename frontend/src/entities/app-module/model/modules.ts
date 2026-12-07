@@ -10,6 +10,7 @@ export const APP_MODULES = [
   'menopause',
   'teen',
   'postpartum',
+  'loss', // «اتمام بارداری» + «مراقبت از خودت» (/loss*): the mode page's row, the return rows, IVF's negative follow-up
   'children',
   'contraception',
   'programs',
@@ -46,6 +47,7 @@ export function moduleOfRoute(pathname: string): AppModule | null {
   if (under('/menopause')) return 'menopause';
   if (under('/teen')) return 'teen';
   if (under('/postpartum')) return 'postpartum';
+  if (under('/loss') || under('/profile/mode/loss')) return 'loss';
   if (under('/children')) return 'children';
   if (under('/contraception')) return 'contraception';
   if (under('/programs')) return 'programs';

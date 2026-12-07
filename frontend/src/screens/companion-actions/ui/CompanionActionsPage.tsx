@@ -32,7 +32,7 @@ export function CompanionActionsPage() {
       <SkyLayer />
       <ScreenHeader
         title={t('title')}
-        onBack={() => router.replace('/companion')}
+        onBack={() => router.back('/companion')}
         backLabel={t('back')}
         action={
           <button

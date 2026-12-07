@@ -16,7 +16,7 @@
 | `/profile/notifications` | اعلان‌ها | — |
 | `/profile/credits` | مصرف اعتبار | — |
 | `/plus/credits` | خرید اعتبار | — |
-| `/services` | خدمات | — |
+| `/services` | ابزار و خدمات | — |
 | `/analysis` | تحلیل | — |
 | `/reminders` | یادآورها | reminders |
 | `/checkups` | چکاپ‌ها | — |
@@ -53,9 +53,9 @@
 | `/postpartum/recovery` | بهبودی بعد از زایمان | postpartum |
 | `/children/new` | افزودن بچه | children |
 | `/children/feeding` | شیردهی و خواب بچه | children |
-| `/loss` | از دست دادن بارداری | — |
-| `/loss/care` | مراقبت بعد از سقط | — |
-| `/loss/next` | قدم بعدی بعد از سقط | — |
+| `/loss` | از دست دادن بارداری | loss |
+| `/loss/care` | مراقبت بعد از سقط | loss |
+| `/loss/next` | قدم بعدی بعد از سقط | loss |
 | `/teen/onboarding` | شروع نوجوان | teen |
 | `/teen/parent` | همراهی مادر | teen |
 | `/pregnancy/names` | انتخاب اسم نوزاد | — |
@@ -256,6 +256,8 @@
 | `home.log-card:*` | action | — | route `/home` | — | — |
 | `analysis.card:*` | action | — | route `/analysis` | — | — |
 | `analysis.report` | action | گزارش ماهانه | route `/analysis` | — | — |
+| `analysis.header:bell` | action | اعلان‌ها (بالای صفحه) | route `/analysis` | — | — |
+| `analysis.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/analysis` | — | — |
 | `analysis.range:*` | action | — | route `/analysis` | — | — |
 | `analysis.tab:*` | action | — | route `/analysis` | — | — |
 | `analysis.log` | action | ثبت روزانه (از تحلیل) | — | — | — |
@@ -268,28 +270,16 @@
 | `log.panel-param:*` | single | — | sheet `log` | — | — |
 | `preg.open:log` | action | ثبت امروز بارداری | route `/pregnancy` | — | — |
 | `preg.open:weekly` | action | چکاپ هفتگی | route `/pregnancy` | — | — |
-| `preg.open:weeks` | action | هفته‌های بارداری | route `/pregnancy` | — | — |
+| `preg.open:symptoms` | action | علائم روزانه | route `/pregnancy` | — | — |
 | `preg.open:alerts` | action | هشدارهای بارداری | route `/pregnancy` | — | — |
 | `preg.open:calendar` | action | تقویم و ویزیت‌ها | route `/pregnancy` | — | — |
 | `preg.open:next-visit` | action | ویزیت بعدی | route `/pregnancy` | — | — |
-| `preg.open:movement` | action | ثبت حرکت جنین | route `/pregnancy/log?tab=day` | — | — |
 | `preg.delivered` | action | زایمان کردم | route `/pregnancy` | — | — |
 | `preg.setup-edit` | action | ویرایش تاریخ بارداری | route `/pregnancy` | — | — |
 | `preg.setup` | action | شروع تنظیم بارداری | route `/pregnancy` | — | — |
 | `preg.retry` | action | تلاش دوباره | route `/pregnancy` | — | — |
 | `preg.task:*` | bool | — | — | — | — |
 | `preg.week-tab:*` | action | — | — | — | — |
-| `preg.day-picker` | action | انتخاب روز | route `/pregnancy/log?tab=day` | — | — |
-| `preg.day-calendar` | date | تاریخ ثبت | route `/pregnancy/log?tab=day` | yes | — |
-| `preg.mood` | single | حال امروز | route `/pregnancy/log?tab=day` | — | `5` `4` `3` `2` `1` |
-| `preg.symptoms` | multi | علائم امروز | route `/pregnancy/log?tab=day` | — | `nausea` `vomiting` `fatigue` `headache` `back_pain` `breast_pain` `heartburn` `constipation` |
-| `preg.severity:*` | single | — | — | — | — |
-| `preg.water-less` | action | یک لیوان آب کمتر | route `/pregnancy/log?tab=day` | — | — |
-| `preg.water-more` | action | یک لیوان آب بیشتر | route `/pregnancy/log?tab=day` | — | — |
-| `preg.weight` | text | وزن | route `/pregnancy/log?tab=day` | — | — |
-| `preg.spotting` | bool | لکه‌بینی | route `/pregnancy/log?tab=day` | — | — |
-| `preg.note` | text | یادداشت روز | route `/pregnancy/log?tab=day` | — | — |
-| `preg.save` | action | ذخیره‌ی ثبت امروز | route `/pregnancy/log?tab=day` | — | — |
 | `preg.symptom:*` | bool | — | — | — | — |
 | `preg.symptom-severity:*` | single | — | — | — | — |
 | `preg.v1-notes` | text | یادداشت علائم | route `/pregnancy/log?tab=symptoms` | — | — |
@@ -489,6 +479,7 @@
 | `names.search` | text | جست‌وجوی اسم | route `/pregnancy/names` | — | — |
 | `names.filter` | single | فیلتر اسم‌ها | route `/pregnancy/names` | — | `all` `girl` `boy` `favorites` |
 | `names.like:*` | bool | — | route `/pregnancy/names` | — | — |
+| `foods.plus` | action | پیشنهاد ریتمی پلاس برای «این رو بخورم؟» | route `/pregnancy/foods` | — | — |
 | `foods.search` | text | جست‌وجوی خوراکی | route `/pregnancy/foods` | — | — |
 | `foods.category` | single | دسته خوراکی | route `/pregnancy/foods` | — | `all` `dairy` `meat_egg` `seafood` `drinks` `fruit_veg` `herbal` `other` |
 | `foods.item:*` | section | — | route `/pregnancy/foods` | — | — |
@@ -512,7 +503,6 @@
 | `care.appt:*` | action | — | route `/reminders` | — | — |
 | `care.choice:medication` | action | دارو یا مکمل | sheet `reminders-add` | — | — |
 | `care.choice:appointment` | action | نوبت دکتر | sheet `reminders-add` | — | — |
-| `care.choice:consult` | action | مشاوره‌ی تلفنی | sheet `reminders-add` | — | — |
 | `med.name` | text | نام دارو | route `/reminders/medication/new` | — | — |
 | `med.start` | action | تاریخ شروع مصرف | route `/reminders/medication/new` | — | — |
 | `med.frequency` | action | هر چند وقت یک بار | route `/reminders/medication/new` | — | — |
@@ -543,6 +533,7 @@
 | `med.duration-done` | action | تأیید مدت مصرف | route `/reminders/medication/new` | yes | — |
 | `appt.with` | text | نام دکتر | route `/reminders/appointment/new` | — | — |
 | `appt.specialty` | text | تخصص | route `/reminders/appointment/new` | — | — |
+| `appt.kind` | single | نوع ویزیت (حضوری، تلفنی، آنلاین) | route `/reminders/appointment/new` | — | `in_person` `phone` `online` |
 | `appt.topic` | single | موضوع نوبت | route `/reminders/appointment/new` | — | `ultrasound` `checkup` `lab` `consult` `vaccine` `other` |
 | `appt.title` | text | توضیح کوتاه | route `/reminders/appointment/new` | — | — |
 | `appt.date` | action | تاریخ نوبت | route `/reminders/appointment/new` | — | — |
@@ -655,7 +646,8 @@
 | `vtadd.time-now` | action | همین حالا | — | yes | — |
 | `vtadd.time-done` | action | تأیید زمان | — | yes | — |
 | `vtadd.date` | date | روز اندازه‌گیری | — | yes | — |
-| `vtadd.clock` | time | ساعت اندازه‌گیری | — | yes | — |
+| `vtadd.time-hour` | integer | ساعت اندازه‌گیری | — | yes | — |
+| `vtadd.time-minute` | integer | دقیقه‌ی اندازه‌گیری | — | yes | — |
 | `vtadd.save` | action | ذخیره‌ی اندازه‌گیری | — | — | — |
 | `vtr.add` | action | ثبت اندازه‌گیری جدید | — | — | — |
 | `vtr.share` | action | ارسال گزارش برای دکتر | — | — | — |
@@ -1034,13 +1026,8 @@
 | `me.open:profile-credits` | action | باز کردن «اعتبار هوش مصنوعی» | route `/profile` | — | — |
 | `me.open:companion-links` | action | باز کردن «کد همدم» | route `/profile` | — | — |
 | `me.open:profile-mode` | action | باز کردن «مرحله‌ی زندگی» | route `/profile` | — | — |
-| `me.open:companions` | action | باز کردن «همدم‌ها و خانواده» | route `/profile` | — | — |
+| `me.open:companions` | action | باز کردن «دعوت همراه» | route `/profile` | — | — |
 | `me.open:children` | action | باز کردن «فرزندان» | route `/profile` | — | — |
-| `me.open:todo` | action | باز کردن «کارهای من» | route `/profile` | — | — |
-| `me.open:learn` | action | باز کردن «دوره‌های من» | route `/profile` | — | — |
-| `me.open:learn-downloads` | action | باز کردن «دانلودها» | route `/profile` | — | — |
-| `me.open:profile-bookings` | action | باز کردن «رزروها» | route `/profile` | — | — |
-| `me.open:profile-orders` | action | باز کردن «سفارش‌ها» | route `/profile` | — | — |
 | `me.open:services` | action | باز کردن «خدمات» | route `/profile` | — | — |
 | `me.open:vitals` | action | باز کردن «علائم حیاتی» | route `/profile` | — | — |
 | `me.open:record` | action | باز کردن «پرونده‌ی سلامت» | route `/profile` | — | — |
@@ -1054,6 +1041,7 @@
 | `me.open:profile-support-chat` | action | باز کردن «گفت‌وگو با پشتیبانی» | route `/profile` | — | — |
 | `me.open:profile-about` | action | باز کردن «درباره‌ی ریتمی» | route `/profile` | — | — |
 | `me.open:plus` | action | باز کردن «اشتراک ریتمی پلاس» | route `/profile` | — | — |
+| `me.header:bell` | action | اعلان‌ها (بالای صفحه) | route `/profile` | — | — |
 | `me.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/profile` | — | — |
 | `account.avatar` | action | تغییر آواتار | route `/profile/account` | — | — |
 | `avatar.pick` | single | انتخاب آواتار | route `/profile/account` | yes | `classic` `hijab` `bun` `curly` `bob` `ponytail` `pigtails` `headphones` |
@@ -1167,6 +1155,8 @@
 | `services.tile:*` | action | — | route `/services` | — | — |
 | `services.open:companions` | action | باز کردن «دعوت همراه» از خدمات | route `/services` | — | — |
 | `services.todo` | action | کارت «کارهای من» | route `/services` | — | — |
+| `services.header:bell` | action | اعلان‌ها (بالای صفحه) | route `/services` | — | — |
+| `services.header:theme` | action | تغییر حالت روز / شب (بالای صفحه) | route `/services` | — | — |
 | `articles.search` | text | جست‌وجو در مقاله‌ها | sheet `articles` | — | — |
 | `articles.more` | action | مقاله‌های بیشتر | sheet `articles` | — | — |
 | `companion.mute` | bool | بی‌صدا کردن پیشنهادها | route `/companion/actions` | — | — |

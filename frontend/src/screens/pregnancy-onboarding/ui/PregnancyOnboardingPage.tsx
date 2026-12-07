@@ -149,7 +149,7 @@ export function PregnancyOnboardingPage() {
     return (
       <OnbFrame
         progress={{ current: PROGRESS.dating, total: TOTAL }}
-        onBack={() => router.replace('/profile')}
+        onBack={() => router.back('/profile')}
         title={tf('pregnancy.title')}
         subtitle={tf('pregnancy.subtitle')}
         primary={{ label: tf('continue'), onClick: () => setStep('history'), disabled: !body, pilot: pilot('preg.setup-next') }}

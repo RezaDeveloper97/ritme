@@ -130,7 +130,7 @@ function Shell({
               ? dateLabel
               : t('log.subtitle', { date: dateLabel, day: formatNumber(cycleDay, locale) })
           }
-          onBack={onBack ?? (() => router.push(BACK_HREF))}
+          onBack={onBack ?? (() => router.back(BACK_HREF))}
           backLabel={t('back')}
         />
         <div className="ttc-body is-form">{children}</div>
@@ -291,7 +291,7 @@ function LogForm({ day, date, focus }: { day: FertilityDay; date: string; focus:
   const onBack = () => {
     if (dirty && !window.confirm(tl('discardConfirm'))) return;
     leavingRef.current = true;
-    router.push(BACK_HREF);
+    router.back(BACK_HREF);
   };
 
   const onStep = (steps: number) => {
@@ -305,7 +305,7 @@ function LogForm({ day, date, focus }: { day: FertilityDay; date: string; focus:
     if (input === null || save.isPending) return;
     setSaveError(null);
     if (Object.keys(input).length === 0) {
-      router.push(BACK_HREF);
+      router.back(BACK_HREF);
       return;
     }
     save.mutate(
@@ -314,7 +314,7 @@ function LogForm({ day, date, focus }: { day: FertilityDay; date: string; focus:
         onSuccess: () => {
           leavingRef.current = true;
           setToast(tl('saved'));
-          leaveTimer.current = window.setTimeout(() => router.push(BACK_HREF), 900);
+          leaveTimer.current = window.setTimeout(() => router.back(BACK_HREF), 900);
         },
         // 429 = the per-user write limit (60/min): say so, in the user's language,
         // instead of the generic failure (the API body is the framework's English).

@@ -18,7 +18,7 @@ export function CompanionInvitePage() {
   return (
     <>
       <InviteCompanionFlow
-        onExit={() => router.push('/companions')}
+        onExit={() => router.back('/companions')}
         plusLocked={plusLocked}
         onPlusRequired={() => setPlusOpen(true)}
       />

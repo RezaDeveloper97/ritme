@@ -51,6 +51,14 @@ export interface NavigationLike {
 
 export interface BackStackHost {
   readonly history: HistoryLike;
+  /**
+   * Whether the back arrow may land on a screen at `pathname` (sign-in,
+   * onboarding and payment-return screens may not: they are steps, not
+   * places). Defaults to every screen.
+   */
+  canReturnTo?(pathname: string): boolean;
+  /** Whether `url` is an overlay entry of its screen (an open `?sheet=`). Defaults to none. */
+  isOverlayUrl?(url: string): boolean;
   readonly location: { readonly href: string; readonly pathname: string };
   readonly navigation?: NavigationLike;
   addEventListener(type: 'popstate', listener: () => void): void;
@@ -69,24 +77,39 @@ export interface BackStack {
   /** Pushes the layer's entry. `onClose` runs when Back pops it. */
   push(onClose: () => void): LayerHandle;
   /**
-   * The on-screen back arrow: returns to `parentPathname` through history when
-   * that is the screen right behind this one, so the system Back afterwards
-   * doesn't bounce back here. Otherwise (a deep link, a notification, another
-   * route behind) calls `replace`, so the arrow still has a destination and
-   * the system Back still leaves the app from here.
+   * The on-screen back arrow and a route's ×: returns to the screen the user
+   * came from — whatever it is — through history, so the system Back
+   * afterwards doesn't bounce back here. Only when there is no screen of the
+   * app behind this one (a deep link, a notification, a return from a payment
+   * gateway) does it call `replace`, which puts the screen's parent in its
+   * place: the arrow always has a destination and the system Back still
+   * leaves the app from there.
    */
-  back(parentPathname: string, replace: () => void): void;
+  back(replace: () => void): void;
+  /**
+   * Leaves a flow for `pathname`: walks history back to the nearest entry of
+   * that screen, popping every step of the flow in between, or calls
+   * `replace` when it isn't behind this one.
+   */
+  backTo(pathname: string, replace: () => void): void;
   /**
    * How many open layers sit directly on top of the current entry's URL — what
    * a URL sheet has to go back past to pop its own entry when it closes itself.
    */
   layersOnTop(): number;
+  /**
+   * Calls `listener(from, to)` (full hrefs) each time a push or replace moves
+   * to another screen — not on Back/Forward. Returns the unsubscribe.
+   */
+  onScreenChange(listener: ScreenChangeListener): () => void;
   /** A router navigation is starting (see {@link NAVIGATION_GRACE_MS}). */
   noteNavigation(): void;
   /** Number of open layers — for tests and diagnostics. */
   depth(): number;
   dispose(): void;
 }
+
+export type ScreenChangeListener = (fromHref: string, toHref: string) => void;
 
 interface Layer {
   id: string;
@@ -179,32 +202,78 @@ export function createBackStack(host: BackStackHost): BackStack {
   // History is a global, so a write by anyone (Next's router, the sheet
   // controller) must keep the trail current. Wrapped, never replaced: Next
   // patches these too and relies on calling through.
+  const screenListeners = new Set<ScreenChangeListener>();
   const { pushState, replaceState } = host.history;
   const wrap =
     (original: HistoryLike['pushState'], event: TrailEvent) =>
     (...args: Parameters<HistoryLike['pushState']>) => {
+      const from = host.location.href;
+      const fromPathname = host.location.pathname;
       original.apply(host.history, args);
       trail = nextTrail(trail, event, host.location.pathname);
+      if (host.location.pathname !== fromPathname) {
+        const to = host.location.href;
+        screenListeners.forEach((listener) => listener(from, to));
+      }
     };
   const history = host.history as { -readonly [K in keyof HistoryLike]: HistoryLike[K] };
   history.pushState = wrap(pushState, 'push');
   history.replaceState = wrap(replaceState, 'replace');
   host.addEventListener('popstate', onPop);
 
-  const stepsBackTo = (parent: string): number | null => {
+  const canReturnTo = (pathname: string) => host.canReturnTo?.(pathname) ?? true;
+  const isOverlayUrl = (url: string | null | undefined) => (url ? (host.isOverlayUrl?.(url) ?? false) : false);
+
+  /**
+   * Entry `i` belongs to a screen; returns that screen's newest entry without
+   * a sheet open — the arrow returns to the screen, not to the sheet the user
+   * tapped through to get here. Its own layers are skipped by `popstate`.
+   */
+  const screenEntry = (entries: ReturnType<NavigationLike['entries']>, i: number): number => {
+    const pathname = pathnameOf(entries[i]?.url);
+    let j = i;
+    while (j >= 0 && pathnameOf(entries[j]?.url) === pathname && isOverlayUrl(entries[j]?.url)) j -= 1;
+    // Nothing but sheets of that screen down to the start of history: land on its newest entry after all.
+    return j >= 0 && pathnameOf(entries[j]?.url) === pathname ? j : i;
+  };
+
+  /**
+   * How far back the previous screen is, past this screen's own entries (its
+   * layers, stale or not, and its URL sheets). Null when no screen of the app
+   * is behind, or the one behind is a step the arrow must not return to.
+   */
+  const stepsToPrevious = (): number | null => {
     const nav = host.navigation;
     const here = host.location.pathname;
     if (nav?.currentEntry) {
       const entries = nav.entries();
-      let i = nav.currentEntry.index - 1;
-      // Entries of this same screen (its layers, stale or not) are crossed too.
+      const current = nav.currentEntry.index;
+      let i = current - 1;
       while (i >= 0 && pathnameOf(entries[i]?.url) === here) i -= 1;
-      return i >= 0 && pathnameOf(entries[i]?.url) === parent ? nav.currentEntry.index - i : null;
+      const previous = i >= 0 ? pathnameOf(entries[i]?.url) : null;
+      return previous !== null && canReturnTo(previous) ? current - screenEntry(entries, i) : null;
     }
     // No Navigation API: the trail knows screens, not entries. Our own live
     // layers are the only entries we know sit on top; a stale one below is
     // skipped by the `popstate` handler.
-    return trail[trail.length - 2] === parent ? 1 + layers.length : null;
+    const previous = trail[trail.length - 2];
+    return previous !== undefined && canReturnTo(previous) ? 1 + layers.length : null;
+  };
+
+  /** How far back the nearest entry of `pathname` is; null when it isn't behind this screen. */
+  const stepsBackTo = (pathname: string): number | null => {
+    const nav = host.navigation;
+    if (pathname === host.location.pathname) return null;
+    if (nav?.currentEntry) {
+      const entries = nav.entries();
+      const current = nav.currentEntry.index;
+      for (let i = current - 1; i >= 0; i -= 1) {
+        if (pathnameOf(entries[i]?.url) === pathname) return current - screenEntry(entries, i);
+      }
+      return null;
+    }
+    // Without positions only the screen right behind can be reached exactly.
+    return trail[trail.length - 2] === pathname ? 1 + layers.length : null;
   };
 
   return {
@@ -238,8 +307,17 @@ export function createBackStack(host: BackStackHost): BackStack {
       };
     },
 
-    back(parent, replace) {
-      const steps = stepsBackTo(parent);
+    back(replace) {
+      const steps = stepsToPrevious();
+      if (steps === null) {
+        replace();
+        return;
+      }
+      host.history.go(-steps);
+    },
+
+    backTo(pathname, replace) {
+      const steps = stepsBackTo(pathname);
       if (steps === null) {
         replace();
         return;
@@ -254,6 +332,13 @@ export function createBackStack(host: BackStackHost): BackStack {
       return n;
     },
 
+    onScreenChange(listener) {
+      screenListeners.add(listener);
+      return () => {
+        screenListeners.delete(listener);
+      };
+    },
+
     noteNavigation() {
       navigatedAt = host.now();
     },
@@ -265,6 +350,7 @@ export function createBackStack(host: BackStackHost): BackStack {
       history.pushState = pushState;
       history.replaceState = replaceState;
       layers = [];
+      screenListeners.clear();
     },
   };
 }

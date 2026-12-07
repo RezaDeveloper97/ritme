@@ -44,7 +44,7 @@ export function VitalsAddPage({ type }: { type: VitalType }) {
   return (
     <div className="view vt-screen vt-add-screen">
       <SkyLayer />
-      <AddVitalForm type={type} latest={hub.data?.latest[type] ?? null} header={header} onDone={() => router.push('/vitals')} />
+      <AddVitalForm type={type} latest={hub.data?.latest[type] ?? null} header={header} onDone={() => router.back('/vitals')} />
     </div>
   );
 }

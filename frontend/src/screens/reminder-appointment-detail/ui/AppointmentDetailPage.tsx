@@ -148,7 +148,8 @@ function Detail({ appt }: { appt: Appointment }) {
     cancel.mutate(appt.id, {
       onSuccess: () => {
         setConfirming(false);
-        router.push('/reminders?tab=appointments');
+        // The visit is gone: back to the list, never to this dead page (CLAUDE.md §4.2).
+        router.backTo('/reminders?tab=appointments');
       },
     });
 

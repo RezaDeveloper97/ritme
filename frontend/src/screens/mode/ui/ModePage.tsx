@@ -231,7 +231,7 @@ function ModeBody({ stage }: { stage: LifeStage }) {
                 />
               </div>
             ) : null}
-            {card.key === 'pregnancy' && current === 'pregnancy' ? (
+            {card.key === 'pregnancy' && current === 'pregnancy' && modules.loss ? (
               <button type="button" className="mode-loss" onClick={() => router.push('/loss')} {...pilot('mode.loss-open')}>
                 <span className="mode-loss-text">
                   <b>{t('loss.row')}</b>
@@ -245,7 +245,7 @@ function ModeBody({ stage }: { stage: LifeStage }) {
       </div>
 
       {/* CB-LOSS-03b: the quiet way back into «مراقبت از خودت» while a recent loss exists. */}
-      <LossCareReturn variant="row" />
+      {modules.loss ? <LossCareReturn variant="row" /> : null}
 
       {modules.contraception ? (
         <div className="mode-contra">

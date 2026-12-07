@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { PlusCrown, type PlusStatus } from '@/entities/plus';
+import { usePlusFlowExit } from '@/features/purchase-plus';
 import { useRouter, type Locale } from '@/shared/i18n';
 import { formatLongDate } from '@/shared/lib/date';
 import { ListGroup, ListRow, PrimaryButton, SkyLayer, StatusPill } from '@/shared/ui';
@@ -24,6 +25,7 @@ interface SuccessViewProps {
 export function SuccessView({ status, refId }: SuccessViewProps) {
   const t = useTranslations('plus');
   const router = useRouter();
+  const exit = usePlusFlowExit({ close: '/home', finish: '/home' });
   const loc = useLocale() as Locale;
   const sub = status.subscription;
   const trial = status.trial?.isActive ? status.trial : null;
@@ -54,13 +56,13 @@ export function SuccessView({ status, refId }: SuccessViewProps) {
         </div>
 
         <ListGroup title={t('success.startHere')} className="plus-start">
-          <ListRow icon="chart" iconTone="brand" title={t('success.rows.analysis')} onClick={() => router.push('/analysis?tab=history')} />
+          <ListRow icon="chart" iconTone="brand" title={t('success.rows.analysis')} onClick={() => router.replace('/analysis?tab=history')} />
           <ListRow icon="note" iconTone="data" title={t('success.rows.report')} trailing={soon} />
           <ListRow icon="sparkle" iconTone="bloom" title={t('success.rows.assistant')} trailing={soon} />
         </ListGroup>
       </div>
       <div className="plus-footer">
-        <PrimaryButton onClick={() => router.replace('/home')}>{t('success.cta')}</PrimaryButton>
+        <PrimaryButton onClick={exit.finish}>{exit.hasOrigin ? t('success.continue') : t('success.cta')}</PrimaryButton>
       </div>
     </div>
   );

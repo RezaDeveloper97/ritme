@@ -13,7 +13,7 @@
 // wording lives in the gateway templates:
 //
 //	KAVENEGAR_TEMPLATE_MED_REMINDER          «ریتمی: وقت %token10 است (ساعت %token).»
-//	KAVENEGAR_TEMPLATE_APPOINTMENT_REMINDER  «ریتمی: یادآور %token10، %token20.»
+//	KAVENEGAR_TEMPLATE_APPOINTMENT_REMINDER  «ریتمی: نوبت %token10، %token20 ساعت %token.»
 //	KAVENEGAR_TEMPLATE_TODO_REMINDER         «ریتمی: وقت «%token10» است (ساعت %token).»
 //	KAVENEGAR_TEMPLATE_REMINDER_NEUTRAL      «ریتمی: برای ساعت %token یک یادآور داری.»
 //
@@ -26,7 +26,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -48,7 +47,7 @@ type SMS struct {
 	Discreet bool   // the user's «متن خنثی»: the neutral template, nothing about her health
 	Name     string // medication name / appointment title / to-do task title
 	Clock    string // "HH:MM" of the dose or the visit
-	When     string // appointments: «فردا ساعت 10:30»
+	When     string // appointments: the day of the visit, without the clock («فردا», «امروز», «3 روز دیگر»)
 }
 
 // Sender delivers a reminder SMS.
@@ -198,19 +197,5 @@ func Template(cfg config.ReminderSMS, sms SMS) (template string, tokens map[stri
 	return template, tokens, true
 }
 
-// Token fits s into a lookup token that allows at most `spaces` spaces: whitespace is collapsed and the words
-// past the limit are dropped; an empty result becomes "-" (the gateway refuses an empty token).
-func Token(s string, spaces int) string {
-	words := strings.Fields(s)
-	if len(words) > spaces+1 {
-		words = words[:spaces+1]
-	}
-	out := strings.Join(words, " ")
-	if r := []rune(out); len(r) > 60 {
-		out = string(r[:60])
-	}
-	if out == "" {
-		return "-"
-	}
-	return out
-}
+// Token fits s into a lookup token that allows at most `spaces` spaces (authsms.LookupToken).
+func Token(s string, spaces int) string { return authsms.LookupToken(s, spaces) }

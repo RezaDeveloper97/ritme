@@ -191,7 +191,8 @@
       "title": "Which sections can your companion access?",
       "lead": "Pick one for each section: hidden, view only, or view and edit. You can change it any time.",
       "hidden": "A section left on «hidden» is never shown to your companion.",
-      "note": "With «view and edit» on medications or appointments, your companion can choose to log for themselves or for you."
+      "note": "With «view and edit» on medications or appointments, your companion can choose to log for themselves or for you.",
+      "calendarLead": "They only see predicted upcoming days in their calendar. Turn it off here if you prefer; you can change it later on the companion page."
     },
     "actions": {
       "title": "What kind of support feels best to you?",
@@ -245,7 +246,9 @@
       "noEstimate": "No estimate of the next period is shown.",
       "hiddenTitle": "What they don't see:",
       "hiddenSections": "{sections}.",
-      "done": "Got it"
+      "done": "Got it",
+      "calendarPeriod": "Sees your likely period days in their calendar",
+      "calendarFertile": "Sees your likely fertile days in their calendar"
     }
   },
   "code": {

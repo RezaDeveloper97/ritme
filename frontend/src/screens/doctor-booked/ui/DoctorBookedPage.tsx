@@ -111,7 +111,7 @@ export function DoctorBookedPage({ bookingId }: { bookingId: number }) {
       ) : (
         <InfoNote>{t(`booked.${b.status === 'held' ? 'heldNote' : 'closedNote'}`)}</InfoNote>
       )}
-      <PrimaryButton onClick={() => router.push('/home')} {...pilot('doctor-booked.home')}>{t('booked.home')}</PrimaryButton>
+      <PrimaryButton onClick={() => router.replace('/home')} {...pilot('doctor-booked.home')}>{t('booked.home')}</PrimaryButton>
     </div>,
   );
 }

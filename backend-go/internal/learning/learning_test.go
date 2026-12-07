@@ -166,3 +166,20 @@ func TestLangFiles_SameKeys(t *testing.T) {
 	assert.Equal(t, keys("en"), keys("fa"))
 	assert.Equal(t, "Your instructor opened 2 courses for you", T("notice.title_many", "en", "instructor", "Your instructor", "count", "2"))
 }
+
+func TestUnlockedTemplate(t *testing.T) {
+	sms := UnlockedSMS{CourseID: 42, Title: "آمادگی برای زایمان طبیعی بدون درد و استرس", Instructor: "دکتر مریم احمدی"}
+	tpl, tokens, ok := UnlockedTemplate("course-unlocked", "course-unlocked-neutral", sms)
+	require.True(t, ok)
+	assert.Equal(t, "course-unlocked", tpl)
+	assert.Equal(t, map[string]string{"token": "42", "token10": "آمادگی برای زایمان طبیعی بدون", "token20": "دکتر مریم احمدی"}, tokens)
+
+	sms.Discreet = true
+	tpl, tokens, ok = UnlockedTemplate("course-unlocked", "course-unlocked-neutral", sms)
+	require.True(t, ok)
+	assert.Equal(t, "course-unlocked-neutral", tpl)
+	assert.Equal(t, map[string]string{"token": "42"}, tokens, "the neutral SMS never carries the course title")
+
+	_, _, ok = UnlockedTemplate("course-unlocked", "", sms)
+	assert.False(t, ok, "no neutral template: nothing is sent, never the regular wording")
+}
