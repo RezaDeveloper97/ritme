@@ -1020,7 +1020,6 @@
 | `pms.doctor` | action | رزرو نوبت پزشک | route `/programs/pmdd/screen` | — | — |
 | `pms.restart` | action | شروع دوباره تست | route `/programs/pmdd/screen` | — | — |
 | `me.open:profile-account` | action | باز کردن «حساب من» | route `/profile` | — | — |
-| `me.open:credits` | action | باز کردن «اعتبار هوشمند» | route `/profile` | — | — |
 | `me.open:companion-links` | action | باز کردن «کد همدم» | route `/profile` | — | — |
 | `me.open:profile-mode` | action | باز کردن «مرحله‌ی زندگی» | route `/profile` | — | — |
 | `me.open:companions` | action | باز کردن «دعوت همراه» | route `/profile` | — | — |

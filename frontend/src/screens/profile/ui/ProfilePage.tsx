@@ -15,7 +15,7 @@ import { useSwitchLocale } from '@/features/switch-locale';
 import { pilot } from '@/shared/pilot';
 import { APP_VERSION } from '@/shared/config';
 import { localizeHref, useDirection, useRouter, type Locale } from '@/shared/i18n';
-import { calendarSystem } from '@/shared/lib/date';
+import { calendarSystem, formatNumber } from '@/shared/lib/date';
 import { useMounted } from '@/shared/lib/use-mounted';
 import { leaveSignedOut } from '@/shared/session';
 import {
@@ -30,7 +30,6 @@ import {
   StatusPill,
   type IconName,
   type Tone,
-  Art3d,
 } from '@/shared/ui';
 import { WomanAvatar } from '@/shared/ui/illustrations';
 import { BottomNav, useNavMode } from '@/widgets/bottom-nav';
@@ -66,10 +65,20 @@ export function ProfilePage() {
   const { data: userMode } = useUserMode();
   const { data: plusStatus } = usePlusStatus();
   const { data: credits } = useAiCredits();
-  const tc = useTranslations('aiCredit');
   const isPlus = plusStatus ? plusStatus.isPlus : Boolean(userMode?.isPremium);
-  // «اعتبار هوشمند» only means something with a running subscription or trial (user request 2026-12-07).
-  const member = plusStatus ? membershipOf(plusStatus).kind !== 'none' : false;
+  // One Plus card (user request 2026-12-07): a member reads days left + smart credits left on it.
+  const membership = plusStatus ? membershipOf(plusStatus) : null;
+  const period =
+    membership?.kind === 'subscription' ? plusStatus?.subscription : membership?.kind === 'trial' ? plusStatus?.trial : null;
+  const member = Boolean(period) || (!plusStatus && isPlus);
+  const days = period ? formatNumber(period.daysLeft, loc) : null;
+  const plusDesc = !member
+    ? t('plus.upsellSub')
+    : days && credits?.canUse
+      ? t('plus.memberSub', { days, credits: formatCredits(credits.spendable, loc) })
+      : days
+        ? t('plus.daysLeft', { days })
+        : t('plus.activeSub');
   const rtl = useDirection() === 'rtl';
   const logout = useLogout();
   const { locale, languages } = useSwitchLocale();
@@ -162,7 +171,8 @@ export function ProfilePage() {
           </div>
         )}
 
-        {/* Plus status → /plus: the paywall, or the member's subscription + credits (B-N2-07, 2026-12-07).
+        {/* Plus status → /plus: the paywall, or the member's subscription + credits (B-N2-07, 2026-12-07). One card:
+            for a member it also says the days and the «اعتبار هوشمند» left (there is no separate credits card).
             Teen mode never shows a Plus upsell (B-N2-03, gaps.md #3). */}
         {/* B-N4-05: a companion account has no cycle features to upsell either. */}
         {teen || navMode === 'companion' ? null : (
@@ -174,25 +184,8 @@ export function ProfilePage() {
           >
             <IconCircle icon="sparkle" tone="brand" size="md" />
             <span className="nb-row-text">
-              <span className="nb-row-title">{isPlus ? t('plus.active') : t('plus.title')}</span>
-              <span className="nb-row-desc">{isPlus ? t('plus.activeSub') : t('plus.upsellSub')}</span>
-            </span>
-            <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} className="nb-row-chev" />
-          </button>
-        )}
-
-        {/* AI credits at a glance → /plus (one page with the subscription); only for a member — without a
-            subscription there is nothing to spend, and the Plus card above already sells it. */}
-        {teen || navMode === 'companion' || !member ? null : (
-          <button type="button" className="me-plus me-credits" onClick={() => router.push('/plus')} {...pilot('me.open:credits')}>
-            <Art3d name="credits" size={40} />
-            <span className="nb-row-text">
-              <span className="nb-row-title">{tc('card.title')}</span>
-              <span className="nb-row-desc">
-                {credits?.canUse
-                  ? tc('card.left', { count: formatCredits(credits.spendable, loc) })
-                  : tc('card.action')}
-              </span>
+              <span className="nb-row-title">{member ? t('plus.active') : t('plus.title')}</span>
+              <span className="nb-row-desc">{plusDesc}</span>
             </span>
             <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} className="nb-row-chev" />
           </button>

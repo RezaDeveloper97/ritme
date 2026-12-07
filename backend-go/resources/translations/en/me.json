@@ -25,7 +25,9 @@
     "active": "Ritme Plus · active",
     "activeSub": "Your subscription is active",
     "soonSub": "Plus subscriptions are coming soon",
-    "upsellSub": "Full analysis, a health assistant and doctor reports"
+    "upsellSub": "Full analysis, a health assistant and doctor reports",
+    "memberSub": "{days} days left · {credits} smart credits",
+    "daysLeft": "{days} days left"
   },
   "groups": {
     "family": "Me & family",

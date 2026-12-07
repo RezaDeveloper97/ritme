@@ -34,7 +34,6 @@ export const ACCOUNT_SHEETS: readonly CatalogSheet[] = [
 
 export const ACCOUNT_TARGETS: readonly CatalogTarget[] = [
   { id: 'me.open:profile-account', value: 'action', titleKey: 'targets.me_open_profile_account', surface: { route: '/profile' } },
-  { id: 'me.open:credits', value: 'action', titleKey: 'targets.me_open_credits', surface: { route: '/profile' } },
   { id: 'me.open:companion-links', value: 'action', titleKey: 'targets.me_open_companion_links', surface: { route: '/profile' }, module: 'companion' },
   { id: 'me.open:profile-mode', value: 'action', titleKey: 'targets.me_open_profile_mode', surface: { route: '/profile' } },
   { id: 'me.open:companions', value: 'action', titleKey: 'targets.me_open_companions', surface: { route: '/profile' }, module: 'companion' },
