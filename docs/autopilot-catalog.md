@@ -261,6 +261,7 @@
 | `analysis.range:*` | action | — | route `/analysis` | — | — |
 | `analysis.tab:*` | action | — | route `/analysis` | — | — |
 | `analysis.log` | action | ثبت روزانه (از تحلیل) | — | — | — |
+| `analysis.history-add` | action | ثبت پریودهای قبلی (از تحلیل) | route `/analysis` | — | — |
 | `analysis.month-prev` | action | گزارش ماه قبل | — | — | — |
 | `analysis.month-next` | action | گزارش ماه بعد | — | — | — |
 | `analysis.symptom-pick` | multi | انتخاب علائم نمودار | route `/analysis/symptoms` | — | — |

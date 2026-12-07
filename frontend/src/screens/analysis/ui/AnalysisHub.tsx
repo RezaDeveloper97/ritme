@@ -21,7 +21,7 @@ import {
   SkeletonGroup,
 } from '@/shared/ui';
 
-import { asksForCycles, hasNoData, shelveCards, visibleCards, type HubCard, type HubVariant } from '../model/hub';
+import { asksForCycles, hasNoData, isNudge, shelveCards, visibleCards, type HubCard, type HubVariant } from '../model/hub';
 import {
   CycleCard,
   LockedShelf,
@@ -91,6 +91,8 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
     [summary, variant],
   );
   const noData = summary ? hasNoData(summary) : false;
+  // The checklist replaces the top finding only when that finding is the nudge and there is a list to show.
+  const checklist = summary ? isNudge(summary) && shelves.pending.length > 0 : false;
   const updating = query.isPlaceholderData && query.isFetching;
   const corrShown = shelves.ready.includes('moodByPhase') || shelves.ready.includes('sleepMood');
 
@@ -115,19 +117,31 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
   } else {
     body = (
       <div className={clsx('an-content', updating && 'is-updating')} aria-busy={updating || undefined}>
-        <section className="anh-insight" aria-labelledby="an-finding-title">
-          <span className="anh-insight-badge" aria-hidden>
-            <Icon name="sparkle" size={18} />
-          </span>
-          <div className="anh-insight-body">
-            <h3 id="an-finding-title" className="anh-insight-over">
-              {t('topFinding', { range: t(`ranges.${range}`) })}
-            </h3>
-            <p className="anh-insight-text">{summary.topFinding.text}</p>
-          </div>
-        </section>
+        {checklist ? (
+          // Nothing to report yet: what each analysis still needs, in its own unit, instead of one
+          // «N more days» sentence that reads as «log every day for N days».
+          <PendingShelf
+            cards={shelves.pending}
+            summary={summary}
+            variant={variant}
+            checklist
+            onLog={noData ? () => openSheet('log') : undefined}
+          />
+        ) : (
+          <section className="anh-insight" aria-labelledby="an-finding-title">
+            <span className="anh-insight-badge" aria-hidden>
+              <Icon name="sparkle" size={18} />
+            </span>
+            <div className="anh-insight-body">
+              <h3 id="an-finding-title" className="anh-insight-over">
+                {t('topFinding', { range: t(`ranges.${range}`) })}
+              </h3>
+              <p className="anh-insight-text">{summary.topFinding.text}</p>
+            </div>
+          </section>
+        )}
 
-        {noData ? (
+        {noData && !checklist ? (
           <EmptyState
             icon="chart"
             title={t('empty.title')}
@@ -141,7 +155,7 @@ export function AnalysisHub({ variant, predictions }: { variant: HubVariant; pre
         ) : (
           <>
             {shelves.ready.map((card) => renderCard(card, summary, variant))}
-            <PendingShelf cards={shelves.pending} summary={summary} variant={variant} />
+            {checklist ? null : <PendingShelf cards={shelves.pending} summary={summary} variant={variant} />}
           </>
         )}
         <LockedShelf cards={shelves.locked} />

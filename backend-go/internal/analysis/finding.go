@@ -207,9 +207,10 @@ func (in *Input) candidates(cr CycleReport, sr SymptomsReport, corr *Correlation
 	return out
 }
 
-// daysNeeded is the nudge's N (§4.1 «برای دیدن الگوها N روز دیگر ثبت کن»): the days to the nearest unmet minimum among
-// the cycle length (P.CycleLengthMinCycles), the symptom pattern (P.SymptomPatternMinCycles) — cycles converted with
-// the effective cycle length, skipped without cycle tracking — and, when entitled, the correlations
+// daysNeeded is the nudge's N (§4.1 «حدود N روز دیگر الگوهایت آماده می‌شود»): the days to the nearest unmet minimum
+// among the cycle length (P.CycleLengthMinCycles), the symptom pattern (P.SymptomPatternMinCycles) — cycles converted
+// with the effective cycle length minus the running cycle's elapsed days (daysForCycles), skipped without cycle
+// tracking — and, when entitled, the correlations
 // (P.CorrMinPairedDays) and mood by phase (P.MoodPhaseMinDays). 0 = no unmet minimum to name.
 func (in *Input) daysNeeded(cr CycleReport, sr SymptomsReport, corr *CorrelationsReport) int {
 	best := 0
@@ -220,8 +221,8 @@ func (in *Input) daysNeeded(cr CycleReport, sr SymptomsReport, corr *Correlation
 	}
 	if !in.NoCycleNudge {
 		cycleLen, _ := in.typical()
-		consider(daysForCycles(P.CycleLengthMinCycles-cr.BasedOn, cycleLen))
-		consider(daysForCycles(P.SymptomPatternMinCycles-sr.PatternCycles, cycleLen))
+		consider(daysForCycles(P.CycleLengthMinCycles-cr.BasedOn, cycleLen, cr.CurrentDay))
+		consider(daysForCycles(P.SymptomPatternMinCycles-sr.PatternCycles, cycleLen, cr.CurrentDay))
 	}
 	if corr != nil {
 		for _, c := range corr.Items {

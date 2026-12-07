@@ -222,6 +222,7 @@
     "analysis_header_bell": "اعلان‌ها (بالای صفحه)",
     "analysis_header_theme": "تغییر حالت روز / شب (بالای صفحه)",
     "analysis_log": "ثبت روزانه (از تحلیل)",
+    "analysis_history_add": "ثبت پریودهای قبلی (از تحلیل)",
     "analysis_month_prev": "گزارش ماه قبل",
     "analysis_month_next": "گزارش ماه بعد",
     "analysis_symptom_pick": "انتخاب علائم نمودار",

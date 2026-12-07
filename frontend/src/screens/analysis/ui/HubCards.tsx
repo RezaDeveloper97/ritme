@@ -18,12 +18,13 @@ import {
   type HubWeight,
   type MoodByPhase,
 } from '@/entities/analysis';
-import { useRouter, type Locale } from '@/shared/i18n';
+import { Link, useRouter, type Locale } from '@/shared/i18n';
+import { pilot } from '@/shared/pilot';
 import { formatDecimal, formatNumber, fromApiDate, monthName, toParts } from '@/shared/lib/date';
-import { BarChart, Icon, LineChart, StatusPill, type IconName, type Tone } from '@/shared/ui';
+import { BarChart, Icon, LineChart, PrimaryButton, StatusPill, type IconName, type Tone } from '@/shared/ui';
 import { PlusBadge } from '@/shared/ui/plus-gate';
 
-import { asksForCycles, signedDecimal, type HubCard as HubCardKey, type HubVariant } from '../model/hub';
+import { asksForCycles, cyclesMissing, signedDecimal, type HubCard as HubCardKey, type HubVariant } from '../model/hub';
 import { HubCard, NotReady, ShelfRow, type HubTone } from './HubCard';
 import '@/shared/ui/styles/an.css';
 import './anh.css';
@@ -403,8 +404,14 @@ function pendingText(card: HubCardKey, summary: AnalysisSummary, variant: HubVar
   const s = summary.sections;
   switch (card) {
     case 'cycle':
-    case 'recentCycles':
-      return t('cycle.notReady');
+    case 'recentCycles': {
+      // In periods, not days: the minimum is two complete cycles, i.e. the next period starts, not daily logs.
+      const missing = cyclesMissing(summary);
+      if (missing === 0) return t('cycle.notReady');
+      const next = s.cycle.data?.nextPeriodIn;
+      if (missing === 1) return next != null ? t('cycle.pendingOneNext', { next: num(next) }) : t('cycle.pendingOne');
+      return next != null ? t('cycle.pendingNext', { n: num(missing), next: num(next) }) : t('cycle.pending', { n: num(missing) });
+    }
     case 'symptoms': {
       const d = s.symptoms.data;
       const missing = d ? Math.max(0, d.cyclesNeeded - d.cyclesCounted) : 0;
@@ -415,8 +422,10 @@ function pendingText(card: HubCardKey, summary: AnalysisSummary, variant: HubVar
       const d = s.moodByPhase.data;
       return d && d.daysNeeded > 0 ? t('mood.notReadyDays', { n: num(d.daysNeeded) }) : t('mood.notReady');
     }
-    case 'sleepMood':
-      return t('sleep.notReady', { n: num(s.sleepMood.data?.minDays ?? 20) });
+    case 'sleepMood': {
+      const d = s.sleepMood.data;
+      return d ? t('sleep.pending', { have: num(d.n), n: num(d.minDays) }) : t('sleep.notReady', { n: num(20) });
+    }
     case 'weight': {
       const d = s.weight.data;
       return d && d.daysNeeded > 0 ? t('weight.notReadyLogs', { n: num(d.daysNeeded) }) : t('weight.notReady');
@@ -441,16 +450,32 @@ function lockedText(card: HubCardKey, t: T): string {
  * «با ثبت بیشتر باز می‌شود»: every analysis without a result yet, one row each, saying what is still missing.
  * Each row opens its detail screen, like the full card would.
  */
-export function PendingShelf({ cards, summary, variant }: { cards: readonly HubCardKey[]; summary: AnalysisSummary; variant: HubVariant }) {
+export function PendingShelf({
+  cards,
+  summary,
+  variant,
+  checklist = false,
+  onLog,
+}: {
+  cards: readonly HubCardKey[];
+  summary: AnalysisSummary;
+  variant: HubVariant;
+  /** Nothing has a result yet: the shelf heads the hub as «when will my analyses be ready». */
+  checklist?: boolean;
+  /** A brand-new user: the shelf carries the «log today» button the empty state used to. */
+  onLog?: () => void;
+}) {
   const { t, num } = useHub();
   if (!cards.length) return null;
+  // Past periods unlock the cycle analyses at once: offered while the cycle row still waits for periods.
+  const history = asksForCycles(variant) && cards.includes('cycle') && cyclesMissing(summary) > 0;
   return (
-    <section className="nb-card anh-shelf" aria-labelledby="anh-pending-title">
+    <section className={clsx('nb-card anh-shelf', checklist && 'is-checklist')} aria-labelledby="anh-pending-title">
       <header className="anh-shelf-head">
         <h3 id="anh-pending-title" className="anh-shelf-title">
-          {t('pending.title')}
+          {t(checklist ? 'checklist.title' : 'pending.title')}
         </h3>
-        <p className="anh-shelf-sub">{t('pending.sub')}</p>
+        <p className="anh-shelf-sub">{t(checklist ? 'checklist.sub' : 'pending.sub')}</p>
       </header>
       <ul className="anh-rows">
         {cards.map((card) => {
@@ -468,6 +493,21 @@ export function PendingShelf({ cards, summary, variant }: { cards: readonly HubC
           );
         })}
       </ul>
+      {history || onLog ? (
+        <div className="anh-shelf-actions">
+          {history ? (
+            <Link href="/analysis?tab=history" className="anh-shelf-link" {...pilot('analysis.history-add')}>
+              <Icon name="calendar" size={15} strokeWidth={2} />
+              {t('checklist.history')}
+            </Link>
+          ) : null}
+          {onLog ? (
+            <PrimaryButton icon="plus" block={false} onClick={onLog} {...pilot('analysis.log')}>
+              {t('empty.cta')}
+            </PrimaryButton>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -243,11 +243,26 @@ func TestNudge_CorrelationDays(t *testing.T) {
 	cycleLen, _ := in.typical()
 	f = BuildTopFinding(in, CycleReport{}, SymptomsReport{}, nil)
 	assert.Equal(t, 2*cycleLen, f.DaysNeeded)
+
+	// … minus the running cycle's elapsed days: on day 21 the current cycle completes at the next start.
+	f = BuildTopFinding(in, CycleReport{CurrentDay: 21}, SymptomsReport{}, nil)
+	assert.Equal(t, cycleLen-20+cycleLen, f.DaysNeeded)
+}
+
+// A cycle minimum in days: the running cycle counts only its remaining days, further cycles in full.
+func TestDaysForCycles(t *testing.T) {
+	assert.Equal(t, 0, daysForCycles(0, 28, 5), "minimum met")
+	assert.Equal(t, 56, daysForCycles(2, 28, 0), "no confirmed start: full cycles")
+	assert.Equal(t, 56, daysForCycles(2, 28, 1), "day 1: nothing elapsed")
+	assert.Equal(t, 36, daysForCycles(2, 28, 21), "day 21: 8 left + one cycle")
+	assert.Equal(t, 8, daysForCycles(1, 28, 21), "one cycle: the running one")
+	assert.Equal(t, 29, daysForCycles(2, 28, 40), "late period: at least 1 day + one cycle")
+	assert.Equal(t, 1, daysForCycles(1, 0, 0), "unknown length: at least 1 day")
 }
 
 // The rendered nudge and the not-causal line (the main session reviews these strings).
 func TestCopy_SpecStrings(t *testing.T) {
 	fa := copyFor(t, "fa")
-	assert.Equal(t, "برای دیدن الگوها ۱۲ روز دیگر ثبت کن.", fa.Render(Phrase{Key: "findings.not_enough_days", Args: []Arg{Num("days", 12)}}))
+	assert.Equal(t, "حدود ۱۲ روز دیگر الگوهایت آماده می\u200cشود. لازم نیست هر روز ثبت کنی؛ اگر تاریخ پریودهای قبلی\u200cات را می\u200cدانی، ثبتشان کن تا زودتر ببینی.", fa.Render(Phrase{Key: "findings.not_enough_days", Args: []Arg{Num("days", 12)}}))
 	assert.Equal(t, "هم\u200cزمانی در داده\u200cهای تو، نه علت", fa.Render(NotCausalPhrase()))
 }
