@@ -468,3 +468,5 @@
 .plus-credit-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); }
 
 .plus-credit-item b { color: var(--warm-deep); font-weight: 800; }
+
+.plus-loading { padding-top: 56px; }

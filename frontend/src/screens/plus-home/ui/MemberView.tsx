@@ -10,33 +10,30 @@ import {
   upgradePlan,
   usePlusHistory,
   usePlusPlans,
-  usePlusStatus,
   type PlusInvoice,
   type PlusStatus,
 } from '@/entities/plus';
-import { formatCredits, useAiCredits } from '@/entities/ai-credit';
 import { useCancelPlus } from '@/features/purchase-plus';
 import { pilot } from '@/shared/pilot';
 import { useRouter, type Locale } from '@/shared/i18n';
 import { formatLongDate, formatNumber } from '@/shared/lib/date';
 import { AppSheet } from '@/shared/sheet';
 import {
-  EmptyState,
   Icon,
   IconCircle,
   ListGroup,
   ListRow,
-  PrimaryButton,
   ProgressRing,
   ScreenHeader,
   SecondaryButton,
-  Skeleton,
-  SkeletonGroup,
+  SectionTitle,
   SkyLayer,
   StatusPill,
   Switch,
   type Tone,
 } from '@/shared/ui';
+
+import { CreditsSummary, CreditsUsage } from './CreditsSections';
 import '@/shared/ui/styles/plus.css';
 
 const INVOICE_TONE: Record<string, Tone> = { paid: 'success', pending: 'warm', failed: 'danger', expired: 'neutral', refunded: 'neutral' };
@@ -44,48 +41,21 @@ const INVOICE_STATUSES = ['paid', 'pending', 'failed', 'expired', 'refunded'] as
 type InvoiceStatusKey = (typeof INVOICE_STATUSES)[number] | 'other';
 
 /**
- * «اشتراک من» (`/plus/manage`, B-N2-07, `nbl_Prem_Manage` / `nbd_Prem_Manage`):
- * days-left ring with plan + renewal date, upgrade to the longest plan,
- * auto-renew switch (off = `POST /plus/cancel`; the API has no way back on),
- * payment history (expands in place, `GET /plus/history`) and «لغو اشتراک».
- * A running trial shows its own ring and a «خرید اشتراک» row instead.
+ * `/plus` for a member (a running subscription or trial) — the Plus page and «اعتبار هوشمند» in one place
+ * (user request 2026-12-07; it replaced `/plus/manage` and `/profile/credits`, which now redirect here):
+ * the days-left ring with plan + renewal date, the period's credits and the extra credits («خرید اعتبار»),
+ * the subscription actions (upgrade / buy after a trial, auto-renew = `POST /plus/cancel`, payment history,
+ * «لغو اشتراک»), then what each AI action costs, the last 30 days and the credit history.
  */
-export function ManagePage() {
+export function MemberView({ status }: { status: PlusStatus }) {
   const t = useTranslations('plus');
   const router = useRouter();
-  const status = usePlusStatus();
-
-  let body;
-  if (status.isPending) {
-    body = (
-      <SkeletonGroup label={t('loading')} className="plus-manage">
-        <Skeleton shape="card" />
-        <Skeleton shape="card" />
-      </SkeletonGroup>
-    );
-  } else if (status.isError || !status.data) {
-    body = (
-      <EmptyState
-        icon="crown"
-        title={t('error.title')}
-        body={t('error.body')}
-        action={
-          <PrimaryButton icon="refresh" loading={status.isFetching} onClick={() => void status.refetch()}>
-            {t('retry')}
-          </PrimaryButton>
-        }
-      />
-    );
-  } else {
-    body = <ManageBody status={status.data} />;
-  }
-
   return (
     <div className="view plus-page">
       <SkyLayer />
       <div className="scroll plus-scroll">
         <ScreenHeader title={t('manage.title')} onBack={() => router.back('/profile')} backLabel={t('back')} />
-        {body}
+        <ManageBody status={status} />
       </div>
     </div>
   );
@@ -95,7 +65,6 @@ function ManageBody({ status }: { status: PlusStatus }) {
   const t = useTranslations('plus');
   const router = useRouter();
   const loc = useLocale() as Locale;
-  const credits = useAiCredits();
   const plans = usePlusPlans();
   const cancel = useCancelPlus();
   const [confirm, setConfirm] = useState(false);
@@ -104,17 +73,6 @@ function ManageBody({ status }: { status: PlusStatus }) {
   const history = usePlusHistory();
   const historyId = useId();
   const membership = membershipOf(status);
-
-  if (membership.kind === 'none') {
-    return (
-      <EmptyState
-        icon="crown"
-        title={t('manage.noneTitle')}
-        body={t('manage.noneBody')}
-        action={<PrimaryButton onClick={() => router.push('/plus')} {...pilot('plus.open:plus')}>{t('manage.noneCta')}</PrimaryButton>}
-      />
-    );
-  }
 
   const sub = membership.kind === 'subscription' ? status.subscription : null;
   const trial = membership.kind === 'trial' ? status.trial : null;
@@ -172,103 +130,103 @@ function ManageBody({ status }: { status: PlusStatus }) {
         </p>
       ) : null}
 
-      <ListGroup className="plus-manage-list">
-        {credits.data ? (
-          <ListRow
-            icon="sparkle"
-            iconTone="warm"
-            title={t('manage.credits')}
-            description={t('manage.creditsSub')}
-            value={t('manage.creditsValue', { count: formatCredits(credits.data.spendable, loc) })}
-            onClick={() => router.push('/profile/credits')} pilot={pilot('plus.open:profile-credits')}
-          />
-        ) : null}
-        {upgrade ? (
-          <ListRow
-            icon="crown"
-            iconTone="warm"
-            iconOutlined
-            title={t('manage.upgrade', { plan: upgrade.title })}
-            description={
-              upgrade.savingsPercent > 0
-                ? t('manage.upgradeSub', { percent: formatNumber(upgrade.savingsPercent, loc) })
-                : undefined
-            }
-            onClick={() => router.push(`/plus/checkout?plan=${upgrade.id}`)}
-          />
-        ) : null}
-        {trial ? (
-          <ListRow
-            icon="crown"
-            iconTone="warm"
-            iconOutlined
-            title={t('manage.buy')}
-            description={t('manage.buySub')}
-            onClick={() => router.push('/plus/plans')} pilot={pilot('plus.open:plus-plans')}
-          />
-        ) : null}
-        {sub ? (
-          <ListRow
-            id="plus-renew"
-            icon="clock"
-            iconTone="brand"
-            iconOutlined
-            title={t('manage.autoRenew')}
-            description={sub.autoRenew ? t('manage.autoRenewOn') : t('manage.autoRenewOff')}
-            trailing={
-              <Switch
-                checked={sub.autoRenew}
-                labelledBy="plus-renew-title"
-                // Turning it off is the cancel flow; the API has no «resume», so off stays off.
-                disabled={!sub.autoRenew || cancel.isPending}
-                onCheckedChange={(next) => (next ? undefined : setConfirm(true))}
-              />
-            }
-          />
-        ) : null}
-        <button
-          type="button"
-          className="nb-row is-action plus-history-toggle"
-          aria-expanded={historyOpen}
-          aria-controls={historyId}
-          onClick={() => setHistoryOpen((v) => !v)}
-          {...pilot('plus.history')}
-        >
-          <IconCircle icon="note" tone="data" outlined />
-          <span className="nb-row-text">
-            <span className="nb-row-title">{t('manage.history')}</span>
-            <span className="nb-row-desc">
-              {history.isPending
-                ? t('loading')
-                : paidCount
-                  ? t('manage.historyCount', { n: paidCount, count: formatNumber(paidCount, loc) })
-                  : t('manage.historyEmpty')}
-            </span>
-          </span>
-          <Icon name="chevronDown" size={18} className="nb-row-chev plus-history-chev" />
-        </button>
-        {historyOpen ? (
-          <div id={historyId} className="plus-history" aria-label={t('manage.historyLabel')}>
-            {history.isError ? (
-              <p className="plus-field-error">{t('manage.historyError')}</p>
-            ) : invoices.length ? (
-              <ul className="plus-invoices">
-                {invoices.map((inv) => (
-                  <InvoiceRow key={inv.reference} invoice={inv} />
-                ))}
-              </ul>
-            ) : (
-              <p className="plus-history-empty">{t('manage.historyEmpty')}</p>
-            )}
-          </div>
-        ) : null}
-      </ListGroup>
+      <section className="cr-sec" aria-labelledby="plus-credits-title">
+        <SectionTitle id="plus-credits-title" title={t('manage.credits')} />
+        <CreditsSummary />
+      </section>
 
-      {sub?.autoRenew ? (
-        <button type="button" className="plus-cancel" onClick={() => setConfirm(true)}>
-          {t('manage.cancel')}
-        </button>
-      ) : null}
+      <section className="cr-sec" aria-labelledby="plus-manage-title">
+        <SectionTitle id="plus-manage-title" title={t('paywall.manage')} />
+        <ListGroup className="plus-manage-list">
+          {upgrade ? (
+            <ListRow
+              icon="crown"
+              iconTone="warm"
+              iconOutlined
+              title={t('manage.upgrade', { plan: upgrade.title })}
+              description={
+                upgrade.savingsPercent > 0
+                  ? t('manage.upgradeSub', { percent: formatNumber(upgrade.savingsPercent, loc) })
+                  : undefined
+              }
+              onClick={() => router.push(`/plus/checkout?plan=${upgrade.id}`)}
+            />
+          ) : null}
+          {trial ? (
+            <ListRow
+              icon="crown"
+              iconTone="warm"
+              iconOutlined
+              title={t('manage.buy')}
+              description={t('manage.buySub')}
+              onClick={() => router.push('/plus/plans')} pilot={pilot('plus.open:plus-plans')}
+            />
+          ) : null}
+          {sub ? (
+            <ListRow
+              id="plus-renew"
+              icon="clock"
+              iconTone="brand"
+              iconOutlined
+              title={t('manage.autoRenew')}
+              description={sub.autoRenew ? t('manage.autoRenewOn') : t('manage.autoRenewOff')}
+              trailing={
+                <Switch
+                  checked={sub.autoRenew}
+                  labelledBy="plus-renew-title"
+                  // Turning it off is the cancel flow; the API has no «resume», so off stays off.
+                  disabled={!sub.autoRenew || cancel.isPending}
+                  onCheckedChange={(next) => (next ? undefined : setConfirm(true))}
+                />
+              }
+            />
+          ) : null}
+          <button
+            type="button"
+            className="nb-row is-action plus-history-toggle"
+            aria-expanded={historyOpen}
+            aria-controls={historyId}
+            onClick={() => setHistoryOpen((v) => !v)}
+            {...pilot('plus.history')}
+          >
+            <IconCircle icon="note" tone="data" outlined />
+            <span className="nb-row-text">
+              <span className="nb-row-title">{t('manage.history')}</span>
+              <span className="nb-row-desc">
+                {history.isPending
+                  ? t('loading')
+                  : paidCount
+                    ? t('manage.historyCount', { n: paidCount, count: formatNumber(paidCount, loc) })
+                    : t('manage.historyEmpty')}
+              </span>
+            </span>
+            <Icon name="chevronDown" size={18} className="nb-row-chev plus-history-chev" />
+          </button>
+          {historyOpen ? (
+            <div id={historyId} className="plus-history" aria-label={t('manage.historyLabel')}>
+              {history.isError ? (
+                <p className="plus-field-error">{t('manage.historyError')}</p>
+              ) : invoices.length ? (
+                <ul className="plus-invoices">
+                  {invoices.map((inv) => (
+                    <InvoiceRow key={inv.reference} invoice={inv} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="plus-history-empty">{t('manage.historyEmpty')}</p>
+              )}
+            </div>
+          ) : null}
+        </ListGroup>
+
+        {sub?.autoRenew ? (
+          <button type="button" className="plus-cancel" onClick={() => setConfirm(true)}>
+            {t('manage.cancel')}
+          </button>
+        ) : null}
+      </section>
+
+      <CreditsUsage />
 
       <AppSheet
         open={confirm}

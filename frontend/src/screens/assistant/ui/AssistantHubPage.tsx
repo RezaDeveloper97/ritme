@@ -60,7 +60,7 @@ export function AssistantHubPage() {
 
         {credits.data ? (
           credits.data.canUse ? (
-            <Link href="/profile/credits" className="as-quota is-credits" aria-label={t('hub.credits')}>
+            <Link href="/plus" className="as-quota is-credits" aria-label={t('hub.credits')}>
               <CreditMeter credits={credits.data} />
             </Link>
           ) : (
