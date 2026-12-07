@@ -19,6 +19,14 @@ export function hubVariant(mode: string | null): HubVariant {
 }
 
 /**
+ * Whether a life mode lands on this hub (and so reads `/analysis/summary`): ttc, pregnancy and postpartum have hubs
+ * of their own. Used with the device's last-seen mode to start the summary read before the life-stage read answers.
+ */
+export function readsHubSummary(mode: string | null): boolean {
+  return mode === 'cycle' || mode === 'teen' || mode === 'menopause';
+}
+
+/**
  * Cards a variant shows. Teens get no Plus upsell (B-N2-03 hides the Plus card
  * for them), so locked Plus cards are dropped; menopause drops the cycle cards
  * that only ask for cycles; the rest always render — a card without enough data
