@@ -263,6 +263,6 @@ func TestDaysForCycles(t *testing.T) {
 // The rendered nudge and the not-causal line (the main session reviews these strings).
 func TestCopy_SpecStrings(t *testing.T) {
 	fa := copyFor(t, "fa")
-	assert.Equal(t, "حدود ۱۲ روز دیگر الگوهایت آماده می\u200cشود. لازم نیست هر روز ثبت کنی؛ اگر تاریخ پریودهای قبلی\u200cات را می\u200cدانی، ثبتشان کن تا زودتر ببینی.", fa.Render(Phrase{Key: "findings.not_enough_days", Args: []Arg{Num("days", 12)}}))
+	assert.Equal(t, "حدود ۱۲ روز دیگر الگوهایت آماده می\u200cشود.", fa.Render(Phrase{Key: "findings.not_enough_days", Args: []Arg{Num("days", 12)}}))
 	assert.Equal(t, "هم\u200cزمانی در داده\u200cهای تو، نه علت", fa.Render(NotCausalPhrase()))
 }

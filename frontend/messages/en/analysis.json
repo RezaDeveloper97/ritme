@@ -45,7 +45,7 @@
     "not_enough_data": "Log {needed} more cycles to see your patterns.",
     "no_data": "Nothing to analyse yet. Start with a daily log.",
     "keep_logging": "Keep logging daily; after a few weeks of data your symptom patterns will show here.",
-    "not_enough_days": "Your patterns will be ready in about {days} days. No need to log every day; if you know your past period dates, add them to see your patterns sooner."
+    "not_enough_days": "Your patterns will be ready in about {days} days."
   },
   "correlations": {
     "sleep_mood": {
@@ -127,6 +127,7 @@
       "statPeriod": "Period length · median"
     },
     "period": {
+      "notReady": "Log your first period and your cycles will show here.",
       "title": "Periods & cycle history",
       "row": "{month} cycle: {length} days, period {period} days",
       "rowCurrent": "Current cycle from {month}: day {day} of about {length}, period {period} days",
@@ -208,11 +209,6 @@
     "unlock": "Unlock with Plus",
     "trends": {
       "title": "Patterns & trends"
-    },
-    "checklist": {
-      "title": "When will your analyses be ready?",
-      "sub": "No need to log every day; each analysis opens as you log what it reads.",
-      "history": "Add your past period dates"
     },
     "pending": {
       "title": "Opens as you log more",
