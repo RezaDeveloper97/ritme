@@ -24,36 +24,32 @@ import {
   PrimaryButton,
   ProgressBar,
   ProgressRing,
-  ScreenHeader,
   SecondaryButton,
   SectionTitle,
   Skeleton,
   SkeletonGroup,
-  SkyLayer,
 } from '@/shared/ui';
 import { useNavMode } from '@/widgets/bottom-nav';
 
 import { costRows, dayRows, extraKept, featureRows, usageStateOf } from '../model/view';
 import '@/shared/ui/styles/cr.css';
 
+/** The period's credits as a ring. Without a running period (a lapsed trial) it says AI needs a subscription. */
 function Hero({ credits }: { credits: AiCredits }) {
   const t = useTranslations('credits.usage');
   const loc = useLocale() as Locale;
-  const router = useRouter();
   const state = usageStateOf(credits);
   const remaining = formatCredits(credits.plan.remaining, loc);
   const total = formatCredits(credits.plan.total, loc);
   const until = credits.periodEndsAt ? formatLongDate(fromApiDate(credits.periodEndsAt.slice(0, 10)), loc) : null;
 
   if (state === 'no_subscription') {
+    // The membership card above already offers «خرید اشتراک»; no second CTA here.
     return (
       <Card className="cr-hero is-empty">
-        <Art3d name="credits" size={72} />
+        <Art3d name="credits" size={64} />
         <h2 className="cr-hero-title">{t('noSubscription.title')}</h2>
         <p className="cr-hero-text">{t('noSubscription.body')}</p>
-        <PrimaryButton block={false} onClick={() => router.push('/plus')} {...pilot('credits.open:plus')}>
-          {t('noSubscription.cta')}
-        </PrimaryButton>
       </Card>
     );
   }
@@ -61,8 +57,8 @@ function Hero({ credits }: { credits: AiCredits }) {
     <Card className="cr-hero">
       <ProgressRing
         value={planShare(credits)}
-        size={176}
-        thickness={14}
+        size={156}
+        thickness={13}
         tone="warm"
         label={t('hero.caption')}
         valueText={t('hero.spoken', { remaining, total })}
@@ -183,95 +179,94 @@ function HistoryBlock({ usage }: { usage: AiUsagePage[] }) {
 }
 
 /**
- * `/profile/credits` «مصرف اعتبار»: the period's credits as a ring, the extra credits that never expire, what each
- * feature costs, the last 30 days and the paginated history. Back goes to /profile (explicit route, §4.2).
+ * The «اعتبار هوشمند» half of `/plus` for a member: the period's credits as a ring and the extra credits that never
+ * expire, with «خرید اعتبار». The parent places the membership actions in between, then renders {@link CreditsUsage}.
  */
-export function CreditsUsagePage() {
+export function CreditsSummary() {
   const t = useTranslations('credits');
-  const loc = useLocale() as Locale;
   const router = useRouter();
   const credits = useAiCredits();
-  const usage = useAiUsage();
-  const navMode = useNavMode().mode;
   const { channel } = useBillingChannel();
+  const navMode = useNavMode().mode;
   const canBuy = navMode !== 'teen' && navMode !== 'companion' && channel === 'web';
 
-  let body;
   if (credits.isPending) {
-    body = (
+    return (
       <SkeletonGroup label={t('loading')} className="cr-body">
-        <Skeleton shape="card" />
-        <Skeleton shape="card" />
         <Skeleton shape="card" />
       </SkeletonGroup>
     );
-  } else if (credits.isError || !credits.data) {
-    body = (
+  }
+  if (credits.isError || !credits.data) {
+    return (
       <EmptyState
         icon="sparkle"
         title={t('error.title')}
         body={t('error.body')}
         action={
-          <PrimaryButton icon="refresh" loading={credits.isFetching} onClick={() => void credits.refetch()}>
+          <SecondaryButton block={false} loading={credits.isFetching} onClick={() => void credits.refetch()}>
             {t('retry')}
-          </PrimaryButton>
+          </SecondaryButton>
         }
       />
     );
-  } else {
-    const data = credits.data;
-    const costs = costRows(data);
-    body = (
-      <div className="cr-body">
-        <Hero credits={data} />
-        <ExtraCard credits={data} />
-        {canBuy ? (
-          <PrimaryButton onClick={() => router.push('/plus/credits')} {...pilot('credits.open:plus-credits')}>{t('usage.buy')}</PrimaryButton>
-        ) : null}
-        {costs.length ? (
-          <section className="cr-sec" aria-labelledby="cr-costs">
-            <SectionTitle id="cr-costs" title={t('usage.costs.title')} />
-            <ListGroup>
-              {costs.map((f) => (
-                <ListRow
-                  key={f.key}
-                  icon="sparkle"
-                  iconTone="warm"
-                  title={f.title}
-                  value={t('usage.costs.value', { count: formatCredits(f.creditCost, loc) })}
-                />
-              ))}
-            </ListGroup>
-          </section>
-        ) : null}
-        {usage.isPending ? (
-          <SkeletonGroup label={t('loading')}>
-            <Skeleton shape="card" />
-          </SkeletonGroup>
-        ) : !usage.data ? (
-          <EmptyState
-            icon="warning"
-            title={t('error.title')}
-            action={
-              <SecondaryButton block={false} onClick={() => void usage.refetch()}>
-                {t('retry')}
-              </SecondaryButton>
-            }
-          />
-        ) : (
-          <UsageBlocks usage={usage.data.pages} />
-        )}
-      </div>
-    );
   }
+  return (
+    <div className="cr-body">
+      <Hero credits={credits.data} />
+      <ExtraCard credits={credits.data} />
+      {canBuy ? (
+        <PrimaryButton onClick={() => router.push('/plus/credits')} {...pilot('credits.open:plus-credits')}>
+          {t('usage.buy')}
+        </PrimaryButton>
+      ) : null}
+    </div>
+  );
+}
+
+/** What each AI action costs, the last 30 days and the paginated history. */
+export function CreditsUsage() {
+  const t = useTranslations('credits');
+  const loc = useLocale() as Locale;
+  const credits = useAiCredits();
+  const usage = useAiUsage();
+  const costs = credits.data ? costRows(credits.data) : [];
 
   return (
-    <div className="view cr-page">
-      <SkyLayer />
-      <div className="scroll cr-scroll">
-        <ScreenHeader title={t('usage.title')} onBack={() => router.back('/profile')} backLabel={t('back')} />
-        {body}
-      </div>
+    <div className="cr-body">
+      {costs.length ? (
+        <section className="cr-sec" aria-labelledby="cr-costs">
+          <SectionTitle id="cr-costs" title={t('usage.costs.title')} />
+          <ListGroup>
+            {costs.map((f) => (
+              <ListRow
+                key={f.key}
+                icon="sparkle"
+                iconTone="warm"
+                title={f.title}
+                value={t('usage.costs.value', { count: formatCredits(f.creditCost, loc) })}
+              />
+            ))}
+          </ListGroup>
+        </section>
+      ) : null}
+      {usage.isPending ? (
+        <SkeletonGroup label={t('loading')}>
+          <Skeleton shape="card" />
+        </SkeletonGroup>
+      ) : !usage.data ? (
+        <EmptyState
+          icon="warning"
+          title={t('error.title')}
+          action={
+            <SecondaryButton block={false} onClick={() => void usage.refetch()}>
+              {t('retry')}
+            </SecondaryButton>
+          }
+        />
+      ) : (
+        <UsageBlocks usage={usage.data.pages} />
+      )}
     </div>
   );
 }

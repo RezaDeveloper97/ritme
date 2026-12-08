@@ -849,7 +849,8 @@ analysis range, PDF share) only.
   `MutationCache` / `QueryCache`, and the SSE stream that bypasses `apiClient`) opens it for a 402 a surface forgot.
 - A *feature* slice cannot import `features/ai-gate`: the composing screen / widget calls `useAiGate` and passes it
   down as the `AiGateHooks` prop (`entities/ai-credit`) — see `widgets/voice-log-slot`, `features/upload-lab`.
-- The balance UI is shared: `CreditMeter` (entity), `/profile/credits`, `/plus/credits` (purchase = a **route**, the
+- The balance UI is shared: `CreditMeter` (entity), `/plus` (a member's subscription + credits on one page; `/profile/credits` and
+  `/plus/manage` redirect there), `/plus/credits` (purchase = a **route**, the
   gate sheet is only the short decision). Amber `--warm` is the credits accent.
 
 **Add a new AI feature in 5 steps**

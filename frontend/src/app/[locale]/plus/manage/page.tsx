@@ -1,21 +1,14 @@
-import { setRequestLocale } from 'next-intl/server';
-
-import { ManagePage } from '@/screens/plus-manage';
-
-import { RouteMessages } from '../../../RouteMessages';
-import '@/shared/ui/styles/plus.css';
+import { redirect } from 'next/navigation';
 
 interface Props {
   params: Promise<{ locale: string }>;
 }
 
-/** `/plus/manage` — my subscription (B-N2-07, nbl_Prem_Manage). */
+/**
+ * `/plus/manage` — «اشتراک من» now lives on `/plus` with the credits (2026-12-07); kept as a redirect so an old
+ * link, a notification or a renewal e-mail still lands on it.
+ */
 export default async function PlusManageRoute({ params }: Props) {
   const { locale } = await params;
-  setRequestLocale(locale);
-  return (
-    <RouteMessages route="plusManage">
-      <ManagePage />
-    </RouteMessages>
-  );
+  redirect(`/${locale}/plus`);
 }

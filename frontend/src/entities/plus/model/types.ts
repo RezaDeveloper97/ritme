@@ -197,11 +197,6 @@ export interface PlusVerification {
   status: PlusStatus;
 }
 
-export interface PlusRestore {
-  restored: number;
-  status: PlusStatus;
-}
-
 /** POST /plus/store/intent — what to buy and the developer payload to pass to the store. */
 export interface PlusStoreIntent {
   store: string;

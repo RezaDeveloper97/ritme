@@ -35,7 +35,7 @@ export function CreditPackSuccess({ credits, refId }: { credits: number; refId?:
       </div>
       <div className="plus-footer">
         <PrimaryButton onClick={exit.finish}>{exit.hasOrigin ? tp('success.continue') : t('home')}</PrimaryButton>
-        <SecondaryButton variant="text" onClick={() => router.replace('/profile/credits')}>
+        <SecondaryButton variant="text" onClick={() => router.replace('/plus')}>
           {t('usage')}
         </SecondaryButton>
       </div>

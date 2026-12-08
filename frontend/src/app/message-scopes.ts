@@ -123,13 +123,10 @@ export const ROUTE_NAMESPACES = {
   profileLegal: ['common', 'me'], // B-N1-12 /profile/legal
   legal: ['common', 'me'], // /legal — the same page for visitors (the signup note links here)
   profileMode: ['common', 'contraception', 'loss', 'me'], // B-N2-03 /profile/mode (copy under me.mode; CB-CONTRA-02 manage row; CB-LOSS-03b care re-entry row)
-  plusPaywall: ['aiCredit', 'common', 'nav', 'plus'], // B-N2-07 /plus (teen guard reads widgets/bottom-nav)
-  plusPlans: ['common', 'nav', 'plus'], // B-N2-07 /plus/plans
+  plusPaywall: ['aiCredit', 'common', 'credits', 'nav', 'plus'], // B-N2-07 /plus: paywall, or the member's subscription + credits (screens/plus-home; teen guard reads widgets/bottom-nav)
   plusCheckout: ['aiCredit', 'common', 'credits', 'nav', 'plus'], // + packs: ?pack= checkout (screens/plus-checkout PackCheckout) and its success (credits)
-  profileCredits: ['aiCredit', 'common', 'credits', 'nav'], // /profile/credits «مصرف اعتبار» (screens/credits-usage)
   plusCredits: ['aiCredit', 'common', 'credits', 'nav', 'plus'], // /plus/credits «خرید اعتبار» (screens/credits-buy) // B-N2-07 /plus/checkout
   plusSuccess: ['aiCredit', 'common', 'credits', 'plus'], // B-N2-07 /plus/success + gateway return /plus/return
-  plusManage: ['aiCredit', 'common', 'plus'], // B-N2-07 /plus/manage
   pregnancy: ['care', 'common', 'home', 'loss', 'nav', 'notifications', 'pregnancyV2', 'todo'], // CB-NAV-03b «برای امروز» to-do row (widgets/for-today); CB-NAV-02 header search button; B-N5-10 post-loss care row (entities/loss)
   pregnancyLog: [...PREGNANCY, 'aiCredit', 'aiGate', 'autopilot', 'logSheet', 'plus', 'voiceLog'], // B-N3-06: default tab = log sheet v2 (pregnancy preset); the v2 day log (pregnancyV2) retired 2026-12-06
   pregnancyWeek: ['common', 'nav', 'pregnancyV2'],

@@ -38,8 +38,8 @@ and their own scroll are **routes**; short decisions and pickers are **sheets**.
 | 18 | `Onb_Ready` | L+D | R | `/onboarding/setting-up` | restyle | B-N2-02 |  |
 | 19 | `Onb_Welcome` | L+D | R | `/welcome (final card)` | restyle | B-N1-05 |  |
 | 20 | `Prem_Checkout` | L+D | R | `/plus/checkout` | NEW | B-N2-07 | bank gateway only on web; `?pack=<id>` buys an AI credit pack through the same checkout / `/plus/return` |
-| 21 | `Prem_Manage` | L+D | R | `/plus/manage` | NEW | B-N2-07 |  |
-| 22 | `Prem_Paywall` | L+D | R | `/plus` | NEW | B-N2-07 |  |
+| 21 | `Prem_Manage` | L+D | R | `/plus` (member) | NEW | B-N2-07 | 2026-12-07: `/plus` shows this (with the credits) to a running subscription / trial; `/plus/manage` redirects there |
+| 22 | `Prem_Paywall` | L+D | R | `/plus` (no subscription) | NEW | B-N2-07 | only without a running subscription / trial, with an «اشتراک فعالی نداری» pill |
 | 23 | `Prem_Plans` | L+D | R | `/plus/plans` | NEW | B-N2-07 |  |
 | 24 | `Prem_Success` | L+D | R | `/plus/success` | NEW | B-N2-07 | gateway return URL |
 | 25 | `Prem_TrialHome` | L+D | V | `/home (trial banner + ad slot)` | restyle | B-N2-08 | ad slot → B-N10-02 |
@@ -256,7 +256,7 @@ state in `features/ai-gate`, no `?sheet=` id — it opens from an AI request, no
 
 | Screen | Kind | Route | Slice | Notes |
 |---|---|---|---|---|
-| مصرف اعتبار | R | `/profile/credits` | `screens/credits-usage` | ring of the period's credits, extra credits, costs, last 30 days, history; back → `/profile` |
+| مصرف اعتبار | R | `/plus` (member) | `screens/plus-home` | merged into the Plus page (2026-12-07): ring of the period's credits, extra credits, costs, last 30 days, history under the subscription card; `/profile/credits` redirects to `/plus` |
 | خرید اعتبار | R | `/plus/credits` | `screens/credits-buy` | credit packs → `/plus/checkout?pack=<id>` (`screens/plus-checkout`); hidden for teen / companion / store builds |
 | اعتبار اضافه شد | V | `/plus/return` (pack invoice) | `screens/plus-success` | `invoice.kind === 'credit_pack'` |
 | AI gate sheet | S | — (global, shell) | `features/ai-gate` | `openAiGate(denial)` / `useAiGate().guard()` / `handleError()` |

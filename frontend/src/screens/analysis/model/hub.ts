@@ -35,7 +35,8 @@ export function readsHubSummary(mode: string | null): boolean {
 export function visibleCards(summary: AnalysisSummary, variant: HubVariant): HubCard[] {
   return HUB_CARDS.filter((card) => {
     const section = summary.sections[card];
-    if (card === 'recentCycles' && !section.ready) return false;
+    // Menopause tracks no cycles: no empty period strip there; everyone else sees it with «log your first period».
+    if (card === 'recentCycles' && !section.ready && variant === 'menopause') return false;
     if (variant === 'teen' && section.locked) return false;
     // Menopause tracks no cycles (B-N3-14b): no «۲ سیکل کامل لازم است» card, no mood-by-phase.
     if (variant === 'menopause' && (card === 'moodByPhase' || (card === 'cycle' && !section.ready))) return false;
@@ -80,13 +81,39 @@ export function cardState(card: HubCard, summary: AnalysisSummary): CardState {
 }
 
 /**
- * The hub's three shelves, each in card order: results first, then what more logging would open, then what
- * Plus would — so a screen is never mostly empty cards.
+ * The hub's layout: every analysis the user has is a card — with its result, or with one line saying what is still
+ * missing («۳ بار دیگر وزنت را ثبت کن») — so the page always lists the same analyses; the Plus ones a free user
+ * lacks are rows of one shelf with one unlock button; `pending` holds only lab trends (no hub body yet, B-N6-06).
  */
-export function shelveCards(cards: readonly HubCard[], summary: AnalysisSummary): Record<CardState, HubCard[]> {
-  const shelves: Record<CardState, HubCard[]> = { ready: [], pending: [], locked: [] };
-  for (const card of cards) shelves[cardState(card, summary)].push(card);
-  return shelves;
+export interface HubLayout {
+  cards: HubCard[];
+  pending: HubCard[];
+  locked: HubCard[];
+}
+
+export function layoutCards(cards: readonly HubCard[], summary: AnalysisSummary): HubLayout {
+  const out: HubLayout = { cards: [], pending: [], locked: [] };
+  for (const card of cards) {
+    if (summary.sections[card].locked) out.locked.push(card);
+    else if (card === 'labs') out.pending.push(card);
+    else out.cards.push(card);
+  }
+  return out;
+}
+
+/**
+ * «مهم‌ترین یافته» only for a real finding: the «not enough data» nudge and «keep logging» are left out — each card
+ * already says what it still needs, in its own unit.
+ */
+export function hasFinding(summary: AnalysisSummary): boolean {
+  const { kind } = summary.topFinding;
+  return kind != null && kind !== 'not_enough_data' && kind !== 'keep_logging' && kind !== 'no_data';
+}
+
+/** Periods still missing for the cycle-length minimum (0 once met or without cycle data). */
+export function cyclesMissing(summary: AnalysisSummary): number {
+  const c = summary.sections.cycle.data;
+  return c ? Math.max(0, c.minCycles - c.basedOnCycles) : 0;
 }
 
 /** «−۰٫۶» style signed delta, one decimal (U+2212 minus, as the artboards print it). */
@@ -95,25 +122,4 @@ export function signedDecimal(value: number): { sign: '−' | '+' | ''; abs: str
   const abs = Math.abs(rounded).toFixed(1).replace(/\.0$/, '');
   if (rounded === 0) return { sign: '', abs: '0' };
   return { sign: rounded < 0 ? '−' : '+', abs };
-}
-
-/**
- * A brand-new user's hub (the empty state): the top finding is a nudge and no
- * card has anything to show yet. §4.1 retired the `no_data` kind (no data is
- * the «N more days» nudge), so this reads the cards too.
- */
-export function hasNoData(summary: AnalysisSummary): boolean {
-  const { kind } = summary.topFinding;
-  if (kind === 'no_data') return true;
-  if (kind !== 'not_enough_data' && kind !== 'keep_logging') return false;
-  const s = summary.sections;
-  return (
-    !Object.values(s).some((sec) => sec.ready) &&
-    (s.cycle.data?.basedOnCycles ?? 0) === 0 &&
-    (s.recentCycles.data?.length ?? 0) === 0 &&
-    (s.symptoms.data?.top.length ?? 0) === 0 &&
-    (s.weight.data?.points.length ?? 0) === 0 &&
-    !s.vitals.data?.bloodPressure &&
-    !s.vitals.data?.bloodSugar
-  );
 }
