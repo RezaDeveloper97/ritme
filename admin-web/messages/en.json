@@ -567,7 +567,9 @@
       "churn": "Churn",
       "mode": "Mode",
       "data_quality": "Data quality",
-      "main_warning": "Warning"
+      "main_warning": "Warning",
+      "joined_from": "Signed up from",
+      "joined_to": "Signed up to"
     },
     "segmentAll": "All users",
     "segmentSaved": "Segment saved.",
@@ -644,7 +646,12 @@
     "cycleHistoryEmpty": "Fewer than two recorded cycles.",
     "cycleChartLabel": "Cycle lengths in days, oldest first: {list}",
     "cycleChartCaption": "Last {count} cycles, length in days (dates are not shown).",
-    "ruleVersion": "v{v}"
+    "ruleVersion": "v{v}",
+    "signupRange": "Signup window",
+    "signupFrom": "Signed up from",
+    "signupTo": "to",
+    "signupCustom": "Custom range",
+    "signupSummary": "Signed up {from} – {to} (both days included)"
   },
   "supportReports": {
     "title": "Problem reports",

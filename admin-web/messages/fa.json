@@ -567,7 +567,9 @@
       "churn": "ریزش",
       "mode": "حالت",
       "data_quality": "کیفیت داده",
-      "main_warning": "هشدار"
+      "main_warning": "هشدار",
+      "joined_from": "ثبت‌نام از",
+      "joined_to": "ثبت‌نام تا"
     },
     "segmentAll": "همه کاربران",
     "segmentSaved": "سگمنت ذخیره شد.",
@@ -644,7 +646,12 @@
     "cycleHistoryEmpty": "کمتر از دو چرخه ثبت شده.",
     "cycleChartLabel": "طول چرخه‌ها به روز، از قدیمی به جدید: {list}",
     "cycleChartCaption": "{count} چرخه اخیر، طول به روز (تاریخ‌ها نمایش داده نمی‌شود).",
-    "ruleVersion": "نسخه {v}"
+    "ruleVersion": "نسخه {v}",
+    "signupRange": "بازه ثبت‌نام",
+    "signupFrom": "ثبت‌نام از",
+    "signupTo": "تا",
+    "signupCustom": "بازه دلخواه",
+    "signupSummary": "ثبت‌نام از {from} تا {to} (هر دو روز شامل)"
   },
   "supportReports": {
     "title": "گزارش‌های مشکل",
