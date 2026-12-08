@@ -7,6 +7,7 @@ import {
   BodySkeleton,
   ConsentCard,
   Disclaimer,
+  EmergencyBanner,
   LoadError,
   PersonaHeader,
   takeDraft,
@@ -48,6 +49,10 @@ function ChatBody({ page }: { page: ConversationPage }) {
     if (draft) void chat.send(draft.text, draft.photoId);
   }, [canSend, c.id, chat]);
 
+  // The 115 alert stays pinned above the thread once the conversation raised one (the latest card wins).
+  const sosCard = [...chat.items].reverse().find((i) => i.role === 'card');
+  const sos = sosCard !== undefined || chat.emergency;
+
   const send = (text: string, photoId: number | null = null) => {
     if (gate.guard()) void chat.send(text, photoId);
   };
@@ -55,6 +60,7 @@ function ChatBody({ page }: { page: ConversationPage }) {
   return (
     <div className="view as-view as-chat">
       <ScreenHeader title={d.name} subtitle={t('chat.subtitle')} onBack={() => router.back('/assistant')} backLabel={t('common.back')} />
+      {sos ? <EmergencyBanner card={sosCard?.card} /> : null}
       <div className="scroll as-chat-scroll">
         <PersonaHeader dept={d} />
         <ChatThread items={chat.items} busy={chat.busy} onChip={(x) => send(x)} dept={d} />

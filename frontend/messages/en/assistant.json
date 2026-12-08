@@ -26,7 +26,9 @@
     "title": "This may be an emergency",
     "body": "What you wrote may be a sign of an emergency. Call 115 now or go to the nearest emergency department. The Ritme assistant does not replace emergency care.",
     "call": "Call emergency",
-    "line": "Emergency"
+    "line": "Emergency",
+    "more": "Show details",
+    "less": "Hide details"
   },
   "triage": {
     "self_care": "Self-care",

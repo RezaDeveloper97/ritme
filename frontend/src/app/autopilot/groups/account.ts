@@ -145,6 +145,7 @@ export const ACCOUNT_TARGETS: readonly CatalogTarget[] = [
   { id: 'assistant.export-pdf', value: 'action', titleKey: 'targets.assistant_export_pdf', surface: { route: '/assistant/history' } },
   { id: 'assistant.share:*', value: 'bool', surface: { route: '/assistant/profile' } },
   { id: 'assistant.profile-save', value: 'action', titleKey: 'targets.assistant_profile_save', surface: { route: '/assistant/profile' } },
+  { id: 'assistant.emergency-toggle', value: 'action', titleKey: 'targets.assistant_emergency_toggle' },
   { id: 'learn.open:learn-downloads', value: 'action', titleKey: 'targets.learn_open_learn_downloads', surface: { route: '/learn' }, module: 'learning' },
   { id: 'learn.resume', value: 'action', titleKey: 'targets.learn_resume', surface: { route: '/learn' }, module: 'learning' },
   { id: 'learn.filter:*', value: 'action', surface: { route: '/learn' }, module: 'learning' },

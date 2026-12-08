@@ -1132,6 +1132,7 @@
 | `assistant.export-pdf` | action | خروجی PDF سابقه‌ی گفت‌وگوها | route `/assistant/history` | — | — |
 | `assistant.share:*` | bool | — | route `/assistant/profile` | — | — |
 | `assistant.profile-save` | action | ذخیره‌ی داده‌های دستیار | route `/assistant/profile` | — | — |
+| `assistant.emergency-toggle` | action | باز و بسته کردن توضیح هشدار اورژانس | — | — | — |
 | `learn.open:learn-downloads` | action | دانلودها | route `/learn` | — | — |
 | `learn.resume` | action | ادامه‌ی درس | route `/learn` | — | — |
 | `learn.filter:*` | action | — | route `/learn` | — | — |

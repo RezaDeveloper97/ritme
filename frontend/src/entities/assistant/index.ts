@@ -18,5 +18,5 @@ export { EMERGENCY_PHONE, TRIAGE_TONE, deptIcon, scalarOf, stashDraft, takeDraft
 export { deptAvatar } from './model/persona';
 export { AssistantAvatar } from './ui/AssistantAvatar';
 export { PersonaHeader } from './ui/PersonaHeader';
-export { BodySkeleton, ConsentCard, Disclaimer, EmergencyCard, LoadError, TriagePill, useAssistantError } from './ui/AssistantBits';
+export { BodySkeleton, ConsentCard, Disclaimer, EmergencyBanner, EmergencyMark, LoadError, TriagePill, useAssistantError } from './ui/AssistantBits';
 export { ConversationRow, useWhen } from './ui/ConversationRow';

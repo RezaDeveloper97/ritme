@@ -1,11 +1,14 @@
 'use client';
 
+import { clsx } from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
+import { useId, useState } from 'react';
 
 import { getApiErrorCode, getApiErrorMessage } from '@/shared/api';
 import type { Locale } from '@/shared/i18n';
 import { formatNumber } from '@/shared/lib/date';
-import { Card, EmptyState, Icon, InfoNote, PrimaryButton, Skeleton, SkeletonGroup, StatusPill, UrgentCard } from '@/shared/ui';
+import { pilot } from '@/shared/pilot';
+import { Card, EmptyState, Icon, InfoNote, PrimaryButton, Skeleton, SkeletonGroup, StatusPill } from '@/shared/ui';
 
 import { useAssistantConsent, useGrantConsent } from '../api/queries';
 import type { AssistantMessage, TriageLevel } from '../api/schema';
@@ -54,24 +57,51 @@ export function BodySkeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
-/** The 115 card: prominent, with a tel: link. `card` comes from the SSE stream or a stored message. */
-export function EmergencyCard({ card }: { card?: AssistantMessage['card'] }) {
+/**
+ * The 115 alert, pinned above the chat (it sits outside the scrolling thread, so the conversation goes on under it).
+ * The call button is always on screen; the explanation can be folded away to give the thread its room back.
+ * `card` is the latest card from the SSE stream or a stored message.
+ */
+export function EmergencyBanner({ card }: { card?: AssistantMessage['card'] }) {
   const t = useTranslations('assistant');
   const locale = useLocale() as Locale;
+  const [open, setOpen] = useState(true);
+  const bodyId = useId();
   const phone = card?.phone || EMERGENCY_PHONE;
   return (
-    <UrgentCard
-      title={card?.title || t('emergency.title')}
-      action={
-        <a className="as-call" href={`tel:${phone}`}>
-          <Icon name="phone" size={20} />
-          <span>{card?.call_label || t('emergency.call')}</span>
+    <section className={clsx('as-sos', open && 'is-open')} role="alert" aria-label={card?.title || t('emergency.title')}>
+      <div className="as-sos-head">
+        <Icon name="warning" size={18} className="as-sos-icon" />
+        <p className="as-sos-title">{card?.title || t('emergency.title')}</p>
+        <a className="as-sos-call" href={`tel:${phone}`} aria-label={`${card?.call_label || t('emergency.call')} ${formatNumber(phone, locale)}`}>
+          <Icon name="phone" size={16} />
           <strong>{formatNumber(phone, locale)}</strong>
         </a>
-      }
-    >
-      {card?.body || t('emergency.body')}
-    </UrgentCard>
+        <button
+          type="button"
+          className="as-sos-toggle"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          aria-label={open ? t('emergency.less') : t('emergency.more')}
+          onClick={() => setOpen((v) => !v)}
+          {...pilot('assistant.emergency-toggle')}
+        >
+          <Icon name="chevronDown" size={18} />
+        </button>
+      </div>
+      <p id={bodyId} className="as-sos-body" hidden={!open}>{card?.body || t('emergency.body')}</p>
+    </section>
+  );
+}
+
+/** Where the 115 alert was raised, inside the thread: a small marker; the alert itself is the pinned banner. */
+export function EmergencyMark({ card }: { card?: AssistantMessage['card'] }) {
+  const t = useTranslations('assistant');
+  return (
+    <p className="as-sos-mark" role="note">
+      <Icon name="warning" size={14} />
+      <span>{card?.title || t('emergency.title')}</span>
+    </p>
   );
 }
 

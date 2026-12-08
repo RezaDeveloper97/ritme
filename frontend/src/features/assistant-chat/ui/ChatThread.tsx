@@ -4,7 +4,7 @@ import { clsx } from 'clsx';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 
-import { AssistantAvatar, EmergencyCard, TriagePill, type Department } from '@/entities/assistant';
+import { AssistantAvatar, EmergencyMark, TriagePill, type Department } from '@/entities/assistant';
 import { Icon } from '@/shared/ui';
 
 import type { ChatItem } from '../model/useChat';
@@ -19,7 +19,8 @@ interface Props {
   dept: Pick<Department, 'code' | 'icon'>;
 }
 
-/** The message list: user bubbles, assistant bubbles with chips + triage pill, the 115 card, streaming caret. */
+/** The message list: user bubbles, assistant bubbles with chips + triage pill, a marker where the
+ * 115 alert was raised (the alert itself is pinned above the thread by the screen), streaming caret. */
 export function ChatThread({ items, busy, onChip, dept }: Props) {
   const t = useTranslations('assistant');
   const endRef = useRef<HTMLDivElement>(null);
@@ -31,7 +32,7 @@ export function ChatThread({ items, busy, onChip, dept }: Props) {
   return (
     <div className="as-thread" role="log" aria-live="polite" aria-busy={busy} aria-label={t('chat.thread')}>
       {items.map((m, idx) => {
-        if (m.role === 'card') return <EmergencyCard key={m.key} card={m.card} />;
+        if (m.role === 'card') return <EmergencyMark key={m.key} card={m.card} />;
         if (m.role === 'user')
           return (
             <div key={m.key} className="as-msg is-mine">

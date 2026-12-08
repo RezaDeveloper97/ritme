@@ -946,6 +946,7 @@
     "assistant_open_handoff": "فرستادن خلاصه برای پزشک",
     "assistant_export_pdf": "خروجی PDF سابقه‌ی گفت‌وگوها",
     "assistant_profile_save": "ذخیره‌ی داده‌های دستیار",
+    "assistant_emergency_toggle": "باز و بسته کردن توضیح هشدار اورژانس",
     "learn_open_learn_downloads": "دانلودها",
     "learn_resume": "ادامه‌ی درس",
     "learn_continue": "ادامه‌ی دوره",

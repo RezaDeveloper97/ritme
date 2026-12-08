@@ -946,6 +946,7 @@
     "assistant_open_handoff": "Send summary to a doctor",
     "assistant_export_pdf": "Export history as PDF",
     "assistant_profile_save": "Save assistant data",
+    "assistant_emergency_toggle": "Show or hide the emergency alert details",
     "learn_open_learn_downloads": "Downloads",
     "learn_resume": "Resume lesson",
     "learn_continue": "Continue course",
