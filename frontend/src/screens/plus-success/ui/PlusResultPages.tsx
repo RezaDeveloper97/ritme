@@ -83,7 +83,7 @@ export function PlusReturnPage() {
                   {t('retry')}
                 </PrimaryButton>
               ) : null}
-              <SecondaryButton onClick={() => router.replace('/plus/plans')}>{t('return.backToPlans')}</SecondaryButton>
+              <SecondaryButton onClick={() => router.replace('/plus')}>{t('return.backToPlans')}</SecondaryButton>
             </div>
           }
         />

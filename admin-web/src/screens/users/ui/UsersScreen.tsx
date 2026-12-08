@@ -36,15 +36,7 @@ import {
   segmentToSearch,
 } from "../model/segment-filters";
 import { SegmentsPanel } from "./SegmentsPanel";
-
-/** The last 12 signup months as YYYY-MM (cohort filter). */
-function cohortOptions(): string[] {
-  const now = new Date();
-  return Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  });
-}
+import { SignupRangeFilter } from "./SignupRangeFilter";
 
 type T = ReturnType<typeof useTranslations<"users">>;
 /** A label from users.<ns>.<value>; unknown values show as-is. */
@@ -254,15 +246,11 @@ export function UsersScreen() {
               ...ACTIVITIES.map((a) => opt(a, enumLabel(t, "activities", a))),
             ]}
           />
-          <Select
-            label={t("cohort")}
-            className="w-36"
-            value={f.cohort}
-            onChange={(e) => list.setFilter("cohort", e.target.value)}
-            options={[
-              opt("", t("statusAll")),
-              ...cohortOptions().map((c) => opt(c, c)),
-            ]}
+          <SignupRangeFilter
+            from={f.joined_from ?? ""}
+            to={f.joined_to ?? ""}
+            cohort={f.cohort ?? ""}
+            onChange={list.setFilters}
           />
           <Select
             label={t("churnRisk")}

@@ -14,7 +14,6 @@ export {
 } from './api/queries';
 export {
   checkoutSchema,
-  restoreSchema,
   statusSchema,
   storeIntentSchema,
   storeSyncSchema,
@@ -67,7 +66,6 @@ export type {
   PlusPlanRef,
   PlusQuote,
   PlusReceipt,
-  PlusRestore,
   PlusStoreIntent,
   PlusStoreSync,
   PlusStoreVerification,

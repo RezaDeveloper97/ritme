@@ -36,6 +36,8 @@
         "variation_days": 17,
         "variation_max": 7,
         "based_on_cycles": 5,
+        "min_cycles": 2,
+        "next_period_in": 15,
         "bars": [
           {
             "start": "2026-04-07",

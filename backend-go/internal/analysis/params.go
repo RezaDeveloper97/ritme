@@ -92,10 +92,17 @@ var P = Params{
 	TopFindingHalfLifeDays: 30,
 }
 
-// daysForCycles converts a cycle minimum into days with the effective cycle length (rounded up, at least 1 day).
-func daysForCycles(cycles, cycleLength int) int {
+// daysForCycles converts a cycle minimum into days with the effective cycle length (at least 1 day). currentDay is
+// the running cycle's day (CycleReport.CurrentDay, 0 = no confirmed start): the running cycle is the first of the
+// missing ones and completes at the next period start, so only its remaining days count (at least 1 when it is
+// already past the typical length); every further cycle counts in full.
+func daysForCycles(cycles, cycleLength, currentDay int) int {
 	if cycles <= 0 {
 		return 0
 	}
-	return max(1, cycles*max(1, cycleLength))
+	length := max(1, cycleLength)
+	if currentDay <= 0 {
+		return cycles * length
+	}
+	return max(1, length-(currentDay-1)) + (cycles-1)*length
 }

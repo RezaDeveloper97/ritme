@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useCan } from "@/features/auth";
@@ -15,7 +15,7 @@ import {
   toast,
   useNotifyError,
 } from "@/shared/ui";
-import { formatNumber } from "@/shared/lib";
+import { formatDate, formatNumber } from "@/shared/lib";
 
 import type { SegmentFilters } from "../model/segment-filters";
 import {
@@ -53,6 +53,7 @@ export function SegmentsPanel({
   onApply: (segment: Segment) => void;
 }) {
   const t = useTranslations("users");
+  const locale = useLocale();
   const manage = useCan("segments", "manage");
   const view = useCan("segments");
   const notifyError = useNotifyError();
@@ -68,7 +69,9 @@ export function SegmentsPanel({
     Object.entries(f)
       .map(
         ([k, v]) =>
-          `${t.has(`filterNames.${k}` as "filterNames.plan") ? t(`filterNames.${k}` as "filterNames.plan") : k}: ${v}`,
+          `${t.has(`filterNames.${k}` as "filterNames.plan") ? t(`filterNames.${k}` as "filterNames.plan") : k}: ${
+            k === "joined_from" || k === "joined_to" ? formatDate(v, locale) : v
+          }`,
       )
       .join(" · ") || t("segmentAll");
 

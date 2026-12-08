@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 
 import { useUserMode } from '@/entities/message';
+import { membershipOf, usePlusStatus } from '@/entities/plus';
 import { useUserAvatar, useUserProfile } from '@/entities/user';
 import { useLogout } from '@/features/auth';
 import { AvatarPickerSheet, QuickEditSheet, type QuickEditField } from '@/features/edit-profile';
@@ -24,6 +25,7 @@ import {
   StatusPill,
 } from '@/shared/ui';
 import { WomanAvatar } from '@/shared/ui/illustrations';
+import { useNavMode } from '@/widgets/bottom-nav';
 
 import { MeErrorCard } from './MeErrorCard';
 import { groupMobile } from './me-format';
@@ -70,6 +72,8 @@ export function AccountPage() {
   const mounted = useMounted();
   const profileQuery = useUserProfile();
   const { data: userMode } = useUserMode();
+  const { data: plusStatus } = usePlusStatus();
+  const navMode = useNavMode().mode;
   const logout = useLogout();
   const [editing, setEditing] = useState<QuickEditField | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -80,6 +84,9 @@ export function AccountPage() {
   const avatar = useUserAvatar(profile?.id);
   const loading = !mounted || profileQuery.isLoading;
   const soon = <StatusPill tone="neutral">{t('soon')}</StatusPill>;
+  const member = plusStatus ? membershipOf(plusStatus).kind !== 'none' : Boolean(userMode?.isPremium);
+  // Teen and companion accounts are never sold Plus (same rule as the «من» hub card).
+  const plusOpen = navMode !== 'teen' && navMode !== 'companion';
 
   const edit = (field: QuickEditField, label: string) => (
     <button
@@ -160,7 +167,9 @@ export function AccountPage() {
                 icon="crown"
                 iconTone="warm"
                 title={t('account.subscription')}
-                description={userMode?.isPremium ? t('plus.active') : t('plus.soonSub')}
+                description={member ? t('plus.active') : plusOpen ? t('plus.upsellSub') : undefined}
+                onClick={plusOpen ? () => router.push('/plus') : undefined}
+                pilot={plusOpen ? pilot('account.open:plus') : undefined}
               />
               <ListRow
                 icon="smartphone"

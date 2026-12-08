@@ -24,6 +24,7 @@ export { RichTextEditor } from './RichTextEditorLazy';
 export { normalizeEditorHtml, SANITIZER_ALLOWED_TAGS } from './rich-text';
 export { TranslatableField, TranslatableInputs } from './TranslatableField';
 export type { Translations, TranslatableKind, TranslatableFieldProps } from './TranslatableField';
+export { ContentLanguagePicker, ContentLanguageChips, usedLanguages, pickLanguages } from './ContentLanguagePicker';
 export { UiLocaleSelect } from './UiLocaleSelect';
 export { ThemeToggle } from './ThemeToggle';
 export { PageHeader } from './PageHeader';

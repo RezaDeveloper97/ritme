@@ -343,7 +343,9 @@
     "optionalTranslation": "Optional — left empty, the default language's text is shown.",
     "languagesFailed": "The language list didn't load.",
     "selectAll": "Select all",
-    "clearSelection": "Clear selection"
+    "clearSelection": "Clear selection",
+    "addLanguage": "Add language",
+    "removeLanguage": "Remove {name}"
   },
   "upload": {
     "choose": "Choose an image or drop it here",
@@ -565,7 +567,9 @@
       "churn": "Churn",
       "mode": "Mode",
       "data_quality": "Data quality",
-      "main_warning": "Warning"
+      "main_warning": "Warning",
+      "joined_from": "Signed up from",
+      "joined_to": "Signed up to"
     },
     "segmentAll": "All users",
     "segmentSaved": "Segment saved.",
@@ -642,7 +646,12 @@
     "cycleHistoryEmpty": "Fewer than two recorded cycles.",
     "cycleChartLabel": "Cycle lengths in days, oldest first: {list}",
     "cycleChartCaption": "Last {count} cycles, length in days (dates are not shown).",
-    "ruleVersion": "v{v}"
+    "ruleVersion": "v{v}",
+    "signupRange": "Signup window",
+    "signupFrom": "Signed up from",
+    "signupTo": "to",
+    "signupCustom": "Custom range",
+    "signupSummary": "Signed up {from} – {to} (both days included)"
   },
   "supportReports": {
     "title": "Problem reports",
@@ -725,7 +734,9 @@
     },
     "partnerPhasesLabel": "Partner's phase",
     "partnerPhasesHint": "Shown first in the companion's “For these days” while his partner is in one of these phases. Her phase is only known when she shares her cycle or pregnancy with him. With no phase ticked, the article fits every phase.",
-    "emptyFiltered": "No articles match this filter."
+    "emptyFiltered": "No articles match this filter.",
+    "languages": "Article languages",
+    "languagesHint": "The default language is always on; add others as needed. Removing a language clears its text when you save."
   },
   "broadcasts": {
     "title": "Broadcasts",

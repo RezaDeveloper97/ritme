@@ -26,6 +26,8 @@ type Filters struct {
 	Plan        string `json:"plan,omitempty"`         // free | trial | plus
 	Activity    string `json:"activity,omitempty"`     // today | 7d | 30d | inactive (last activity, projection)
 	Cohort      string `json:"cohort,omitempty"`       // YYYY-MM signup month (Tehran)
+	JoinedFrom  string `json:"joined_from,omitempty"`  // YYYY-MM-DD first signup day, inclusive (Tehran)
+	JoinedTo    string `json:"joined_to,omitempty"`    // YYYY-MM-DD last signup day, inclusive (Tehran)
 	Churn       string `json:"churn,omitempty"`        // new | low | medium | high (A-08)
 	Mode        string `json:"mode,omitempty"`         // engine mode
 	DataQuality string `json:"data_quality,omitempty"` // engine data_quality
@@ -33,7 +35,7 @@ type Filters struct {
 }
 
 // Keys are the filter names in display order (query parameters and the segment JSON keys).
-var Keys = []string{"q", "status", "plan", "activity", "cohort", "churn", "mode", "data_quality", "main_warning"}
+var Keys = []string{"q", "status", "plan", "activity", "cohort", "joined_from", "joined_to", "churn", "mode", "data_quality", "main_warning"}
 
 // Churn buckets (A-08).
 const (
@@ -45,10 +47,11 @@ const (
 
 var (
 	cohortRe  = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])$`)
+	dayRe     = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 	refCodeRe = regexp.MustCompile(`^RT-[A-Z2-7]{6,8}$`)
 )
 
-// Options are the allowed values of every enumerated filter (cohort and q are free-form).
+// Options are the allowed values of every enumerated filter (cohort, the joined_* days and q are free-form).
 func Options() map[string][]string {
 	modes := []string{}
 	for m := engine.ModeCycle; m <= engine.ModeTeen; m++ {
@@ -86,6 +89,10 @@ func (f Filters) Get(key string) string {
 		return f.Activity
 	case "cohort":
 		return f.Cohort
+	case "joined_from":
+		return f.JoinedFrom
+	case "joined_to":
+		return f.JoinedTo
 	case "churn":
 		return f.Churn
 	case "mode":
@@ -111,6 +118,10 @@ func (f *Filters) Set(key, v string) bool {
 		f.Activity = v
 	case "cohort":
 		f.Cohort = v
+	case "joined_from":
+		f.JoinedFrom = v
+	case "joined_to":
+		f.JoinedTo = v
 	case "churn":
 		f.Churn = v
 	case "mode":
@@ -140,6 +151,13 @@ func (f Filters) Invalid() string {
 			}
 		case "cohort":
 			if !cohortRe.MatchString(v) {
+				return k
+			}
+		case "joined_from", "joined_to":
+			if _, ok := parseDay(v); !ok {
+				return k
+			}
+			if k == "joined_to" && f.JoinedFrom != "" && v < f.JoinedFrom {
 				return k
 			}
 		default:
@@ -189,7 +207,20 @@ type Bounds struct {
 
 func valid(t time.Time) sql.NullTime { return sql.NullTime{Time: t, Valid: true} }
 
-// BoundsAt resolves activity and cohort at now.
+// parseDay reads a YYYY-MM-DD Tehran calendar day as its midnight.
+func parseDay(v string) (time.Time, bool) {
+	if !dayRe.MatchString(v) {
+		return time.Time{}, false
+	}
+	t, err := time.ParseInLocation("2006-01-02", v, civildate.Tehran)
+	if err != nil || t.Before(nullSentinel) || t.After(maxTime) {
+		return time.Time{}, false
+	}
+	return t, true
+}
+
+// BoundsAt resolves activity and the signup window (cohort month, joined_from..joined_to; together = their overlap)
+// at now. CreatedTo is exclusive.
 func (f Filters) BoundsAt(now time.Time) Bounds {
 	today := civildate.InTehran(now)
 	midnight := civildate.Date.TehranMidnight
@@ -207,6 +238,17 @@ func (f Filters) BoundsAt(now time.Time) Bounds {
 	if cohortRe.MatchString(f.Cohort) {
 		if t, err := time.ParseInLocation("2006-01", f.Cohort, civildate.Tehran); err == nil {
 			b.CreatedFrom, b.CreatedTo = valid(t), valid(t.AddDate(0, 1, 0))
+		}
+	}
+	if t, ok := parseDay(f.JoinedFrom); ok {
+		if !b.CreatedFrom.Valid || t.After(b.CreatedFrom.Time) {
+			b.CreatedFrom = valid(t)
+		}
+	}
+	if t, ok := parseDay(f.JoinedTo); ok {
+		end := t.AddDate(0, 0, 1)
+		if !b.CreatedTo.Valid || end.Before(b.CreatedTo.Time) {
+			b.CreatedTo = valid(end)
 		}
 	}
 	return b
@@ -299,8 +341,10 @@ func (f Filters) Match(s Subject, now time.Time) bool {
 		}
 	}
 	b := f.BoundsAt(now)
-	if b.CreatedFrom.Valid {
-		if !s.CreatedAt.Valid || s.CreatedAt.Time.Before(b.CreatedFrom.Time) || !s.CreatedAt.Time.Before(b.CreatedTo.Time) {
+	if b.CreatedFrom.Valid || b.CreatedTo.Valid {
+		if !s.CreatedAt.Valid ||
+			(b.CreatedFrom.Valid && s.CreatedAt.Time.Before(b.CreatedFrom.Time)) ||
+			(b.CreatedTo.Valid && !s.CreatedAt.Time.Before(b.CreatedTo.Time)) {
 			return false
 		}
 	}

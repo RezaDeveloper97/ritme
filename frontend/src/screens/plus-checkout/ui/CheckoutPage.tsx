@@ -171,7 +171,7 @@ function PlanCheckout() {
             <h2 id="plus-summary-title" className="plus-summary-title">
               {t('checkout.summary', { plan: plan.title })}
             </h2>
-            <button type="button" className="plus-link is-brand" onClick={() => router.push(`/plus/plans?plan=${plan.id}`)}>
+            <button type="button" className="plus-link is-brand" onClick={() => router.push(`/plus?plan=${plan.id}`)}>
               {t('checkout.change')}
             </button>
           </div>
@@ -200,10 +200,6 @@ function PlanCheckout() {
               <Icon name="card" size={22} strokeWidth={1.8} className="plus-method-icon" />
             </div>
           </div>
-          <p className="plus-secure">
-            <Icon name="lock" size={14} />
-            {t('checkout.storeSecure')}
-          </p>
         </section>
       </div>
     );
@@ -232,7 +228,7 @@ function PlanCheckout() {
             <h2 id="plus-summary-title" className="plus-summary-title">
               {t('checkout.summary', { plan: quote.plan?.title ?? plan.title })}
             </h2>
-            <button type="button" className="plus-link is-brand" onClick={() => router.push(`/plus/plans?plan=${plan.id}`)}>
+            <button type="button" className="plus-link is-brand" onClick={() => router.push(`/plus?plan=${plan.id}`)}>
               {t('checkout.change')}
             </button>
           </div>
@@ -350,10 +346,6 @@ function PlanCheckout() {
               </div>
             </div>
           )}
-          <p className="plus-secure">
-            <Icon name="lock" size={14} />
-            {t('checkout.secure')}
-          </p>
         </section>
       </div>
     );
@@ -365,7 +357,7 @@ function PlanCheckout() {
       <div className="scroll plus-scroll">
         <ScreenHeader
           title={t('checkout.title')}
-          onBack={() => router.back(plan ? `/plus/plans?plan=${plan.id}` : '/plus/plans')}
+          onBack={() => router.back(plan ? `/plus?plan=${plan.id}` : '/plus')}
           backLabel={t('back')}
           center={<ProgressSteps total={3} current={2} label={t('steps', { current: formatNumber(2, loc), total: formatNumber(3, loc) })} className="plus-steps" />}
         />

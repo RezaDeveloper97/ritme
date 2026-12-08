@@ -69,3 +69,31 @@ func TestRefCodeQuery(t *testing.T) {
 	_, ok = segments.RefCodeQuery("0912")
 	assert.False(t, ok)
 }
+
+func TestJoinedRange(t *testing.T) {
+	// Mehr 1405 = 2026-09-23 .. 2026-10-22 (inclusive days, Tehran).
+	mehr := segments.Filters{JoinedFrom: "2026-09-23", JoinedTo: "2026-10-22"}
+	assert.Equal(t, "", mehr.Invalid())
+	assert.Equal(t, "joined_from", segments.Filters{JoinedFrom: "2026-9-23"}.Invalid())
+	assert.Equal(t, "joined_to", segments.Filters{JoinedTo: "2026-02-30"}.Invalid())
+	assert.Equal(t, "joined_to", segments.Filters{JoinedFrom: "2026-10-02", JoinedTo: "2026-10-01"}.Invalid())
+
+	assert.True(t, mehr.Match(segments.Subject{CreatedAt: at("2026-09-23 00:00")}, now))
+	assert.True(t, mehr.Match(segments.Subject{CreatedAt: at("2026-10-22 23:59")}, now))
+	assert.False(t, mehr.Match(segments.Subject{CreatedAt: at("2026-09-22 23:59")}, now))
+	assert.False(t, mehr.Match(segments.Subject{CreatedAt: at("2026-10-23 00:00")}, now))
+	assert.False(t, mehr.Match(segments.Subject{}, now))
+
+	// One side only.
+	assert.True(t, segments.Filters{JoinedFrom: "2026-10-01"}.Match(segments.Subject{CreatedAt: at("2026-10-30 09:00")}, now))
+	assert.False(t, segments.Filters{JoinedTo: "2026-10-01"}.Match(segments.Subject{CreatedAt: at("2026-10-30 09:00")}, now))
+
+	// With a cohort month: the overlap.
+	b := segments.Filters{Cohort: "2026-10", JoinedTo: "2026-10-22"}.BoundsAt(now)
+	assert.Equal(t, at("2026-10-01 00:00"), b.CreatedFrom)
+	assert.Equal(t, at("2026-10-23 00:00"), b.CreatedTo)
+
+	f, ok := segments.Parse(json.RawMessage(`{"joined_from":"2026-09-23","joined_to":"2026-10-22","plan":"plus"}`))
+	assert.True(t, ok)
+	assert.Equal(t, "2026-10-22", f.JoinedTo)
+}

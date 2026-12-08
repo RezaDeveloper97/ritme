@@ -45,7 +45,7 @@
     "not_enough_data": "Log {needed} more cycles to see your patterns.",
     "no_data": "Nothing to analyse yet. Start with a daily log.",
     "keep_logging": "Keep logging daily; after a few weeks of data your symptom patterns will show here.",
-    "not_enough_days": "Log {days} more days to see your patterns."
+    "not_enough_days": "Your patterns will be ready in about {days} days."
   },
   "correlations": {
     "sleep_mood": {
@@ -116,6 +116,10 @@
       "regular": "Regular",
       "irregular": "Irregular",
       "notReady": "At least 2 complete cycles are needed to show your median cycle length.",
+      "pending": "Ready after {n} more periods.",
+      "pendingNext": "Ready after {n} more periods; your next period is about {next} days away.",
+      "pendingOne": "Ready after your next period.",
+      "pendingOneNext": "Ready after your next period, about {next} days away.",
       "monthAbbrLength": "3",
       "chart": "Length of the last {count} cycles, oldest first: {list} days",
       "unit": "days",
@@ -123,6 +127,7 @@
       "statPeriod": "Period length · median"
     },
     "period": {
+      "notReady": "Log your first period and your cycles will show here.",
       "title": "Periods & cycle history",
       "row": "{month} cycle: {length} days, period {period} days",
       "rowCurrent": "Current cycle from {month}: day {day} of about {length}, period {period} days",
@@ -143,7 +148,7 @@
         "mid_day": "{symptom} is logged most around <b>cycle day {start}</b>."
       },
       "count": "{n} days",
-      "notReady": "Log {n} more cycles to see a pattern.",
+      "notReady": "Log symptoms whenever you have them; a pattern shows after {n} more cycles.",
       "notReadyNoCycle": "Keep logging symptoms and their pattern will show here.",
       "none": "No symptoms logged in this range yet."
     },
@@ -159,7 +164,7 @@
       "pct": "{n}%",
       "chart": "Share of good-mood days per phase: {list}",
       "notReady": "Log your mood for a few weeks to fill this chart.",
-      "notReadyDays": "Log your mood {n} more days to see this chart.",
+      "notReadyDays": "Log your mood on {n} more days; they don’t need to be in a row.",
       "topMood": "{phase}: mostly “{mood}” ({pct}% of days)",
       "locked": "See how your mood differs across your period, fertile window and luteal phase."
     },
@@ -171,6 +176,7 @@
       },
       "pct": "{n}% of days",
       "notReady": "At least {n} days with both sleep and mood logged are needed.",
+      "pending": "{have} of {n} days with sleep and mood logged; they don’t need to be in a row.",
       "locked": "See how short nights affect your mood the next day."
     },
     "weight": {

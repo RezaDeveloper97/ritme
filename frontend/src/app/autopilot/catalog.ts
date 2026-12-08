@@ -40,7 +40,6 @@ export const PILOT_CATALOG: PilotCatalog = {
     { route: '/log/customize', titleKey: 'routes.logCustomize' },
     { route: '/profile', titleKey: 'routes.profile' },
     { route: '/profile/notifications', titleKey: 'routes.profileNotifications' },
-    { route: '/profile/credits', titleKey: 'routes.profileCredits' },
     { route: '/plus/credits', titleKey: 'routes.plusCredits' },
     { route: '/services', titleKey: 'routes.services' },
     { route: '/analysis', titleKey: 'routes.analysis' },

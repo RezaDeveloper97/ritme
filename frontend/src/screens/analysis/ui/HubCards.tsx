@@ -2,6 +2,7 @@
 
 import { clsx } from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import {
   barShares,
@@ -23,7 +24,7 @@ import { formatDecimal, formatNumber, fromApiDate, monthName, toParts } from '@/
 import { BarChart, Icon, LineChart, StatusPill, type IconName, type Tone } from '@/shared/ui';
 import { PlusBadge } from '@/shared/ui/plus-gate';
 
-import { asksForCycles, signedDecimal, type HubCard as HubCardKey, type HubVariant } from '../model/hub';
+import { asksForCycles, cyclesMissing, signedDecimal, type HubCard as HubCardKey, type HubVariant } from '../model/hub';
 import { HubCard, NotReady, ShelfRow, type HubTone } from './HubCard';
 import '@/shared/ui/styles/an.css';
 import './anh.css';
@@ -65,7 +66,7 @@ function head(card: HubCardKey, t: T) {
  * «طول چرخه و پریود»: the two medians side by side (Lalezar), the regularity verdict beside the title and one
  * bar per recent cycle with its length on top.
  */
-export function CycleCard({ section }: { section: AnalysisSection<HubCycle> }) {
+export function CycleCard({ section, note }: { section: AnalysisSection<HubCycle>; note?: ReactNode }) {
   const { t, loc, num } = useHub();
   const c = section.data;
   const bars = c?.bars ?? [];
@@ -108,7 +109,7 @@ export function CycleCard({ section }: { section: AnalysisSection<HubCycle> }) {
           ) : null}
         </span>
       ) : (
-        <NotReady>{t('cycle.notReady')}</NotReady>
+        note
       )}
       {bars.length ? (
         <span
@@ -139,13 +140,17 @@ export function CycleCard({ section }: { section: AnalysisSection<HubCycle> }) {
 export function RecentCyclesCard({
   section,
   hideFertility,
+  note,
 }: {
   section: AnalysisSection<HubRecentCycle[]>;
   /** Teen and menopause: period days only (no fertility content, B-N2-03). */
   hideFertility: boolean;
+  /** What is missing while no period is logged. */
+  note?: ReactNode;
 }) {
   const { t, loc, num } = useHub();
   const cycles = section.data ?? [];
+  if (!cycles.length) return <HubCard {...head('recentCycles', t)}>{note}</HubCard>;
   return (
     <HubCard {...head('recentCycles', t)}>
       <ul className="an-strips">
@@ -244,7 +249,7 @@ export function SymptomsCard({ section, cycleNudge = true }: { section: Analysis
  * phases with 10 mood-logged days carry a value (the rest read «—»); the
  * lowest phase is marked and the most frequent mood of each is listed.
  */
-export function MoodPhaseCard({ section }: { section: AnalysisSection<MoodByPhase> }) {
+export function MoodPhaseCard({ section, note }: { section: AnalysisSection<MoodByPhase>; note?: ReactNode }) {
   const { t, num } = useHub();
   const m = section.data;
   const phases = m?.phases ?? [];
@@ -279,13 +284,15 @@ export function MoodPhaseCard({ section }: { section: AnalysisSection<MoodByPhas
           ) : null}
           {m?.finding ? <p className="an-finding">{m.finding.text}</p> : null}
         </>
-      ) : null}
+      ) : (
+        note
+      )}
     </HubCard>
   );
 }
 
 /** «خواب و حال» (Plus): irritable-mood share after short vs normal nights. */
-export function SleepMoodCard({ section }: { section: AnalysisSection<Correlation> }) {
+export function SleepMoodCard({ section, note }: { section: AnalysisSection<Correlation>; note?: ReactNode }) {
   const { t, num } = useHub();
   const c = section.data;
   return (
@@ -305,7 +312,9 @@ export function SleepMoodCard({ section }: { section: AnalysisSection<Correlatio
           </ul>
           {c.finding ? <p className="an-finding">{c.finding.text}</p> : null}
         </>
-      ) : null}
+      ) : (
+        note
+      )}
     </HubCard>
   );
 }
@@ -315,7 +324,7 @@ export function SleepMoodCard({ section }: { section: AnalysisSection<Correlatio
  * line — from 3 weigh-ins in the last 14 days (§4.1); below that the card
  * says how many more.
  */
-export function WeightCard({ section }: { section: AnalysisSection<HubWeight> }) {
+export function WeightCard({ section, note }: { section: AnalysisSection<HubWeight>; note?: ReactNode }) {
   const { t, loc, dec } = useHub();
   const w = section.data;
   const points = w?.points ?? [];
@@ -344,7 +353,9 @@ export function WeightCard({ section }: { section: AnalysisSection<HubWeight> })
             />
           ) : null}
         </>
-      ) : null}
+      ) : (
+        note
+      )}
     </HubCard>
   );
 }
@@ -353,7 +364,7 @@ export function WeightCard({ section }: { section: AnalysisSection<HubWeight> })
  * «علائم حیاتی» (§4.1): BP, fasting sugar and heart rate — mean and min–max per type once it has 2 readings on
  * 2 different days; a type below that reads «—». Opens the vitals hub (B-N6-02).
  */
-export function VitalsCard({ section }: { section: AnalysisSection<HubVitals> }) {
+export function VitalsCard({ section, note }: { section: AnalysisSection<HubVitals>; note?: ReactNode }) {
   const { t, num } = useHub();
   const v = section.data;
   const bp = v?.bloodPressure?.ready ? v.bloodPressure : null;
@@ -393,7 +404,9 @@ export function VitalsCard({ section }: { section: AnalysisSection<HubVitals> })
             ) : null}
           </div>
         </dl>
-      ) : null}
+      ) : (
+        note
+      )}
     </HubCard>
   );
 }
@@ -402,9 +415,16 @@ export function VitalsCard({ section }: { section: AnalysisSection<HubVitals> })
 function pendingText(card: HubCardKey, summary: AnalysisSummary, variant: HubVariant, t: T, num: (n: number) => string): string {
   const s = summary.sections;
   switch (card) {
-    case 'cycle':
     case 'recentCycles':
-      return t('cycle.notReady');
+      return t('period.notReady');
+    case 'cycle': {
+      // In periods, not days: the minimum is two complete cycles, i.e. the next period starts, not daily logs.
+      const missing = cyclesMissing(summary);
+      if (missing === 0) return t('cycle.notReady');
+      const next = s.cycle.data?.nextPeriodIn;
+      if (missing === 1) return next != null ? t('cycle.pendingOneNext', { next: num(next) }) : t('cycle.pendingOne');
+      return next != null ? t('cycle.pendingNext', { n: num(missing), next: num(next) }) : t('cycle.pending', { n: num(missing) });
+    }
     case 'symptoms': {
       const d = s.symptoms.data;
       const missing = d ? Math.max(0, d.cyclesNeeded - d.cyclesCounted) : 0;
@@ -415,8 +435,10 @@ function pendingText(card: HubCardKey, summary: AnalysisSummary, variant: HubVar
       const d = s.moodByPhase.data;
       return d && d.daysNeeded > 0 ? t('mood.notReadyDays', { n: num(d.daysNeeded) }) : t('mood.notReady');
     }
-    case 'sleepMood':
-      return t('sleep.notReady', { n: num(s.sleepMood.data?.minDays ?? 20) });
+    case 'sleepMood': {
+      const d = s.sleepMood.data;
+      return d ? t('sleep.pending', { have: num(d.n), n: num(d.minDays) }) : t('sleep.notReady', { n: num(20) });
+    }
     case 'weight': {
       const d = s.weight.data;
       return d && d.daysNeeded > 0 ? t('weight.notReadyLogs', { n: num(d.daysNeeded) }) : t('weight.notReady');
@@ -435,6 +457,12 @@ function lockedText(card: HubCardKey, t: T): string {
   if (card === 'moodByPhase') return t('mood.locked');
   if (card === 'sleepMood') return t('sleep.locked');
   return t('labs.locked');
+}
+
+/** The one line a card shows while it has no result: what is still missing, with numbers. */
+export function PendingNote({ card, summary, variant }: { card: HubCardKey; summary: AnalysisSummary; variant: HubVariant }) {
+  const { t, num } = useHub();
+  return <NotReady>{pendingText(card, summary, variant, t, num)}</NotReady>;
 }
 
 /**

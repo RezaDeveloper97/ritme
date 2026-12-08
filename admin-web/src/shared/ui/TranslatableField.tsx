@@ -26,6 +26,11 @@ export interface TranslatableFieldProps {
   /** Error bag from an ApiError (`error.fieldErrors`) or the form's own. */
   errors?: Record<string, readonly string[] | undefined>;
   maxLength?: number;
+  /**
+   * Show only these language codes (the default language is always shown). Used by
+   * forms that let the admin pick a record's languages (ContentLanguagePicker).
+   */
+  only?: readonly string[];
 }
 
 /**
@@ -57,12 +62,15 @@ export function TranslatableInputs({
   required = false,
   errors,
   maxLength,
+  only,
   languages,
 }: TranslatableFieldProps & { languages: readonly ContentLanguage[] }) {
   const t = useTranslations('form');
   const baseId = useId();
   // Default first, then the table's order.
-  const ordered = [...languages].sort((a, b) => Number(b.is_default) - Number(a.is_default));
+  const ordered = [...languages]
+    .filter((l) => !only || l.is_default || only.includes(l.code))
+    .sort((a, b) => Number(b.is_default) - Number(a.is_default));
 
   return (
     <fieldset className="field m-0 min-w-0 border-0 p-0">

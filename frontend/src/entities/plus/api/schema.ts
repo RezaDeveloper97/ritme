@@ -10,7 +10,6 @@ import type {
   PlusPlan,
   PlusPlanRef,
   PlusQuote,
-  PlusRestore,
   PlusStoreIntent,
   PlusStoreSync,
   PlusStoreVerification,
@@ -305,10 +304,6 @@ export const quoteEnvelopeSchema = z.object({ quote: quoteSchema }).transform((q
 export const verificationSchema = z
   .object({ invoice: invoiceSchema, already_verified: z.boolean().default(false), status: statusSchema })
   .transform((v): PlusVerification => ({ invoice: v.invoice, alreadyVerified: v.already_verified, status: v.status }));
-
-export const restoreSchema = z
-  .object({ restored: z.number().default(0), status: statusSchema })
-  .transform((r): PlusRestore => r);
 
 export const storeIntentSchema = z
   .object({ store: z.string(), sku: z.string(), kind: z.enum(['plan', 'trial']), payload: z.string() })

@@ -167,7 +167,7 @@ controls for the current admin).
 
 ## 6c. Users list v2 and detail overview (B-N9-04, T-M10-32)
 
-Capability `users` (view). `GET /users/directory?q=&status=&plan=free|plus|trial&activity=today|7d|30d|inactive&cohort=YYYY-MM&churn=new|low|medium|high&mode=&data_quality=&main_warning=&segment=<id>&page=&per_page=`
+Capability `users` (view). `GET /users/directory?q=&status=&plan=free|plus|trial&activity=today|7d|30d|inactive&cohort=YYYY-MM&joined_from=YYYY-MM-DD&joined_to=YYYY-MM-DD&churn=new|low|medium|high&mode=&data_quality=&main_warning=&segment=<id>&page=&per_page=`
 reads the nightly projection `admin_user_activity` (job `admin.user_activity`, 04:30 Tehran; 2 queries per page, 3 with
 `segment`; explicit filters win over the saved segment's) -> rows `{id, ref, mobile_masked, plan, is_blocked, last_activity_at,
 logged_days_30, churn_risk, mode, data_quality, main_warning, projected, created_at}` plus `options` (the filter vocabulary);

@@ -5,7 +5,7 @@
     "loading": "Loading…",
     "loadError": "Couldn't load",
     "cancel": "Cancel",
-    "disclaimer": "The Ritme assistant does not diagnose and is not a substitute for a doctor. In an emergency call 115."
+    "disclaimer": "The Ritme assistant does not diagnose and is not a substitute for a doctor. In an acute or emergency situation, call 115."
   },
   "hub": {
     "title": "Health assistant",
@@ -18,7 +18,6 @@
     "knowsNone": "The assistant knows nothing from your profile for now; turn sharing on whenever you like.",
     "recent": "Recent chats",
     "all": "All",
-    "urgent": "Is it an emergency?",
     "noSubscription": "The assistant needs a subscription",
     "credits": "Credit usage"
   },
@@ -26,7 +25,6 @@
     "title": "This may be an emergency",
     "body": "What you wrote may be a sign of an emergency. Call 115 now or go to the nearest emergency department. The Ritme assistant does not replace emergency care.",
     "call": "Call emergency",
-    "line": "Emergency",
     "more": "Show details",
     "less": "Hide details"
   },

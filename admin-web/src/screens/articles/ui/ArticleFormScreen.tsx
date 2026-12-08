@@ -5,14 +5,16 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { fieldError, fieldErrorsOf } from '@/shared/api';
-import { useLocalized } from '@/shared/i18n';
+import { useContentLanguages, useLocalized } from '@/shared/i18n';
 import { blankToNull, formatNumber, toFormData, toIntOrNull } from '@/shared/lib';
 import {
   Badge,
   CheckboxGrid,
+  ContentLanguagePicker,
   FormPage,
   ImageUpload,
   LoadGate,
+  pickLanguages,
   PageHeader,
   Select,
   Switch,
@@ -20,6 +22,7 @@ import {
   toast,
   TranslatableField,
   useNotifyError,
+  usedLanguages,
   type Translations,
 } from '@/shared/ui';
 
@@ -80,12 +83,17 @@ function ArticleForm({
   const notifyError = useNotifyError();
   const targetLabel = useArticleTargetLabel();
   const save = articlesApi.useSave(id);
+  const defaultLang = useContentLanguages().data?.default;
 
   const [slug, setSlug] = useState(article?.slug ?? '');
   const [category, setCategory] = useState(article?.category ?? '');
   const [title, setTitle] = useState<Translations>(article?.title ?? {});
   const [excerptText, setExcerpt] = useState<Translations>(article?.excerpt ?? {});
   const [body, setBody] = useState<Translations>(article?.body ?? {});
+  // Extra languages beside the default: the ones the saved article already has text in.
+  const [langs, setLangs] = useState<string[]>(() =>
+    usedLanguages(defaultLang, article?.title ?? {}, article?.excerpt ?? {}, article?.body ?? {}),
+  );
   const [cyclePhases, setCyclePhases] = useState<string[]>(article?.cycle_phases ?? []);
   const [audience, setAudience] = useState<ArticleAudience>(article?.audience ?? 'user');
   const [companionPhases, setCompanionPhases] = useState<string[]>(article?.companion_phases ?? []);
@@ -104,9 +112,10 @@ function ArticleForm({
     const body_ = toFormData({
       slug: slug.trim(),
       category: blankToNull(category),
-      title,
-      excerpt: excerptText,
-      body,
+      // A removed language is dropped, so its saved text is cleared too.
+      title: pickLanguages(title, defaultLang, langs),
+      excerpt: pickLanguages(excerptText, defaultLang, langs),
+      body: pickLanguages(body, defaultLang, langs),
       audience,
       // The server keeps only the list the audience reads (and clears the other).
       cycle_phases: forCompanion ? [] : cyclePhases,
@@ -175,9 +184,10 @@ function ArticleForm({
           error={err('audience')}
         />
       </div>
-      <TranslatableField name="title" label={t('titleField')} value={title} onChange={setTitle} required maxLength={255} errors={errors} />
-      <TranslatableField name="excerpt" label={t('excerpt')} value={excerptText} onChange={setExcerpt} kind="rich" errors={errors} />
-      <TranslatableField name="body" label={t('body')} value={body} onChange={setBody} kind="rich" errors={errors} />
+      <ContentLanguagePicker label={t('languages')} hint={t('languagesHint')} value={langs} onChange={setLangs} />
+      <TranslatableField name="title" label={t('titleField')} value={title} onChange={setTitle} required maxLength={255} errors={errors} only={langs} />
+      <TranslatableField name="excerpt" label={t('excerpt')} value={excerptText} onChange={setExcerpt} kind="rich" errors={errors} only={langs} />
+      <TranslatableField name="body" label={t('body')} value={body} onChange={setBody} kind="rich" errors={errors} only={langs} />
       {forCompanion ? (
         <CheckboxGrid
           label={t('partnerPhasesLabel')}
