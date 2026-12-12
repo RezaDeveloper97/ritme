@@ -9,8 +9,9 @@
 //     until ZARINPAL_MERCHANT_ID exists in the server's .env. Refunds are not supported through this adapter.
 //   - bazaarpay: Café Bazaar's web payment service (bazaarpay.go), the provider of the "bazaar" channel. Disabled
 //     in production until BAZAARPAY_DESTINATION exists; elsewhere it falls back to Bazaar's test merchant.
-//   - myket: Myket's web payment service (myket.go), the provider of the "myket" channel. Disabled until
-//     MYKET_ACCESS_TOKEN and MYKET_RSA_PUBLIC_KEY exist. Its purchase arrives as a form POST on the return URL.
+//   - myket: Myket's in-app billing (myket.go), the provider of the "myket" channel. Disabled until
+//     MYKET_ACCESS_TOKEN and MYKET_RSA_PUBLIC_KEY exist. The purchase happens in the app (Myket's SDK), started
+//     through /api/v1/payments/myket/launch, and arrives as a signed form POST on the return URL.
 //   - none (default in production): no provider; checkout/verify answer 503 payment_unavailable.
 //
 // Channels (channel.go): a store build of the Android app sends its payment channel with every checkout and
@@ -120,8 +121,15 @@ type Provider interface {
 	ReturnParams(query map[string]string) (authority, status string)
 }
 
-// CallbackReceiver is a Provider whose gateway POSTs the payment to the return URL as a form instead of redirecting
-// with query parameters (Myket). ReceiveCallback gets the return URL's query and the posted form (keys as sent),
+// Launcher is a Provider whose payment starts in the Android app instead of on a web page (Myket's billing SDK).
+// LaunchURL turns the launch hop's query into the URL that opens the app's purchase screen — an intent:// URL the
+// browser hands to the app — for the given order reference and provider-facing return URL; false = not a launch.
+type Launcher interface {
+	LaunchURL(query map[string]string, reference, returnURL string) (string, bool)
+}
+
+// CallbackReceiver is a Provider whose payment is POSTed to the return URL as a form instead of arriving as query
+// parameters on a redirect (Myket: the app posts the signed purchase). ReceiveCallback gets the return URL's query and the posted form (keys as sent),
 // may keep what Verify will need, and returns the same untrusted hints as ReturnParams.
 type CallbackReceiver interface {
 	ReceiveCallback(ctx context.Context, query, form map[string]string) (authority, status string)

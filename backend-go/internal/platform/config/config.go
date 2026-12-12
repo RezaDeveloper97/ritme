@@ -366,7 +366,7 @@ const (
 	PaymentProviderFake      = "fake"      // local TEST gateway (success/fail page served by Go); never in production
 	PaymentProviderZarinpal  = "zarinpal"  // Zarinpal v4 REST web gateway
 	PaymentProviderBazaarPay = "bazaarpay" // Café Bazaar's web payment service (the "bazaar" channel)
-	PaymentProviderMyket     = "myket"     // Myket's web payment service (the "myket" channel)
+	PaymentProviderMyket     = "myket"     // Myket in-app billing (the "myket" channel)
 )
 
 // Payment holds the payment-gateway adapter settings (B-N2-05). No secret has a default; the merchant id lives only
@@ -393,12 +393,12 @@ type Payment struct {
 	// leaves that store off (store verify answers 503 payment_unavailable).
 	Bazaar StoreBilling
 	Myket  StoreBilling
-	// MyketPay is Myket's web payment service (the "myket" channel). It also uses Myket.PackageName and
+	// MyketPay is the server side of Myket in-app billing (the "myket" channel). It also uses Myket.PackageName and
 	// Myket.RSAPublicKey (the purchase it posts back is signed with that key).
 	MyketPay MyketPay
 }
 
-// MyketPay holds the settings of Myket's web payment service.
+// MyketPay holds the server-side settings of Myket in-app billing (product API, verify, consume).
 type MyketPay struct {
 	AccessToken  string // MYKET_ACCESS_TOKEN (secret: server .env only): the developer panel's X-Access-Token; empty = channel off
 	ProductTitle string // MYKET_PRODUCT_TITLE: the title of the per-amount products the provider creates in Myket

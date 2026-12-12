@@ -73,6 +73,29 @@ func (g *Gateway) Return(c fiber.Ctx) error {
 	return seeOther(c, target+"?"+out.Encode())
 }
 
+// Launch is GET /api/v1/payments/{provider}/launch for a Launcher: it 303-redirects the browser to the URL that
+// opens the app's purchase screen. It changes nothing; the order reference and the final page are validated the same
+// way Return validates them, and the return URL handed to the app is rebuilt here, never taken from the query.
+func (g *Gateway) Launch(c fiber.Ctx) error {
+	l, ok := g.p.(Launcher)
+	if !ok || c.Params("provider") != g.Name() {
+		return httpx.NotFound()
+	}
+	q := map[string]string{}
+	for k, v := range c.Queries() {
+		q[strings.ToLower(k)] = v
+	}
+	reference, next := q["reference"], g.returns.Resolve(q["next"])
+	if !referencePattern.MatchString(reference) || next == "" {
+		return httpx.NotFound()
+	}
+	target, ok := l.LaunchURL(q, reference, g.ReturnURL(reference, next))
+	if !ok {
+		return httpx.NotFound()
+	}
+	return seeOther(c, target)
+}
+
 // FakeHandlers serve the fake provider's TEST page. Mounted only when PAYMENT_PROVIDER=fake (never in production).
 type FakeHandlers struct{ fake *Fake }
 

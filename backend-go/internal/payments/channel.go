@@ -100,6 +100,16 @@ func (s *Set) Default() *Gateway { return s.For("") }
 // Empty reports whether no provider is configured at all.
 func (s *Set) Empty() bool { return s == nil || len(s.byName) == 0 }
 
+// Launch is GET /api/v1/payments/{provider}/launch for the providers whose payment starts in the app (see
+// Gateway.Launch).
+func (s *Set) Launch(c fiber.Ctx) error {
+	g := s.Named(c.Params("provider"))
+	if g == nil {
+		return httpx.NotFound()
+	}
+	return g.Launch(c)
+}
+
 // Return is GET|POST /api/v1/payments/{provider}/return for every configured provider (see Gateway.Return).
 func (s *Set) Return(c fiber.Ctx) error {
 	g := s.Named(c.Params("provider"))

@@ -3509,6 +3509,35 @@ paths:
         '422': {$ref: "#/components/responses/ValidationFailed"}
         '429': {$ref: "#/components/responses/WriteThrottled"}
         '503': {$ref: "#/components/responses/PlusPaymentUnavailable"}
+  /api/v1/payments/{provider}/launch:
+    get:
+      tags: [Payments]
+      summary: Start a payment that happens in the Android app
+      description: |
+        For a provider whose purchase runs in the Android app instead of on a web page — Myket's in-app billing
+        (`provider` = `myket`). A checkout through that provider answers this URL as its `redirect_url`; the browser
+        (the app's own Chrome tab) is sent **303** to
+        `intent://pay?sku&ref&cb#Intent;scheme=ritme-native;package=<app>;end`, which opens the app's purchase
+        screen: `sku` is the product of the invoice's amount (`ritme_<rials>`), `ref` the order reference (the
+        purchase's `developerPayload`) and `cb` this API's return URL, rebuilt here from `reference` and the
+        allow-listed `next` — never taken from the query. The app buys the product and posts the signed purchase to
+        `cb` (the POST of `/api/v1/payments/{provider}/return`). It changes nothing. Any other provider, a product
+        that is not `ritme_<rials>` or a malformed reference is a 404.
+      operationId: paymentsLaunch
+      security: []
+      parameters:
+        - {name: provider, in: path, required: true, schema: {type: string}}
+        - {name: sku, in: query, required: true, schema: {type: string, pattern: "^ritme_[0-9]{4,10}$"}}
+        - {name: reference, in: query, required: true, schema: {type: string}}
+        - {name: next, in: query, required: false, description: The allow-listed web-app page to land on, schema: {type: string, format: uri}}
+      responses:
+        '303':
+          description: Redirect to the app's purchase screen (an `intent://` URL)
+          headers:
+            Location: {schema: {type: string}}
+            Cache-Control: {schema: {type: string, const: no-store}}
+            Referrer-Policy: {schema: {type: string, const: no-referrer}}
+        '404': {$ref: "#/components/responses/RouteNotFound"}
   /api/v1/payments/{provider}/return:
     get:
       tags: [Payments]
@@ -3522,8 +3551,8 @@ paths:
         malformed values are dropped). The web app then calls `POST /plus/verify`, which settles server to server with
         the invoice's stored amount; these query values are never trusted for the verdict or the amount. Every
         configured provider answers (`PAYMENT_PROVIDER` and the providers `PAYMENT_CHANNELS` names); any other is a
-        404. BazaarPay's redirect reports no outcome, so its `status` is always `OK` and verify decides. Myket posts its
-        outcome (see the POST of this path); a GET for it is always `NOK`.
+        404. BazaarPay's redirect reports no outcome, so its `status` is always `OK` and verify decides. Myket's purchase
+        is posted by the app (see the POST of this path); a GET for it is always `NOK`.
       operationId: paymentsReturn
       security: []
       parameters:
@@ -3544,9 +3573,10 @@ paths:
       tags: [Payments]
       summary: Gateway return hop (form post)
       description: |
-        The same hop for a provider whose payment page **posts** the outcome instead of redirecting with query
-        parameters — Myket's web payment (`provider` = `myket`). Myket's page posts `status`, `invoice` (the purchase
-        JSON) and `signature` (SHA1withRSA over the exact `invoice` bytes, the app's Myket key). A purchase whose
+        The same hop for a provider whose outcome is **posted** instead of arriving as query parameters on a
+        redirect — Myket's in-app billing (`provider` = `myket`). The Myket build of the app posts `status`,
+        `invoice` (the purchase JSON, exactly as Myket signed it) and `signature` (SHA1withRSA over the exact
+        `invoice` bytes, the app's Myket key). A purchase whose
         signature verifies is kept — under the order reference its signed `developerPayload` names — for
         `POST /plus/verify` to settle; nothing else is trusted and no domain row changes. The answer is the same
         **303** with `?reference&authority&status`: `authority` is `MK-<reference>`, `status` is `OK` only for a

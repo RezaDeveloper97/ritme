@@ -84,12 +84,13 @@ func myketInvoice(reference, sku, token string) string {
 
 func myketRoutes(set *payments.Set) *fiber.App {
 	a := fiber.New(fiber.Config{ErrorHandler: httpx.ErrorHandler(quiet)})
+	a.Get("/api/v1/payments/:provider/launch", set.Launch)
 	a.Get("/api/v1/payments/:provider/return", set.Return)
 	a.Post("/api/v1/payments/:provider/return", set.Return)
 	return a
 }
 
-// postCallback posts Myket's form to the return URL and returns the web-app redirect's query.
+// postCallback posts the app's form to the return URL and returns the web-app redirect's query.
 func postCallback(t *testing.T, a *fiber.App, reference string, form url.Values) url.Values {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost,
@@ -120,66 +121,94 @@ func TestMyket_ChannelNeedsTheTokenAndTheKey(t *testing.T) {
 	}
 }
 
-func TestMyket_CreateMakesTheProductOfTheAmountOnceAndStartsThePurchase(t *testing.T) {
+func TestMyket_CreateMakesTheProductOfTheAmountOnceAndSendsTheBrowserToTheLaunchHop(t *testing.T) {
 	set, rec, _ := newMyketSet(t, func(method, path string, _ map[string]any) (int, string) {
-		if path == "/products" {
-			return 200, `{}`
-		}
-		require.Equal(t, "POST /purchases/iap/start", method+" "+path)
-		return 200, `{"url":"https://iap.myket.ir/purchases/abc123/start"}`
+		require.Equal(t, "POST /products", method+" "+path)
+		return 200, `{"code":200,"messageCode":"Successful"}`
 	})
 	gw := set.For("myket")
 	require.NotNil(t, gw)
+	var sess payments.Session
 	for range 2 {
-		sess, err := gw.Create(context.Background(), payments.Request{Reference: ref, AmountRials: 2_607_000, Description: "Ritme Plus plus_3m", CallbackURL: returnURL})
+		var err error
+		sess, err = gw.Create(context.Background(), payments.Request{Reference: ref, AmountRials: 2_607_000, Description: "Ritme Plus plus_3m", CallbackURL: returnURL})
 		require.NoError(t, err)
 		assert.Equal(t, "MK-"+ref, sess.Authority)
-		assert.Equal(t, "https://iap.myket.ir/purchases/abc123/start", sess.RedirectURL, "Myket's URL is used as given")
 	}
-	assert.Equal(t, []string{"POST /products", "POST /purchases/iap/start", "POST /purchases/iap/start"}, rec.seen(), "the product is created once")
+	assert.Equal(t, []string{"POST /products"}, rec.seen(), "the product is created once; the purchase itself starts in the app")
 
-	product, start := rec.calls[0], rec.calls[1]
+	product := rec.calls[0]
 	assert.Equal(t, "secret-token", product.Token)
 	assert.Equal(t, "ritme_2607000", product.Body["skuId"])
 	assert.InDelta(t, 2_607_000, product.Body["price"], 0)
 	assert.Equal(t, "ریتمی", product.Body["farsiTitle"])
 	assert.Equal(t, true, product.Body["isActive"])
 
-	assert.Equal(t, "ritme_2607000", start.Body["skuId"])
-	assert.Equal(t, ref, start.Body["developerPayload"], "the reference binds the purchase to its invoice; no PII")
-	back, err := url.Parse(start.Body["callbackUrl"].(string))
+	launch, err := url.Parse(sess.RedirectURL)
 	require.NoError(t, err)
-	assert.Equal(t, apiBase+"/api/v1/payments/myket/return", back.Scheme+"://"+back.Host+back.Path)
+	assert.Equal(t, apiBase+"/api/v1/payments/myket/launch", launch.Scheme+"://"+launch.Host+launch.Path)
+	assert.Equal(t, "ritme_2607000", launch.Query().Get("sku"))
+	assert.Equal(t, ref, launch.Query().Get("reference"))
+	assert.Equal(t, returnURL, launch.Query().Get("next"))
+
+	// The launch hop hands the browser to the app's purchase screen.
+	resp, err := myketRoutes(set).Test(httptest.NewRequest(http.MethodGet, launch.RequestURI(), nil))
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	require.Equal(t, http.StatusSeeOther, resp.StatusCode)
+	intent := resp.Header.Get("Location")
+	require.True(t, strings.HasPrefix(intent, "intent://pay?"), intent)
+	assert.True(t, strings.HasSuffix(intent, "#Intent;scheme=ritme-native;package=web.ritme.app;end"), intent)
+	iq, err := url.ParseQuery(strings.TrimSuffix(strings.TrimPrefix(intent, "intent://pay?"), "#Intent;scheme=ritme-native;package=web.ritme.app;end"))
+	require.NoError(t, err)
+	assert.Equal(t, "ritme_2607000", iq.Get("sku"))
+	assert.Equal(t, ref, iq.Get("ref"), "the reference is the purchase's developerPayload; no PII")
+	back, err := url.Parse(iq.Get("cb"))
+	require.NoError(t, err)
+	assert.Equal(t, apiBase+"/api/v1/payments/myket/return", back.Scheme+"://"+back.Host+back.Path, "the app posts the signed purchase here")
 	assert.Equal(t, ref, back.Query().Get("reference"))
+	assert.Equal(t, returnURL, back.Query().Get("next"))
+}
+
+func TestMyket_LaunchRefusesAnythingElse(t *testing.T) {
+	set, _, _ := newMyketSet(t, func(string, string, map[string]any) (int, string) { return 200, `{}` })
+	a := myketRoutes(set)
+	next := "&next=" + url.QueryEscape(returnURL)
+	for name, path := range map[string]string{
+		"no product":        "/api/v1/payments/myket/launch?reference=" + ref + next,
+		"a foreign product": "/api/v1/payments/myket/launch?sku=premium_upgrade&reference=" + ref + next,
+		"a bad reference":   "/api/v1/payments/myket/launch?sku=ritme_10000&reference=bad%20ref" + next,
+		"another provider":  "/api/v1/payments/zarinpal/launch?sku=ritme_10000&reference=" + ref + next,
+	} {
+		resp, err := a.Test(httptest.NewRequest(http.MethodGet, path, nil))
+		require.NoError(t, err)
+		_ = resp.Body.Close()
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode, name)
+	}
+
+	// The final page is always an allow-listed one: a foreign `next` falls back to the first.
+	resp, err := a.Test(httptest.NewRequest(http.MethodGet, "/api/v1/payments/myket/launch?sku=ritme_10000&reference="+ref+"&next="+url.QueryEscape("https://evil.test/x"), nil))
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	require.Equal(t, http.StatusSeeOther, resp.StatusCode)
+	assert.Contains(t, resp.Header.Get("Location"), url.QueryEscape(url.QueryEscape(returnURL)))
+	assert.NotContains(t, resp.Header.Get("Location"), "evil")
 }
 
 func TestMyket_CreateOutcomes(t *testing.T) {
 	ctx := context.Background()
 	req := payments.Request{Reference: ref, AmountRials: 500_000, CallbackURL: returnURL}
 
-	set, rec, _ := newMyketSet(t, func(_, path string, _ map[string]any) (int, string) {
-		if path == "/products" {
-			return 400, `{"code":400,"messageCode":"SkuIdIsDuplicate"}`
-		}
-		return 200, `{"url":"https://iap.myket.ir/purchases/x/start"}`
+	set, rec, _ := newMyketSet(t, func(string, string, map[string]any) (int, string) {
+		return 400, `{"code":400,"messageCode":"SkuIdIsDuplicate"}`
 	})
 	_, err := set.For("myket").Create(ctx, req)
 	require.NoError(t, err, "a product that already exists is fine")
-	assert.Len(t, rec.calls, 2)
+	assert.Len(t, rec.calls, 1)
 
-	set, rec, _ = newMyketSet(t, func(string, string, map[string]any) (int, string) { return 401, `{"messageCode":"Unauthorized"}` })
+	set, _, _ = newMyketSet(t, func(string, string, map[string]any) (int, string) { return 401, `{"messageCode":"Unauthorized"}` })
 	_, err = set.For("myket").Create(ctx, req)
-	require.Error(t, err)
-	assert.Len(t, rec.calls, 1, "no purchase is started without its product")
-
-	set, _, _ = newMyketSet(t, func(_, path string, _ map[string]any) (int, string) {
-		if path == "/products" {
-			return 200, `{}`
-		}
-		return 200, `{"url":"http://evil.test/pay"}`
-	})
-	_, err = set.For("myket").Create(ctx, req)
-	require.Error(t, err, "only an https payment page")
+	require.Error(t, err, "no purchase is started without its product")
 
 	for _, amount := range []uint64{999, 2_000_000_001} {
 		_, err = set.For("myket").Create(ctx, payments.Request{Reference: ref, AmountRials: amount, CallbackURL: returnURL})

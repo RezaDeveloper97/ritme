@@ -141,7 +141,7 @@ services:
       BAZAAR_RSA_PUBLIC_KEY: ${BAZAAR_RSA_PUBLIC_KEY:-}
       MYKET_PACKAGE_NAME: ${MYKET_PACKAGE_NAME:-web.ritme.app}
       MYKET_RSA_PUBLIC_KEY: ${MYKET_RSA_PUBLIC_KEY:-}
-      # Myket web payment (the "myket" channel, PAYMENT_CHANNELS …,myket:myket): off until the token and the key exist.
+      # Myket in-app billing (the "myket" channel, PAYMENT_CHANNELS …,myket:myket): off until the token and the key exist.
       MYKET_ACCESS_TOKEN: ${MYKET_ACCESS_TOKEN:-}
       MYKET_PRODUCT_TITLE: ${MYKET_PRODUCT_TITLE:-ریتمی}
       # AI adapter (B-N3-05): fake fixtures on stage; the Gemini key (if any) comes from the server .env only.

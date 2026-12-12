@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,7 +18,7 @@ import (
 	"github.com/ritme/backend-go/internal/platform/cache"
 )
 
-// MyketBaseURL is the Myket developer API origin (docs: https://myket.ir/docs/technical/iab/web-application).
+// MyketBaseURL is the Myket developer API origin (docs: https://myket.ir/docs/technical/services/).
 const MyketBaseURL = "https://developer.myket.ir"
 
 // Myket product price bounds (rials).
@@ -41,7 +42,7 @@ type MyketPurchase struct {
 }
 
 // MyketStore keeps the purchases the callback received. Myket verifies by purchase token and the token only ever
-// arrives on the browser's callback, so it has to be kept for verify and for a later restore.
+// arrives on the app's callback, so it has to be kept for verify and for a later restore.
 type MyketStore interface {
 	Load(ctx context.Context, authority string) (MyketPurchase, bool, error)
 	Save(ctx context.Context, p MyketPurchase) error
@@ -108,26 +109,30 @@ func (s *MemoryMyketStore) Save(_ context.Context, p MyketPurchase) error {
 	return nil
 }
 
-// Myket is Myket's web payment service, the route Myket gives web apps and platforms without its billing SDK (a
-// TWA runs in Chrome). It is the provider of the "myket" payment channel:
+// Myket is Myket's in-app billing, the provider of the "myket" payment channel. The purchase itself happens on the
+// phone: the Myket build of the app carries Myket's billing SDK, and the server's part is everything around it.
 //
 //	POST {base}/api/partners/applications/{package}/products {skuId, farsiTitle, price, isActive}   (once per amount)
-//	POST {base}/api/partners/applications/{package}/purchases/iap/start {skuId, callbackUrl, developerPayload} → {url}
-//	the user pays at {url}; Myket's page then POSTs a form (status, invoice, signature) to our return URL
+//	the browser is sent to our own /api/v1/payments/myket/launch, which answers with the app's
+//	  intent://pay?sku&ref&cb#Intent;scheme=ritme-native;package=…;end — the app's Myket purchase screen
+//	the app buys {sku} with developerPayload {ref} through the SDK and POSTs the signed purchase
+//	  (status, invoice, signature) to our return URL {cb}, then opens the web app at the page that answer names
 //	POST {base}/api/partners/applications/{package}/purchases/products/{sku}/verify {tokenId} → {purchaseState, …}
 //	PUT  {base}/api/partners/applications/{package}/purchases/products/{sku}/tokens/{token}/consume
+//
+// (Myket also has a web purchase start, purchases/iap/start; it answered 400 for this app on 2026-12-12, so the
+// app's SDK is the route. The SDK itself falls back to Myket's web page when the Myket app is not installed.)
 //
 // Myket sells products, not amounts: a product has one fixed price. So every amount is its own product,
 // ritme_<rials>, created through the product API the first time that amount is charged — a discounted total is just
 // another amount.
 //
 // The authority is "MK-" + the order reference and the reference is the purchase's developerPayload. The purchase
-// token Myket verifies by only arrives on the browser's callback, signed with the app's RSA key: ReceiveCallback
-// checks the signature and keeps the token under the authority its signed developerPayload names, so a purchase can
-// only ever settle the invoice it was started for. Verify then asks Myket about that token for the product of the
-// invoice's amount and consumes it (a product that stays unconsumed cannot be bought again by that user).
-// Verify is idempotent. A user who pays and never comes back leaves no token: that payment cannot be settled here
-// and is Myket's to return.
+// arrives signed with the app's RSA key: ReceiveCallback checks the signature and keeps the purchase token under
+// the authority its signed developerPayload names, so a purchase can only ever settle the invoice it was started
+// for. Verify then asks Myket about that token for the product of the invoice's amount and consumes it (a product
+// that stays unconsumed cannot be bought again by that user). Verify is idempotent. A purchase the app could not
+// hand over stays owned on the phone: the app's purchase screen finds it the next time and hands it over first.
 type Myket struct {
 	BaseURL     string
 	packageName string
@@ -163,32 +168,39 @@ func (m *Myket) app() string {
 	return "/api/partners/applications/" + url.PathEscape(m.packageName)
 }
 
-// Create implements Provider. No PII is sent: developerPayload is the order reference.
+// Create implements Provider: the product of the amount must exist, then the browser is sent to this API's launch
+// hop (the return URL with /launch for /return, plus the product), which opens the app's purchase screen.
 func (m *Myket) Create(ctx context.Context, req Request) (Session, error) {
 	if req.AmountRials < myketMinAmount || req.AmountRials > myketMaxAmount {
 		return Session{}, fmt.Errorf("%w: amount outside the Myket product price range", ErrInvalidRequest)
+	}
+	back, err := url.Parse(req.CallbackURL)
+	if err != nil || !strings.HasSuffix(back.Path, "/return") {
+		return Session{}, fmt.Errorf("%w: callback URL", ErrInvalidRequest)
 	}
 	sku := MyketSKU(req.AmountRials)
 	if err := m.ensureProduct(ctx, sku, req.AmountRials); err != nil {
 		return Session{}, err
 	}
-	var out struct {
-		URL string `json:"url"`
+	back.Path = strings.TrimSuffix(back.Path, "/return") + "/launch"
+	q := back.Query()
+	q.Set("sku", sku)
+	back.RawQuery = q.Encode()
+	return Session{Authority: myketAuthorityPrefix + req.Reference, RedirectURL: back.String()}, nil
+}
+
+// myketSKUPattern is the shape of the products this provider creates.
+var myketSKUPattern = regexp.MustCompile(`^ritme_[0-9]{4,10}$`)
+
+// LaunchURL implements Launcher: the intent that opens the app's Myket purchase screen for one product, carrying
+// the order reference (the purchase's developerPayload) and the return URL the app posts the signed purchase to.
+func (m *Myket) LaunchURL(query map[string]string, reference, returnURL string) (string, bool) {
+	sku := query["sku"]
+	if !myketSKUPattern.MatchString(sku) {
+		return "", false
 	}
-	status, code, err := m.call(ctx, http.MethodPost, m.app()+"/purchases/iap/start", map[string]any{
-		"skuId": sku, "callbackUrl": req.CallbackURL, "developerPayload": req.Reference,
-	}, &out)
-	if err != nil {
-		return Session{}, err
-	}
-	if status != http.StatusOK && status != http.StatusCreated {
-		return Session{}, fmt.Errorf("myket: start rejected (HTTP %d %s)", status, clip(code))
-	}
-	pay, err := url.Parse(out.URL)
-	if err != nil || pay.Host == "" || pay.Scheme != "https" {
-		return Session{}, errors.New("myket: start returned an invalid session")
-	}
-	return Session{Authority: myketAuthorityPrefix + req.Reference, RedirectURL: pay.String()}, nil
+	q := url.Values{"sku": {sku}, "ref": {reference}, "cb": {returnURL}}
+	return "intent://pay?" + q.Encode() + "#Intent;scheme=ritme-native;package=" + m.packageName + ";end", true
 }
 
 // ensureProduct creates the product of an amount unless it is known to exist. A duplicate is success.
@@ -209,8 +221,8 @@ func (m *Myket) ensureProduct(ctx context.Context, sku string, amountRials uint6
 	return fmt.Errorf("myket: product create rejected (HTTP %d %s)", status, clip(code))
 }
 
-// ReceiveCallback implements CallbackReceiver: Myket's page POSTs status, invoice (the purchase JSON) and
-// signature. A purchase whose signature verifies is kept under the authority of the reference it was started for
+// ReceiveCallback implements CallbackReceiver: the app POSTs status, invoice (the purchase JSON, exactly as Myket
+// signed it) and signature. A purchase whose signature verifies is kept under the authority of the reference it was started for
 // (its signed developerPayload); the hint is OK only when that is this return's reference.
 func (m *Myket) ReceiveCallback(ctx context.Context, query, form map[string]string) (string, string) {
 	reference := query["reference"]
@@ -234,7 +246,7 @@ func (m *Myket) ReceiveCallback(ctx context.Context, query, form map[string]stri
 	return authority, "OK"
 }
 
-// ReturnParams implements Provider: a GET on the return URL carries no purchase (Myket posts it), so the hint is
+// ReturnParams implements Provider: a GET on the return URL carries no purchase (the app posts it), so the hint is
 // NOK and Verify decides from what the callback kept.
 func (*Myket) ReturnParams(q map[string]string) (string, string) {
 	if referencePattern.MatchString(q["reference"]) {

@@ -16,6 +16,11 @@
 # PAY_CHANNEL is the build's payment channel (empty = the default: direct download, pays like the web app). The app
 # only passes it to the web app in the launch URL; the API maps it to a provider (PAYMENT_CHANNELS). Building one
 # APK per channel is twa-native/build.sh.
+#
+# The myket channel is the one build that also buys natively: Myket's billing SDK, the purchase screen
+# (java-myket/MyketPayActivity), its manifest entry and shrinker rules are added for PAY_CHANNEL=myket and taken out
+# again for every other channel, so no other build carries Myket's code or permission. The app's Myket public key is
+# twa-native/myket-public-key.txt (public, not a secret).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJECT="$(cd "${1:?usage: apply.sh <twa project dir>}" && pwd)"
@@ -30,10 +35,19 @@ if not api:
 src = project / 'app/src/main/java' / pathlib.Path(*package.split('.'))
 for f in sorted((here / 'java').glob('*.java')):
     shutil.copyfile(f, src / f.name)
+myket = pay_channel == 'myket'
+for f in sorted((here / 'java-myket').glob('*.java')):
+    if myket:
+        shutil.copyfile(f, src / f.name)
+    else:
+        (src / f.name).unlink(missing_ok=True)
+myket_key = ''.join((here / 'myket-public-key.txt').read_text().split()) if myket else ''
+assert not myket or re.fullmatch(r'[A-Za-z0-9+/=]{100,}', myket_key), 'twa-native/myket-public-key.txt is not a base64 key'
 (src / 'NativeConfig.java').write_text(
     f'package {package};\n\n/** Written by twa-native/apply.sh. */\nfinal class NativeConfig {{\n'
     f'    static final String HOST = "{host}";\n    static final String API_BASE = "{api.rstrip("/")}";\n'
-    f'    /** The build\'s payment channel ("" = default). */\n    static final String PAY_CHANNEL = "{pay_channel}";\n\n'
+    f'    /** The build\'s payment channel ("" = default). */\n    static final String PAY_CHANNEL = "{pay_channel}";\n'
+    f'    /** The app\'s Myket billing public key (the myket build only). */\n    static final String MYKET_KEY = "{myket_key}";\n\n'
     f'    private NativeConfig() {{}}\n}}\n')
 
 p = src / 'LauncherActivity.java'
@@ -142,6 +156,55 @@ added = ''.join(xml for name, xml in components if f'android:name="{name}"' not 
 s = s.replace('    </application>', added + '    </application>', 1)
 for name, _ in components:
     assert s.count(f'android:name="{name}"') == 1, f'AndroidManifest.xml: {name} is declared {s.count(name)} times'
+
+# The myket build only: a block between two markers, written when the channel is myket and removed otherwise.
+def block(text, begin, end, body, anchor):
+    if begin in text:
+        assert text.count(begin) == 1 and text.count(end) == 1 and text.index(begin) < text.index(end), f'broken {begin} markers'
+        text = text[:text.index(begin)] + text[text.index(end) + len(end):]
+    if body is None:
+        return text
+    if anchor is None:
+        return text.rstrip('\n') + '\n' + begin + body + end
+    assert anchor in text, f'missing anchor for {begin}'
+    return text.replace(anchor, begin + body + end + anchor, 1)
+
+# Started by the API's launch hop: intent://pay?sku&ref&cb#Intent;scheme=ritme-native;package=<packageId>;end
+s = block(s, '        <!-- twa-native myket -->\n', '        <!-- twa-native myket end -->\n', (
+    '        <activity android:name=".MyketPayActivity"\n'
+    '            android:theme="@android:style/Theme.Translucent.NoTitleBar"\n'
+    '            android:excludeFromRecents="true"\n'
+    '            android:exported="true">\n'
+    '            <intent-filter>\n'
+    '                <action android:name="android.intent.action.VIEW" />\n'
+    '                <category android:name="android.intent.category.DEFAULT" />\n'
+    '                <category android:name="android.intent.category.BROWSABLE" />\n'
+    '                <data android:scheme="ritme-native" android:host="pay" />\n'
+    '            </intent-filter>\n'
+    '        </activity>\n') if myket else None, '    </application>')
 p.write_text(s)
+
+p = project / 'app/build.gradle'
+p.write_text(block(p.read_text(), '// twa-native myket\n', '// twa-native myket end\n', (
+    'android {\n    defaultConfig {\n'
+    "        manifestPlaceholders += [marketApplicationId: 'ir.mservices.market',\n"
+    "                                 marketBindAddress: 'ir.mservices.market.InAppBillingService.BIND',\n"
+    "                                 marketPermission: 'ir.mservices.market.BILLING']\n"
+    '    }\n'
+    # two of the SDK's dependencies ship the same multi-release manifest
+    "    packagingOptions {\n        resources {\n            excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']\n        }\n    }\n"
+    '}\n'
+    "dependencies {\n    implementation 'ir.myket:billing:2.3'\n}\n") if myket else None, None))
+
+p = project / 'app/proguard-rules.pro'
+rules = block(p.read_text() if p.exists() else '', '# twa-native myket\n', '# twa-native myket end\n', (
+    '-keep class ir.myket.billingclient.** { *; }\n'
+    '-keep interface ir.myket.billingclient.** { *; }\n'
+    '-keep class com.android.vending.billing.** { *; }\n'
+    '-keepclassmembers class ir.myket.billingclient.util.** { public <fields>; public <methods>; }\n') if myket else None, None)
+if rules.strip():
+    p.write_text(rules)
+else:
+    p.unlink(missing_ok=True)
 print(f'native channel applied: {project.name} host={host} api={api} pay_channel={pay_channel or "(default)"}')
 PY

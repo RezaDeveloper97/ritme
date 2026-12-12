@@ -8,7 +8,9 @@ import (
 
 // Payment gateway adapter (B-N2-05), Go only. Public, unauthenticated browser routes:
 //
-//   - GET|POST /api/v1/payments/{provider}/return — the gateway sends the browser back here (Myket posts its signed
+//   - GET /api/v1/payments/{provider}/launch — for a provider whose payment starts in the Android app (Myket): 303
+//     to the intent:// URL that opens the app's purchase screen. Changes nothing.
+//   - GET|POST /api/v1/payments/{provider}/return — the gateway sends the browser back here (the Myket build of the app posts its signed
 //     purchase as a form, which the provider keeps for verify); it changes no domain state and 303-redirects to an allow-listed web-app page (PLUS_CALLBACK_URL / PAYMENT_RETURN_URLS) with
 //     ?reference&authority&status. Settlement is the authenticated POST /plus/verify (server to server).
 //   - GET|POST /api/v1/payments/fake/pay/{authority} — the fake provider's TEST page; mounted only while
@@ -22,6 +24,7 @@ func init() {
 		if set.Empty() {
 			return
 		}
+		r.Get("/api/v1/payments/:provider/launch", set.Launch)
 		r.Get("/api/v1/payments/:provider/return", set.Return)
 		r.Post("/api/v1/payments/:provider/return", writeThrottle(d), set.Return)
 		if fake := payments.FakeHandlersFor(set.Named(payments.FakeName)); fake != nil {

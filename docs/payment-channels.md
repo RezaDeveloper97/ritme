@@ -15,7 +15,8 @@ app build (channel "bazaar")
 ```
 
 The Myket build is the same chain with `pc=myket`, `PAYMENT_CHANNELS …,myket:myket` and
-`backend-go/internal/payments/myket.go`.
+`backend-go/internal/payments/myket.go` — plus one native screen, because Myket's payment is its billing SDK (see
+*Myket* below).
 
 The channel only picks the gateway. It never changes a price, a plan or what the user gets, so a client that lies
 about it gains nothing.
@@ -73,33 +74,43 @@ real payment before going live).
 
 ## Myket
 
-Myket's web payment — the route Myket gives web apps and platforms without its billing SDK.
-Docs: <https://myket.ir/docs/technical/iab/web-application>, products:
+Myket's in-app billing through its SDK (`ir.myket:billing`), inside the Myket build of the TWA. Docs:
+<https://myket.ir/docs/technical/iab/android/>, products:
 <https://myket.ir/docs/technical/services/manage-products/>, validation:
-<https://myket.ir/docs/technical/services/purchase-validation/>. Every call carries `X-Access-Token`.
+<https://myket.ir/docs/technical/services/purchase-validation/>. Server calls carry `X-Access-Token`.
+
+The web app cannot talk to Myket, so the purchase itself happens in a native screen and the server does the rest:
 
 1. Myket sells **products with one fixed price**, not amounts. So every amount is its own product, `ritme_<rials>`,
    created through the product API the first time that amount is charged
    (`POST /api/partners/applications/{package}/products`; a duplicate is fine). A discounted total is just another
    amount, so discount codes work. Nobody has to define products in Myket's panel.
-2. `POST …/purchases/iap/start {skuId, callbackUrl, developerPayload}` → `{url}`; the user pays at that URL.
-   `developerPayload` is the order reference; the authority is `MK-<reference>`.
-3. Myket's page **posts a form** (`status`, `invoice`, `signature`) to our return URL
-   (`POST /api/v1/payments/myket/return`). The invoice is the purchase JSON signed with the app's RSA key
-   (SHA1withRSA). A purchase whose signature verifies is kept in Redis (`payments:myket:<authority>`, 180 days)
-   under the reference its signed `developerPayload` names — so a purchase can only settle the invoice it was started
-   for. This is the only state the return hop writes.
-4. Verify: `POST …/purchases/products/{sku}/verify {tokenId}` (paid = `purchaseState` 0) for the product of the
+2. Checkout answers `redirect_url` = this API's launch hop, `GET /api/v1/payments/myket/launch?sku&reference&next`,
+   which 303s to `intent://pay?sku&ref&cb#Intent;scheme=ritme-native;package=web.ritme.app;end`. The web app needs
+   no change: it follows the URL like any gateway.
+3. The intent opens `MyketPayActivity` (`twa-native/java-myket/`, only in the myket build): it buys `sku` through
+   the SDK with `developerPayload` = the order reference, then POSTs the purchase exactly as Myket signed it
+   (`status`, `invoice`, `signature`) to `cb` — `POST /api/v1/payments/myket/return` — and opens the web app at the
+   page that answer (303 `Location`) names. `cb` must be this build's own API return URL.
+4. The API keeps a purchase whose signature verifies (SHA1withRSA, the app's Myket key) in Redis
+   (`payments:myket:<authority>`, 180 days) under the reference its signed `developerPayload` names — a purchase can
+   only settle the invoice it was started for. The authority is `MK-<reference>`. This is the only state the return
+   hop writes.
+5. Verify: `POST …/purchases/products/{sku}/verify {tokenId}` (paid = `purchaseState` 0) for the product of the
    invoice's amount, then `PUT …/tokens/{token}/consume` — a product that stays unconsumed cannot be bought again by
-   that user (`AlreadyPaid`).
-5. No refund API: refunds are Myket's.
+   that user.
+6. A purchase that was paid but not handed over (app killed, no network) stays owned in Myket. The purchase screen
+   looks for an owned purchase of the product first and hands that over instead of buying again; when it belongs to
+   an older order it opens that order's page and consumes it on the phone once the API has it.
+7. No refund API: refunds are Myket's.
 
-Different from BazaarPay: the purchase token only ever arrives on the browser's callback. A user who pays and never
-comes back leaves nothing to verify — «بازیابی خرید» cannot find that payment and it has to be settled with Myket.
+Myket's own web start (`purchases/iap/start`) was tried first and answered `400 {"messageCode":"Fa"}` for this app
+on 2026-12-12 with a valid token and product; that is why the SDK route is used. (Without the Myket app on the
+phone the SDK falls back to that same web page by itself.)
 
-Not yet seen live (no access token on 2026-12-12; everything above is from the docs and covered by
-`myket_test.go` against a fake server): the product API accepting `ritme_<rials>` ids, the exact callback form, and
-a real payment through verify + consume.
+Seen live on 2026-12-12 (beta, real phone with Myket 10.3.0): the token lists and creates products
+(`ritme_2607000`), a duplicate is `400 SkuIdIsDuplicate`, and pressing pay in the Myket build opens Myket's purchase
+sheet for the app. Not yet seen live: a real payment through hand-over, verify and consume.
 
 ## Building the app per channel
 
@@ -111,7 +122,9 @@ twa-native/build.sh twa/beta bazaar       # the same against beta.ritme.app
 ```
 
 The only difference between two builds is `NativeConfig.PAY_CHANNEL`; package id, signing key and version are the
-same. The project is left on the default channel afterwards.
+same. The myket build alone also carries Myket's billing SDK, its permission and `MyketPayActivity`
+(`twa-native/apply.sh` adds them for that channel and removes them for every other); its public key is
+`twa-native/myket-public-key.txt`. The project is left on the default channel afterwards.
 
 ## Adding a store later
 
@@ -120,7 +133,8 @@ same. The project is left on the default channel afterwards.
 2. `PAYMENT_CHANNELS=…,<channel>:<provider>` on the server.
 3. `twa-native/build.sh twa <channel>`.
 
-No domain, frontend or app code changes: they only pass the channel along.
+No domain, frontend or app code changes when the store has a web payment page (BazaarPay): they only pass the
+channel along. A store that only has a billing SDK (Myket) also needs its purchase screen in `twa-native/`.
 
 ## Not covered
 
