@@ -55,7 +55,7 @@ tags:
   - {name: PregnancyTools, description: "Kick counter and contraction timer (Go only, bloom B-N5-03): kick sessions write the day total into the fetal movement log; the 5-1-1 rule is the pregnancy alert engine's contractions_511 rule (admin-editable copy). One running session per user"}
   - {name: Loss, description: "Pregnancy loss path (Go only, CB-LOSS-01): record a loss (stops pregnancy content durably), physical follow-up as care appointments, mood check-ins, an encrypted private note, the next step. Owner-only; a companion gets one line at most"}
   - {name: Plus, description: "Ritme Plus (Go only): plans, trial, checkout through the payment port, verify, cancel, restore, history, entitlements and usage. Amounts are integer rials"}
-  - {name: Payments, description: "Payment gateway adapter (Go only): browser return hop and the fake provider's TEST page. PAYMENT_PROVIDER = fake (default outside production) | zarinpal | bazaarpay | none; PAYMENT_CHANNELS maps a store build's payment channel to its provider (bazaar:bazaarpay)"}
+  - {name: Payments, description: "Payment gateway adapter (Go only): browser return hop and the fake provider's TEST page. PAYMENT_PROVIDER = fake (default outside production) | zarinpal | bazaarpay | myket | none; PAYMENT_CHANNELS maps a store build's payment channel to its provider (bazaar:bazaarpay, myket:myket)"}
   - {name: Companion, description: "Companion «همدم» & family (Go only, B-N4-02): owner invites (SMS adapter or shared code), access per section, revoke, audit trail; companion accept, links, leave and the access-filtered section reads. «ثبت برای …» = `for_user_id` on the care routes"}
   - {name: Teen, description: "Teen mode (Go only, CB-TEEN-01): onboarding answers, school-kit checklist, readiness / signs / FAQ from the catalog, the parent note, and the parent's read-only card (companion type `parent`, teen sections only). No commercial surface for teen accounts"}
   - {name: Daily Health Log, description: "One log per day: symptoms, mood, vitals, lifestyle"}
@@ -3015,7 +3015,8 @@ paths:
                   description: >-
                     The build's payment channel: a store build of the Android app sends its store's id (`bazaar`);
                     the web app and direct downloads send nothing. `PAYMENT_CHANNELS` maps a channel to the provider
-                    that store requires (`bazaar:bazaarpay`); anything else pays through `PAYMENT_PROVIDER`. It only
+                    that store requires (`bazaar:bazaarpay`, `myket:myket`); no channel pays through `PAYMENT_PROVIDER`, a channel
+                    that is not mapped answers 503. It only
                     picks the gateway, never the price. A channel whose provider is not configured answers 503
                     `payment_unavailable`.
             example: {plan_id: 2, discount_code: RITME10}
@@ -3222,7 +3223,8 @@ paths:
                   description: >-
                     The build's payment channel: a store build of the Android app sends its store's id (`bazaar`);
                     the web app and direct downloads send nothing. `PAYMENT_CHANNELS` maps a channel to the provider
-                    that store requires (`bazaar:bazaarpay`); anything else pays through `PAYMENT_PROVIDER`. It only
+                    that store requires (`bazaar:bazaarpay`, `myket:myket`); no channel pays through `PAYMENT_PROVIDER`, a channel
+                    that is not mapped answers 503. It only
                     picks the gateway, never the price. A channel whose provider is not configured answers 503
                     `payment_unavailable`.
             example: {pack_id: 2}
@@ -3520,7 +3522,8 @@ paths:
         malformed values are dropped). The web app then calls `POST /plus/verify`, which settles server to server with
         the invoice's stored amount; these query values are never trusted for the verdict or the amount. Every
         configured provider answers (`PAYMENT_PROVIDER` and the providers `PAYMENT_CHANNELS` names); any other is a
-        404. BazaarPay's redirect reports no outcome, so its `status` is always `OK` and verify decides.
+        404. BazaarPay's redirect reports no outcome, so its `status` is always `OK` and verify decides. Myket posts its
+        outcome (see the POST of this path); a GET for it is always `NOK`.
       operationId: paymentsReturn
       security: []
       parameters:
@@ -3537,6 +3540,42 @@ paths:
             Cache-Control: {schema: {type: string, const: no-store}}
             Referrer-Policy: {schema: {type: string, const: no-referrer}}
         '404': {$ref: "#/components/responses/RouteNotFound"}
+    post:
+      tags: [Payments]
+      summary: Gateway return hop (form post)
+      description: |
+        The same hop for a provider whose payment page **posts** the outcome instead of redirecting with query
+        parameters — Myket's web payment (`provider` = `myket`). Myket's page posts `status`, `invoice` (the purchase
+        JSON) and `signature` (SHA1withRSA over the exact `invoice` bytes, the app's Myket key). A purchase whose
+        signature verifies is kept — under the order reference its signed `developerPayload` names — for
+        `POST /plus/verify` to settle; nothing else is trusted and no domain row changes. The answer is the same
+        **303** with `?reference&authority&status`: `authority` is `MK-<reference>`, `status` is `OK` only for a
+        well-signed purchase of this very reference. A provider that takes no form answers as the GET does.
+      operationId: paymentsReturnPost
+      security: []
+      parameters:
+        - {name: provider, in: path, required: true, schema: {type: string}}
+        - {name: reference, in: query, required: false, schema: {type: string}}
+        - {name: next, in: query, required: false, description: The allow-listed web-app page to land on, schema: {type: string, format: uri}}
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                status: {type: string, description: "`Successful`, `Failed` or `AlreadyPaid` (a hint only)"}
+                invoice: {type: string, description: The purchase JSON, exactly as signed}
+                signature: {type: string, description: Base64 SHA1withRSA signature of `invoice`}
+      responses:
+        '303':
+          description: Redirect to the allow-listed web-app return page
+          headers:
+            Location: {schema: {type: string, format: uri}}
+            Cache-Control: {schema: {type: string, const: no-store}}
+            Referrer-Policy: {schema: {type: string, const: no-referrer}}
+        '404': {$ref: "#/components/responses/RouteNotFound"}
+        '429': {$ref: "#/components/responses/WriteThrottled"}
   /api/v1/payments/fake/pay/{authority}:
     get:
       tags: [Payments]

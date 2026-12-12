@@ -2,8 +2,8 @@
 
 Ritme sells the same things everywhere (Plus plans, AI credit packs); plans, packs and prices are admin data in our own
 panel. What differs per build is **which payment service the money must go through**: the web app and a direct
-download use the bank gateway, the Café Bazaar build must use Bazaar's own service, and another store later will have
-its own rule. A *payment channel* is that one fact.
+download use the bank gateway, the Café Bazaar build must use Bazaar's own service, the Myket build Myket's, and
+another store later will have its own rule. A *payment channel* is that one fact.
 
 ```
 app build (channel "bazaar")
@@ -14,6 +14,9 @@ app build (channel "bazaar")
                       └─ provider BazaarPay                backend-go/internal/payments/bazaarpay.go
 ```
 
+The Myket build is the same chain with `pc=myket`, `PAYMENT_CHANNELS …,myket:myket` and
+`backend-go/internal/payments/myket.go`.
+
 The channel only picks the gateway. It never changes a price, a plan or what the user gets, so a client that lies
 about it gains nothing.
 
@@ -23,7 +26,9 @@ about it gains nothing.
 - **A channel that is mapped pays only through its provider.** If that provider is not configured the checkout
   answers 503 `payment_unavailable` — it never falls back to the bank gateway (a store build paying outside its
   store breaks the store's rules).
-- **A channel that is not mapped** uses the default gateway.
+- **A channel that is not mapped** is unavailable too (503 `payment_unavailable`): only a client that sends no
+  channel uses the default gateway, so a store build cannot reach the bank gateway by talking to a server that does
+  not know its store yet.
 - **An invoice is settled by the provider that created it** (`plus_invoices.gateway`), whatever the default is at
   that moment. `payments.Set.For(channel)` at checkout, `payments.Set.Named(invoice.gateway)` at verify / restore.
 - The return hop `GET /api/v1/payments/{provider}/return` serves every configured provider.
@@ -32,10 +37,14 @@ about it gains nothing.
 
 | Env | Meaning |
 |---|---|
-| `PAYMENT_PROVIDER` | Default gateway: `fake` \| `zarinpal` \| `bazaarpay` \| `none` |
-| `PAYMENT_CHANNELS` | Comma separated `channel:provider`, e.g. `bazaar:bazaarpay` |
+| `PAYMENT_PROVIDER` | Default gateway: `fake` \| `zarinpal` \| `bazaarpay` \| `myket` \| `none` |
+| `PAYMENT_CHANNELS` | Comma separated `channel:provider`, e.g. `bazaar:bazaarpay,myket:myket` |
 | `BAZAARPAY_DESTINATION` | The merchant name Bazaar issues by support ticket. Empty: Bazaar's test merchant `developers` outside production, channel off in production |
 | `BAZAARPAY_TOKEN` | Secret (server `.env` only). Needed for refunds; Bazaar can also require it for commit |
+| `MYKET_ACCESS_TOKEN` | Secret (server `.env` only): the access token from <https://developer.myket.ir/fa/tokens>. Empty: the Myket channel is off |
+| `MYKET_RSA_PUBLIC_KEY` | The app's public key from Myket's in-app products page (public). The Myket channel needs it too |
+| `MYKET_PACKAGE_NAME` | The package Myket knows the app by (default `web.ritme.app`) |
+| `MYKET_PRODUCT_TITLE` | Title of the products the provider creates in Myket (default «ریتمی») |
 
 ## BazaarPay
 
@@ -51,6 +60,10 @@ Docs: <https://developers.cafebazaar.ir/fa/guidelines/in-app-billing/implementat
    re-checks pending invoices while they are still open.
 4. Refund: `POST /badje/v1/refund/` (merchant token), once per checkout, to the user's Bazaar wallet.
 
+Merchant issued 2026-12-10: destination `ritme_bazaar` plus a token. Bazaar accepts the token only from the
+server's IP (any other address gets 403 `Access denied from this IP address`), so live calls can be tried from the
+server only; a wrong token is 401. Beta runs on this merchant since that day.
+
 The share Bazaar takes is the same as its in-app billing; there is no auto-renewal — every purchase is one payment.
 
 Checked against the live test merchant on 2026-12-05: init answers `{checkout_token, payment_url}`, trace answers
@@ -58,11 +71,42 @@ Checked against the live test merchant on 2026-12-05: init answers `{checkout_to
 commit, and whether `amount` is rials or tomans (the adapter sends rials, like every other provider — confirm with one
 real payment before going live).
 
+## Myket
+
+Myket's web payment — the route Myket gives web apps and platforms without its billing SDK.
+Docs: <https://myket.ir/docs/technical/iab/web-application>, products:
+<https://myket.ir/docs/technical/services/manage-products/>, validation:
+<https://myket.ir/docs/technical/services/purchase-validation/>. Every call carries `X-Access-Token`.
+
+1. Myket sells **products with one fixed price**, not amounts. So every amount is its own product, `ritme_<rials>`,
+   created through the product API the first time that amount is charged
+   (`POST /api/partners/applications/{package}/products`; a duplicate is fine). A discounted total is just another
+   amount, so discount codes work. Nobody has to define products in Myket's panel.
+2. `POST …/purchases/iap/start {skuId, callbackUrl, developerPayload}` → `{url}`; the user pays at that URL.
+   `developerPayload` is the order reference; the authority is `MK-<reference>`.
+3. Myket's page **posts a form** (`status`, `invoice`, `signature`) to our return URL
+   (`POST /api/v1/payments/myket/return`). The invoice is the purchase JSON signed with the app's RSA key
+   (SHA1withRSA). A purchase whose signature verifies is kept in Redis (`payments:myket:<authority>`, 180 days)
+   under the reference its signed `developerPayload` names — so a purchase can only settle the invoice it was started
+   for. This is the only state the return hop writes.
+4. Verify: `POST …/purchases/products/{sku}/verify {tokenId}` (paid = `purchaseState` 0) for the product of the
+   invoice's amount, then `PUT …/tokens/{token}/consume` — a product that stays unconsumed cannot be bought again by
+   that user (`AlreadyPaid`).
+5. No refund API: refunds are Myket's.
+
+Different from BazaarPay: the purchase token only ever arrives on the browser's callback. A user who pays and never
+comes back leaves nothing to verify — «بازیابی خرید» cannot find that payment and it has to be settled with Myket.
+
+Not yet seen live (no access token on 2026-12-12; everything above is from the docs and covered by
+`myket_test.go` against a fake server): the product API accepting `ritme_<rials>` ids, the exact callback form, and
+a real payment through verify + consume.
+
 ## Building the app per channel
 
 ```bash
 twa-native/build.sh twa bazaar            # → twa/dist/ritme-<version>-<code>-bazaar-universal.apk + .aab
 twa-native/build.sh twa default bazaar    # the direct-download build and the Bazaar build
+twa-native/build.sh twa myket             # the Myket build
 twa-native/build.sh twa/beta bazaar       # the same against beta.ritme.app
 ```
 
@@ -79,6 +123,9 @@ same. The project is left on the default channel afterwards.
 No domain, frontend or app code changes: they only pass the channel along.
 
 ## Not covered
+
+- A server that does not run this version yet (before 2026-12-12) still sends an unmapped channel to the default
+  gateway: deploy the API before handing out a new store's build.
 
 - Telemed visit bookings (`internal/telemed`) still use the default gateway only. Visits are switched off
   (`VisitsAvailable = false`); give `Bookings` the `payments.Set` before they reopen.

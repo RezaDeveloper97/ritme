@@ -15,8 +15,9 @@ type Deps struct {
 	Plus   config.Plus
 	Cache  *cache.Client // the fake's state (Redis)
 	Logger *slog.Logger
-	// FakeStore overrides the fake's Redis store (tests). HTTPClient overrides the gateway client (tests).
+	// FakeStore / MyketStore override the Redis stores (tests). HTTPClient overrides the gateway client (tests).
 	FakeStore  FakeStore
+	MyketStore MyketStore
 	HTTPClient *http.Client
 }
 
@@ -79,6 +80,25 @@ func build(d Deps, provider string) *Gateway {
 			return nil
 		}
 		p = NewBazaarPay(destination, cfg.BazaarPay.Token, cfg.BazaarPay.BaseURL, client)
+	case MyketName:
+		if cfg.MyketPay.AccessToken == "" || cfg.Myket.RSAPublicKey == "" {
+			d.Logger.Error("payments: the myket provider is selected but MYKET_ACCESS_TOKEN or MYKET_RSA_PUBLIC_KEY is empty; its channel is unavailable")
+			return nil
+		}
+		verifier, err := NewStoreVerifier(StoreMyket, cfg.Myket.PackageName, cfg.Myket.RSAPublicKey)
+		if err != nil {
+			d.Logger.Error("payments: the myket RSA key is invalid; its channel is unavailable", "error", err.Error())
+			return nil
+		}
+		store := d.MyketStore
+		if store == nil {
+			if d.Cache == nil {
+				d.Logger.Error("payments: the myket provider needs Redis; its channel is unavailable")
+				return nil
+			}
+			store = NewRedisMyketStore(d.Cache)
+		}
+		p = NewMyket(cfg.Myket.PackageName, cfg.MyketPay.AccessToken, cfg.MyketPay.ProductTitle, cfg.MyketPay.BaseURL, verifier, store, client)
 	default:
 		return nil
 	}

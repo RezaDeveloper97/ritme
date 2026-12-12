@@ -12,7 +12,8 @@ import (
 
 // A payment channel is where the client was installed from: the web app and direct downloads send none, a store
 // build of the Android app sends its store's id ("bazaar", "myket", …). PAYMENT_CHANNELS maps a channel to the
-// provider that store requires; a channel that is not mapped pays through PAYMENT_PROVIDER.
+// provider that store requires. A channel that is not mapped is unavailable: a store build never pays through the
+// default gateway, even when its server has not been told about that store yet.
 //
 // Adding a store later is a new Provider (when the store has its own payment service), one line in
 // PAYMENT_CHANNELS and a build of the app with that channel — no domain code changes.
@@ -70,13 +71,17 @@ func NewSet(d Deps) *Set {
 	return s
 }
 
-// For returns the gateway of a payment channel, nil when it is unavailable.
+// For returns the gateway of a payment channel, nil when it is unavailable. Only the default channel ("") uses the
+// default provider; a named channel uses the provider it is mapped to or nothing.
 func (s *Set) For(channel string) *Gateway {
 	if s == nil {
 		return nil
 	}
 	if provider, ok := s.channels[channel]; ok {
 		return s.byName[provider]
+	}
+	if channel != "" {
+		return nil
 	}
 	return s.byName[s.def]
 }
@@ -95,7 +100,7 @@ func (s *Set) Default() *Gateway { return s.For("") }
 // Empty reports whether no provider is configured at all.
 func (s *Set) Empty() bool { return s == nil || len(s.byName) == 0 }
 
-// Return is GET /api/v1/payments/{provider}/return for every configured provider (see Gateway.Return).
+// Return is GET|POST /api/v1/payments/{provider}/return for every configured provider (see Gateway.Return).
 func (s *Set) Return(c fiber.Ctx) error {
 	g := s.Named(c.Params("provider"))
 	if g == nil {

@@ -31,8 +31,9 @@ func seeOther(c fiber.Ctx, location string) error {
 	return c.SendStatus(fiber.StatusSeeOther)
 }
 
-// Return is GET /api/v1/payments/{provider}/return: the browser lands here from the gateway. It changes nothing
-// (CSRF-safe) — it validates the parameters and 303-redirects to an allow-listed web-app page with
+// Return is GET|POST /api/v1/payments/{provider}/return: the browser lands here from the gateway. It changes no
+// domain state (CSRF-safe; a POST only reaches a CallbackReceiver, which trusts nothing but the provider's
+// signature) — it validates the parameters and 303-redirects to an allow-listed web-app page with
 // ?reference&authority&status for the web app to call the domain's authenticated verify. `next` is honored only
 // when it is on the allow-list (scheme, host and path), otherwise the first allowed page is used: no open redirect.
 func (g *Gateway) Return(c fiber.Ctx) error {
@@ -47,7 +48,16 @@ func (g *Gateway) Return(c fiber.Ctx) error {
 	if target == "" {
 		return httpx.NotFound()
 	}
-	authority, status := g.p.ReturnParams(q)
+	var authority, status string
+	if rc, ok := g.p.(CallbackReceiver); ok && c.Method() == fiber.MethodPost {
+		form := map[string]string{}
+		for _, k := range []string{"status", "invoice", "signature"} {
+			form[k] = c.FormValue(k)
+		}
+		authority, status = rc.ReceiveCallback(c, q, form)
+	} else {
+		authority, status = g.p.ReturnParams(q)
+	}
 	out := url.Values{}
 	if ref := q["reference"]; referencePattern.MatchString(ref) {
 		out.Set("reference", ref)

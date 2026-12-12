@@ -76,7 +76,7 @@ func TestSet_PicksTheProviderByChannelAndByName(t *testing.T) {
 	set, _ := newBazaarPaySet(t, "", func(string, map[string]any) (int, string) { return 200, `{}` })
 
 	assert.Equal(t, "fake", set.For("").Name())
-	assert.Equal(t, "fake", set.For("direct").Name(), "a channel that is not mapped pays through the default provider")
+	assert.Nil(t, set.For("myket"), "a store channel that is not mapped never pays through the default provider")
 	assert.Equal(t, "bazaarpay", set.For("bazaar").Name())
 	assert.Equal(t, "bazaarpay", set.Named("bazaarpay").Name())
 	assert.Nil(t, set.Named("zarinpal"))

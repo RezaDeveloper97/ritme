@@ -366,12 +366,13 @@ const (
 	PaymentProviderFake      = "fake"      // local TEST gateway (success/fail page served by Go); never in production
 	PaymentProviderZarinpal  = "zarinpal"  // Zarinpal v4 REST web gateway
 	PaymentProviderBazaarPay = "bazaarpay" // Café Bazaar's web payment service (the "bazaar" channel)
+	PaymentProviderMyket     = "myket"     // Myket's web payment service (the "myket" channel)
 )
 
 // Payment holds the payment-gateway adapter settings (B-N2-05). No secret has a default; the merchant id lives only
 // in the server's .env.
 type Payment struct {
-	// Provider is PAYMENT_PROVIDER: none | fake | zarinpal | bazaarpay — the gateway of every client that sends no
+	// Provider is PAYMENT_PROVIDER: none | fake | zarinpal | bazaarpay | myket — the gateway of every client that sends no
 	// payment channel. Unset → fake outside production, none in production.
 	// PAYMENT_PROVIDER=fake with APP_ENV=production is refused at start-up.
 	Provider string
@@ -385,13 +386,23 @@ type Payment struct {
 	Timeout  time.Duration
 	Zarinpal Zarinpal
 	// Channels is PAYMENT_CHANNELS (comma separated channel:provider, e.g. "bazaar:bazaarpay"): the provider a store
-	// build of the app must pay through. A channel that is not listed uses Provider.
+	// build of the app must pay through. A channel that is not listed is unavailable (it never uses Provider).
 	Channels  map[string]string
 	BazaarPay BazaarPay
 	// Bazaar / Myket are the Android store in-app billing keys (store builds of android-shell). An empty RSA key
 	// leaves that store off (store verify answers 503 payment_unavailable).
 	Bazaar StoreBilling
 	Myket  StoreBilling
+	// MyketPay is Myket's web payment service (the "myket" channel). It also uses Myket.PackageName and
+	// Myket.RSAPublicKey (the purchase it posts back is signed with that key).
+	MyketPay MyketPay
+}
+
+// MyketPay holds the settings of Myket's web payment service.
+type MyketPay struct {
+	AccessToken  string // MYKET_ACCESS_TOKEN (secret: server .env only): the developer panel's X-Access-Token; empty = channel off
+	ProductTitle string // MYKET_PRODUCT_TITLE: the title of the per-amount products the provider creates in Myket
+	BaseURL      string // MYKET_API_BASE_URL: override of the API origin (tests)
 }
 
 // StoreBilling holds one Android store's in-app billing settings (BAZAAR_* / MYKET_*).
@@ -791,6 +802,11 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 				PackageName:  e.str("MYKET_PACKAGE_NAME", "web.ritme.app"),
 				RSAPublicKey: e.str("MYKET_RSA_PUBLIC_KEY", ""),
 			},
+			MyketPay: MyketPay{
+				AccessToken:  e.str("MYKET_ACCESS_TOKEN", ""),
+				ProductTitle: e.str("MYKET_PRODUCT_TITLE", "ریتمی"),
+				BaseURL:      strings.TrimRight(e.str("MYKET_API_BASE_URL", ""), "/"),
+			},
 		},
 		AI: AI{
 			Provider:        strings.ToLower(e.str("AI_PROVIDER", "")),
@@ -897,13 +913,13 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		e.fail("TELEMED_PLUS_DISCOUNT_PERCENT: must be between 0 and 90")
 	}
 	switch cfg.Payment.Provider {
-	case PaymentProviderNone, PaymentProviderZarinpal, PaymentProviderBazaarPay:
+	case PaymentProviderNone, PaymentProviderZarinpal, PaymentProviderBazaarPay, PaymentProviderMyket:
 	case PaymentProviderFake:
 		if cfg.App.IsProduction() {
 			e.fail("PAYMENT_PROVIDER=fake is not allowed when APP_ENV=production (it grants Plus without payment)")
 		}
 	default:
-		e.fail("PAYMENT_PROVIDER: %q is not one of none, fake, zarinpal, bazaarpay", cfg.Payment.Provider)
+		e.fail("PAYMENT_PROVIDER: %q is not one of none, fake, zarinpal, bazaarpay, myket", cfg.Payment.Provider)
 	}
 	cfg.Payment.Channels = map[string]string{}
 	for _, pair := range e.list("PAYMENT_CHANNELS", nil) {
@@ -914,8 +930,8 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 			e.fail("PAYMENT_CHANNELS: %q is not channel:provider", pair)
 		case provider == PaymentProviderFake && cfg.App.IsProduction():
 			e.fail("PAYMENT_CHANNELS: the fake provider is not allowed when APP_ENV=production")
-		case provider != PaymentProviderNone && provider != PaymentProviderFake && provider != PaymentProviderZarinpal && provider != PaymentProviderBazaarPay:
-			e.fail("PAYMENT_CHANNELS: %q is not one of none, fake, zarinpal, bazaarpay", provider)
+		case provider != PaymentProviderNone && provider != PaymentProviderFake && provider != PaymentProviderZarinpal && provider != PaymentProviderBazaarPay && provider != PaymentProviderMyket:
+			e.fail("PAYMENT_CHANNELS: %q is not one of none, fake, zarinpal, bazaarpay, myket", provider)
 		default:
 			cfg.Payment.Channels[channel] = provider
 		}

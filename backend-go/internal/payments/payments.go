@@ -9,6 +9,8 @@
 //     until ZARINPAL_MERCHANT_ID exists in the server's .env. Refunds are not supported through this adapter.
 //   - bazaarpay: Café Bazaar's web payment service (bazaarpay.go), the provider of the "bazaar" channel. Disabled
 //     in production until BAZAARPAY_DESTINATION exists; elsewhere it falls back to Bazaar's test merchant.
+//   - myket: Myket's web payment service (myket.go), the provider of the "myket" channel. Disabled until
+//     MYKET_ACCESS_TOKEN and MYKET_RSA_PUBLIC_KEY exist. Its purchase arrives as a form POST on the return URL.
 //   - none (default in production): no provider; checkout/verify answer 503 payment_unavailable.
 //
 // Channels (channel.go): a store build of the Android app sends its payment channel with every checkout and
@@ -21,7 +23,8 @@
 //
 // Flow: Gateway.Create → the user pays at RedirectURL → the provider redirects the browser to
 // /api/v1/payments/{provider}/return, which only normalizes the parameters and 303-redirects to an allow-listed
-// web-app page (?reference&authority&status) — it changes no state. The web app then calls the domain's
+// web-app page (?reference&authority&status) — it changes no domain state (a CallbackReceiver such as Myket keeps
+// the signed purchase the provider posted, nothing else). The web app then calls the domain's
 // authenticated verify endpoint, which settles server-to-server through Gateway.Verify with the amount stored on
 // the invoice (never a query parameter).
 //
@@ -41,6 +44,7 @@ const (
 	FakeName      = "fake"
 	ZarinpalName  = "zarinpal"
 	BazaarPayName = "bazaarpay"
+	MyketName     = "myket"
 )
 
 // Currency is the only currency the adapter charges: integer Iranian rials.
@@ -114,4 +118,11 @@ type Provider interface {
 	// ReturnParams extracts the payment id and the OK/NOK status from the query the provider sent the browser back
 	// with (keys lower-cased). The values are untrusted hints for the web app, never a verdict.
 	ReturnParams(query map[string]string) (authority, status string)
+}
+
+// CallbackReceiver is a Provider whose gateway POSTs the payment to the return URL as a form instead of redirecting
+// with query parameters (Myket). ReceiveCallback gets the return URL's query and the posted form (keys as sent),
+// may keep what Verify will need, and returns the same untrusted hints as ReturnParams.
+type CallbackReceiver interface {
+	ReceiveCallback(ctx context.Context, query, form map[string]string) (authority, status string)
 }
